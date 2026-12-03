@@ -3,10 +3,11 @@
  * 交互原型验收器（无依赖，Node 22+ 自带 fetch 与 WebSocket）
  *
  * 用法：
- *   node Tools/check-prototype.cjs                     # 验收 策划/功能文档/01-柜台-交互原型.html
+ *   node Tools/check-prototype.cjs                     # 验收 策划/功能文档/01-店铺-交互原型.html
  *   node Tools/check-prototype.cjs <相对路径.html>      # 验收别的原型
  *   node Tools/check-prototype.cjs <文件> --no-shot     # 只跑断言，不截图
  *   node Tools/check-prototype.cjs <文件> --out <png>   # 截图另存（文档里的示意图片就从这里生成）
+ *   node Tools/check-prototype.cjs <文件> --after <png> # 交互跑完再截一张（看结算后的流水等状态）
  *
  * 它做三件事（照《运营活动策划文档规范》§9.4 的四层验收里"几何 + 交互 + 像素"三层）：
  *   1. 几何：三块网格的格子数、是否越界、是否互相重叠
@@ -14,7 +15,7 @@
  *   3. 像素：截图落盘（默认 _linkcheck/prototype-shot.png），人眼再看一遍
  *
  * **截图取"刚打开"的状态**（干净首屏，含控制台），所以它可以直接当文档里的版式图用：
- *   node Tools/check-prototype.cjs --out 策划/功能文档/图/01-柜台-主界面.png
+ *   node Tools/check-prototype.cjs --out 策划/功能文档/图/01-店铺-主界面.png
  *
  * 为什么要有它：**只跑 DOM 断言不够，只看图也不够。**
  * 这一轮原型返工 40 多次，全是"看着差不多"造成的压字与裁边；量过之后一次就对了。
@@ -31,8 +32,11 @@ const SHOT = outIdx > 0 && process.argv[outIdx + 1]
   ? path.resolve(ROOT, process.argv[outIdx + 1])
   : path.join(ROOT, "_linkcheck", "prototype-shot.png");
 const target = path.resolve(ROOT, process.argv[2] && !process.argv[2].startsWith("--")
-  ? process.argv[2] : "策划/功能文档/01-柜台-交互原型.html");
+  ? process.argv[2] : "策划/功能文档/01-店铺-交互原型.html");
 const wantShot = !process.argv.includes("--no-shot");
+const afterIdx = process.argv.indexOf("--after");
+const AFTER = afterIdx > 0 && process.argv[afterIdx + 1]
+  ? path.resolve(ROOT, process.argv[afterIdx + 1]) : null;
 
 const CHROME = [
   process.env.CHROME_PATH,
@@ -125,9 +129,14 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
       fire(document, "mousemove", ...dst); fire(document, "mouseup", ...dst);
       assert(all("#g-counter .item").length === 2, "整组拖动：落下 2 件");
 
+      alt("#g-npc .item");                       // 再挑一件"要买的" → 流水里同时有收入和支出
       $("#btn-settle").click();
+      const lines = all("#ledger .line");
       assert($("#v-budget").textContent === "40 μ", "结算：预算扣到 40 μ");
-      assert($(".money").textContent === "1,600 μ", "结算：现金变 1,600 μ");
+      assert(lines.length >= 3, "结算面板底部有流水（" + lines.length + " 条）");
+      assert($("#ledger .line.in").textContent.indexOf("+360 μ") >= 0, "流水：卖出记 +360 μ（绿）");
+      assert($("#ledger .line.out"), "流水：支出记红字");
+      assert($("#ledger .line.net"), "流水：有净额一条");
 
       const bag = all("#g-floor .item").find(i => i.textContent === "背包");
       fire(bag, "dblclick", 0, 0);
@@ -145,6 +154,14 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
 
   if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || "断言抛出异常");
   console.log(result.value);
+
+  // 交互跑完的状态图（比如结算后的流水）：必须在所有合成事件之后截，否则会改掉模拟视口
+  if (AFTER) {
+    fs.mkdirSync(path.dirname(AFTER), { recursive: true });
+    const shot = await send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(AFTER, Buffer.from(shot.data, "base64"));
+    console.log("截图 " + path.relative(ROOT, AFTER) + "（交互跑完的状态）");
+  }
 
   // 截图放最后：captureBeyondViewport 会临时改掉模拟视口，先截会把后面的坐标模拟带偏。
   // 所以先刷新回干净首屏（控制台默认打开，含初始化日志），再截。

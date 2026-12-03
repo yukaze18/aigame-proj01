@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""⚠️ 已退役（2026-12-03）：版面的唯一源改成 策划/功能文档/01-柜台-交互原型.html。
+"""⚠️ 已退役（2026-12-03）：版面的唯一源改成 策划/功能文档/01-店铺-交互原型.html。
 
 留着这份脚本只因为它的画法（格子/物品/标签）还能参考；**不要再拿它出图**——
 它的坐标与原型已经不一致，两条渲染链必然漂移。需要静态图时用：
-    node Tools/check-prototype.cjs --out 策划/功能文档/图/01-柜台-主界面.png
+    node Tools/check-prototype.cjs --out 策划/功能文档/图/01-店铺-主界面.png
 
 下面是它原来的说明（历史）：
 
@@ -14,9 +14,9 @@
     下 · 主物品栏       24 × 10（店铺初始物品区，一个大格子，无页签）
 
 **核心玩法：物品有形状、占多个格子、可旋转（Q／E）。** 图里用不同尺寸的色块表示占格。
-基准 1920x1080。改规格就改这个文件，图与文档（01-柜台与交易.md §界面规格）一起改。
+基准 1920x1080。改规格就改这个文件，图与文档（01-店铺与交易.md §界面规格）一起改。
 
-输出：策划/功能文档/图/01-柜台-主界面.png · 01-柜台-待结算.png
+输出：策划/功能文档/图/01-店铺-主界面.png · 01-店铺-待结算.png
 """
 import os
 from PIL import Image, ImageDraw, ImageFont
@@ -215,7 +215,7 @@ def main():
         ],
         budget=u"400 μ", sell_total=u"0 μ", excess=None, pay=u"0 μ",
         n=0, live=False,
-    ).save(os.path.join(out, "01-柜台-主界面.png"), "PNG")
+    ).save(os.path.join(out, "01-店铺-主界面.png"), "PNG")
 
     # ② 待结算态：卖出 3 件（超预算）+ 买入 1 件
     frame(
@@ -239,8 +239,8 @@ def main():
         budget=u"400 μ", sell_total=u"540 μ",
         excess=u"超出 140 → 实力 +14 · 声望 +1", pay=u"60 μ",
         n=4, live=True,
-    ).save(os.path.join(out, "01-柜台-待结算.png"), "PNG")
-    print("OK 01-柜台-主界面.png / 01-柜台-待结算.png")
+    ).save(os.path.join(out, "01-店铺-待结算.png"), "PNG")
+    print("OK 01-店铺-主界面.png / 01-店铺-待结算.png")
 
 
 if __name__ == "__main__":

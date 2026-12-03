@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>01 柜台 · 交互原型</title>
+<title>01 店铺 · 交互原型</title>
 <style>
   /* ==========================================================================
-     01 柜台 · 交互原型样式（2026-12-02 合并版）
+     01 店铺 · 交互原型样式（2026-12-02 合并版）
 
      设计基准 1920 × 1080；JS 按视口等比缩放，**命中检测一律除以 stageScale()**。
 
@@ -104,10 +104,19 @@
   /* ---------- 框选矩形 / 合计面板 / 操作按钮 ---------- */
   #marquee{ position:absolute; display:none; z-index:120; pointer-events:none;
             border:1px dashed var(--gold); background:rgba(186,146,52,.12); }
-  #summary{ position:absolute; left:1280px; top:540px; width:235px; height:121px; padding:8px 10px; font-size:15px;
+  #summary{ position:absolute; left:1280px; top:500px; width:235px; height:215px; padding:8px 10px; font-size:15px;
             background:#272e29; border:2px solid #605e50; border-radius:7px; }
   #summary .row{ display:flex; justify-content:space-between; margin:2px 0; }
   #summary .excess{ font-size:13px; font-weight:bold; color:var(--gold); white-space:nowrap; }
+  /* 流水结算：收入绿、支出红、折算金；净额加一条上边线 */
+  #ledger{ margin-top:6px; padding-top:5px; border-top:1px solid #4a5048; font-size:13px;
+           max-height:96px; overflow:auto; }
+  #ledger .line{ display:flex; justify-content:space-between; gap:6px; margin:1px 0; }
+  #ledger .line.in{ color:#8fd48a; }
+  #ledger .line.out{ color:#e08a80; }
+  #ledger .line.fold{ color:var(--gold); }
+  #ledger .line.net{ margin-top:3px; padding-top:3px; border-top:1px solid #4a5048; font-weight:bold; }
+  #ledger .empty{ color:#7e8779; }
   .btn{ position:absolute; height:40px; line-height:36px; text-align:center; font-size:17px; font-weight:bold;
         border:2px solid #1e1a16; border-radius:6px; cursor:pointer; }
   #btn-settle{ left:815px; top:675px; width:150px; background:#d8cdb4; color:#2a241e; }
@@ -181,6 +190,7 @@
       <div class="row"><span>卖出合计</span><span id="v-sell">0 μ</span></div>
       <div class="excess" id="v-excess">未超出预算</div>
       <div class="row"><span>买入应付</span><span id="v-pay">0 μ</span></div>
+      <div id="ledger"><div class="empty">流水结算（结算后逐条列出）</div></div>
     </div>
     <div id="btn-settle" class="btn">结算（0 件）</div>
     <div id="btn-dialog" class="btn">对话</div>
@@ -551,13 +561,35 @@
   };
 
   /* ===== 结算 / 赶走 ===== */
+  /* 流水结算：一条一行。收入绿（+N μ）、支出红（−N μ）、折算金，净额带一条上边线。 */
+  function ledgerLine(label, amount, kind, net){
+    var box = document.getElementById("ledger");
+    var empty = box.querySelector(".empty");
+    if(empty) empty.remove();
+    var row = document.createElement("div");
+    row.className = "line " + kind + (net ? " net" : "");
+    var left = document.createElement("span");
+    left.textContent = label;
+    var right = document.createElement("span");
+    if(kind === "fold"){
+      right.textContent = amount;
+    } else {
+      right.textContent = (amount >= 0 ? "+" : "−") + Math.abs(amount) + " μ";
+    }
+    row.appendChild(left); row.appendChild(right);
+    box.appendChild(row);
+    while(box.children.length > 12) box.removeChild(box.firstChild);
+    box.scrollTop = box.scrollHeight;
+  }
+
   document.getElementById("btn-settle").onclick = function(){
     var staged = stagedItems();
     if(!staged.length){ log("台面没有货：先挑要结算的货"); return; }
     var buy = staged.filter(function(it){return it.tag === "买";});
     var sell = staged.filter(function(it){return it.tag === "卖";});
     var total = function(group){return group.reduce(function(sum,it){return sum+price(it);},0);};
-    var earned = Math.min(budget,total(sell)), pay = total(buy);
+    var sellSum = total(sell), pay = total(buy);
+    var earned = Math.min(budget, sellSum), folded = sellSum - earned;
     if(cash + earned < pay){log("钱不够，买不下这些货");return;}
     var arrivals = [];
     for(var it of staged){
@@ -579,6 +611,11 @@
     });
     cash += earned - pay;
     budget -= earned;
+    // 流水：收入绿、支出红，折算单独一条金，最后净额
+    if(sell.length) ledgerLine("卖出 " + sell.length + " 件", earned, "in");
+    if(buy.length) ledgerLine("买入 " + buy.length + " 件", -pay, "out");
+    if(folded > 0) ledgerLine("超出预算 " + folded + " μ → 实力 / 声望", "折算", "fold");
+    ledgerLine("净额", earned - pay, earned - pay >= 0 ? "in" : "out", true);
     document.getElementById("bubble").textContent = "「交易完成。还有别的货吗？」";
     render();
     log("结算完成：卖出 " + sell.length + " 件，买入 " + buy.length + " 件");
