@@ -44,7 +44,7 @@ namespace Game.UI
             var stage = UiSkin.Stage;
 
             // 背景（正式资源到位后换图：ui_theme.背景图）
-            UiKit.Panel(_root, "BG", Vector2.zero, stage, "panel_bg", new Color(0.13f, 0.15f, 0.14f));
+            UiKit.Panel(_root, "BG", Vector2.zero, stage, "stage_bg", new Color(0.16f, 0.19f, 0.17f));
 
             // 四个格子区（坐标与格数全部读表）
             foreach (var zone in new[] { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor })
@@ -54,7 +54,7 @@ namespace Game.UI
                 var zoneRt = UiKit.Rect(_root, "zone-" + key, new Vector2(row.X, row.Y), new Vector2(row.W, row.H), new Vector2(0f, 1f));
                 // 区域标题：中文名也从表里来
                 UiKit.Label(zoneRt, "label", row.Cn + "  " + row.Cols + "×" + row.Rows, UiSkin.ThemePx("font_size_small", 15),
-                            new Color(0.85f, 0.87f, 0.78f), new Vector2(0f, -22f), new Vector2(row.W, 22f));
+                            new Color(0.85f, 0.87f, 0.78f), new Vector2(0f, 22f), new Vector2(row.W, 22f));
                 BuildCells(zoneRt, zone, row);
                 _zones[zone] = zoneRt;
             }
@@ -82,23 +82,23 @@ namespace Game.UI
                                      "panel_bg", new Color(0.91f, 0.86f, 0.76f), "panel_bg_sprite");
                 var pt = _panel.transform;
                 _npcName = UiKit.Label(pt, "name", "-", UiSkin.ThemePx("font_size_name", 21), Ink(),
-                                       new Vector2(0f, -14f), new Vector2(p.W, 30f), TextAnchor.MiddleCenter);
-                UiKit.Panel(pt, "mode-bar", new Vector2(22f, -48f), new Vector2(p.W - 44f, 34f), "mode_bar_bg", new Color(0.25f, 0.23f, 0.2f));
+                                       new Vector2(0f, 14f), new Vector2(p.W, 30f), TextAnchor.MiddleCenter);
+                UiKit.Panel(pt, "mode-bar", new Vector2(22f, 48f), new Vector2(p.W - 44f, 34f), "mode_bar_bg", new Color(0.25f, 0.23f, 0.2f));
                 _modeBar = UiKit.Label(pt, "mode-text", "-", UiSkin.ThemePx("font_size_base", 17), UiSkin.ThemeColor("mode_bar_fg", Color.white),
-                                       new Vector2(22f, -48f), new Vector2(p.W - 44f, 34f), TextAnchor.MiddleCenter);
+                                       new Vector2(22f, 48f), new Vector2(p.W - 44f, 34f), TextAnchor.MiddleCenter);
                 _needs = UiKit.Label(pt, "needs", "", UiSkin.ThemePx("font_size_small", 15), Ink(),
-                                     new Vector2(22f, -88f), new Vector2(p.W - 44f, 22f));
-                UiKit.Panel(pt, "list-bg", new Vector2(22f, -118f), new Vector2(p.W - 44f, 350f), "list_bg", new Color(0.87f, 0.82f, 0.71f));
+                                     new Vector2(22f, 88f), new Vector2(p.W - 44f, 22f));
+                UiKit.Panel(pt, "list-bg", new Vector2(22f, 118f), new Vector2(p.W - 44f, 350f), "list_bg", new Color(0.87f, 0.82f, 0.71f));
                 _totalLabel = UiKit.Label(pt, "total-label", "-", UiSkin.ThemePx("font_size_base", 17), Ink(),
-                                          new Vector2(22f, -482f), new Vector2((p.W - 44f) * 0.6f, 26f));
+                                          new Vector2(22f, 482f), new Vector2((p.W - 44f) * 0.6f, 26f));
                 _totalValue = UiKit.Label(pt, "total-money", "-", UiSkin.ThemePx("font_size_base", 17), Ink(),
-                                          new Vector2(p.W - 22f - (p.W - 44f) * 0.4f, -482f), new Vector2((p.W - 44f) * 0.4f, 26f), TextAnchor.MiddleRight);
+                                          new Vector2(p.W - 22f - (p.W - 44f) * 0.4f, 482f), new Vector2((p.W - 44f) * 0.4f, 26f), TextAnchor.MiddleRight);
                 UiKit.Label(pt, "lbl-total", Tables.T("label_total", "总计"), UiSkin.ThemePx("font_size_base", 17), Ink(),
-                            new Vector2(22f, -516f), new Vector2((p.W - 44f) * 0.6f, 26f));
+                            new Vector2(22f, 516f), new Vector2((p.W - 44f) * 0.6f, 26f));
                 _totalNote = UiKit.Label(pt, "total-note", "", UiSkin.ThemePx("font_size_small", 15), Ink(),
-                                         new Vector2(22f, -552f), new Vector2(p.W - 44f, 24f));
+                                         new Vector2(22f, 552f), new Vector2(p.W - 44f, 24f));
                 _tpBtn = UiKit.Btn(pt, "tp-btn", "-", UiSkin.ThemePx("font_size_base", 17),
-                                   new Vector2(22f, -p.H + 64f), new Vector2(p.W - 44f, 48f), OnPrimary,
+                                   new Vector2(22f, p.H - 64f), new Vector2(p.W - 44f, 48f), OnPrimary,
                                    "btn_bg", new Color(0.25f, 0.23f, 0.2f));
                 _tpBtn.GetComponent<Image>().color = UiSkin.ThemeColor("btn_dead_bg", new Color(0.81f, 0.75f, 0.63f));
             }
@@ -141,12 +141,12 @@ namespace Game.UI
         {
             var line = UiSkin.ThemeColor("slot_line", new Color(0.24f, 0.28f, 0.25f));
             var bg = UiSkin.ThemeColor("slot_bg", new Color(0.17f, 0.20f, 0.17f));
-            var grid = UiKit.Rect(zoneRt, "grid", Vector2.zero, new Vector2(row.W, row.H), new Vector2(0f, 1f));
+            var grid = UiKit.Rect(zoneRt, "grid", new Vector2(0f, 24f), new Vector2(row.W, row.H), new Vector2(0f, 1f));
             for (var r = 0; r < row.Rows; r++)
             {
                 for (var c = 0; c < row.Cols; c++)
                 {
-                    var img = UiKit.Panel(grid, "cell", new Vector2(c * (row.Cell + row.Gap), -r * (row.Cell + row.Gap)),
+                    var img = UiKit.Panel(grid, "cell", new Vector2(c * (row.Cell + row.Gap), r * (row.Cell + row.Gap)),
                                           new Vector2(row.Cell, row.Cell), "slot_bg", bg);
                     var outline = img.gameObject.AddComponent<Outline>();
                     outline.effectColor = line;
@@ -199,7 +199,7 @@ namespace Game.UI
             var cp = row.Cell;
             var gap = row.Gap;
             var size = new Vector2(it.W * cp + (it.W - 1) * gap, it.H * cp + (it.H - 1) * gap);
-            var pos = new Vector2(it.Col * (cp + gap), -(24f + it.Row * (cp + gap)));
+            var pos = new Vector2(it.Col * (cp + gap), 24f + it.Row * (cp + gap));
             var icon = UiSkin.ItemIcon(it.Def);
             var img = UiKit.Panel(zoneRt, "item-" + it.Id, pos, size, "item_bg", new Color(0.49f, 0.55f, 0.42f));
             if (icon != null) { img.sprite = icon; img.color = Color.white; }

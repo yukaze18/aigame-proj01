@@ -5,11 +5,16 @@ namespace Game.UI
 {
     /// <summary>
     /// 用代码搭 uGUI 的小工具（**不摆预制体**：界面全部运行时生成，见 架构方案 §3.1）。
-    /// 坐标一律按 `ui_theme.stage_w/stage_h`（默认 1920×1080）的左上位写法，
-    /// **和 `策划/功能文档/01-店铺-交互原型.html` 的坐标表、`ui_layout` 表三方一致**。
+    ///
+    /// **坐标约定（全项目统一，照文档与 HTML 原型）**：左上角为原点、**x 向右为正、y 向下为正**，
+    /// 基准分辨率取 `ui_theme.stage_w/stage_h`（1920×1080）。
+    /// 内部把 y 取负交给 uGUI（它的 pivot 在左上时向上是正）——**调用方一律写"向下为正"**，
+    /// 这样 `ui_layout` 表、01 篇 §界面规格、`01-店铺-交互原型.html` 的坐标表是同一套数字。
     /// </summary>
     public static class UiKit
     {
+        static Vector2 Anchored(Vector2 pos) => new Vector2(pos.x, -pos.y);
+
         public static RectTransform Rect(Transform parent, string name, Vector2 pos, Vector2 size, Vector2 pivot)
         {
             var go = new GameObject(name, typeof(RectTransform));
@@ -17,7 +22,7 @@ namespace Game.UI
             rt.SetParent(parent, false);
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = pivot;
-            rt.anchoredPosition = pos;
+            rt.anchoredPosition = Anchored(pos);
             rt.sizeDelta = size;
             return rt;
         }
@@ -31,7 +36,7 @@ namespace Game.UI
             rt.SetParent(parent, false);
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = pos;
+            rt.anchoredPosition = Anchored(pos);
             rt.sizeDelta = size;
             var img = go.GetComponent<Image>();
             var sp = spriteKey != null ? UiSkin.ThemeSprite(spriteKey) : null;
@@ -48,7 +53,7 @@ namespace Game.UI
             rt.SetParent(parent, false);
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = pos;
+            rt.anchoredPosition = Anchored(pos);
             rt.sizeDelta = size;
             var t = go.GetComponent<Text>();
             t.font = UiSkin.ThemeFont(fontSize);

@@ -92,22 +92,6 @@ namespace Game.UI
             return f;
         }
 
-        /// <summary>按 `ui_theme` 的键建一个"能用图就用图、否则用色"的形象块。</summary>
-        public static Image ImageBlock(Transform parent, string rectName, string colorKey, string spriteKey,
-                                       Color colorFallback, Vector2 pos, Vector2 size)
-        {
-            var go = new GameObject(rectName, typeof(RectTransform), typeof(Image));
-            var rt = (RectTransform)go.transform;
-            rt.SetParent(parent, false);
-            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);      // 按左上角定位（和文档坐标一致）
-            rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
-            var img = go.GetComponent<Image>();
-            var sp = spriteKey == null ? null : ThemeSprite(spriteKey);
-            if (sp != null) { img.sprite = sp; img.type = Image.Type.Sliced; img.color = Color.white; }
-            else img.color = ThemeColor(colorKey, colorFallback);
-            return img;
-        }
+
     }
 }
