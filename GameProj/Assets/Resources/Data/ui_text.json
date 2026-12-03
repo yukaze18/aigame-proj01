@@ -173,6 +173,18 @@
       "cn": "格子区提示",
       "text": "格子区",
       "desc": ""
+    },
+    {
+      "key": "btn_trade_detail",
+      "cn": "交易详情按钮",
+      "text": "交易详情",
+      "desc": "面板收起后的重开入口"
+    },
+    {
+      "key": "panel_close",
+      "cn": "面板关闭",
+      "text": "✕",
+      "desc": ""
     }
   ]
 }

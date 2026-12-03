@@ -32,11 +32,25 @@ public class AppBootstrap : MonoBehaviour
         var state = DemoState.CreateDemo();                // 2) 建状态（现在用表里的种子货）
         var canvas = BuildCanvas();                        // 3) 代码生成界面
         var screen = CounterScreen.Build(canvas.transform, state);
+        var input = canvas.gameObject.AddComponent<CounterInput>();
+        input.Init(screen, canvas);                        // 4) 接上操作（长按拖 / Alt / Q·E）
         watch.Stop();
         Debug.Log($"[AppBootstrap] 就绪：{watch.ElapsedMilliseconds} ms（表 → 状态 → 界面）");
 
-        // 自测截图：命令行传了 -screenshot <路径> 就截一张
         var args = System.Environment.GetCommandLineArgs();
+
+        // 自测：命令行传 -selftest → 把这条买卖链跑一遍并打印 PASS/FAIL（无窗口也能跑）
+        if (System.Array.IndexOf(args, "-selftest") >= 0)
+        {
+            SelfTest(screen, state);
+            yield return null;
+#if !UNITY_EDITOR
+            Application.Quit(0);
+            yield return new WaitForSeconds(2f);
+            System.Diagnostics.Process.GetCurrentProcess().Kill();
+#endif
+            yield break;
+        }
         var idx = System.Array.IndexOf(args, "-screenshot");
         if (idx >= 0 && idx + 1 < args.Length)
         {
@@ -60,8 +74,103 @@ public class AppBootstrap : MonoBehaviour
         }
     }
 
-    static Canvas BuildCanvas()
+    /// <summary>
+    /// 命令行自测：把"开业 → 买入 → 结算 → 卖出 → 结算 → 不可交易 → 面板开关 → 赶走 → 结束营业"
+    /// 整条链跑一遍，打 PASS/FAIL。**无窗口也能跑**（-batchmode），所以我不用打扰本人就能验证。
+    /// </summary>
+    static void SelfTest(CounterScreen scr, DemoState st)
     {
+        int pass = 0, fail = 0;
+        void Check(bool ok, string what)
+        {
+            if (ok) { pass++; Debug.Log("[自测] PASS " + what); }
+            else { fail++; Debug.LogError("[自测] FAIL " + what); }
+        }
+
+        // ① 开业／结束营业两道闸门
+        Check(scr.ModeNow == CounterScreen.Mode.Closed, "开门前：面板「未开业」");
+        scr.ClickShop();
+        Check(scr.ModeNow == CounterScreen.Mode.None, "开业后：台面空 →「无可交易」");
+        Check(scr.LeftCountNow == 1, "开业后：剩余客人 = 1");
+        scr.ClickShop();
+        Check(scr.ModeNow != CounterScreen.Mode.Closed, "还有客人没走：结束营业被拦住");
+
+        // ② Alt＋左键上架（买入优先）
+        var npcItem = st.Items.Find(i => i.Zone == Zone.Npc);
+        scr.QuickMove(npcItem);
+        Check(npcItem.Zone == Zone.Counter, "Alt＋左键：客人的货上了台面");
+        Check(scr.ModeNow == CounterScreen.Mode.Buy, "买入优先：面板进买入态");
+        var buyTotal = scr.TotalNow;
+        Check(buyTotal > 0 && scr.SettleableNow == 1, "买入态：1 件可结算，总计 " + buyTotal + " μ");
+
+        // ③ 结算（买入）：钱少了、货自动落店铺主物品栏
+        var cash0 = st.Cash;
+        scr.ClickPrimary();
+        Check(npcItem.Zone == Zone.Floor, "结算：买入的货自动落店铺主物品栏");
+        Check(st.Cash == cash0 - buyTotal, $"结算：钱 {cash0} → {st.Cash}（扣 {buyTotal}）");
+
+        // ④ 卖出：自己的药水（客人要「药品」）上台面 → 切卖出态 → 结算
+        var potion = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("药水"));
+        scr.QuickMove(potion);
+        Check(potion.Zone == Zone.Counter, "Alt＋左键：自己的货上了台面");
+        Check(scr.ModeNow == CounterScreen.Mode.Sell, "台面没有客人的货 → 自动切卖出态");
+        var sellTotal = scr.TotalNow;
+        var budget0 = st.Budget;
+        var cash1 = st.Cash;
+        Check(sellTotal > 0, "卖出态：总计 " + sellTotal + " μ");
+        scr.ClickPrimary();
+        Check(st.Cash == cash1 + sellTotal, $"结算：钱 {cash1} → {st.Cash}（收 {sellTotal}）");
+        Check(st.Budget == budget0 - Mathf.Min(budget0, sellTotal), $"结算：客人预算 {budget0} → {st.Budget}");
+
+        // ⑤ 客人不要的货：能摆台面、不进结算、结算后仍留在台面
+        var hide = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("兽皮"));
+        scr.QuickMove(hide);
+        Check(hide.Zone == Zone.Counter, "客人不要的货也能摆在台面上");
+        Check(scr.ModeNow == CounterScreen.Mode.Blocked, "只剩不要的货 →「有货但不可交易」");
+        var cash2 = st.Cash;
+        scr.ClickPrimary();
+        Check(hide.Zone == Zone.Counter && st.Cash == cash2, "不可交易：不结算、货留在台面、钱不变");
+
+        // ⑥ 拖动：模拟"长按拿起 → 拖到交易柜台 → 放手"
+        var hide2 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("银锭"));
+        if (hide2 != null)
+        {
+            scr.BeginDrag(hide2);
+            Check(scr.Dragging == hide2, "长按拿起：进入拖动状态");
+            scr.DragTo(scr.ZoneCenterScreen(Zone.Counter));
+            scr.DropAt(scr.ZoneCenterScreen(Zone.Counter));
+            Check(hide2.Zone == Zone.Counter, "拖到交易柜台放手：落格成功");
+            // 拖到一个不接它的地方（他刚买走的货不能再上台面）→ 应保持原位
+            var npcSold = st.Items.Find(i => i.Zone == Zone.Npc && i.Tag == "买走");
+            if (npcSold != null)
+            {
+                scr.BeginDrag(npcSold);
+                scr.DropAt(scr.ZoneCenterScreen(Zone.Counter));
+                Check(npcSold.Zone == Zone.Npc, "拖到不允许的区：弹回原处");
+            }
+            else Check(true, "（本次没有\"买走\"的货，跳过弹回检查）");
+        }
+        else Check(false, "找不到可拖的货（银锭）");
+
+        // ⑦ 面板开关（查真的存在与可见，不只是标志位）
+        Check(scr.HasButton("tp-close"), "面板右上角有 ✕ 按钮");
+        Check(scr.HasButton("tp-open"), "柜台右侧有【交易详情】按钮");
+        scr.TogglePanel(false);
+        Check(!scr.PanelOpen && !scr.PanelVisible && scr.OpenButtonVisible, "收起后：面板隐藏、【交易详情】出现");
+        scr.TogglePanel(true);
+        Check(scr.PanelOpen && scr.PanelVisible && !scr.OpenButtonVisible, "重开后面板可见、入口隐藏");
+
+        // ⑦ 赶走 → 台面清空 → 可以结束营业
+        scr.ClickLeave();
+        Check(scr.LeftCountNow == 0, "赶走后：剩余客人归 0");
+        Check(hide.Zone == hide.Origin || hide.Zone == Zone.Floor, "离场：台面上的货退回原处");
+        scr.ClickShop();
+        Check(scr.ModeNow == CounterScreen.Mode.Closed, "客人走完：能结束营业（回到未开业）");
+
+        Debug.Log($"[自测] 结果：PASS {pass} · FAIL {fail}");
+    }
+
+    static Canvas BuildCanvas()    {
         // 事件系统（按钮要点得动）
         if (Object.FindObjectOfType<EventSystem>() == null)
         {

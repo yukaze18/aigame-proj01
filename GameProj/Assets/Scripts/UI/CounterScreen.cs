@@ -23,6 +23,12 @@ namespace Game.UI
         Text _shopBtnLabel, _leftCount, _cardMoney, _bubble;
         Button _shopBtn, _tpBtn, _tpOpen, _btnDialog, _btnLeave;
         readonly List<GameObject> _dynamic = new List<GameObject>();
+        readonly Dictionary<int, RectTransform> _itemViews = new Dictionary<int, RectTransform>();
+        readonly Dictionary<Zone, UiLayout> _zoneRows = new Dictionary<Zone, UiLayout>();
+        public bool PanelOpen = true;
+        public ItemInstance Dragging;
+        Image _tpOpenBtn;
+        ZoneMap _map;
 
         CounterScreen(Transform root, DemoState state)
         {
@@ -34,6 +40,7 @@ namespace Game.UI
         {
             var s = new CounterScreen(root, state);
             s.BuildStatic();
+            s.BuildZoneMap();
             s.Refresh();
             return s;
         }
@@ -62,6 +69,7 @@ namespace Game.UI
                             new Color(0.85f, 0.87f, 0.78f), new Vector2(0f, -22f), new Vector2(row.W, 22f));
                 BuildCells(zoneRt, zone, row);
                 _zones[zone] = zoneRt;
+                _zoneRows[zone] = row;
             }
 
             // 右上：开业／结束营业 ＋ 剩余客人
@@ -106,6 +114,15 @@ namespace Game.UI
                                    new Vector2(22f, p.H - 64f), new Vector2(p.W - 44f, 48f), OnPrimary,
                                    "btn_bg", new Color(0.25f, 0.23f, 0.2f));
                 _tpBtn.GetComponent<Image>().color = UiSkin.ThemeColor("btn_dead_bg", new Color(0.81f, 0.75f, 0.63f));
+                // 面板右上角 ✕：收起（用 × 这个字形，动态字体一定有）
+                UiKit.Btn(pt, "tp-close", Tables.T("panel_close", "×"), 18,
+                          new Vector2(p.W - 46f, 8f), new Vector2(34f, 34f),
+                          () => { PanelOpen = false; Refresh(); }, "mode_bar_bg", new Color(0.25f, 0.23f, 0.2f));
+                // 收起后柜台右侧的【交易详情】入口
+                var openBtn = UiKit.Btn(_root, "tp-open", Tables.T("btn_trade_detail", "交易详情"), UiSkin.ThemePx("font_size_base", 17),
+                          new Vector2(1637f, 878f), new Vector2(150f, 40f),
+                          () => { PanelOpen = true; Refresh(); }, "list_bg", new Color(0.81f, 0.75f, 0.63f));
+                _tpOpenBtn = openBtn.GetComponent<Image>();
             }
 
             // 台面下的两个按钮 ＋ 睡袋
@@ -152,9 +169,35 @@ namespace Game.UI
             }
             if (Tables.Layout.TryGetValue("portrait", out var po))
             {
-                UiKit.Panel(_root, "portrait", new Vector2(po.X, po.Y), new Vector2(po.W, po.H), "portrait_bg", new Color(0.43f, 0.48f, 0.40f));
-                UiKit.Label(_root, "portrait-hint", Tables.T("portrait_hint", "（立绘占位）"), UiSkin.ThemePx("font_size_small", 15),
-                            new Color(0.85f, 0.87f, 0.78f), new Vector2(po.X, po.Y + po.H - 24f), new Vector2(po.W, 22f), TextAnchor.MiddleCenter);
+                // 正式立绘：ui_theme 里 portrait_bg 填了 sprite 名就用图；没填就画"人的剪影"占位
+                var sp = UiSkin.ThemeSprite("portrait_bg");
+                if (sp != null)
+                {
+                    var img = UiKit.Panel(_root, "portrait", new Vector2(po.X, po.Y), new Vector2(po.W, po.H), "portrait_bg", Color.white);
+                    img.sprite = sp;
+                    img.type = Image.Type.Simple;
+                }
+                else
+                {
+                    UiKit.Panel(_root, "portrait", new Vector2(po.X, po.Y), new Vector2(po.W, po.H), "portrait_bg", new Color(0.30f, 0.34f, 0.30f));
+                    var skin = UiSkin.ThemeColor("portrait_skin", new Color(0.62f, 0.55f, 0.46f));
+                    var cloth = UiSkin.ThemeColor("portrait_cloth", new Color(0.30f, 0.38f, 0.42f));
+                    var cx = po.X + po.W * 0.5f;
+                    // 肩
+                    UiKit.Panel(_root, "portrait-shoulder", new Vector2(cx - po.W * 0.34f, po.Y + po.H * 0.52f),
+                                new Vector2(po.W * 0.68f, po.H * 0.42f), "portrait_cloth", cloth);
+                    // 脖子
+                    UiKit.Panel(_root, "portrait-neck", new Vector2(cx - po.W * 0.06f, po.Y + po.H * 0.44f),
+                                new Vector2(po.W * 0.12f, po.H * 0.10f), "portrait_skin", skin);
+                    // 头
+                    UiKit.Panel(_root, "portrait-head", new Vector2(cx - po.W * 0.14f, po.Y + po.H * 0.18f),
+                                new Vector2(po.W * 0.28f, po.H * 0.30f), "portrait_skin", skin);
+                    // 头发
+                    UiKit.Panel(_root, "portrait-hair", new Vector2(cx - po.W * 0.15f, po.Y + po.H * 0.15f),
+                                new Vector2(po.W * 0.30f, po.H * 0.09f), "mode_bar_bg", new Color(0.25f, 0.23f, 0.20f));
+                    UiKit.Label(_root, "portrait-hint", Tables.T("portrait_hint", "（立绘占位）"), UiSkin.ThemePx("font_size_small", 15),
+                                new Color(0.85f, 0.87f, 0.78f), new Vector2(po.X, po.Y + po.H - 24f), new Vector2(po.W, 22f), TextAnchor.MiddleCenter);
+                }
             }
             if (Tables.Layout.TryGetValue("bubble", out var bub))
             {
@@ -186,6 +229,131 @@ namespace Game.UI
                             UiSkin.ThemeColor("repute_fg", new Color(0.94f, 0.91f, 0.82f)),
                             new Vector2(r.X, r.Y), new Vector2(r.W, r.H), TextAnchor.MiddleCenter);
             }
+        }
+
+        void BuildZoneMap()
+        {
+            var sizes = new Dictionary<Zone, (int, int)>();
+            foreach (var z in Zones.All)
+                if (Tables.Layout.TryGetValue(Zones.Key(z), out var r)) sizes[z] = (r.Cols, r.Rows);
+            _map = new ZoneMap(_state, sizes);
+        }
+
+        /// <summary>屏幕点落在哪个格子区（没有就 null）。</summary>
+        public Zone? ZoneAt(Vector2 screen)
+        {
+            foreach (var z in Zones.All)
+                if (_zones.TryGetValue(z, out var rt) && RectTransformUtility.RectangleContainsScreenPoint(rt, screen, null))
+                    return z;
+            return null;
+        }
+
+        /// <summary>屏幕点落在该区的第几格。</summary>
+        public bool CellAt(Zone z, Vector2 screen, out int col, out int row)
+        {
+            col = row = -1;
+            if (!_zones.TryGetValue(z, out var rt) || !_zoneRows.TryGetValue(z, out var r)) return false;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, screen, null, out var local)) return false;
+            var x = local.x;
+            var y = -local.y;                       // rt 的 pivot 在左上：local.y 向上为正
+            col = Mathf.FloorToInt(x / (r.Cell + r.Gap));
+            row = Mathf.FloorToInt(y / (r.Cell + r.Gap));
+            return col >= 0 && row >= 0 && col < r.Cols && row < r.Rows;
+        }
+
+        public ItemInstance ItemAt(Vector2 screen)
+        {
+            foreach (var it in _state.Items)
+            {
+                if (!_itemViews.TryGetValue(it.Id, out var rt)) continue;
+                if (RectTransformUtility.RectangleContainsScreenPoint(rt, screen, null)) return it;
+            }
+            return null;
+        }
+
+        void MoveItem(ItemInstance it, Zone to, int col, int row)
+        {
+            var from = it.Zone;
+            if (to == Zone.Counter && from != Zone.Counter) it.Origin = from;
+            if (from == Zone.Counter && to != Zone.Counter)
+            {
+                if (to == Zone.Npc) it.Tag = "买走";
+                it.Origin = null;
+            }
+            it.Zone = to;
+            it.Col = col;
+            it.Row = row;
+        }
+
+        /// <summary>Alt＋左键：不在台面上就送上台面；在台面上就按 origin 拿回。</summary>
+        public void QuickMove(ItemInstance it)
+        {
+            if (it == null) return;
+            if (it.Zone == Zone.Counter)
+            {
+                var back = it.Origin ?? Zone.Floor;
+                if (_map.FindSpot(back, it.Col, it.Row, it.W, it.H, it, out var c, out var r)) MoveItem(it, back, c, r);
+            }
+            else
+            {
+                if (!_map.Allowed(it, Zone.Counter)) { Debug.Log("[柜台] 这件货不上台面（他刚买走的）"); return; }
+                if (_map.FindSpot(Zone.Counter, 0, 0, it.W, it.H, it, out var c, out var r)) MoveItem(it, Zone.Counter, c, r);
+                else Debug.Log("[柜台] 交易柜台没有地方放这个");
+            }
+            Refresh();
+        }
+
+        public void BeginDrag(ItemInstance it)
+        {
+            if (it == null) return;
+            Dragging = it;
+            if (_itemViews.TryGetValue(it.Id, out var rt))
+            {
+                rt.SetParent(_root, true);
+                rt.SetAsLastSibling();
+                var img = rt.GetComponent<Image>();
+                if (img != null) img.color = new Color(img.color.r, img.color.g, img.color.b, 0.75f);
+            }
+        }
+
+        public void DragTo(Vector2 screen)
+        {
+            if (Dragging == null) return;
+            if (!_itemViews.TryGetValue(Dragging.Id, out var rt)) return;
+            if (!RectTransformUtility.ScreenPointToWorldPointInRectangle((RectTransform)_root, screen, null, out var world)) return;
+            rt.position = world - new Vector3(rt.sizeDelta.x * 0.5f, rt.sizeDelta.y * 0.5f, 0f);
+        }
+
+        public void RotateDragged()
+        {
+            if (Dragging == null) return;
+            var w = Dragging.W;
+            Dragging.W = Dragging.H;
+            Dragging.H = w;
+            if (_itemViews.TryGetValue(Dragging.Id, out var rt))
+            {
+                var cp = _zoneRows.ContainsKey(Dragging.Zone) ? _zoneRows[Dragging.Zone].Cell : 26f;
+                var gap = _zoneRows.ContainsKey(Dragging.Zone) ? _zoneRows[Dragging.Zone].Gap : 2f;
+                rt.sizeDelta = new Vector2(Dragging.W * cp + (Dragging.W - 1) * gap,
+                                           Dragging.H * cp + (Dragging.H - 1) * gap);
+            }
+        }
+
+        /// <summary>放手：落在允许的区、且放得下 → 落格；否则找就近空格；再不行就弹回原处。</summary>
+        public void DropAt(Vector2 screen)
+        {
+            var it = Dragging;
+            Dragging = null;
+            if (it == null) return;
+            var to = ZoneAt(screen);
+            if (to.HasValue && _map.Allowed(it, to.Value))
+            {
+                if (CellAt(to.Value, screen, out var c, out var r) && _map.CanPlace(to.Value, c, r, it.W, it.H, it))
+                    MoveItem(it, to.Value, c, r);
+                else if (_map.FindSpot(to.Value, 0, 0, it.W, it.H, it, out var fc, out var fr))
+                    MoveItem(it, to.Value, fc, fr);
+            }
+            Refresh();
         }
 
         static Color Ink() => UiSkin.ThemeColor("panel_fg", new Color(0.18f, 0.16f, 0.14f));
@@ -225,6 +393,7 @@ namespace Game.UI
             // 货：清掉上一轮，按状态重画
             foreach (var go in _dynamic) Object.Destroy(go);
             _dynamic.Clear();
+            _itemViews.Clear();
             foreach (var it in _state.Items) DrawItem(it);
 
             var mode = CurrentMode();
@@ -250,6 +419,10 @@ namespace Game.UI
                 ? UiSkin.ThemeColor("btn_bg", new Color(0.25f, 0.23f, 0.2f))
                 : UiSkin.ThemeColor("btn_dead_bg", new Color(0.81f, 0.75f, 0.63f));
 
+            if (_panel != null) _panel.gameObject.SetActive(PanelOpen);
+            if (_tpOpenBtn != null) _tpOpenBtn.gameObject.SetActive(!PanelOpen);
+            if (_panel != null) _panel.gameObject.SetActive(PanelOpen);
+            if (_tpOpenBtn != null) _tpOpenBtn.gameObject.SetActive(!PanelOpen);
             if (_cardMoney != null) _cardMoney.text = _state.Cash.ToString("N0") + " μ";
             if (_bubble != null)
                 _bubble.text = _state.Opened
@@ -276,6 +449,7 @@ namespace Game.UI
             var t = UiKit.Label(img.transform, "name", it.Name, UiSkin.ThemePx("font_size_small", 15),
                                 UiSkin.ThemeColor("item_fg", new Color(0.94f, 0.91f, 0.82f)),
                                 Vector2.zero, new Vector2(size.x, 20f), TextAnchor.MiddleCenter);
+            _itemViews[it.Id] = (RectTransform)img.transform;
             _dynamic.Add(img.gameObject);
             _dynamic.Add(t.gameObject);
         }
@@ -333,6 +507,32 @@ namespace Game.UI
         int LeftCount() => _state.Opened ? (_state.CustomerPresent ? 1 : 0) : 1;
 
         // ------------------------------------------------------------------ 交互（先接三个，证明"代码生成的界面点得动"）
+        // ---- 给自测（命令行）用的公开接口 ----
+        public Mode ModeNow => CurrentMode();
+        public int TotalNow => Total(CurrentMode());
+        public int LeftCountNow => LeftCount();
+        public int SettleableNow => Settleable(CurrentMode()).Count;
+        public void ClickShop() => OnShopButton();
+        public void ClickPrimary() => OnPrimary();
+        public void ClickLeave() => OnLeaveClick();
+        public void TogglePanel(bool open) { PanelOpen = open; Refresh(); }
+        /// <summary>某区域中心的屏幕坐标（给自测模拟拖动用）。</summary>
+        public Vector2 ZoneCenterScreen(Zone z)
+        {
+            var rt = _zones[z];
+            var world = rt.TransformPoint(new Vector3(rt.rect.width * 0.5f, -rt.rect.height * 0.5f, 0f));
+            return RectTransformUtility.WorldToScreenPoint(null, world);
+        }
+
+        public bool PanelVisible => _panel != null && _panel.gameObject.activeSelf;
+        public bool OpenButtonVisible => _tpOpenBtn != null && _tpOpenBtn.gameObject.activeSelf;
+        public bool HasButton(string name)
+        {
+            foreach (var t in _root.GetComponentsInChildren<Transform>(true))
+                if (t.name == name) return true;
+            return false;
+        }
+
         void OnShopButton()
         {
             if (!_state.Opened)
@@ -353,6 +553,12 @@ namespace Game.UI
 
         void OnLeaveClick()
         {
+            // 离场：台面上的货按 origin 退回原处（01 篇《客人离开规则》）
+            foreach (var it in _state.Items.FindAll(i => i.Zone == Zone.Counter))
+            {
+                var back = it.Origin ?? Zone.Floor;
+                if (_map.FindSpot(back, it.Col, it.Row, it.W, it.H, it, out var c, out var r)) MoveItem(it, back, c, r);
+            }
             _state.CustomerPresent = false;
             Debug.Log("[柜台] 客人离场");
             Refresh();
@@ -362,7 +568,12 @@ namespace Game.UI
         {
             var mode = CurrentMode();
             var batch = Settleable(mode);
-            if (batch.Count == 0) { Debug.Log("[柜台] " + Tables.T("no_trade", "台面上没有可交易的货")); return; }
+            if (batch.Count == 0)
+            {
+                Debug.Log(mode == Mode.Blocked ? "[柜台] " + Tables.T("not_wanted", "台面上的货客人都不收")
+                                               : "[柜台] " + Tables.T("no_trade", "台面上没有可交易的货"));
+                return;
+            }
             var total = Total(mode);
             if (mode == Mode.Buy)
             {

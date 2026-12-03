@@ -15,6 +15,7 @@ namespace Game.Core
         public int W, H;              // 当前朝向下的占格（Q/E 换向）
         public bool Rotated;
         public Zone? Origin;          // 从哪个区上的台面（拿回时回原处）
+        public string Tag;            // 他刚买走的记 "买走"（不能再反手上台面）
 
         public string Name => Def != null ? Def.Name : ("#" + Id);
     }

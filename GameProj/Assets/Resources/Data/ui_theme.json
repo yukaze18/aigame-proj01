@@ -265,6 +265,20 @@
       "kind": "color",
       "value": "#4A5648",
       "desc": ""
+    },
+    {
+      "key": "portrait_skin",
+      "cn": "皮肤色",
+      "kind": "color",
+      "value": "#9E8C75",
+      "desc": "立绘剪影的肤色"
+    },
+    {
+      "key": "portrait_cloth",
+      "cn": "衣服色",
+      "kind": "color",
+      "value": "#4D616B",
+      "desc": "立绘剪影的衣服"
     }
   ]
 }
