@@ -26,7 +26,10 @@ namespace Game.UI
         readonly Dictionary<int, RectTransform> _itemViews = new Dictionary<int, RectTransform>();
         readonly Dictionary<Zone, UiLayout> _zoneRows = new Dictionary<Zone, UiLayout>();
         public bool PanelOpen = true;
+        public readonly List<ItemInstance> Selected = new List<ItemInstance>();
         public ItemInstance Dragging;
+        readonly Dictionary<int, Vector2Int> _dragOffset = new Dictionary<int, Vector2Int>();
+        RectTransform _marquee; Image _bagModal; RectTransform _bagGrid; bool _bagOpen;
         Image _tpOpenBtn;
         ZoneMap _map;
 
@@ -40,7 +43,6 @@ namespace Game.UI
         {
             var s = new CounterScreen(root, state);
             s.BuildStatic();
-            s.BuildZoneMap();
             s.Refresh();
             return s;
         }
@@ -54,6 +56,9 @@ namespace Game.UI
             UiKit.Panel(_root, "BG", Vector2.zero, stage, "stage_bg", new Color(0.16f, 0.19f, 0.17f));
 
             BuildSceneDressing();
+            BuildZoneMap();
+            BuildConsole();
+            BuildBagModal();
 
             // 四个格子区（坐标与格数全部读表）
             foreach (var zone in new[] { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor })
@@ -129,7 +134,7 @@ namespace Game.UI
             if (Tables.Layout.TryGetValue("btn_dialog", out var bd))
             {
                 UiKit.Btn(_root, "btn-dialog", Tables.T("btn_dialog", "对话"),
-                          UiSkin.ThemePx("font_size_base", 17), new Vector2(bd.X, bd.Y), new Vector2(bd.W, bd.H), null,
+                          UiSkin.ThemePx("font_size_base", 17), new Vector2(bd.X, bd.Y), new Vector2(bd.W, bd.H), OnDialogClick,
                           "list_bg", new Color(0.77f, 0.72f, 0.61f));
             }
             if (Tables.Layout.TryGetValue("btn_leave", out var bl))
@@ -141,7 +146,7 @@ namespace Game.UI
             if (Tables.Layout.TryGetValue("sleep", out var sl))
             {
                 UiKit.Btn(_root, "sleep", Tables.T("btn_sleep", "睡袋 · 结束一天"), UiSkin.ThemePx("font_size_base", 17),
-                          new Vector2(sl.X, sl.Y), new Vector2(sl.W, sl.H), null,
+                          new Vector2(sl.X, sl.Y), new Vector2(sl.W, sl.H), OnSleepClick,
                           "list_bg", new Color(0.5f, 0.44f, 0.38f));
             }
         }
@@ -239,12 +244,137 @@ namespace Game.UI
             _map = new ZoneMap(_state, sizes);
         }
 
+        /// <summary>屏幕控制台（照原型：控制台默认打开）——最近几行日志直接看得见。</summary>
+        void BuildConsole()
+        {
+            var c = _console = UiKit.Panel(_root, "console", new Vector2(24f, 900f), new Vector2(1000f, 160f),
+                                           "bubble_bg", new Color(0.10f, 0.10f, 0.09f, 0.86f));
+            _consoleText = UiKit.Label(_console.transform, "console-text", "", 14,
+                                       new Color(0.85f, 0.87f, 0.78f), new Vector2(12f, 8f), new Vector2(976f, 144f));
+            Application.logMessageReceived += OnLog;
+        }
+
+        Image _console; Text _consoleText;
+        readonly List<string> _lines = new List<string>();
+
+        void OnLog(string msg, string stack, LogType type)
+        {
+            if (msg.StartsWith("[自测]") || msg.StartsWith("[Tables]") || msg.StartsWith("[AppBootstrap]")) return;
+            _lines.Add(msg);
+            while (_lines.Count > 6) _lines.RemoveAt(0);
+            if (_consoleText != null) _consoleText.text = string.Join("\n", _lines);
+        }
+
+        /// <summary>背包（容器）弹窗：双击容器物品打开，里面是 inner_grid 的内网格，可往里拖放（照原型）。</summary>
+        void BuildBagModal()
+        {
+            float w = 300f, h = 260f, x = 1408f, y = 640f;
+            if (Tables.Layout.TryGetValue("bag_modal", out var m)) { x = m.X; y = m.Y; w = m.W; h = m.H; }
+            _bagModal = UiKit.Panel(_root, "bag-modal", new Vector2(x, y), new Vector2(w, h), "panel_bg", new Color(0.91f, 0.86f, 0.76f), "panel_bg_sprite");
+            var fg = UiSkin.ThemeColor("panel_fg", new Color(0.18f, 0.16f, 0.14f));
+            UiKit.Label(_bagModal.transform, "bag-title", Tables.T("bag_title", "背包（容器 · 内网格）"), UiSkin.ThemePx("font_size_small", 15), fg,
+                        new Vector2(14f, 12f), new Vector2(w - 60f, 22f));
+            UiKit.Btn(_bagModal.transform, "bag-close", Tables.T("panel_close", "×"), 18, new Vector2(w - 44f, 8f), new Vector2(34f, 34f),
+                      () => { _bagOpen = false; Refresh(); }, "mode_bar_bg", new Color(0.25f, 0.23f, 0.2f));
+            var grid = UiKit.Rect(_bagModal.transform, "bag-grid", new Vector2(14f, 46f), new Vector2(w - 28f, h - 60f), new Vector2(0f, 1f));
+            _bagGrid = grid;
+            float cell = 34f, gap = 2f;
+            int cols = 3, rows = 3;
+            foreach (var it in _state.Items)
+                if (it.Def != null && !string.IsNullOrEmpty(it.Def.InnerGrid))
+                {
+                    Tables.ParseSize(it.Def.InnerGrid, out cols, out rows);
+                    break;
+                }
+            if (_map != null) _map.SetSize(Zone.Bag, cols, rows);
+            _bagCols = cols; _bagRows = rows; _bagCell = cell; _bagGap = gap;
+            for (var r = 0; r < rows; r++)
+                for (var c = 0; c < cols; c++)
+                    UiKit.Panel(grid, "bag-cell", new Vector2(c * (cell + gap), r * (cell + gap)), new Vector2(cell, cell),
+                                "slot_bg", new Color(0.17f, 0.20f, 0.17f));
+            _zones[Zone.Bag] = grid;
+            _bagModal.gameObject.SetActive(false);
+
+            // 选框（照原型：虚线框 + 淡填充）
+            _marquee = UiKit.Rect(_root, "marquee", Vector2.zero, Vector2.zero, new Vector2(0f, 1f));
+            var mimg = _marquee.gameObject.AddComponent<Image>();
+            mimg.color = new Color(0.73f, 0.57f, 0.20f, 0.16f);
+            mimg.raycastTarget = false;
+            _marquee.gameObject.SetActive(false);
+        }
+
+        int _bagCols = 3, _bagRows = 3; float _bagCell = 34f, _bagGap = 2f;
+        public bool BagOpen => _bagOpen;
+        public int BagCells => _bagRows * _bagCols;
+        public int BagItemCount => _state.Items.FindAll(i => i.Zone == Zone.Bag).Count;
+
+        /// <summary>双击容器物品：开／关背包内网格（照原型"双击背包打开内网格"）。</summary>
+        public bool ToggleBagFor(ItemInstance it)
+        {
+            if (it == null || it.Def == null || string.IsNullOrEmpty(it.Def.InnerGrid)) return false;
+            _bagOpen = !_bagOpen;
+            Refresh();
+            return true;
+        }
+
+        public void SetSelected(List<ItemInstance> list)
+        {
+            Selected.Clear();
+            if (list != null) Selected.AddRange(list);
+            Refresh();
+        }
+
+        /// <summary>框选：给一个屏幕矩形，选中所有与它相交的物品；点一下（没框到）就是清空。</summary>
+        public int SelectInRect(Vector2 a, Vector2 b)
+        {
+            var rect = new Rect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Abs(a.x - b.x), Mathf.Abs(a.y - b.y));
+            Selected.Clear();
+            foreach (var it in _state.Items)
+            {
+                if (!_itemViews.TryGetValue(it.Id, out var rt)) continue;
+                var corners = new Vector3[4];
+                rt.GetWorldCorners(corners);
+                var minX = float.MaxValue; var minY = float.MaxValue;
+                var maxX = float.MinValue; var maxY = float.MinValue;
+                foreach (var c in corners)
+                {
+                    var sp = RectTransformUtility.WorldToScreenPoint(null, c);
+                    if (sp.x < minX) minX = sp.x;
+                    if (sp.y < minY) minY = sp.y;
+                    if (sp.x > maxX) maxX = sp.x;
+                    if (sp.y > maxY) maxY = sp.y;
+                }
+                if (rect.Overlaps(new Rect(minX, minY, maxX - minX, maxY - minY))) Selected.Add(it);   // 相交即选中
+            }
+            Refresh();
+            return Selected.Count;
+        }
+
+        public void MarqueeShow(Vector2 a, Vector2 b, bool show)
+        {
+            if (_marquee == null) return;
+            _marquee.gameObject.SetActive(show);
+            if (!show) return;
+            var rt = (RectTransform)_root;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, a, null, out var la)) return;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, b, null, out var lb)) return;
+            var size = rt.rect.size;
+            var p1 = new Vector2(la.x + size.x * 0.5f, size.y * 0.5f - la.y);
+            var p2 = new Vector2(lb.x + size.x * 0.5f, size.y * 0.5f - lb.y);
+            var pos = new Vector2(Mathf.Min(p1.x, p2.x), Mathf.Min(p1.y, p2.y));
+            _marquee.anchoredPosition = new Vector2(pos.x, -pos.y);
+            _marquee.sizeDelta = new Vector2(Mathf.Abs(p1.x - p2.x), Mathf.Abs(p1.y - p2.y));
+        }
+
         /// <summary>屏幕点落在哪个格子区（没有就 null）。</summary>
         public Zone? ZoneAt(Vector2 screen)
         {
             foreach (var z in Zones.All)
+            {
+                if (z == Zone.Bag && !_bagOpen) continue;
                 if (_zones.TryGetValue(z, out var rt) && RectTransformUtility.RectangleContainsScreenPoint(rt, screen, null))
                     return z;
+            }
             return null;
         }
 
@@ -303,10 +433,26 @@ namespace Game.UI
             Refresh();
         }
 
+        /// <summary>没拖动时按 Q／E：旋转所有选中的货（照原型）。</summary>
+        public void RotateSelected()
+        {
+            foreach (var g in Selected) { var w0 = g.W; g.W = g.H; g.H = w0; }
+            if (Selected.Count > 0) Refresh();
+        }
+
         public void BeginDrag(ItemInstance it)
         {
             if (it == null) return;
             Dragging = it;
+            _dragOffset.Clear();
+            if (Selected.Count > 1 && Selected.Contains(it))
+            {
+                foreach (var s in Selected) _dragOffset[s.Id] = new Vector2Int(s.Col - it.Col, s.Row - it.Row);
+            }
+            else
+            {
+                _dragOffset[it.Id] = Vector2Int.zero;
+            }
             if (_itemViews.TryGetValue(it.Id, out var rt))
             {
                 rt.SetParent(_root, true);
@@ -327,6 +473,8 @@ namespace Game.UI
         public void RotateDragged()
         {
             if (Dragging == null) return;
+            var group = (Selected.Count > 1 && Selected.Contains(Dragging)) ? Selected : new List<ItemInstance> { Dragging };
+            foreach (var g in group) { var w0 = g.W; g.W = g.H; g.H = w0; }
             var w = Dragging.W;
             Dragging.W = Dragging.H;
             Dragging.H = w;
@@ -340,6 +488,32 @@ namespace Game.UI
         }
 
         /// <summary>放手：落在允许的区、且放得下 → 落格；否则找就近空格；再不行就弹回原处。</summary>
+        List<(ItemInstance it, int col, int row)> _lastPlan;
+        string _planWhy = "";
+
+        /// <summary>按"锚点 + 相对偏移"试着给整组排位；成功返回 true 并把结果放 _lastPlan。</summary>
+        bool TryPlan(Zone to, ref int anchorC, ref int anchorR, List<ItemInstance> members, List<int> groupIds)
+        {
+            _lastPlan = new List<(ItemInstance it, int col, int row)>();
+            _planWhy = "";
+            var baseIt = members.Count > 0 ? members[0] : null;
+            if (baseIt == null) return false;
+            var bOff = _dragOffset[baseIt.Id];
+            foreach (var m in members)
+            {
+                var off = _dragOffset[m.Id];
+                var tc = anchorC + (off.x - bOff.x);
+                var tr = anchorR + (off.y - bOff.y);
+                if (!_map.CanPlaceIgnoring(to, tc, tr, m.W, m.H, groupIds))
+                { _planWhy = m.Name + " 落点被别的货占了"; return false; }
+                foreach (var q in _lastPlan)
+                    if (tc < q.col + q.it.W && q.col < tc + m.W && tr < q.row + q.it.H && q.row < tr + m.H)
+                    { _planWhy = m.Name + " 与组内 " + q.it.Name + " 重叠"; return false; }
+                _lastPlan.Add((m, tc, tr));
+            }
+            return true;
+        }
+
         public void DropAt(Vector2 screen)
         {
             var it = Dragging;
@@ -348,11 +522,43 @@ namespace Game.UI
             var to = ZoneAt(screen);
             if (to.HasValue && _map.Allowed(it, to.Value))
             {
-                if (CellAt(to.Value, screen, out var c, out var r) && _map.CanPlace(to.Value, c, r, it.W, it.H, it))
-                    MoveItem(it, to.Value, c, r);
-                else if (_map.FindSpot(to.Value, 0, 0, it.W, it.H, it, out var fc, out var fr))
-                    MoveItem(it, to.Value, fc, fr);
+                if (!CellAt(to.Value, screen, out var c, out var r))
+                {
+                    if (!_map.FindSpot(to.Value, 0, 0, it.W, it.H, it, out c, out r)) { Refresh(); return; }
+                }
+                // 整组：先把每件按相对偏移算好落点，**全都放得下才搬**（放不下整组弹回）
+                // 整组落格：先按"落点 + 相对偏移"试；不成就**在目标区里扫一个能整体放下的位置**
+                var groupIds = new List<int>(_dragOffset.Keys);
+                var members = new List<ItemInstance>();
+                foreach (var kv in _dragOffset)
+                {
+                    var m = _state.Items.Find(x => x.Id == kv.Key);
+                    if (m != null) members.Add(m);
+                }
+                List<(ItemInstance it, int col, int row)> plan = null;
+                int anchorC = c, anchorR = r;
+                if (TryPlan(to.Value, ref anchorC, ref anchorR, members, groupIds)) plan = _lastPlan;
+                if (plan == null && _map.Size(to.Value).cols > 0)
+                {
+                    // 全扫：从离落点最近的格子开始，找第一处能整体放下的
+                    var (cols, rows) = _map.Size(to.Value);
+                    var best = int.MaxValue;
+                    for (var rr = 0; rr < rows; rr++)
+                    for (var cc = 0; cc < cols; cc++)
+                    {
+                        var ac = cc; var ar = rr;
+                        if (!TryPlan(to.Value, ref ac, ref ar, members, groupIds)) continue;
+                        var d = (cc - c) * (cc - c) + (rr - r) * (rr - r);
+                        if (d >= best) continue;
+                        best = d; plan = new List<(ItemInstance it, int col, int row)>(_lastPlan);
+                    }
+                }
+                if (plan != null)
+                    foreach (var p in plan) MoveItem(p.it, to.Value, p.col, p.row);
+                else
+                    Debug.Log($"[柜台] 这组放不下（{_planWhy}）→ 整组弹回。落点 {c},{r} · 组内 {_dragOffset.Count} 件");
             }
+            _dragOffset.Clear();
             Refresh();
         }
 
@@ -419,8 +625,10 @@ namespace Game.UI
                 ? UiSkin.ThemeColor("btn_bg", new Color(0.25f, 0.23f, 0.2f))
                 : UiSkin.ThemeColor("btn_dead_bg", new Color(0.81f, 0.75f, 0.63f));
 
+            if (_bagModal != null) _bagModal.gameObject.SetActive(_bagOpen);
             if (_panel != null) _panel.gameObject.SetActive(PanelOpen);
             if (_tpOpenBtn != null) _tpOpenBtn.gameObject.SetActive(!PanelOpen);
+            if (_bagModal != null) _bagModal.gameObject.SetActive(_bagOpen);
             if (_panel != null) _panel.gameObject.SetActive(PanelOpen);
             if (_tpOpenBtn != null) _tpOpenBtn.gameObject.SetActive(!PanelOpen);
             if (_cardMoney != null) _cardMoney.text = _state.Cash.ToString("N0") + " μ";
@@ -438,9 +646,10 @@ namespace Game.UI
         void DrawItem(ItemInstance it)
         {
             if (!_zones.TryGetValue(it.Zone, out var zoneRt)) return;
-            if (!Tables.Layout.TryGetValue(ZoneKey(it.Zone), out var row)) return;
-            var cp = row.Cell;
-            var gap = row.Gap;
+            float cp, gap;
+            if (it.Zone == Zone.Bag) { cp = _bagCell; gap = _bagGap; }        // 背包内网格按弹窗尺寸
+            else if (Tables.Layout.TryGetValue(ZoneKey(it.Zone), out var row)) { cp = row.Cell; gap = row.Gap; }
+            else return;
             var size = new Vector2(it.W * cp + (it.W - 1) * gap, it.H * cp + (it.H - 1) * gap);
             var pos = new Vector2(it.Col * (cp + gap), it.Row * (cp + gap));
             var icon = UiSkin.ItemIcon(it.Def);
@@ -449,6 +658,22 @@ namespace Game.UI
             var t = UiKit.Label(img.transform, "name", it.Name, UiSkin.ThemePx("font_size_small", 15),
                                 UiSkin.ThemeColor("item_fg", new Color(0.94f, 0.91f, 0.82f)),
                                 Vector2.zero, new Vector2(size.x, 20f), TextAnchor.MiddleCenter);
+            // 选中高亮（照原型：选中件描边）
+            if (Selected.Contains(it))
+            {
+                var ol = img.gameObject.AddComponent<Outline>();
+                ol.effectColor = new Color(0.95f, 0.85f, 0.35f);
+                ol.effectDistance = new Vector2(2f, 2f);
+            }
+            // 台面上的货打「买/卖」标（照原型）
+            if (it.Zone == Zone.Counter)
+            {
+                var isBuy = it.Origin == Zone.Npc;
+                UiKit.Label(img.transform, "tag", isBuy ? Tables.T("tag_buy", "买") : Tables.T("tag_sell", "卖"),
+                            UiSkin.ThemePx("font_size_small", 13),
+                            isBuy ? new Color(0.63f, 0.82f, 0.55f) : new Color(0.93f, 0.72f, 0.45f),
+                            new Vector2(size.x - 16f, 0f), new Vector2(16f, 16f), TextAnchor.UpperRight);
+            }
             _itemViews[it.Id] = (RectTransform)img.transform;
             _dynamic.Add(img.gameObject);
             _dynamic.Add(t.gameObject);
@@ -516,6 +741,32 @@ namespace Game.UI
         public void ClickPrimary() => OnPrimary();
         public void ClickLeave() => OnLeaveClick();
         public void TogglePanel(bool open) { PanelOpen = open; Refresh(); }
+        /// <summary>某件货的屏幕中心（给自测模拟框选/拖动）。</summary>
+        public Vector2 ItemScreenPoint(ItemInstance it)
+        {
+            if (it == null || !_itemViews.TryGetValue(it.Id, out var rt)) return Vector2.zero;
+            var w = rt.TransformPoint(new Vector3(rt.rect.width * 0.5f, -rt.rect.height * 0.5f, 0f));
+            return RectTransformUtility.WorldToScreenPoint(null, w);
+        }
+
+        /// <summary>当前拖动带着几件（组拖用）。</summary>
+        public int DragOffsets => _dragOffset.Count;
+
+        public void SelectedAdd(ItemInstance it) { if (it != null && !Selected.Contains(it)) Selected.Add(it); }
+        public int SelectedCount => Selected.Count;
+
+        /// <summary>某区第 (col,row) 格中心的屏幕坐标（给自测精确落点用）。</summary>
+        public Vector2 CellScreenPoint(Zone z, int col, int row)
+        {
+            if (!_zones.TryGetValue(z, out var rt)) return Vector2.zero;
+            float cp, gap;
+            if (z == Zone.Bag) { cp = _bagCell; gap = _bagGap; }
+            else if (_zoneRows.TryGetValue(z, out var r)) { cp = r.Cell; gap = r.Gap; }
+            else return Vector2.zero;
+            var local = new Vector3(col * (cp + gap) + cp * 0.5f, -(row * (cp + gap) + cp * 0.5f), 0f);
+            return RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(local));
+        }
+
         /// <summary>某区域中心的屏幕坐标（给自测模拟拖动用）。</summary>
         public Vector2 ZoneCenterScreen(Zone z)
         {
@@ -549,6 +800,22 @@ namespace Game.UI
                 Debug.Log("[柜台] 结束营业：进入夜间行动");
             }
             Refresh();
+        }
+
+        /// <summary>对话：走《对话与选项》（SY-09）。现在只回一句，等那个系统落地。</summary>
+        void OnDialogClick()
+        {
+            Debug.Log(_state.CurrentNpc != null
+                ? "[柜台] 对话：「" + _state.CurrentNpc.Name + "」看着你，等你开口。（对话与选项系统还没接）"
+                : "[柜台] 对话：柜台前没人。");
+        }
+
+        /// <summary>睡袋：结束一天。夜里那两段（夜间行动／夜间生产）还没接。</summary>
+        void OnSleepClick()
+        {
+            Debug.Log(_state.Opened
+                ? "[柜台] 睡袋：先【结束营业】再睡。"
+                : "[柜台] 睡袋：结束一天 → 夜间行动／夜间生产（还没接）。");
         }
 
         void OnLeaveClick()

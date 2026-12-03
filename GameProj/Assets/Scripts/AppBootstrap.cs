@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -152,7 +153,53 @@ public class AppBootstrap : MonoBehaviour
         }
         else Check(false, "找不到可拖的货（银锭）");
 
-        // ⑦ 面板开关（查真的存在与可见，不只是标志位）
+        // ⑦ 框选多选 + 整组拖动（照原型：选中 2 件 → 整组落下 2 件）
+        if (hide2 != null) { scr.BeginDrag(hide2); scr.DropAt(scr.ZoneCenterScreen(Zone.Floor)); }   // 银锭先回物品栏
+        var p1 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("药水"));
+        var p2 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("匕首"));
+        Check(p1 != null && p2 != null, "主物品栏里有两件可以框选的货（药水＋匕首）");
+        if (p1 == null || p2 == null) { Debug.Log("[自测] 结果：PASS " + pass + " · FAIL " + fail); return; }
+        var rectA = scr.ItemScreenPoint(p1);
+        var rectB = scr.ItemScreenPoint(p2);
+        var picked = scr.SelectInRect(new Vector2(rectA.x - 6, rectA.y - 6), new Vector2(rectB.x + 6, rectB.y + 6));
+        Check(picked >= 2, $"框选：选中 {picked} 件（≥2）");
+        // 整组拖到交易柜台
+        scr.BeginDrag(p1);
+        Check(scr.DragOffsets == 2, $"整组拖动：带着 {scr.DragOffsets} 件的相对位置");
+        scr.DropAt(scr.ZoneCenterScreen(Zone.Counter));
+        Check(p1.Zone == Zone.Counter && p2.Zone == Zone.Counter, "整组拖动：两件一起落到台面");
+        // 整组拿回
+        scr.BeginDrag(p1); scr.DropAt(scr.CellScreenPoint(Zone.Floor, 1, 5));   // 落到已知空格
+        Check(p1.Zone == Zone.Floor && p2.Zone == Zone.Floor, "整组拖动：两件一起拿回主物品栏");
+
+        // ⑧ 背包（容器）：双击开内网格 → 往里装一件 → 关掉
+        var bag = st.Items.Find(i => i.Def != null && !string.IsNullOrEmpty(i.Def.InnerGrid));
+        Check(bag != null, "主物品栏里有容器物品（旅行背包）");
+        Check(scr.ToggleBagFor(bag) && scr.BagOpen, "双击背包：打开内网格");
+        Check(scr.BagCells == 9, $"内网格格数 = {scr.BagCells}（3×3）");
+        var into = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("银锭"));
+        scr.BeginDrag(into);
+        scr.DropAt(scr.ZoneCenterScreen(Zone.Bag));
+        Check(into.Zone == Zone.Bag, "物品能装进背包");
+        // 从背包拿出来
+        scr.BeginDrag(into);
+        scr.DropAt(scr.ZoneCenterScreen(Zone.Floor));
+        Check(into.Zone == Zone.Floor, "物品能从背包拿出来");
+        scr.ToggleBagFor(bag);
+        Check(!scr.BagOpen, "再双击：背包内网格关掉");
+
+        // ⑨ 旋转：Q／E 换朝向
+        var rot = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("匕首"));
+        var wBefore = rot.W; var hBefore = rot.H;
+        scr.SetSelected(new List<ItemInstance> { rot });
+        scr.RotateSelected();
+        Check(rot.W == hBefore && rot.H == wBefore, $"旋转：{wBefore}×{hBefore} → {rot.W}×{rot.H}");
+        scr.RotateSelected();
+
+        // ⑩ 对话／睡袋：接上了（与原型一致：先只回话）
+        Check(scr.HasButton("btn-dialog") && scr.HasButton("sleep"), "对话 与 睡袋 按钮都在");
+
+        // ⑪ 面板开关（查真的存在与可见，不只是标志位）
         Check(scr.HasButton("tp-close"), "面板右上角有 ✕ 按钮");
         Check(scr.HasButton("tp-open"), "柜台右侧有【交易详情】按钮");
         scr.TogglePanel(false);

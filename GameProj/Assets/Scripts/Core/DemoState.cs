@@ -3,7 +3,7 @@ using Game.Data;
 
 namespace Game.Core
 {
-    public enum Zone { Npc, Counter, Floor, Display }
+    public enum Zone { Npc, Counter, Floor, Display, Bag }
 
     /// <summary>摆在某个格子区里的一件货。</summary>
     public class ItemInstance

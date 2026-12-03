@@ -5,7 +5,7 @@ namespace Game.Core
 {
     public static class Zones
     {
-        public static readonly Zone[] All = { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor };
+        public static readonly Zone[] All = { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor, Zone.Bag };
 
         public static string Key(Zone z)
         {
@@ -14,6 +14,7 @@ namespace Game.Core
                 case Zone.Npc: return "npc";
                 case Zone.Counter: return "counter";
                 case Zone.Floor: return "floor";
+                case Zone.Bag: return "bag";
                 default: return "display";
             }
         }
@@ -25,6 +26,7 @@ namespace Game.Core
                 case "npc": return Zone.Npc;
                 case "counter": return Zone.Counter;
                 case "floor": return Zone.Floor;
+                case "bag": return Zone.Bag;
                 default: return Zone.Display;
             }
         }
@@ -46,6 +48,7 @@ namespace Game.Core
         }
 
         public (int cols, int rows) Size(Zone z) => _size.TryGetValue(z, out var v) ? v : (0, 0);
+        public void SetSize(Zone z, int cols, int rows) => _size[z] = (cols, rows);
 
         bool Occupied(Zone z, int col, int row, int w, int h, ItemInstance ignore)
         {
@@ -66,6 +69,19 @@ namespace Game.Core
 
         public bool CanPlace(Zone z, int col, int row, int w, int h, ItemInstance ignore = null)
             => InBounds(z, col, row, w, h) && !Occupied(z, col, row, w, h, ignore);
+
+        /// <summary>落格判定，但**一次性忽略一组货**（整组拖动时，同组伙伴的旧位置不算占用）。</summary>
+        public bool CanPlaceIgnoring(Zone z, int col, int row, int w, int h, System.Collections.Generic.ICollection<int> ignoreIds)
+        {
+            if (!InBounds(z, col, row, w, h)) return false;
+            foreach (var it in _s.Items)
+            {
+                if (it.Zone != z) continue;
+                if (ignoreIds != null && ignoreIds.Contains(it.Id)) continue;
+                if (col < it.Col + it.W && it.Col < col + w && row < it.Row + it.H && it.Row < row + h) return false;
+            }
+            return true;
+        }
 
         /// <summary>从离 (col,row) 最近的地方开始，找一块能放下 w×h 的连片空格。</summary>
         public bool FindSpot(Zone z, int wantCol, int wantRow, int w, int h, ItemInstance ignore,
@@ -98,6 +114,8 @@ namespace Game.Core
         {
             if (it == null) return false;
             if (it.Zone == to) return true;
+            if (to == Zone.Bag) return it.Zone == Zone.Floor && (it.Def == null || string.IsNullOrEmpty(it.Def.InnerGrid));
+            if (it.Zone == Zone.Bag) return to == Zone.Floor;
             if (to == Zone.Display) return it.Zone == Zone.Floor || it.Zone == Zone.Counter ||
                                          (it.Def != null && !string.IsNullOrEmpty(it.Def.InnerGrid));
             if (it.Zone == Zone.Display) return to == Zone.Floor || to == Zone.Counter ||
