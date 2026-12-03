@@ -116,8 +116,10 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
 
       alt("#g-npc .item");
       assert($("#g-counter .tag") && $("#g-counter .tag").textContent === "买", "Alt 上架：打「买」标");
+      assert($("#ledger .line.out"), "流水：上架后立刻列出支出（红）");
       alt("#g-counter .item");
       assert(all("#g-npc .item").length === 4, "Alt 取消：退回 NPC 柜台");
+      assert(all("#ledger .line").length === 0 && $("#ledger .empty"), "拿回后流水清空");
 
       const a = at("#g-floor", 5, 29), b = at("#g-floor", 141, 68);
       fire($("#g-floor"), "mousedown", ...a); fire(document, "mousemove", ...b); fire(document, "mouseup", ...b);
@@ -128,15 +130,12 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
       const dst = at("#g-counter", 8, 8);
       fire(document, "mousemove", ...dst); fire(document, "mouseup", ...dst);
       assert(all("#g-counter .item").length === 2, "整组拖动：落下 2 件");
-
-      alt("#g-npc .item");                       // 再挑一件"要买的" → 流水里同时有收入和支出
-      $("#btn-settle").click();
-      const lines = all("#ledger .line");
-      assert($("#v-budget").textContent === "40 μ", "结算：预算扣到 40 μ");
-      assert(lines.length >= 3, "结算面板底部有流水（" + lines.length + " 条）");
-      assert($("#ledger .line.in").textContent.indexOf("+360 μ") >= 0, "流水：卖出记 +360 μ（绿）");
-      assert($("#ledger .line.out"), "流水：支出记红字");
+      assert($("#ledger .line.in").textContent.indexOf("+360 μ") >= 0, "流水：待结算里卖出记 +360 μ（绿）");
       assert($("#ledger .line.net"), "流水：有净额一条");
+
+      $("#btn-settle").click();
+      assert($("#v-budget").textContent === "40 μ", "结算：预算扣到 40 μ");
+      assert(all("#ledger .line").length === 0 && $("#ledger .empty"), "结算后流水清空");
 
       const bag = all("#g-floor .item").find(i => i.textContent === "背包");
       fire(bag, "dblclick", 0, 0);
@@ -147,6 +146,15 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
       const into = at("#bag-inner", 5, 5);
       fire(document, "mousemove", ...into); fire(document, "mouseup", ...into);
       assert($("#bag-inner .item"), "物品能装进背包");
+
+      // 最后再摆一批，停在"待结算"状态：预算只剩 40 μ，所以这一件必触发折算
+      const sellable = all("#g-floor .item").find(el =>
+        /^(匕首|银锭|兽皮)/.test(el.textContent) && el.textContent.indexOf("买走") < 0);
+      assert(sellable, "主物品栏里找得到还可卖的货");
+      const sr = sellable.getBoundingClientRect();
+      fire(sellable, "mousedown", sr.left + 3, sr.top + 3, { altKey: true });
+      assert($("#ledger .line.in"), "流水：再摆货立刻又出现（收入绿）");
+      assert($("#ledger .line.fold"), "流水：超预算出现折算行（金）");
 
       return "PASS  " + seen.length + " 项：\\n  " + seen.join("\\n  ");
     })()`,

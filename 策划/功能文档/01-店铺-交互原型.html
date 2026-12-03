@@ -316,6 +316,37 @@
 
   /* ===== 合计面板 ===== */
   function stagedItems(){ return items.filter(function(i){ return i.key==="counter"; }); }
+  /* 流水是**待结算预览**：台面上有什么就列什么，结算完清空，再摆货再出现。 */
+  function renderLedger(staged){
+    var box = document.getElementById("ledger");
+    box.innerHTML = "";
+    if(!staged.length){
+      var empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "流水结算（摆上货后逐条列出）";
+      box.appendChild(empty);
+      return;
+    }
+    var sell = staged.filter(function(i){return i.tag !== "买";});
+    var buy = staged.filter(function(i){return i.tag === "买";});
+    var sellSum = sell.reduce(function(s,i){return s+price(i);},0);
+    var paySum = buy.reduce(function(s,i){return s+price(i);},0);
+    var earned = Math.min(budget, sellSum), folded = sellSum - earned;
+    var line = function(label, text, kind){
+      var row = document.createElement("div");
+      row.className = "line " + kind;
+      var a = document.createElement("span"); a.textContent = label;
+      var b = document.createElement("span"); b.textContent = text;
+      row.appendChild(a); row.appendChild(b);
+      box.appendChild(row);
+      return row;
+    };
+    if(sell.length) line("卖出 " + sell.length + " 件", "+" + earned + " μ", "in");
+    if(folded > 0) line("超出预算 " + folded + " μ → 声望", "折算", "fold");
+    if(buy.length) line("买入 " + buy.length + " 件", "−" + paySum + " μ", "out");
+    var net = earned - paySum;
+    line("净额", (net >= 0 ? "+" : "−") + Math.abs(net) + " μ", (net >= 0 ? "in" : "out")).classList.add("net");
+  }
   function updateSummary(){
     var staged = stagedItems();
     var n = staged.length;
@@ -329,7 +360,8 @@
     document.getElementById("v-sell").textContent = sellSum + " μ";
     document.getElementById("v-pay").textContent = paySum + " μ";
     document.getElementById("v-excess").textContent = excess>0
-      ? ("超出 " + excess + " → 实力 +" + (excess/10) + " · 声望 +1") : "未超出预算";
+      ? ("超出 " + excess + " μ → 声望 +1") : "未超出预算";
+    renderLedger(staged);
     var btn = document.getElementById("btn-settle");
     btn.textContent = "结算（" + n + " 件）";
     btn.className = "btn" + (n>0 ? " live":"");
@@ -561,27 +593,6 @@
   };
 
   /* ===== 结算 / 赶走 ===== */
-  /* 流水结算：一条一行。收入绿（+N μ）、支出红（−N μ）、折算金，净额带一条上边线。 */
-  function ledgerLine(label, amount, kind, net){
-    var box = document.getElementById("ledger");
-    var empty = box.querySelector(".empty");
-    if(empty) empty.remove();
-    var row = document.createElement("div");
-    row.className = "line " + kind + (net ? " net" : "");
-    var left = document.createElement("span");
-    left.textContent = label;
-    var right = document.createElement("span");
-    if(kind === "fold"){
-      right.textContent = amount;
-    } else {
-      right.textContent = (amount >= 0 ? "+" : "−") + Math.abs(amount) + " μ";
-    }
-    row.appendChild(left); row.appendChild(right);
-    box.appendChild(row);
-    while(box.children.length > 12) box.removeChild(box.firstChild);
-    box.scrollTop = box.scrollHeight;
-  }
-
   document.getElementById("btn-settle").onclick = function(){
     var staged = stagedItems();
     if(!staged.length){ log("台面没有货：先挑要结算的货"); return; }
@@ -611,13 +622,8 @@
     });
     cash += earned - pay;
     budget -= earned;
-    // 流水：收入绿、支出红，折算单独一条金，最后净额
-    if(sell.length) ledgerLine("卖出 " + sell.length + " 件", earned, "in");
-    if(buy.length) ledgerLine("买入 " + buy.length + " 件", -pay, "out");
-    if(folded > 0) ledgerLine("超出预算 " + folded + " μ → 实力 / 声望", "折算", "fold");
-    ledgerLine("净额", earned - pay, earned - pay >= 0 ? "in" : "out", true);
     document.getElementById("bubble").textContent = "「交易完成。还有别的货吗？」";
-    render();
+    render();   // 台面清空 → 流水也跟着清空（流水是待结算预览，不是流水账）
     log("结算完成：卖出 " + sell.length + " 件，买入 " + buy.length + " 件");
     if(budget === 0) leave("「预算花完了，下次见。」");
   };
