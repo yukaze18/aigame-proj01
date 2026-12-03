@@ -1,0 +1,182 @@
+{
+  "rows": [
+    {
+      "id": 30001,
+      "name": "醒神药水",
+      "en_name": "potion",
+      "kind": "product",
+      "sub_kind": "",
+      "craft_id": 0,
+      "level": 2,
+      "size": "1x1",
+      "inner_grid": "",
+      "slot_kinds": [
+        "floor",
+        "counter",
+        "display"
+      ],
+      "price_sell": 180,
+      "price_buy": 160,
+      "price_fake": 0,
+      "quality_id": 33002,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 5,
+      "art": "",
+      "desc": "柜台上的常备货；药剂商要的就是它这一类"
+    },
+    {
+      "id": 30002,
+      "name": "旧匕首",
+      "en_name": "dagger",
+      "kind": "tool",
+      "sub_kind": "",
+      "craft_id": 0,
+      "level": 1,
+      "size": "1x2",
+      "inner_grid": "",
+      "slot_kinds": [
+        "floor",
+        "counter",
+        "display"
+      ],
+      "price_sell": 80,
+      "price_buy": 70,
+      "price_fake": 0,
+      "quality_id": 33001,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 1,
+      "art": "",
+      "desc": "占 1×2 格，用来演示长条形状"
+    },
+    {
+      "id": 30003,
+      "name": "长明灯",
+      "en_name": "lamp",
+      "kind": "treasure",
+      "sub_kind": "antique",
+      "craft_id": 0,
+      "level": 3,
+      "size": "2x2",
+      "inner_grid": "",
+      "slot_kinds": [
+        "floor",
+        "counter",
+        "display"
+      ],
+      "price_sell": 160,
+      "price_buy": 140,
+      "price_fake": 40,
+      "quality_id": 33003,
+      "tell_ids": [
+        31001
+      ],
+      "unlock_proficiency_id": 0,
+      "stack": 1,
+      "art": "",
+      "desc": "宝物：会被点名的货"
+    },
+    {
+      "id": 30004,
+      "name": "兽皮",
+      "en_name": "hide",
+      "kind": "material",
+      "sub_kind": "",
+      "craft_id": 0,
+      "level": 1,
+      "size": "2x1",
+      "inner_grid": "",
+      "slot_kinds": [
+        "floor",
+        "counter",
+        "display"
+      ],
+      "price_sell": 80,
+      "price_buy": 70,
+      "price_fake": 0,
+      "quality_id": 33001,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 3,
+      "art": "",
+      "desc": ""
+    },
+    {
+      "id": 30005,
+      "name": "银锭",
+      "en_name": "ingot",
+      "kind": "material",
+      "sub_kind": "",
+      "craft_id": 0,
+      "level": 2,
+      "size": "2x1",
+      "inner_grid": "",
+      "slot_kinds": [
+        "floor",
+        "counter",
+        "display"
+      ],
+      "price_sell": 80,
+      "price_buy": 70,
+      "price_fake": 0,
+      "quality_id": 33002,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 3,
+      "art": "",
+      "desc": ""
+    },
+    {
+      "id": 30006,
+      "name": "宝石",
+      "en_name": "gem",
+      "kind": "treasure",
+      "sub_kind": "relic",
+      "craft_id": 0,
+      "level": 4,
+      "size": "2x2",
+      "inner_grid": "",
+      "slot_kinds": [
+        "floor",
+        "counter",
+        "display"
+      ],
+      "price_sell": 360,
+      "price_buy": 320,
+      "price_fake": 90,
+      "quality_id": 33004,
+      "tell_ids": [
+        31001
+      ],
+      "unlock_proficiency_id": 0,
+      "stack": 1,
+      "art": "",
+      "desc": ""
+    },
+    {
+      "id": 30007,
+      "name": "旅行背包",
+      "en_name": "backpack",
+      "kind": "bag",
+      "sub_kind": "",
+      "craft_id": 0,
+      "level": 1,
+      "size": "3x3",
+      "inner_grid": "3x3",
+      "slot_kinds": [
+        "floor",
+        "display"
+      ],
+      "price_sell": 240,
+      "price_buy": 240,
+      "price_fake": 0,
+      "quality_id": 33002,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 1,
+      "art": "",
+      "desc": "容器：双击打开内网格"
+    }
+  ]
+}

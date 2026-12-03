@@ -1,0 +1,142 @@
+{
+  "rows": [
+    {
+      "key": "open_shop",
+      "cn": "开业",
+      "text": "开业",
+      "desc": "营业前那个绿按钮"
+    },
+    {
+      "key": "close_shop",
+      "cn": "结束营业",
+      "text": "结束营业",
+      "desc": "营业中那个红按钮"
+    },
+    {
+      "key": "left_count_cap",
+      "cn": "客人",
+      "text": "客人",
+      "desc": "剩余客人计数旁的提示"
+    },
+    {
+      "key": "mode_buy",
+      "cn": "客人在卖",
+      "text": "出售",
+      "desc": "分区条：写客人的动作"
+    },
+    {
+      "key": "mode_sell",
+      "cn": "客人在买",
+      "text": "购买",
+      "desc": "分区条：写客人的动作"
+    },
+    {
+      "key": "mode_blocked",
+      "cn": "不可交易",
+      "text": "不可交易",
+      "desc": ""
+    },
+    {
+      "key": "mode_none",
+      "cn": "无可交易",
+      "text": "无可交易",
+      "desc": ""
+    },
+    {
+      "key": "mode_closed",
+      "cn": "未开业",
+      "text": "未开业",
+      "desc": ""
+    },
+    {
+      "key": "btn_buy",
+      "cn": "购买按钮",
+      "text": "购买",
+      "desc": "后面接 N 物品"
+    },
+    {
+      "key": "btn_sell",
+      "cn": "出售按钮",
+      "text": "出售",
+      "desc": "后面接 N 物品"
+    },
+    {
+      "key": "label_money",
+      "cn": "资金",
+      "text": "你的资金",
+      "desc": "买入态的合计口径"
+    },
+    {
+      "key": "label_budget",
+      "cn": "顾客预算",
+      "text": "顾客预算",
+      "desc": "卖出态的合计口径"
+    },
+    {
+      "key": "label_total",
+      "cn": "总计",
+      "text": "总计",
+      "desc": ""
+    },
+    {
+      "key": "src_market",
+      "cn": "市场与商人",
+      "text": "市场与商人",
+      "desc": "卖出态的价格来源条"
+    },
+    {
+      "key": "mod_markup",
+      "cn": "商店默认加价",
+      "text": "商店默认加价",
+      "desc": "价格来源里那条 +15%"
+    },
+    {
+      "key": "no_trade",
+      "cn": "台面没有可交易的货",
+      "text": "台面上没有可交易的货",
+      "desc": ""
+    },
+    {
+      "key": "open_hint",
+      "cn": "开门提示",
+      "text": "开门后才接待客人",
+      "desc": "未开业时清单里的提示"
+    },
+    {
+      "key": "cant_afford",
+      "cn": "钱不够",
+      "text": "钱不够，买不下这件货",
+      "desc": ""
+    },
+    {
+      "key": "not_wanted",
+      "cn": "客人都不收",
+      "text": "台面上的货客人都不收",
+      "desc": ""
+    },
+    {
+      "key": "still_customers",
+      "cn": "还有客人",
+      "text": "还有客人没走完",
+      "desc": ""
+    },
+    {
+      "key": "btn_dialog",
+      "cn": "对话按钮",
+      "text": "对话",
+      "desc": ""
+    },
+    {
+      "key": "btn_leave",
+      "cn": "赶走按钮",
+      "text": "赶走",
+      "desc": ""
+    },
+    {
+      "key": "btn_sleep",
+      "cn": "睡袋按钮",
+      "text": "睡袋 · 结束一天",
+      "desc": "结束一天"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "rows": [
+    {
+      "id": 33001,
+      "name": "粗糙",
+      "en_name": "rough",
+      "level": 1,
+      "multiplier": 0.6,
+      "weight": 1.0,
+      "cond": ""
+    },
+    {
+      "id": 33002,
+      "name": "普通",
+      "en_name": "common",
+      "level": 2,
+      "multiplier": 1.0,
+      "weight": 1.0,
+      "cond": ""
+    },
+    {
+      "id": 33003,
+      "name": "精良",
+      "en_name": "fine",
+      "level": 3,
+      "multiplier": 1.5,
+      "weight": 1.0,
+      "cond": ""
+    },
+    {
+      "id": 33004,
+      "name": "珍稀",
+      "en_name": "rare",
+      "level": 4,
+      "multiplier": 2.4,
+      "weight": 1.0,
+      "cond": ""
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+using System.Collections.Generic;
+using Game.Data;
+
+namespace Game.Data
+{
+    /// <summary>
+    /// 表门面：加载所有表、建索引、给上层提供只读查询。**规则数字一律从这里来，不写死在代码里。**
+    /// 表清单与字段以 <c>策划/数据表/表结构.md</c> 为准；改表后跑 <c>Tools/export-tables.py</c>。
+    /// </summary>
+    public static class Tables
+    {
+        public static readonly Dictionary<int, Item> Items = new Dictionary<int, Item>();
+        public static readonly Dictionary<int, Quality> Qualities = new Dictionary<int, Quality>();
+        public static readonly Dictionary<int, Npc> Npcs = new Dictionary<int, Npc>();
+        /// <summary>ui_theme：key → 行（颜色／字号／底图名）</summary>
+        public static readonly Dictionary<string, UiTheme> Theme = new Dictionary<string, UiTheme>();
+        /// <summary>ui_layout：区域 key → 行（坐标与格子）</summary>
+        public static readonly Dictionary<string, UiLayout> Layout = new Dictionary<string, UiLayout>();
+        /// <summary>ui_text：key → 界面原文</summary>
+        public static readonly Dictionary<string, string> Text = new Dictionary<string, string>();
+
+        static bool _loaded;
+
+        public static void LoadAll()
+        {
+            if (_loaded) return;
+            _loaded = true;
+
+            foreach (var r in TableLoader.Load<ItemTable>("item").rows) Items[r.Id] = r;
+            foreach (var r in TableLoader.Load<QualityTable>("quality").rows) Qualities[r.Id] = r;
+            foreach (var r in TableLoader.Load<NpcTable>("npc").rows) Npcs[r.Id] = r;
+            foreach (var r in TableLoader.Load<UiThemeTable>("ui_theme").rows) Theme[r.Key] = r;
+            foreach (var r in TableLoader.Load<UiLayoutTable>("ui_layout").rows) Layout[r.Key] = r;
+            foreach (var r in TableLoader.Load<UiTextTable>("ui_text").rows) Text[r.Key] = r.Text;
+
+            UnityEngine.Debug.Log($"[Tables] 载入完成：物品 {Items.Count} · 品质 {Qualities.Count} · 人物 {Npcs.Count} · " +
+                                  $"主题 {Theme.Count} · 版式 {Layout.Count} · 文案 {Text.Count}");
+        }
+
+        public static string T(string key, string fallback = "")
+            => Text.TryGetValue(key, out var v) ? v : fallback;
+
+        public static Item Item(int id) => Items.TryGetValue(id, out var v) ? v : null;
+
+        public static Quality Quality(int id) => Qualities.TryGetValue(id, out var v) ? v : null;
+
+        public static Npc Npc(int id) => Npcs.TryGetValue(id, out var v) ? v : null;
+
+        /// <summary>解析 `宽x高`（物品形状）。</summary>
+        public static void ParseSize(string size, out int w, out int h)
+        {
+            w = 1; h = 1;
+            if (string.IsNullOrWhiteSpace(size)) return;
+            var parts = size.ToLowerInvariant().Split('x');
+            if (parts.Length != 2) return;
+            int.TryParse(parts[0].Trim(), out w);
+            int.TryParse(parts[1].Trim(), out h);
+            if (w < 1) w = 1;
+            if (h < 1) h = 1;
+        }
+
+        /// <summary>一排空格格的像素长度（格数 × 边长 ＋ 间隙）。</summary>
+        public static float SpanPx(UiLayout region, int count)
+            => count * region.Cell + (count - 1) * region.Gap;
+    }
+}

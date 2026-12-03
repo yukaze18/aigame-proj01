@@ -1,0 +1,286 @@
+# -*- coding: utf-8 -*-
+"""建/补 数据表.xlsx（幂等：只补缺失的 sheet、表头与种子行；已存在的数据行一概不动）。
+
+五段式（照 架构方案 §2，与本机 T6 正式配表规范一致）：
+
+  第 1 行  FileName: item ｜ 物品表        ← 英文表名（驱动导出文件名）＋中文表名
+  第 2 行  字段名（英文）：* 主键 ｜ ** 二级键 ｜ *** 三级键；留空 = 备注列，不导出
+  第 3 行  中文名（给自己看，导出时跳过）
+  第 4 行  类型：int / float / string / bool / array<int|float|string>
+  第 5 行  标记位：c（客户端）—— 我们一律 c
+  第 6 行起 数据
+
+用法：python Tools/init-tables-xlsx.py
+"""
+import os
+import sys
+from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Font, PatternFill
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+XLSX = os.path.join(ROOT, "策划", "数据表", "数据表.xlsx")
+HEADER_ROWS = 5
+
+# ---------------------------------------------------------------- 表定义
+# (字段名, 类型, 中文名, 主键标记)   主键标记: "*" / "**" / "***" / ""
+TABLES = [
+    ("item", "物品表", [
+        ("id", "int", "物品编号（号段 30）", "*"),
+        ("name", "string", "名称", ""),
+        ("en_name", "string", "英文名（给资源与日志用）", ""),
+        ("kind", "string", "material/product/treasure/tool/signboard/display/station/certificate/recipe_book/bag/storage", ""),
+        ("sub_kind", "string", "细分类（宝物 antique/relic；工具 appraise/produce）", ""),
+        ("craft_id", "int", "属于哪个生产玩法 craft.id", ""),
+        ("level", "int", "1–4 级", ""),
+        ("size", "string", "外轮廓占格：宽x高（如 1x1 / 3x4），可旋转 Q/E", ""),
+        ("inner_grid", "string", "容器内网格：宽x高（背包/储藏区用），非容器留空", ""),
+        ("slot_kinds", "array", "能放哪些区域：floor/display/signboard/station/counter", ""),
+        ("price_sell", "int", "卖出价（四层价的①）", ""),
+        ("price_buy", "int", "买入价（四层价的①）", ""),
+        ("price_fake", "int", "赝品价（宝物用）", ""),
+        ("quality_id", "int", "品质 quality.id", ""),
+        ("tell_ids", "array<int>", "这种宝物可能有的破绽 item_tell.id", ""),
+        ("unlock_proficiency_id", "int", "哪一档熟练度解锁 proficiency.id", ""),
+        ("stack", "int", "堆叠上限", ""),
+        ("art", "string", "美术资源名（图标；现在空 = 用色块，正式资源到位后填这里）", ""),
+        ("desc", "string", "说明", ""),
+    ]),
+    ("quality", "品质表", [
+        ("id", "int", "编号（号段 33）", "*"),
+        ("name", "string", "名称", ""),
+        ("en_name", "string", "英文名", ""),
+        ("level", "int", "1–4", ""),
+        ("multiplier", "float", "价值倍率（属于①基础价格那一层）", ""),
+        ("weight", "float", "出现权重", ""),
+        ("cond", "string", "出现条件", ""),
+    ]),
+    ("npc", "人物表", [
+        ("id", "int", "人物编号（号段 21）", "*"),
+        ("name", "string", "名字／身份", ""),
+        ("en_name", "string", "英文名（资源与日志用）", ""),
+        ("kind", "string", "customer/service/other", ""),
+        ("sub_kind", "string", "mentor/landlord/inspector/regular…", ""),
+        ("can_buy", "int", "允许玩家买入（0/1）", ""),
+        ("can_sell", "int", "允许玩家卖出（0/1）", ""),
+        ("can_talk", "int", "允许对话（0/1）", ""),
+        ("item_id", "int", "递来的货／持有物 item.id", ""),
+        ("deal_price_buy", "int", "本单定价·买入方向，可空、可为负（负＝玩家收钱拿货）", ""),
+        ("deal_price_sell", "int", "本单定价·卖出方向，可空、可为负", ""),
+        ("budget", "int", "本次访问的剩余预算", ""),
+        ("art", "string", "立绘／模型名（现在空 = 用占位立绘）", ""),
+        ("desc", "string", "说明", ""),
+    ]),
+    ("ui_theme", "界面主题表", [
+        ("key", "string", "键名（英文，代码按它取）", "*"),
+        ("cn", "string", "中文名", ""),
+        ("kind", "string", "值类型：color/px/ratio/font/sprite", ""),
+        ("value", "string", "值（color 用 #RRGGBB；px 用整数；sprite 留空 = 先用色块）", ""),
+        ("desc", "string", "说明", ""),
+    ]),
+    ("ui_layout", "界面版式表", [
+        ("key", "string", "区域键名（英文；floor/counter/npc/display/panel…）", "*"),
+        ("cn", "string", "中文名", ""),
+        ("x", "int", "左（1920×1080 基准）", ""),
+        ("y", "int", "上", ""),
+        ("w", "int", "宽", ""),
+        ("h", "int", "高", ""),
+        ("cols", "int", "列数（不是格子区就留空）", ""),
+        ("rows", "int", "行数", ""),
+        ("cell", "int", "单元边长 px", ""),
+        ("gap", "int", "格间距 px", ""),
+        ("desc", "string", "说明", ""),
+    ]),
+    ("ui_text", "界面文案表", [
+        ("key", "string", "键名（英文）", "*"),
+        ("cn", "string", "中文名（写给自己看）", ""),
+        ("text", "string", "界面上的原文（要改文案只改这里）", ""),
+        ("desc", "string", "说明", ""),
+    ]),
+]
+
+# ---------------------------------------------------------------- 种子数据
+SEED_QUALITY = [
+    (33001, "粗糙", "rough", 1, 0.6, 1.0, ""),
+    (33002, "普通", "common", 2, 1.0, 1.0, ""),
+    (33003, "精良", "fine", 3, 1.5, 1.0, ""),
+    (33004, "珍稀", "rare", 4, 2.4, 1.0, ""),
+]
+
+# (id, name, en_name, kind, sub_kind, craft_id, level, size, inner_grid, slot_kinds, price_sell, price_buy, price_fake, quality_id, tell_ids, unlock, stack, art, desc)
+SEED_ITEM = [
+    (30001, "醒神药水", "potion", "product", "", 0, 2, "1x1", "", "floor,counter,display", 180, 160, 0, 33002, "", 0, 5, "", "柜台上的常备货；药剂商要的就是它这一类"),
+    (30002, "旧匕首", "dagger", "tool", "", 0, 1, "1x2", "", "floor,counter,display", 80, 70, 0, 33001, "", 0, 1, "", "占 1×2 格，用来演示长条形状"),
+    (30003, "长明灯", "lamp", "treasure", "antique", 0, 3, "2x2", "", "floor,counter,display", 160, 140, 40, 33003, "31001", 0, 1, "", "宝物：会被点名的货"),
+    (30004, "兽皮", "hide", "material", "", 0, 1, "2x1", "", "floor,counter,display", 80, 70, 0, 33001, "", 0, 3, "", ""),
+    (30005, "银锭", "ingot", "material", "", 0, 2, "2x1", "", "floor,counter,display", 80, 70, 0, 33002, "", 0, 3, "", ""),
+    (30006, "宝石", "gem", "treasure", "relic", 0, 4, "2x2", "", "floor,counter,display", 360, 320, 90, 33004, "31001", 0, 1, "", ""),
+    (30007, "旅行背包", "backpack", "bag", "", 0, 1, "3x3", "3x3", "floor,display", 240, 240, 0, 33002, "", 0, 1, "", "容器：双击打开内网格"),
+]
+
+# (id, name, en_name, kind, sub_kind, can_buy, can_sell, can_talk, item_id, deal_buy, deal_sell, budget, art, desc)
+SEED_NPC = [
+    (21001, "药剂商 · 米拉", "mira", "customer", "regular", 1, 1, 1, 30001, "", "", 400, "", "首日第一位客人；要「药品」这一类"),
+    (21002, "拾荒客", "scavenger", "customer", "random", 1, 0, 1, 30004, "", "", 260, "", "只卖货给玩家、不买东西的客人"),
+]
+
+THEME_ROWS = [
+    ("panel_bg", "面板底色", "color", "#E9DCC2", "交易面板纸色"),
+    ("panel_bg_sprite", "面板底图", "sprite", "", "填了就用 9 宫格图，不用色块"),
+    ("panel_fg", "面板文字色", "color", "#2E2A24", ""),
+    ("panel_border", "面板描边", "color", "#B9A884", ""),
+    ("mode_bar_bg", "分区条底色", "color", "#3F3B33", "面板顶那条「购买/出售」"),
+    ("mode_bar_fg", "分区条文字", "color", "#F2EAD6", ""),
+    ("list_bg", "清单底色", "color", "#DED1B4", ""),
+    ("list_line", "清单分隔线", "color", "#CFC0A2", ""),
+    ("row_off_fg", "不可交易行文字", "color", "#8B8371", "客人不要的货标灰"),
+    ("btn_bg", "主按钮底色", "color", "#3F3B33", ""),
+    ("btn_fg", "主按钮文字", "color", "#F2EAD6", ""),
+    ("btn_dead_bg", "主按钮不可点底色", "color", "#CFC0A2", ""),
+    ("btn_open_bg", "开业按钮底色", "color", "#6F9A5E", ""),
+    ("btn_close_bg", "结束营业按钮底色", "color", "#9C4A42", ""),
+    ("slot_bg", "空格底色", "color", "#2B322C", ""),
+    ("slot_line", "空格描边", "color", "#3E4740", ""),
+    ("slot_bg_sprite", "空格底图", "sprite", "", "填了就用图（如正式木格贴图）"),
+    ("item_bg", "物品占位色", "color", "#7C8C6A", "物品还没图标时的色块底色"),
+    ("item_icon_sprite_prefix", "物品图标目录", "sprite", "", "填了之后按 item.art 到该目录找图标"),
+    ("item_fg", "物品文字色", "color", "#F0E8D2", ""),
+    ("font_size_base", "正文字号", "px", "17", ""),
+    ("font_size_small", "小字号", "px", "15", ""),
+    ("font_size_name", "客人名字号", "px", "21", ""),
+    ("stage_w", "基准宽", "px", "1920", "所有坐标都按这个基准"),
+    ("stage_h", "基准高", "px", "1080", ""),
+]
+
+LAYOUT_ROWS = [
+    ("window", "窗口与立绘", 620, 4, 680, 525, "", "", "", "", "立绘＋名字＋台词气泡"),
+    ("npc", "NPC 物品柜台", 709, 418, 472, 106, 18, 4, 26, 2, "18×4"),
+    ("counter", "交易柜台", 709, 550, 472, 106, 18, 4, 26, 2, "18×4"),
+    ("floor", "店铺主物品栏", 565, 730, 790, 330, 24, 10, 32, 2, "24×10"),
+    ("display", "展示柜", 200, 238, 324, 212, 10, 6, 26, 2, "10×6，开业前摆货"),
+    ("panel", "交易面板", 1248, 96, 600, 764, "", "", "", "", "右侧纸质面板"),
+    ("shop_btn", "开业／结束营业", 1549, 24, 150, 46, "", "", "", "", "右边缘与睡袋对齐"),
+    ("left_count", "剩余客人计数", 1711, 24, 76, 46, "", "", "", "", ""),
+    ("tp_open", "交易详情按钮", 1637, 878, 150, 40, "", "", "", "", "面板收起时才显示"),
+    ("btn_dialog", "对话", 815, 675, 110, 40, "", "", "", "", ""),
+    ("btn_leave", "赶走", 937, 675, 110, 40, "", "", "", "", ""),
+    ("sleep", "睡袋", 1617, 966, 170, 72, "", "", "", "", "结束一天"),
+]
+
+TEXT_ROWS = [
+    ("open_shop", "开业", "开业", "营业前那个绿按钮"),
+    ("close_shop", "结束营业", "结束营业", "营业中那个红按钮"),
+    ("left_count_cap", "客人", "客人", "剩余客人计数旁的提示"),
+    ("mode_buy", "客人在卖", "出售", "分区条：写客人的动作"),
+    ("mode_sell", "客人在买", "购买", "分区条：写客人的动作"),
+    ("mode_blocked", "不可交易", "不可交易", ""),
+    ("mode_none", "无可交易", "无可交易", ""),
+    ("mode_closed", "未开业", "未开业", ""),
+    ("btn_buy", "购买按钮", "购买", "后面接 N 物品"),
+    ("btn_sell", "出售按钮", "出售", "后面接 N 物品"),
+    ("label_money", "资金", "你的资金", "买入态的合计口径"),
+    ("label_budget", "顾客预算", "顾客预算", "卖出态的合计口径"),
+    ("label_total", "总计", "总计", ""),
+    ("src_market", "市场与商人", "市场与商人", "卖出态的价格来源条"),
+    ("mod_markup", "商店默认加价", "商店默认加价", "价格来源里那条 +15%"),
+    ("no_trade", "台面没有可交易的货", "台面上没有可交易的货", ""),
+    ("open_hint", "开门提示", "开门后才接待客人", "未开业时清单里的提示"),
+    ("cant_afford", "钱不够", "钱不够，买不下这件货", ""),
+    ("not_wanted", "客人都不收", "台面上的货客人都不收", ""),
+    ("still_customers", "还有客人", "还有客人没走完", ""),
+]
+
+SEEDS = {"quality": SEED_QUALITY, "item": SEED_ITEM, "npc": SEED_NPC,
+         "ui_theme": THEME_ROWS, "ui_layout": LAYOUT_ROWS, "ui_text": TEXT_ROWS}
+
+CATALOG_NOTES = {
+    "item": "能放进格子里的都是物品；有形状、占多格、可旋转",
+    "quality": "4 档品质的价值倍率（①基础价格那一层）",
+    "npc": "客人侧的交易配置：允许哪些动作、预算、本单定价（买/卖各一个）",
+    "ui_theme": "界面主题：颜色／字号／底图名——**换正式美术资源就改这张表**",
+    "ui_layout": "界面版式：每个区域的坐标与格子数——**改版先改这张表**",
+    "ui_text": "界面文案：飘字与按钮原文——**改文案只改这张表**",
+}
+
+
+def header_rows(name, cn, fields):
+    row1 = ["FileName: %s ｜ %s" % (name, cn)]
+    row2 = [k + f for f, _t, _c, k in fields]
+    row3 = [c for _f, _t, c, _k in fields]
+    row4 = [t for _f, t, _c, _k in fields]
+    row5 = ["c"] * len(fields)
+    return row1, row2, row3, row4, row5
+
+
+def style_header(ws, ncols):
+    for c in range(1, ncols + 1):
+        ws.cell(row=1, column=c).font = Font(bold=True, color="FFFFFF")
+        ws.cell(row=1, column=c).fill = PatternFill("solid", fgColor="44546A")
+        ws.cell(row=2, column=c).font = Font(bold=True)
+        ws.cell(row=2, column=c).fill = PatternFill("solid", fgColor="D9E1F2")
+        ws.cell(row=3, column=c).font = Font(color="808080")
+        ws.column_dimensions[ws.cell(row=1, column=c).column_letter].width = 22
+
+
+def ensure_sheet(wb, name, cn, fields):
+    """缺 sheet 就建（含表头 + 种子行）；已存在就只补缺失的种子行。"""
+    created = False
+    if name not in wb.sheetnames:
+        ws = wb.create_sheet(name)
+        for row in header_rows(name, cn, fields):
+            ws.append(row)
+        style_header(ws, len(fields))
+        created = True
+        print("  + %-10s 新建（%s，%d 列）" % (name, cn, len(fields)))
+    else:
+        ws = wb[name]
+        print("  · %-10s 已存在，只检查种子" % name)
+    # 种子：数据区为空才写
+    seed = SEEDS.get(name, [])
+    if seed:
+        has_data = any(ws.cell(row=r, column=1).value not in (None, "")
+                       for r in range(HEADER_ROWS + 1, ws.max_row + 1))
+        if not has_data:
+            for row in seed:
+                ws.append(list(row))
+            print("    ↳ 写入 %d 行种子数据" % len(seed))
+        else:
+            print("    ↳ 已有数据，不写种子")
+    return created
+
+
+def ensure_catalog(wb):
+    if "_目录" in wb.sheetnames:
+        print("  · _目录      已存在")
+        return
+    ws = wb.create_sheet("_目录", 0)
+    ws.append(["表（英文名）", "表（中文名）", "这个表管什么", "导出文件"])
+    for c in range(1, 5):
+        ws.cell(row=1, column=c).font = Font(bold=True, color="FFFFFF")
+        ws.cell(row=1, column=c).fill = PatternFill("solid", fgColor="44546A")
+        ws.column_dimensions[ws.cell(row=1, column=c).column_letter].width = 26
+    for name, cn, _f in TABLES:
+        ws.append([name, cn, CATALOG_NOTES.get(name, ""), "Assets/Resources/Data/%s.json" % name])
+    print("  + _目录      新建")
+
+
+def main():
+    os.makedirs(os.path.dirname(XLSX), exist_ok=True)
+    if os.path.exists(XLSX):
+        wb = load_workbook(XLSX)
+        print("打开已有工作簿（%d 个 sheet）" % len(wb.sheetnames))
+    else:
+        wb = Workbook()
+        wb.remove(wb.active)
+        print("新建工作簿")
+    for name, cn, fields in TABLES:
+        ensure_sheet(wb, name, cn, fields)
+    ensure_catalog(wb)
+    if "_目录" in wb.sheetnames:
+        wb.move_sheet("_目录", offset=-len(wb.sheetnames))
+    wb.save(XLSX)
+    print("已保存：%s" % os.path.relpath(XLSX, ROOT))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

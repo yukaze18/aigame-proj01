@@ -1,0 +1,520 @@
+{
+  "tables": {
+    "item": {
+      "cn": "物品表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "物品编号（号段 30）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "name",
+          "cn": "名称",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "en_name",
+          "cn": "英文名（给资源与日志用）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "kind",
+          "cn": "material/product/treasure/tool/signboard/display/station/certificate/recipe_book/bag/storage",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "sub_kind",
+          "cn": "细分类（宝物 antique/relic；工具 appraise/produce）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "craft_id",
+          "cn": "属于哪个生产玩法 craft.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "level",
+          "cn": "1–4 级",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "size",
+          "cn": "外轮廓占格：宽x高（如 1x1 / 3x4），可旋转 Q/E",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "inner_grid",
+          "cn": "容器内网格：宽x高（背包/储藏区用），非容器留空",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 9,
+          "field": "slot_kinds",
+          "cn": "能放哪些区域：floor/display/signboard/station/counter",
+          "type": "array",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 10,
+          "field": "price_sell",
+          "cn": "卖出价（四层价的①）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 11,
+          "field": "price_buy",
+          "cn": "买入价（四层价的①）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 12,
+          "field": "price_fake",
+          "cn": "赝品价（宝物用）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 13,
+          "field": "quality_id",
+          "cn": "品质 quality.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 14,
+          "field": "tell_ids",
+          "cn": "这种宝物可能有的破绽 item_tell.id",
+          "type": "array",
+          "elem": "int",
+          "key": 0
+        },
+        {
+          "col": 15,
+          "field": "unlock_proficiency_id",
+          "cn": "哪一档熟练度解锁 proficiency.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 16,
+          "field": "stack",
+          "cn": "堆叠上限",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 17,
+          "field": "art",
+          "cn": "美术资源名（图标；现在空 = 用色块，正式资源到位后填这里）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 18,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 7
+    },
+    "quality": {
+      "cn": "品质表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "编号（号段 33）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "name",
+          "cn": "名称",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "en_name",
+          "cn": "英文名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "level",
+          "cn": "1–4",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "multiplier",
+          "cn": "价值倍率（属于①基础价格那一层）",
+          "type": "float",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "weight",
+          "cn": "出现权重",
+          "type": "float",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "cond",
+          "cn": "出现条件",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 4
+    },
+    "npc": {
+      "cn": "人物表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "人物编号（号段 21）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "name",
+          "cn": "名字／身份",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "en_name",
+          "cn": "英文名（资源与日志用）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "kind",
+          "cn": "customer/service/other",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "sub_kind",
+          "cn": "mentor/landlord/inspector/regular…",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "can_buy",
+          "cn": "允许玩家买入（0/1）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "can_sell",
+          "cn": "允许玩家卖出（0/1）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "can_talk",
+          "cn": "允许对话（0/1）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "item_id",
+          "cn": "递来的货／持有物 item.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 9,
+          "field": "deal_price_buy",
+          "cn": "本单定价·买入方向，可空、可为负（负＝玩家收钱拿货）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 10,
+          "field": "deal_price_sell",
+          "cn": "本单定价·卖出方向，可空、可为负",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 11,
+          "field": "budget",
+          "cn": "本次访问的剩余预算",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 12,
+          "field": "art",
+          "cn": "立绘／模型名（现在空 = 用占位立绘）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 13,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 2
+    },
+    "ui_theme": {
+      "cn": "界面主题表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "key",
+          "cn": "键名（英文，代码按它取）",
+          "type": "string",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "cn",
+          "cn": "中文名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "kind",
+          "cn": "值类型：color/px/ratio/font/sprite",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "value",
+          "cn": "值（color 用 #RRGGBB；px 用整数；sprite 留空 = 先用色块）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 25
+    },
+    "ui_layout": {
+      "cn": "界面版式表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "key",
+          "cn": "区域键名（英文；floor/counter/npc/display/panel…）",
+          "type": "string",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "cn",
+          "cn": "中文名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "x",
+          "cn": "左（1920×1080 基准）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "y",
+          "cn": "上",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "w",
+          "cn": "宽",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "h",
+          "cn": "高",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "cols",
+          "cn": "列数（不是格子区就留空）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "rows",
+          "cn": "行数",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "cell",
+          "cn": "单元边长 px",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 9,
+          "field": "gap",
+          "cn": "格间距 px",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 10,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 12
+    },
+    "ui_text": {
+      "cn": "界面文案表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "key",
+          "cn": "键名（英文）",
+          "type": "string",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "cn",
+          "cn": "中文名（写给自己看）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "text",
+          "cn": "界面上的原文（要改文案只改这里）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 23
+    }
+  }
+}

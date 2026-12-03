@@ -1,0 +1,88 @@
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Game.EditorTools
+{
+    /// <summary>
+    /// 编辑器／命令行两用的工程脚本。
+    ///
+    /// 口径（架构方案 §3.4，写死）：**`Assets/Scenes/Main.unity` 一个场景，里面只挂一个空物体 ＋ `AppBootstrap`**；
+    /// 界面全部由代码生成，编辑器里什么都不用摆；命令行与编辑器 Play **走同一个入口**。
+    ///
+    /// 命令行：
+    ///   Tuanjie.exe -batchmode -nographics -quit -projectPath "G:/AIGame_Proj01" \
+    ///     -executeMethod Game.EditorTools.ProjectTools.GenerateSceneAndBuild \
+    ///     -logFile "G:/AIGame_Proj01/_linkcheck/build.log"
+    /// </summary>
+    public static class ProjectTools
+    {
+        const string ScenePath = "Assets/Scenes/Main.unity";
+        const string EntryType = "AppBootstrap";
+
+        [MenuItem("项目/生成 Main.unity 场景")]
+        public static void GenerateScene()
+        {
+            Directory.CreateDirectory("Assets/Scenes");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // 相机（Screen Space Overlay 其实不需要，但没有相机会刷警告）
+            var camGo = new GameObject("Main Camera");
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.13f, 0.15f, 0.14f);
+            cam.orthographic = true;
+            camGo.tag = "MainCamera";
+
+            // 唯一入口：一个空物体挂 AppBootstrap
+            var bootGo = new GameObject("AppBootstrap");
+            bootGo.AddComponent(System.Type.GetType(EntryType + ", Assembly-CSharp"));
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+
+            // 进构建列表，且是唯一一个
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[ProjectTools] 已生成场景：" + ScenePath + "（相机 ＋ AppBootstrap）");
+        }
+
+        [MenuItem("项目/出 Windows exe")]
+        public static void BuildWindows()
+        {
+            var outDir = Path.Combine(Directory.GetCurrentDirectory(), "Build/win64");
+            Directory.CreateDirectory(outDir);
+            var report = BuildPipeline.BuildPlayer(
+                new[] { ScenePath },
+                Path.Combine(outDir, "DeepSpacePawnshop.exe"),
+                BuildTarget.StandaloneWindows64,
+                BuildOptions.None);
+            var summary = report.summary;
+            Debug.Log($"[ProjectTools] 构建完成：结果 {summary.result} · 大小 {summary.totalSize / 1024 / 1024} MB · 输出 {summary.outputPath}");
+            if (summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                throw new System.Exception("构建失败：" + summary.result);
+        }
+
+        /// <summary>命令行一次做完：生成场景 → 出包。</summary>
+        public static void GenerateSceneAndBuild()
+        {
+            GenerateScene();
+            BuildWindows();
+        }
+
+        /// <summary>只编译检查（快）：直接开场景、读表、建界面，出错就抛。</summary>
+        public static void SmokeCheck()
+        {
+            GenerateScene();
+            EditorSceneManager.OpenScene(ScenePath);
+            var go = new GameObject("SmokeCheck");
+            var boot = go.AddComponent<AppBootstrap>();
+            boot.LogTableSummary = true;
+            boot.SendMessage("Start");          // 手动跑一遍 Start（无头环境不会自动跑）
+            Object.DestroyImmediate(go);
+            Debug.Log("[ProjectTools] SmokeCheck 通过：表读到了、界面建起来了");
+        }
+    }
+}

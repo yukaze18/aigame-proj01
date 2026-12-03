@@ -1,0 +1,314 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using Game.Core;
+using Game.Data;
+
+namespace Game.UI
+{
+    /// <summary>
+    /// 柜台屏：**全部由代码生成**，坐标与格子数来自 `ui_layout` 表、颜色字号来自 `ui_theme` 表、
+    /// 界面原文来自 `ui_text` 表。改这三张表就能改界面；填上 sprite 名就能换正式美术资源。
+    /// </summary>
+    public class CounterScreen
+    {
+        public enum Mode { Closed, None, Blocked, Buy, Sell }
+
+        readonly DemoState _state;
+        readonly Transform _root;
+        readonly Dictionary<Zone, RectTransform> _zones = new Dictionary<Zone, RectTransform>();
+
+        Image _panel;
+        Text _npcName, _modeBar, _needs, _totalLabel, _totalValue, _totalNote;
+        Text _shopBtnLabel, _leftCount;
+        Button _shopBtn, _tpBtn, _tpOpen, _btnDialog, _btnLeave;
+        readonly List<GameObject> _dynamic = new List<GameObject>();
+
+        CounterScreen(Transform root, DemoState state)
+        {
+            _root = root;
+            _state = state;
+        }
+
+        public static CounterScreen Build(Transform root, DemoState state)
+        {
+            var s = new CounterScreen(root, state);
+            s.BuildStatic();
+            s.Refresh();
+            return s;
+        }
+
+        // ------------------------------------------------------------------ 静态骨架
+        void BuildStatic()
+        {
+            var stage = UiSkin.Stage;
+
+            // 背景（正式资源到位后换图：ui_theme.背景图）
+            UiKit.Panel(_root, "BG", Vector2.zero, stage, "panel_bg", new Color(0.13f, 0.15f, 0.14f));
+
+            // 四个格子区（坐标与格数全部读表）
+            foreach (var zone in new[] { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor })
+            {
+                var key = ZoneKey(zone);
+                if (!Tables.Layout.TryGetValue(key, out var row)) continue;
+                var zoneRt = UiKit.Rect(_root, "zone-" + key, new Vector2(row.X, row.Y), new Vector2(row.W, row.H), new Vector2(0f, 1f));
+                // 区域标题：中文名也从表里来
+                UiKit.Label(zoneRt, "label", row.Cn + "  " + row.Cols + "×" + row.Rows, UiSkin.ThemePx("font_size_small", 15),
+                            new Color(0.85f, 0.87f, 0.78f), new Vector2(0f, -22f), new Vector2(row.W, 22f));
+                BuildCells(zoneRt, zone, row);
+                _zones[zone] = zoneRt;
+            }
+
+            // 右上：开业／结束营业 ＋ 剩余客人
+            if (Tables.Layout.TryGetValue("shop_btn", out var sb))
+            {
+                _shopBtn = UiKit.Btn(_root, "shop-btn", Tables.T("open_shop", "开业"), UiSkin.ThemePx("font_size_base", 17),
+                                     new Vector2(sb.X, sb.Y), new Vector2(sb.W, sb.H), OnShopButton,
+                                     "btn_open_bg", new Color(0.44f, 0.60f, 0.37f));
+                _shopBtnLabel = _shopBtn.GetComponentInChildren<Text>();
+            }
+            if (Tables.Layout.TryGetValue("left_count", out var lc))
+            {
+                UiKit.Panel(_root, "left-count", new Vector2(lc.X, lc.Y), new Vector2(lc.W, lc.H), "mode_bar_bg", new Color(0.13f, 0.13f, 0.11f));
+                _leftCount = UiKit.Label(_root, "left-count-text", "0", UiSkin.ThemePx("font_size_name", 21),
+                                         new Color(0.94f, 0.91f, 0.82f),
+                                         new Vector2(lc.X, lc.Y), new Vector2(lc.W, lc.H), TextAnchor.MiddleCenter);
+            }
+
+            // 交易面板（纸）
+            if (Tables.Layout.TryGetValue("panel", out var p))
+            {
+                _panel = UiKit.Panel(_root, "trade-panel", new Vector2(p.X, p.Y), new Vector2(p.W, p.H),
+                                     "panel_bg", new Color(0.91f, 0.86f, 0.76f), "panel_bg_sprite");
+                var pt = _panel.transform;
+                _npcName = UiKit.Label(pt, "name", "-", UiSkin.ThemePx("font_size_name", 21), Ink(),
+                                       new Vector2(0f, -14f), new Vector2(p.W, 30f), TextAnchor.MiddleCenter);
+                UiKit.Panel(pt, "mode-bar", new Vector2(22f, -48f), new Vector2(p.W - 44f, 34f), "mode_bar_bg", new Color(0.25f, 0.23f, 0.2f));
+                _modeBar = UiKit.Label(pt, "mode-text", "-", UiSkin.ThemePx("font_size_base", 17), UiSkin.ThemeColor("mode_bar_fg", Color.white),
+                                       new Vector2(22f, -48f), new Vector2(p.W - 44f, 34f), TextAnchor.MiddleCenter);
+                _needs = UiKit.Label(pt, "needs", "", UiSkin.ThemePx("font_size_small", 15), Ink(),
+                                     new Vector2(22f, -88f), new Vector2(p.W - 44f, 22f));
+                UiKit.Panel(pt, "list-bg", new Vector2(22f, -118f), new Vector2(p.W - 44f, 350f), "list_bg", new Color(0.87f, 0.82f, 0.71f));
+                _totalLabel = UiKit.Label(pt, "total-label", "-", UiSkin.ThemePx("font_size_base", 17), Ink(),
+                                          new Vector2(22f, -482f), new Vector2((p.W - 44f) * 0.6f, 26f));
+                _totalValue = UiKit.Label(pt, "total-money", "-", UiSkin.ThemePx("font_size_base", 17), Ink(),
+                                          new Vector2(p.W - 22f - (p.W - 44f) * 0.4f, -482f), new Vector2((p.W - 44f) * 0.4f, 26f), TextAnchor.MiddleRight);
+                UiKit.Label(pt, "lbl-total", Tables.T("label_total", "总计"), UiSkin.ThemePx("font_size_base", 17), Ink(),
+                            new Vector2(22f, -516f), new Vector2((p.W - 44f) * 0.6f, 26f));
+                _totalNote = UiKit.Label(pt, "total-note", "", UiSkin.ThemePx("font_size_small", 15), Ink(),
+                                         new Vector2(22f, -552f), new Vector2(p.W - 44f, 24f));
+                _tpBtn = UiKit.Btn(pt, "tp-btn", "-", UiSkin.ThemePx("font_size_base", 17),
+                                   new Vector2(22f, -p.H + 64f), new Vector2(p.W - 44f, 48f), OnPrimary,
+                                   "btn_bg", new Color(0.25f, 0.23f, 0.2f));
+                _tpBtn.GetComponent<Image>().color = UiSkin.ThemeColor("btn_dead_bg", new Color(0.81f, 0.75f, 0.63f));
+            }
+
+            // 台面下的两个按钮 ＋ 睡袋
+            if (Tables.Layout.TryGetValue("btn_dialog", out var bd))
+            {
+                UiKit.Btn(_root, "btn-dialog", Tables.T("btn_dialog", "对话"),
+                          UiSkin.ThemePx("font_size_base", 17), new Vector2(bd.X, bd.Y), new Vector2(bd.W, bd.H), null,
+                          "list_bg", new Color(0.77f, 0.72f, 0.61f));
+            }
+            if (Tables.Layout.TryGetValue("btn_leave", out var bl))
+            {
+                _btnLeave = UiKit.Btn(_root, "btn-leave", Tables.T("btn_leave", "赶走"), UiSkin.ThemePx("font_size_base", 17),
+                                      new Vector2(bl.X, bl.Y), new Vector2(bl.W, bl.H), OnLeaveClick,
+                                      "btn_close_bg", new Color(0.61f, 0.29f, 0.26f));
+            }
+            if (Tables.Layout.TryGetValue("sleep", out var sl))
+            {
+                UiKit.Btn(_root, "sleep", Tables.T("btn_sleep", "睡袋 · 结束一天"), UiSkin.ThemePx("font_size_base", 17),
+                          new Vector2(sl.X, sl.Y), new Vector2(sl.W, sl.H), null,
+                          "list_bg", new Color(0.5f, 0.44f, 0.38f));
+            }
+        }
+
+        static Color Ink() => UiSkin.ThemeColor("panel_fg", new Color(0.18f, 0.16f, 0.14f));
+
+        static string ZoneKey(Zone z)
+        {
+            switch (z)
+            {
+                case Zone.Npc: return "npc";
+                case Zone.Counter: return "counter";
+                case Zone.Floor: return "floor";
+                default: return "display";
+            }
+        }
+
+        void BuildCells(RectTransform zoneRt, Zone zone, UiLayout row)
+        {
+            var line = UiSkin.ThemeColor("slot_line", new Color(0.24f, 0.28f, 0.25f));
+            var bg = UiSkin.ThemeColor("slot_bg", new Color(0.17f, 0.20f, 0.17f));
+            var grid = UiKit.Rect(zoneRt, "grid", Vector2.zero, new Vector2(row.W, row.H), new Vector2(0f, 1f));
+            for (var r = 0; r < row.Rows; r++)
+            {
+                for (var c = 0; c < row.Cols; c++)
+                {
+                    var img = UiKit.Panel(grid, "cell", new Vector2(c * (row.Cell + row.Gap), -r * (row.Cell + row.Gap)),
+                                          new Vector2(row.Cell, row.Cell), "slot_bg", bg);
+                    var outline = img.gameObject.AddComponent<Outline>();
+                    outline.effectColor = line;
+                    outline.effectDistance = new Vector2(1f, 1f);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ 动态刷新
+        public void Refresh()
+        {
+            // 货：清掉上一轮，按状态重画
+            foreach (var go in _dynamic) Object.Destroy(go);
+            _dynamic.Clear();
+            foreach (var it in _state.Items) DrawItem(it);
+
+            var mode = CurrentMode();
+            _npcName.text = _state.CurrentNpc != null ? _state.CurrentNpc.Name : "-";
+            _modeBar.text = ModeText(mode);
+            _needs.text = mode == Mode.Sell ? "感兴趣的商品：" + NeedsText() : "";
+
+            _totalLabel.text = Tables.T(mode == Mode.Buy ? "label_money" : "label_budget",
+                                        mode == Mode.Buy ? "你的资金" : "顾客预算");
+            _totalValue.text = (mode == Mode.Buy ? _state.Cash : _state.Budget) + " μ";
+            var total = Total(mode);
+            _totalNote.text = mode == Mode.Blocked
+                ? Tables.T("not_wanted", "台面上的货客人都不收")
+                : (total > 0 ? Tables.T("label_total", "总计") + " " + total + " μ" : Tables.T("no_trade", "台面上没有可交易的货"));
+
+            var batch = Settleable(mode).Count;
+            _tpBtn.GetComponentInChildren<Text>().text = mode == Mode.Buy ? Tables.T("btn_buy", "购买") + " " + batch + " 物品"
+                : mode == Mode.Sell ? Tables.T("btn_sell", "出售") + " " + batch + " 物品"
+                : mode == Mode.Blocked ? Tables.T("mode_blocked", "不可交易")
+                : mode == Mode.Closed ? Tables.T("mode_closed", "未开业") : Tables.T("mode_none", "无可交易");
+            var live = batch > 0;
+            _tpBtn.GetComponent<Image>().color = live
+                ? UiSkin.ThemeColor("btn_bg", new Color(0.25f, 0.23f, 0.2f))
+                : UiSkin.ThemeColor("btn_dead_bg", new Color(0.81f, 0.75f, 0.63f));
+
+            _shopBtnLabel.text = _state.Opened ? Tables.T("close_shop", "结束营业") : Tables.T("open_shop", "开业");
+            _shopBtn.GetComponent<Image>().color = UiSkin.ThemeColor(_state.Opened ? "btn_close_bg" : "btn_open_bg",
+                _state.Opened ? new Color(0.61f, 0.29f, 0.26f) : new Color(0.44f, 0.60f, 0.37f));
+            _leftCount.text = LeftCount() + "\n" + Tables.T("left_count_cap", "客人");
+        }
+
+        void DrawItem(ItemInstance it)
+        {
+            if (!_zones.TryGetValue(it.Zone, out var zoneRt)) return;
+            if (!Tables.Layout.TryGetValue(ZoneKey(it.Zone), out var row)) return;
+            var cp = row.Cell;
+            var gap = row.Gap;
+            var size = new Vector2(it.W * cp + (it.W - 1) * gap, it.H * cp + (it.H - 1) * gap);
+            var pos = new Vector2(it.Col * (cp + gap), -(24f + it.Row * (cp + gap)));
+            var icon = UiSkin.ItemIcon(it.Def);
+            var img = UiKit.Panel(zoneRt, "item-" + it.Id, pos, size, "item_bg", new Color(0.49f, 0.55f, 0.42f));
+            if (icon != null) { img.sprite = icon; img.color = Color.white; }
+            var t = UiKit.Label(img.transform, "name", it.Name, UiSkin.ThemePx("font_size_small", 15),
+                                UiSkin.ThemeColor("item_fg", new Color(0.94f, 0.91f, 0.82f)),
+                                Vector2.zero, new Vector2(size.x, 20f), TextAnchor.MiddleCenter);
+            _dynamic.Add(img.gameObject);
+            _dynamic.Add(t.gameObject);
+        }
+
+        string NeedsText()
+        {
+            var parts = new List<string>(_state.WantTags);
+            foreach (var id in _state.WantItemIds)
+            {
+                var d = Tables.Item(id);
+                if (d != null) parts.Add(d.Name);
+            }
+            return string.Join(" · ", parts);
+        }
+
+        // ------------------------------------------------------------------ 规则（照 01 篇）
+        Mode CurrentMode()
+        {
+            if (!_state.Opened) return Mode.Closed;
+            var staged = Staged();
+            if (staged.Exists(i => i.Origin == Zone.Npc)) return Mode.Buy;              // 买入优先
+            if (staged.Exists(i => i.Origin == Zone.Floor && _state.IsWanted(i))) return Mode.Sell;
+            return staged.Count > 0 ? Mode.Blocked : Mode.None;
+        }
+
+        List<ItemInstance> Staged() => _state.Items.FindAll(i => i.Zone == Zone.Counter);
+
+        List<ItemInstance> Settleable(Mode mode)
+        {
+            var staged = Staged();
+            if (mode == Mode.Buy) return staged.FindAll(i => i.Origin == Zone.Npc);
+            if (mode == Mode.Sell) return staged.FindAll(i => i.Origin == Zone.Floor && _state.IsWanted(i));
+            return new List<ItemInstance>();
+        }
+
+        int Total(Mode mode)
+        {
+            var sum = 0;
+            foreach (var it in Settleable(mode)) sum += _state.Price(it);
+            return sum;
+        }
+
+        string ModeText(Mode mode)
+        {
+            switch (mode)
+            {
+                case Mode.Buy: return Tables.T("mode_buy", "出售");      // 分区条写**客人的动作**
+                case Mode.Sell: return Tables.T("mode_sell", "购买");
+                case Mode.Blocked: return Tables.T("mode_blocked", "不可交易");
+                case Mode.Closed: return Tables.T("mode_closed", "未开业");
+                default: return Tables.T("mode_none", "无可交易");
+            }
+        }
+
+        int LeftCount() => _state.Opened ? (_state.CustomerPresent ? 1 : 0) : 1;
+
+        // ------------------------------------------------------------------ 交互（先接三个，证明"代码生成的界面点得动"）
+        void OnShopButton()
+        {
+            if (!_state.Opened)
+            {
+                _state.Opened = true;
+                _state.CustomerPresent = true;
+                var shown = _state.Items.FindAll(i => i.Zone == Zone.Display).Count;
+                Debug.Log($"[柜台] 开业：第一位客人上场；展示柜锁定 {shown} 件（展示加成按招牌篇算）");
+            }
+            else
+            {
+                if (LeftCount() > 0) { Debug.Log("[柜台] " + Tables.T("still_customers", "还有客人没走完")); return; }
+                _state.Opened = false;
+                Debug.Log("[柜台] 结束营业：进入夜间行动");
+            }
+            Refresh();
+        }
+
+        void OnLeaveClick()
+        {
+            _state.CustomerPresent = false;
+            Debug.Log("[柜台] 客人离场");
+            Refresh();
+        }
+
+        void OnPrimary()
+        {
+            var mode = CurrentMode();
+            var batch = Settleable(mode);
+            if (batch.Count == 0) { Debug.Log("[柜台] " + Tables.T("no_trade", "台面上没有可交易的货")); return; }
+            var total = Total(mode);
+            if (mode == Mode.Buy)
+            {
+                if (_state.Cash < total) { Debug.Log("[柜台] " + Tables.T("cant_afford", "钱不够，买不下这件货")); return; }
+                _state.Cash -= total;
+                foreach (var it in batch) { it.Zone = Zone.Floor; it.Origin = null; }
+            }
+            else
+            {
+                var earned = Mathf.Min(_state.Budget, total);
+                _state.Cash += earned;
+                _state.Budget -= earned;
+                foreach (var it in batch) { it.Zone = Zone.Npc; it.Origin = null; }
+            }
+            Debug.Log($"[柜台] 结算：{(mode == Mode.Buy ? "买入" : "卖出")} {batch.Count} 件，共 {total} μ（只搬这一批）");
+            Refresh();
+        }
+    }
+}

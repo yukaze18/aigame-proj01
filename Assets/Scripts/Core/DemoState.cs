@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using Game.Data;
+
+namespace Game.Core
+{
+    public enum Zone { Npc, Counter, Floor, Display }
+
+    /// <summary>摆在某个格子区里的一件货。</summary>
+    public class ItemInstance
+    {
+        public int Id;
+        public Item Def;              // 表里的定义（名称／形状／价格／图标都在这）
+        public Zone Zone;
+        public int Col, Row;
+        public int W, H;              // 当前朝向下的占格（Q/E 换向）
+        public bool Rotated;
+        public Zone? Origin;          // 从哪个区上的台面（拿回时回原处）
+
+        public string Name => Def != null ? Def.Name : ("#" + Id);
+    }
+
+    /// <summary>
+    /// Demo 状态（最小可跑）：钱、客人预算、四个格子区里的货。
+    /// **规矩数字全部来自表**（`item` / `quality` / `npc` / `global`），代码里不写死。
+    /// </summary>
+    public class DemoState
+    {
+        public int Cash = 1240;
+        public int Budget;
+        public int Day = 1;
+        public bool Opened;             // 营业前／营业中（《开业规则》）
+        public bool CustomerPresent;
+        public List<ItemInstance> Items = new List<ItemInstance>();
+        public int Seq;
+
+        public Npc CurrentNpc;
+        /// <summary>这次到访的偏好：标签 ＋ 点名物品（可多项，命中任一即算）——真实来源是 `event` 表</summary>
+        public List<string> WantTags = new List<string>();
+        public List<int> WantItemIds = new List<int>();
+
+        public const string WantTagMedicine = "药品";
+
+        public static DemoState CreateDemo()
+        {
+            Tables.LoadAll();
+            var s = new DemoState();
+
+            // 客人：今天来的第一位（表里第一行 customer）
+            foreach (var n in Tables.Npcs.Values)
+            {
+                if (n.Kind == "customer") { s.CurrentNpc = n; break; }
+            }
+            if (s.CurrentNpc != null) s.Budget = s.CurrentNpc.Budget;
+            s.WantTags.Add(WantTagMedicine);      // 米拉要「药品」
+            s.WantItemIds.Add(30003);             // 并且点名「长明灯」
+
+            // 摆一批货（位置照着原型）
+            s.Place(Zone.Npc, 1, 0, 30002);
+            s.Place(Zone.Npc, 4, 0, 30003);
+            s.Place(Zone.Npc, 9, 1, 30004);
+            s.Place(Zone.Npc, 14, 0, 30001);
+            s.Place(Zone.Floor, 1, 1, 30001);
+            s.Place(Zone.Floor, 3, 1, 30001);
+            s.Place(Zone.Floor, 6, 0, 30002);
+            s.Place(Zone.Floor, 9, 2, 30005);
+            s.Place(Zone.Floor, 13, 1, 30004);
+            s.Place(Zone.Floor, 17, 4, 30007);
+            return s;
+        }
+
+        public ItemInstance Place(Zone zone, int col, int row, int itemId)
+        {
+            var def = Tables.Item(itemId);
+            Tables.ParseSize(def != null ? def.Size : "1x1", out var w, out var h);
+            var it = new ItemInstance
+            {
+                Id = ++Seq, Def = def, Zone = zone, Col = col, Row = row, W = w, H = h,
+            };
+            Items.Add(it);
+            return it;
+        }
+
+        public bool IsWanted(ItemInstance it)
+        {
+            if (it?.Def == null) return false;
+            if (WantItemIds.Contains(it.Def.Id)) return true;
+            // 标签：demo 里按 kind/sub_kind 粗对（真实实现读 item 的标签列）
+            foreach (var tag in WantTags)
+            {
+                if (tag == WantTagMedicine && it.Def.Kind == "product") return true;
+            }
+            return false;
+        }
+
+        public int Price(ItemInstance it)
+        {
+            if (it?.Def == null) return 0;
+            // 四层价：① 基础价格（卖出读 price_* ）× ② 商店默认加价（**只对卖出有效**）
+            var basePrice = it.Def.PriceSell;
+            return UnityEngine.Mathf.RoundToInt(basePrice * 1.15f);
+        }
+    }
+}

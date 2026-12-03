@@ -1,0 +1,179 @@
+{
+  "rows": [
+    {
+      "key": "panel_bg",
+      "cn": "面板底色",
+      "kind": "color",
+      "value": "#E9DCC2",
+      "desc": "交易面板纸色"
+    },
+    {
+      "key": "panel_bg_sprite",
+      "cn": "面板底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "填了就用 9 宫格图，不用色块"
+    },
+    {
+      "key": "panel_fg",
+      "cn": "面板文字色",
+      "kind": "color",
+      "value": "#2E2A24",
+      "desc": ""
+    },
+    {
+      "key": "panel_border",
+      "cn": "面板描边",
+      "kind": "color",
+      "value": "#B9A884",
+      "desc": ""
+    },
+    {
+      "key": "mode_bar_bg",
+      "cn": "分区条底色",
+      "kind": "color",
+      "value": "#3F3B33",
+      "desc": "面板顶那条「购买/出售」"
+    },
+    {
+      "key": "mode_bar_fg",
+      "cn": "分区条文字",
+      "kind": "color",
+      "value": "#F2EAD6",
+      "desc": ""
+    },
+    {
+      "key": "list_bg",
+      "cn": "清单底色",
+      "kind": "color",
+      "value": "#DED1B4",
+      "desc": ""
+    },
+    {
+      "key": "list_line",
+      "cn": "清单分隔线",
+      "kind": "color",
+      "value": "#CFC0A2",
+      "desc": ""
+    },
+    {
+      "key": "row_off_fg",
+      "cn": "不可交易行文字",
+      "kind": "color",
+      "value": "#8B8371",
+      "desc": "客人不要的货标灰"
+    },
+    {
+      "key": "btn_bg",
+      "cn": "主按钮底色",
+      "kind": "color",
+      "value": "#3F3B33",
+      "desc": ""
+    },
+    {
+      "key": "btn_fg",
+      "cn": "主按钮文字",
+      "kind": "color",
+      "value": "#F2EAD6",
+      "desc": ""
+    },
+    {
+      "key": "btn_dead_bg",
+      "cn": "主按钮不可点底色",
+      "kind": "color",
+      "value": "#CFC0A2",
+      "desc": ""
+    },
+    {
+      "key": "btn_open_bg",
+      "cn": "开业按钮底色",
+      "kind": "color",
+      "value": "#6F9A5E",
+      "desc": ""
+    },
+    {
+      "key": "btn_close_bg",
+      "cn": "结束营业按钮底色",
+      "kind": "color",
+      "value": "#9C4A42",
+      "desc": ""
+    },
+    {
+      "key": "slot_bg",
+      "cn": "空格底色",
+      "kind": "color",
+      "value": "#2B322C",
+      "desc": ""
+    },
+    {
+      "key": "slot_line",
+      "cn": "空格描边",
+      "kind": "color",
+      "value": "#3E4740",
+      "desc": ""
+    },
+    {
+      "key": "slot_bg_sprite",
+      "cn": "空格底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "填了就用图（如正式木格贴图）"
+    },
+    {
+      "key": "item_bg",
+      "cn": "物品占位色",
+      "kind": "color",
+      "value": "#7C8C6A",
+      "desc": "物品还没图标时的色块底色"
+    },
+    {
+      "key": "item_icon_sprite_prefix",
+      "cn": "物品图标目录",
+      "kind": "sprite",
+      "value": "",
+      "desc": "填了之后按 item.art 到该目录找图标"
+    },
+    {
+      "key": "item_fg",
+      "cn": "物品文字色",
+      "kind": "color",
+      "value": "#F0E8D2",
+      "desc": ""
+    },
+    {
+      "key": "font_size_base",
+      "cn": "正文字号",
+      "kind": "px",
+      "value": "17",
+      "desc": ""
+    },
+    {
+      "key": "font_size_small",
+      "cn": "小字号",
+      "kind": "px",
+      "value": "15",
+      "desc": ""
+    },
+    {
+      "key": "font_size_name",
+      "cn": "客人名字号",
+      "kind": "px",
+      "value": "21",
+      "desc": ""
+    },
+    {
+      "key": "stage_w",
+      "cn": "基准宽",
+      "kind": "px",
+      "value": "1920",
+      "desc": "所有坐标都按这个基准"
+    },
+    {
+      "key": "stage_h",
+      "cn": "基准高",
+      "kind": "px",
+      "value": "1080",
+      "desc": ""
+    }
+  ]
+}
