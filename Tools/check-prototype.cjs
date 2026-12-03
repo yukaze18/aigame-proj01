@@ -165,9 +165,13 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
       assert($("#tp-mode").textContent === "出售", "买入态：分区条写「出售」（客人在卖）");
       assert($("#tp-total-label").textContent === "你的资金", "买入态：合计口径＝你的资金");
       assert($("#tp-btn").textContent === "购买 1 物品", "买入态：主按钮＝购买 1 物品");
-      assert($("#ledger .line.out") && !$("#ledger .line.in"), "买入态流水只有支出（红）");
       assert($("#tp-needs").textContent === "", "买入态不显示客人需求");
       assert(all("#tp-list .tp-row").length === 1, "买入态列表列出 1 件客货");
+      // 价格来源：点一件货 → 展开它的来源条与修正行（照参考图那块）
+      fire($("#tp-list .tp-row"), "click", 0, 0);
+      assert($("#tp-list .tp-item.sel .tp-src"), "点一件货：展开价格来源条");
+      assert(all("#tp-list .tp-item.sel .tp-mod").length >= 3, "价格来源下面列出修正行");
+      assert(all("#tp-list .tp-item.sel .tp-mod").some(el => el.textContent.indexOf("商店默认加价") >= 0), "修正行里有「商店默认加价」");
       const rowH = $("#tp-list .tp-row").getBoundingClientRect().height;
       assert(rowH * 8 <= $("#tp-list").clientHeight + 1, "列表高度能同时列 8 个物品（" + Math.round($("#tp-list").clientHeight / rowH) + " 行）");
       alt("#g-counter .item");
@@ -186,15 +190,17 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
       assert($("#tp-mode").textContent === "购买", "卖出态：分区条写「购买」（客人在买）");
       assert($("#tp-total-label").textContent === "顾客预算", "卖出态：合计口径＝顾客预算");
       assert($("#tp-needs .chip"), "卖出态：显示客人需要的类型");
-      assert($("#ledger .line.in") && !$("#ledger .line.out"), "卖出态流水只有收入（绿）");
-      assert($("#v-total").textContent === "360 μ", "卖出态：总计 360 μ");
+      assert($("#tp-list .tp-item.sel .tp-src").textContent === "市场与商人", "卖出态默认选中第一件，来源条＝市场与商人");
+      assert(!document.getElementById("ledger"), "面板里没有流水区（照参考图去掉）");
+      assert($("#v-total").textContent === "414 μ", "卖出态：总计 414 μ（2×207，已含商店默认加价）");
+      assert($("#v-excess").textContent.indexOf("超出") === 0, "两件一起卖：超出预算会写出来");
 
-      // 面板内部三段不许互相压（这里踩过：流水区被主按钮盖住一截）
+      // 面板内部三段不许互相压（这里踩过：合计区被主按钮盖住一截）
       const tpTot = document.querySelector(".tp-totals").getBoundingClientRect();
-      const tpLed = $("#ledger").getBoundingClientRect();
       const tpBtn = $("#tp-btn").getBoundingClientRect();
-      assert(tpTot.bottom <= tpLed.top + 1, "面板：合计区不压流水区（" + Math.round(tpTot.bottom) + " ≤ " + Math.round(tpLed.top) + "）");
-      assert(tpLed.bottom <= tpBtn.top + 1, "面板：流水区不压主按钮（" + Math.round(tpLed.bottom) + " ≤ " + Math.round(tpBtn.top) + "）");
+      const tpList = $("#tp-list").getBoundingClientRect();
+      assert(tpList.bottom <= tpTot.top + 1, "面板：清单不压合计区（" + Math.round(tpList.bottom) + " ≤ " + Math.round(tpTot.top) + "）");
+      assert(tpTot.bottom <= tpBtn.top + 1, "面板：合计区不压主按钮（" + Math.round(tpTot.bottom) + " ≤ " + Math.round(tpBtn.top) + "）");
 
       // ④ 顾客不要的货：可以摆上台面，但灰掉、不给价、不计入总计、不进结算
       const dagger = all("#g-floor .item").find(el => el.textContent.indexOf("匕首") === 0);
@@ -202,21 +208,21 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
       altEl(dagger);
       assert($("#tp-list .tp-row.off"), "不要的货：列表里标灰");
       assert($("#tp-list .tp-row.off .pr").textContent === "—", "不要的货：不给价");
-      assert($("#v-total").textContent === "360 μ", "不要的货：不计入总计");
+      assert($("#v-total").textContent === "414 μ", "不要的货：不计入总计（仍是 414 μ）");
       assert($("#tp-btn").textContent === "出售 2 物品", "不要的货：不进结算件数");
+      assert(!$("#tp-list .tp-item .tp-row.off + .tp-detail"), "不要的货：不展开价格来源");
 
       // ⑤ 单次只结一批：拿回一件 → 这一批只剩 1 件要的 + 1 件不要的
       const potionOnCounter = all("#g-counter .item").find(el => el.textContent.indexOf("药水") === 0);
       assert(potionOnCounter, "台面上找到一件客人要的货（药水）");
       altEl(potionOnCounter);
-      assert($("#v-total").textContent === "180 μ", "拿回一件后：总计降到 180 μ");
+      assert($("#v-total").textContent === "207 μ", "拿回一件后：总计降到 207 μ");
       assert($("#tp-btn").textContent === "出售 1 物品", "拿回一件后：主按钮＝出售 1 物品");
 
       $("#tp-btn").click();
-      assert($("#v-total-money").textContent === "220 μ", "结算：预算扣到 220 μ");
+      assert($("#v-total-money").textContent === "193 μ", "结算：预算扣到 193 μ");
       assert(all("#g-counter .item").length === 1, "结算后：不要的那件仍留在台面");
       assert($("#tp-mode").textContent === "无可交易", "结算后：面板无可交易（台面只剩不要的货）");
-      assert(all("#ledger .line").length === 0 && $("#ledger .empty"), "结算后流水清空");
 
       const bag = all("#g-floor .item").find(i => i.textContent === "背包");
       fire(bag, "dblclick", 0, 0);
@@ -234,7 +240,7 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
       altEl(all("#g-floor .item").find(el => el.textContent.indexOf("药水") === 0));
       altEl(all("#g-floor .item").find(el => el.textContent.indexOf("兽皮") === 0));
       assert($("#tp-mode").textContent === "购买" && $("#tp-list .tp-row.off"), "重摆后：卖出态回来，不要的仍标灰");
-      assert($("#ledger .line.in"), "重摆后：流水立刻又出现（收入绿）");
+      assert($("#tp-list .tp-item.sel .tp-src"), "重摆后：选中件仍展开价格来源");
 
       return "PASS  " + seen.length + " 项：\\n  " + seen.join("\\n  ");
     })()`,

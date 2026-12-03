@@ -114,34 +114,34 @@
   #tp-needs{ margin:10px 22px 0; min-height:22px; font-size:15px; color:#5d5546; }
   #tp-needs .chip{ display:inline-block; margin-right:6px; padding:2px 10px; border-radius:11px;
                    background:#bfae8c; color:#2e2a24; font-weight:bold; }
-  #tp-list{ position:absolute; left:22px; right:22px; top:214px; height:286px; overflow:auto;
+  /* 清单：一件货一块（.tp-item）。选中那件展开它的**价格来源**（来源条 + 修正行），照参考图。 */
+  #tp-list{ position:absolute; left:22px; right:22px; top:214px; height:350px; overflow:auto;
             background:#ded1b4; border:2px solid #c0b092; border-radius:6px; padding:6px 0; }
   .tp-row{ display:flex; justify-content:space-between; align-items:center; height:34px; padding:0 14px;
-           border-bottom:1px solid #cfc0a2; }
-  .tp-row:last-child{ border-bottom:0; }
+           border-bottom:1px solid #cfc0a2; cursor:pointer; }
+  .tp-item:last-child .tp-row{ border-bottom:0; }
   .tp-row .nm{ overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .tp-row .pr{ margin-left:12px; white-space:nowrap; font-weight:bold; }
-  .tp-row.off{ color:#8b8371; }
+  .tp-item.sel .tp-row{ background:#e6dabb; }
+  .tp-row.off{ color:#8b8371; cursor:default; }
   .tp-row.off .nm em{ font-style:normal; font-size:13px; margin-left:6px; padding:1px 6px;
                       border-radius:9px; background:#c9bda6; color:#5f5849; }
-  .tp-empty{ padding:120px 0; text-align:center; color:#8b8371; }
-  .tp-totals{ position:absolute; left:22px; right:22px; top:502px; }
-  .tp-totals .row{ display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed #c0b092; }
+  /* 价格来源：深色来源条 + 若干修正行（例：市场与商人 / −商店默认加价 (+15%)） */
+  .tp-detail{ display:none; margin:0 10px 8px; }
+  .tp-item.sel .tp-detail{ display:block; }
+  .tp-src{ margin-bottom:5px; padding:4px 8px; text-align:center; font-size:14px; font-weight:bold;
+           color:#f2ead6; background:#3f3b33; border-radius:3px; }
+  .tp-mod{ padding:1px 6px; font-size:14px; color:#4c4638; }
+  .tp-empty{ padding:150px 0; text-align:center; color:#8b8371; }
+  /* 合计：照参考图——两行对自己，虚线分隔，没有流水 */
+  .tp-totals{ position:absolute; left:22px; right:22px; top:570px; }
+  .tp-totals .row{ display:flex; justify-content:space-between; padding:7px 2px; border-bottom:1px dashed #c0b092; }
   .tp-totals .row span:last-child{ font-weight:bold; }
   .tp-totals .excess{ padding-top:6px; font-size:15px; font-weight:bold; color:#8a6a1e; }
-  /* 流水结算：待结算预览。买入态全是支出（红）、卖出态全是收入（绿）+ 折算金 */
-  #ledger{ position:absolute; left:22px; right:22px; top:600px; height:80px; overflow:auto;
-           padding-top:6px; border-top:1px solid #c0b092; font-size:15px; }
-  #ledger .line{ display:flex; justify-content:space-between; margin:2px 0; }
-  #ledger .line.in{ color:#2f6b2a; }
-  #ledger .line.out{ color:#8f2f28; }
-  #ledger .line.fold{ color:#8a6a1e; }
-  #ledger .line.net{ margin-top:4px; padding-top:4px; border-top:1px solid #c0b092; font-weight:bold; }
-  #ledger .empty{ color:#8b8371; }
   #tp-btn{ position:absolute; left:22px; right:22px; bottom:16px; height:48px; line-height:44px;
            text-align:center; font-size:19px; font-weight:bold; cursor:pointer;
            background:#cfc0a2; color:#6f6857; border:2px solid #b3a284; border-radius:6px; }
-  #tp-btn.live{ background:#b7c9a2; color:#243d1f; border-color:#7e9169; }
+  #tp-btn.live{ background:#3f3b33; color:#f2ead6; border-color:#2c2923; }
   .btn{ position:absolute; height:40px; line-height:36px; text-align:center; font-size:17px; font-weight:bold;
         border:2px solid #1e1a16; border-radius:6px; cursor:pointer; }
   #btn-dialog{ left:815px; top:675px; width:110px; background:#c4b69c; color:#2e2a22; }
@@ -218,7 +218,6 @@
         <div class="row"><span>总计</span><span id="v-total">0 μ</span></div>
         <div class="excess" id="v-excess">未超出预算</div>
       </div>
-      <div id="ledger"><div class="empty">流水结算（摆上货后逐条列出）</div></div>
       <div id="tp-btn">—</div>
     </div>
     <div id="btn-dialog" class="btn">对话</div>
@@ -269,8 +268,11 @@
     floor:   { cols:24, rows:10 },
   };
   var gridEls = {}, occupancy = {}, items = [];
-  var seq = 0, budget = 400, cash = 1240, customerPresent = true;
-  function price(it){return it.type === "potion" ? 180 : it.w*it.h*40;}
+  var seq = 0, budget = 400, cash = 1240, customerPresent = true, selectedItemId = null;
+  /* 价格：基础价 × 商店默认加价（真实值读配置；商店默认加价就是面板上那条「−商店默认加价 (+15%)」） */
+  var SHOP_MARKUP = 1.15;
+  function basePrice(it){ return it.type === "potion" ? 180 : it.w * it.h * 40; }
+  function price(it){ return Math.round(basePrice(it) * SHOP_MARKUP); }
 
   function cellSize(key){ return CELL_BY_GRID[key]; }
   function cellSpan(key,n){ return n * cellSize(key) + (n - 1) * GAP; }
@@ -366,32 +368,18 @@
     return [];
   }
   /* 流水：待结算预览。买入态全是支出（红），卖出态全是收入（绿）+ 折算（金） */
-  function renderLedger(mode, batch, total, earned, folded){
-    var box = document.getElementById("ledger");
-    box.innerHTML = "";
-    if(!mode || !batch.length){
-      var empty = document.createElement("div");
-      empty.className = "empty";
-      empty.textContent = "流水结算（摆上货后逐条列出）";
-      box.appendChild(empty);
-      return;
-    }
-    var line = function(label, text, kind, net){
-      var row = document.createElement("div");
-      row.className = "line " + kind + (net ? " net" : "");
-      var a = document.createElement("span"); a.textContent = label;
-      var b = document.createElement("span"); b.textContent = text;
-      row.appendChild(a); row.appendChild(b);
-      box.appendChild(row);
-    };
-    if(mode === "buy"){
-      line("买入 " + batch.length + " 件", "−" + total + " μ", "out");
-      line("净额", "−" + total + " μ", "out", true);
-    } else {
-      line("卖出 " + batch.length + " 件", "+" + earned + " μ", "in");
-      if(folded > 0) line("超出预算 " + folded + " μ → 声望", "折算", "fold");
-      line("净额", "+" + earned + " μ", "in", true);
-    }
+  /* 一件货的价格来源（面板上逐条展开用）：来源条 + 修正行，照参考图。
+     这里的数字是占位，真实值从配置读（基础价 / 商店默认加价 / 客人需求 / 环境事件）。 */
+  function priceBreakdown(it, mode){
+    var base = basePrice(it);
+    var src = mode === "sell" ? "市场与商人" : (CUSTOMER.name + " 的开价");
+    var mods = [
+      "基础价格 " + base + " μ",
+      "− 商店默认加价 (+" + Math.round((SHOP_MARKUP - 1) * 100) + "%)",
+      "× 客人需求 (" + (mode === "sell" ? "1.0" : "1.0") + ")",
+      "− 环境事件 (无)"
+    ];
+    return {src: src, mods: mods};
   }
   function updatePanel(){
     var staged = stagedItems(), mode = panelMode();
@@ -415,19 +403,27 @@
       needs.textContent = "";
     }
 
-    // 列表：买入态列客人的货；卖出态列自己摆在台面上的货，客人不要的灰掉但仍在列（结算不认）
+    // 列表：一件货一块；选中那件展开价格来源。卖出态默认选中第一件可卖的货（照参考图）
     var list = document.getElementById("tp-list");
     list.innerHTML = "";
     if(!mode){
       list.innerHTML = '<div class="tp-empty">台面上没有可交易的货</div>';
+      selectedItemId = null;
     } else {
       var shown = buy ? staged.filter(function(i){ return i.origin === "npc"; })
                       : staged.filter(function(i){ return i.origin === "floor"; });
       if(!shown.length) list.innerHTML = '<div class="tp-empty">台面上没有可交易的货</div>';
+      var pickable = shown.filter(function(i){ return buy || wantedByCustomer(i); });
+      if(!pickable.some(function(i){ return i.id === selectedItemId; })){
+        selectedItemId = (mode === "sell" && pickable.length) ? pickable[0].id : null;
+      }
       shown.forEach(function(it){
         var ok = buy || wantedByCustomer(it);
+        var wrap = document.createElement("div");
+        wrap.className = "tp-item" + (ok && it.id === selectedItemId ? " sel" : "");
         var row = document.createElement("div");
         row.className = "tp-row" + (ok ? "" : " off");
+        row.dataset.id = it.id;
         var nm = document.createElement("span");
         nm.className = "nm";
         nm.textContent = it.name;
@@ -436,7 +432,24 @@
         pr.className = "pr";
         pr.textContent = ok ? (price(it) + " μ") : "—";
         row.appendChild(nm); row.appendChild(pr);
-        list.appendChild(row);
+        wrap.appendChild(row);
+        if(ok){
+          var bd = priceBreakdown(it, mode);
+          var detail = document.createElement("div");
+          detail.className = "tp-detail";
+          var src = document.createElement("div");
+          src.className = "tp-src";
+          src.textContent = bd.src;
+          detail.appendChild(src);
+          bd.mods.forEach(function(txt){
+            var m = document.createElement("div");
+            m.className = "tp-mod";
+            m.textContent = txt;
+            detail.appendChild(m);
+          });
+          wrap.appendChild(detail);
+        }
+        list.appendChild(wrap);
       });
     }
 
@@ -447,8 +460,6 @@
     document.getElementById("v-excess").textContent = buy
       ? (total ? ("合计支出 " + total + " μ") : "未选中要买的货")
       : (folded > 0 ? ("超出 " + folded + " μ → 声望 +1") : "未超出预算");
-
-    renderLedger(mode, batch, total, earned, folded);
 
     var btn = document.getElementById("tp-btn");
     btn.textContent = buy ? ("购买 " + batch.length + " 物品")
@@ -725,6 +736,15 @@
     log("结算完成：" + (buy ? "买入 " : "卖出 ") + batch.length + " 件");
     if(budget === 0) leave("「预算花完了，下次见。」");
   };
+  /* 点清单里的一件货 → 选中它、展开它的价格来源（卖出态默认选中第一件可卖的） */
+  document.getElementById("tp-list").addEventListener("click", function(e){
+    var row = e.target.closest ? e.target.closest(".tp-row") : null;
+    if(!row || row.classList.contains("off")) return;
+    var id = +row.dataset.id;
+    selectedItemId = (selectedItemId === id) ? null : id;
+    render();
+  });
+
   function leave(reason){
     var returns = [];
     for(var it of stagedItems().filter(function(i){return i.tag === "卖";})){
