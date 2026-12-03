@@ -52,6 +52,9 @@ public class AppBootstrap : MonoBehaviour
                 UnityEditor.EditorApplication.isPlaying = false;
 #else
                 Application.Quit(0);
+                // 兜底：绝不把进程留在后台（曾经留过一次，打扰到本人）
+                yield return new WaitForSeconds(2f);
+                System.Diagnostics.Process.GetCurrentProcess().Kill();
 #endif
             }
         }

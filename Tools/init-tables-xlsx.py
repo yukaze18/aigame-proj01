@@ -259,7 +259,7 @@ def ensure_catalog(wb):
         ws.cell(row=1, column=c).fill = PatternFill("solid", fgColor="44546A")
         ws.column_dimensions[ws.cell(row=1, column=c).column_letter].width = 26
     for name, cn, _f in TABLES:
-        ws.append([name, cn, CATALOG_NOTES.get(name, ""), "Assets/Resources/Data/%s.json" % name])
+        ws.append([name, cn, CATALOG_NOTES.get(name, ""), "GameProj/Assets/Resources/Data/%s.json" % name])
     print("  + _目录      新建")
 
 

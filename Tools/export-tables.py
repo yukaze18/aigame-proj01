@@ -5,8 +5,8 @@
   第 1 行 FileName ｜ 第 2 行字段名（* 主键）｜ 第 3 行中文名 ｜ 第 4 行类型 ｜ 第 5 行标记位 ｜ 第 6 行起数据
 
 产出：
-  Assets/Resources/Data/<表名>.json          运行时要吃的（形状 {"rows":[…]}
-  Assets/Scripts/Data/Generated/<表名>.cs     强类型 POCO（**自动生成，勿手改**）
+  GameProj/Assets/Resources/Data/<表名>.json          运行时要吃的（形状 {"rows":[…]}
+  GameProj/Assets/Scripts/Data/Generated/<表名>.cs     强类型 POCO（**自动生成，勿手改**）
   策划/数据表/_列元数据.json                   所有表的列（字段名／中文名／类型／主键）——给工具与排查用
 
 格式错了就**报错退出**（写清 sheet / 行 / 列），不许静默跳过。
@@ -20,8 +20,8 @@ from openpyxl import load_workbook
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 XLSX = os.path.join(ROOT, "策划", "数据表", "数据表.xlsx")
-OUT_DATA = os.path.join(ROOT, "Assets", "Resources", "Data")
-OUT_CS = os.path.join(ROOT, "Assets", "Scripts", "Data", "Generated")
+OUT_DATA = os.path.join(ROOT, "GameProj", "Assets", "Resources", "Data")
+OUT_CS = os.path.join(ROOT, "GameProj", "Assets", "Scripts", "Data", "Generated")
 META = os.path.join(ROOT, "策划", "数据表", "_列元数据.json")
 
 HEADER_ROWS = 5

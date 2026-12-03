@@ -127,8 +127,8 @@
       **120 张抽帧全部改名归位**（`t<秒>s_f<帧号>__<状态>.jpg`），另迁入 2 张自截图、7 张拼图、2 份来源记录 →
       [`竞品分析/深空当铺/参考素材/README.md`](竞品分析/深空当铺/参考素材/README.md)；
       旧目录 `参考图-视频截图输出/` 与 `参考图-自截图/` 已并入并删除
-- [x] **正式工程立起来了 ＋ 表管线跑通（2026-12-03，实现轨）**：团结工程落在仓库根
-      （`Assets/` `Packages/` `ProjectSettings/`）；**xlsx → JSON ＋ 强类型 POCO** 一条命令
+- [x] **正式工程立起来了 ＋ 表管线跑通（2026-12-03，实现轨）**：团结工程落在 **`GameProj/`**
+      （`GameProj/Assets/` `GameProj/Packages/` `GameProj/ProjectSettings/`；2026-12-03 从仓库根搬进来）；**xlsx → JSON ＋ 强类型 POCO** 一条命令
       （`Tools/init-tables-xlsx.py` 建表 · `Tools/export-tables.py` 导出），
       **每张表都是中英双名列名**（第 2 行英文名 ＋ 第 3 行中文名，五段式）；
       现有 6 张：`item` `quality` `npc` ＋ **界面三张** `ui_theme` `ui_layout` `ui_text`

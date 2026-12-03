@@ -68,7 +68,9 @@ namespace Game.EditorTools
         [MenuItem("项目/出 Windows exe")]
         public static void BuildWindows()
         {
-            var outDir = Path.Combine(Directory.GetCurrentDirectory(), "Build/win64");
+            // 产物落在**工程目录**下（GameProj/Build/win64），不再跟命令行的工作目录跑
+            var projectRoot = Directory.GetParent(Application.dataPath).FullName;
+            var outDir = Path.Combine(projectRoot, "Build/win64");
             Directory.CreateDirectory(outDir);
             var report = BuildPipeline.BuildPlayer(
                 new[] { ScenePath },

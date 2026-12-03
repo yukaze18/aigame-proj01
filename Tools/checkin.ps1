@@ -158,14 +158,14 @@ if ($NoPush) {
 # ============================================================
 Step '5/6 资源自检'
 
-$artLink = Join-Path $repoRoot 'Assets\Art'
+$artLink = Join-Path $repoRoot 'GameProj\Assets\Art'
 if (-not (Test-Path -LiteralPath $artLink)) {
-    Write-Host '尚未建立 Assets\Art（引擎定下来之前属正常）。'
+    Write-Host '尚未建立 GameProj\Assets\Art（引擎定下来之前属正常）。'
     Write-Host '将来按「资源同步方案.md」第 5 节建 junction 后，这里会自动开始检查。'
 } else {
     $item = Get-Item -LiteralPath $artLink -Force
     if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
-        Write-Host "Assets\Art 是链接（类型：$($item.LinkType)）"
+        Write-Host "GameProj\Assets\Art 是链接（类型：$($item.LinkType)）"
         $target = @($item.Target)[0]
         Write-Host "  指向：$target"
         if ($target -and -not (Test-Path -LiteralPath $target)) {
@@ -178,7 +178,7 @@ if (-not (Test-Path -LiteralPath $artLink)) {
             }
         }
     } else {
-        Write-Host '!! Assets\Art 不是链接，而是一个真实目录。' -ForegroundColor Red
+        Write-Host '!! GameProj\Assets\Art 不是链接，而是一个真实目录。' -ForegroundColor Red
         Write-Host '   说明 junction 没建成，或资源被直接拷进了工程（会出现两份物理副本）。' -ForegroundColor Red
     }
 }
