@@ -65,9 +65,12 @@
   #repute{ position:absolute; left:0; top:352px; width:44px; height:108px; display:grid; place-items:center;
            font-size:23px; font-weight:bold; line-height:1.35; text-align:center; color:var(--txt);
            background:#3c342d; border:2px solid #64584c; }
-  #display-prop{ position:absolute; left:220px; top:242px; width:295px; height:226px; padding:13px; font-size:17px;
+  /* 展示柜＝一个物品栏（10 列 × 6 行，格 26）：开业前把货摆进去，开业时锁定展示加成 */
+  #display-prop{ position:absolute; left:200px; top:238px; width:324px; height:212px; padding:13px; font-size:17px;
                  color:#c4c7ae; background:#252f2d; border:10px solid #665c50; box-shadow:inset 0 0 0 4px #3c4841; }
-  #display-prop::after{ content:''; position:absolute; left:8px; right:8px; bottom:12px; border-bottom:3px solid #6c7465; }
+  #display-prop .zone-label{ position:absolute; left:13px; top:8px; }
+  #g-display{ position:absolute; left:13px; top:32px; }
+  #g-display .cell{ background:#2f3a34; outline-color:#4a5648; }
   #sleep{ position:absolute; right:133px; bottom:42px; width:170px; height:72px; font-size:18px; font-weight:bold;
           line-height:66px; text-align:center; cursor:pointer;
           background:#524838; border:3px solid #75664e; border-radius:10px; }
@@ -212,7 +215,10 @@
       <div class="rent">距交租还有 4 天</div>
     </div>
     <div id="repute">声<br>望</div>
-    <div id="display-prop">展示柜<br><br>橱窗物品展示区</div>
+    <div id="display-prop">
+      <div class="zone-label">展示柜 <span class="zone-sub">10 × 6 · 锁定 <b id="v-case">0</b> 件</span></div>
+      <div class="grid" id="g-display"></div>
+    </div>
     <div id="sleep">睡袋 · 结束一天</div>
 
     <div class="zone" id="zone-npc">
@@ -264,7 +270,7 @@
   "use strict";
   var GAP = 2;
   /* 每区格子尺寸独立；格数、形状、拖放与碰撞均使用相同的区域尺寸。 */
-  var CELL_BY_GRID = { bag:34, npc:26, counter:26, floor:32 };
+  var CELL_BY_GRID = { bag:34, npc:26, counter:26, floor:32, display:26 };
 
   /* ===== 物品类型（形状 = 宽×高 占格，可旋转；tags 用于顾客偏好判断） ===== */
   var TYPES = {
@@ -286,7 +292,8 @@
 
   /* ===== 网格定义 ===== */
   var GRIDS = {
-    bag:     { cols:3, rows:3 },
+    bag:     { cols:3,  rows:3  },
+    display: { cols:10, rows:6  },   // 展示柜：就是一个物品栏
     npc:     { cols:18, rows:4  },
     counter: { cols:18, rows:4  },
     floor:   { cols:24, rows:10 },
@@ -294,7 +301,7 @@
   var gridEls = {}, occupancy = {}, items = [];
   var seq = 0, budget = 400, cash = 1240, customerPresent = false, selectedItemId = null;
   /* 白天要先点【开业】，第一位客人才上场；面板可以被收起 */
-  var opened = false, panelOpen = true, TODAY_QUEUE = 1;
+  var opened = false, panelOpen = false, TODAY_QUEUE = 1, prevStaged = 0;
   /* 这次到访的需求 / 当前环境事件：默认值不显示在价格来源里 */
   var DEMAND = 1, ENV_MODS = [];
   /* 价格：基础价 × 商店默认加价（真实值读配置；商店默认加价就是面板上那条「−商店默认加价 (+15%)」） */
@@ -376,6 +383,11 @@
       host.appendChild(d);
       it.el = d;
     });
+    // 面板自动开合只看台面有没有货（客人来去不触发）
+    var stagedNow = stagedItems().length;
+    if(stagedNow > 0 && prevStaged === 0) panelOpen = true;
+    if(stagedNow === 0 && prevStaged > 0) panelOpen = false;
+    prevStaged = stagedNow;
     updatePanel();
   }
 
@@ -400,18 +412,17 @@
   /* 一件货的价格来源（面板上逐条展开用）：来源条 + 修正行，照参考图。
      这里的数字是占位，真实值从配置读（基础价 / 商店默认加价 / 客人需求 / 环境事件）。 */
   function priceBreakdown(it, mode){
-    var base = basePrice(it);
-    var src = mode === "sell" ? "市场与商人" : (CUSTOMER.name + " 的开价");
-    var mods = ["基础价格 " + base + " μ"];
-    if(SHOP_MARKUP !== 1){
-      mods.push("− 商店默认加价 (+" + Math.round((SHOP_MARKUP - 1) * 100) + "%)");
-    }
+    var sell = mode === "sell";
+    var src = sell ? "市场与商人" : (CUSTOMER.name + " 的开价");
+    var mods = ["基础价格 " + basePrice(it) + " μ"];
+    if(sell && SHOP_MARKUP !== 1) mods.push("− 商店默认加价 (+" + Math.round((SHOP_MARKUP - 1) * 100) + "%)");
     if(DEMAND !== 1) mods.push("× 客人需求 (" + DEMAND + ")");
     if(ENV_MODS.length){
       mods.push("− 环境事件 (" + ENV_MODS.map(function(m){ return m.name + " " + m.pct + "%"; }).join(" / ") + ")");
     }
-    return {src: src, mods: mods};
+    return {src: src, mods: mods, hasMods: mods.length > 1};
   }
+
   function updatePanel(){
     var staged = stagedItems(), mode = panelMode();
     var buy = mode === "buy", sell = mode === "sell";
@@ -431,6 +442,7 @@
     document.getElementById("tp-open").style.display = panelOpen ? "none" : "flex";
 
     document.querySelector(".money").textContent = cash.toLocaleString("zh-CN") + " μ";
+    document.getElementById("v-case").textContent = items.filter(function(i){ return i.key === "display"; }).length;
     document.getElementById("tp-name").textContent = CUSTOMER.name;
     document.getElementById("tp-mode").textContent = !opened ? "未开业"
       : (buy ? "出售" : (sell ? "购买" : (mode === "blocked" ? "不可交易" : "无可交易")));
@@ -445,7 +457,7 @@
       needs.textContent = "";
     }
 
-    // 列表：一件货一块；选中那件展开价格来源
+    // 列表：一件货一块；**只要它有非默认的价格来源，就把那几行列在它自己下面**（不必先选中）
     var list = document.getElementById("tp-list");
     list.innerHTML = "";
     if(!opened){
@@ -464,6 +476,7 @@
       }
       shown.forEach(function(it){
         var ok = buy || wantedByCustomer(it);
+        var bd = ok ? priceBreakdown(it, mode) : null;
         var wrap = document.createElement("div");
         wrap.className = "tp-item" + (ok && it.id === selectedItemId ? " sel" : "");
         var row = document.createElement("div");
@@ -478,8 +491,7 @@
         pr.textContent = ok ? (price(it) + " μ") : "—";
         row.appendChild(nm); row.appendChild(pr);
         wrap.appendChild(row);
-        if(ok){
-          var bd = priceBreakdown(it, mode);
+        if(bd && bd.hasMods){
           var detail = document.createElement("div");
           detail.className = "tp-detail";
           var src = document.createElement("div");
@@ -532,7 +544,8 @@
     document.querySelector("#window svg").style.visibility = "visible";
     document.querySelectorAll(".btn").forEach(function(el){ el.hidden = false; });
     document.getElementById("tp-btn").hidden = false;
-    log("开业：第一位客人上场");
+    var shown = items.filter(function(i){ return i.key === "display"; });
+    log("开业：第一位客人上场；展示柜锁定 " + shown.length + " 件（展示加成与来客随机按招牌篇算）");
     render();
   }
   function closeShop(){
@@ -620,11 +633,14 @@
   }
   function allowed(it,key){
     if(it.key === key) return true;
+    if(key === "display") return it.key === "floor" || it.key === "counter" || it.key === "bag";
+    if(it.key === "display") return key === "floor" || key === "counter" || key === "bag";
     if(it.key === "counter") return key === it.origin;
     if(key === "counter") return it.tag !== "买走" &&
-      !(it.container && items.some(function(i){return i.key === "bag";}));
+      !(it.container && items.some(function(i){ return i.key === "bag"; }));
     return (it.key === "floor" && key === "bag" && !it.container) || (it.key === "bag" && key === "floor");
   }
+
   function dropGroup(g){
     var a = drag.it, group = drag.group;
     var moves = group.map(function(i){return {it:i,col:g.col+i.col-a.col,row:g.row+i.row-a.row,w:i===a?drag.w:i.w,h:i===a?drag.h:i.h};});
@@ -868,11 +884,12 @@
   window.addEventListener("load", fit);   // 字体与滚动条稳定后再量一次
 
   /* ===== 初始化 ===== */
+  gridEls.display = document.getElementById("g-display");
   gridEls.npc = document.getElementById("g-npc");
   gridEls.counter = document.getElementById("g-counter");
   gridEls.floor = document.getElementById("g-floor");
   gridEls.bag = document.getElementById("bag-inner");
-  buildGrid("npc"); buildGrid("counter"); buildGrid("floor"); buildGrid("bag");
+  buildGrid("display"); buildGrid("npc"); buildGrid("counter"); buildGrid("floor"); buildGrid("bag");
 
   // NPC 物品柜台：他带来的货
   addItem("npc", 1, 0, "dagger");

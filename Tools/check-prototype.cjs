@@ -157,38 +157,50 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
 
       const altEl = el => { const r = el.getBoundingClientRect(); fire(el, "mousedown", r.left + 3, r.top + 3, { altKey: true }); };
 
-      // ⓪ 开业：白天必须手动点【开业】，第一位客人才上场（照参考图右上）
+      // ⓪ 展示柜＝物品栏：开业前把货拖进去（10×6＝60 格）
+      assert(all("#g-display .cell").length === 60, "展示柜 10 × 6 ＝ 60 格");
+      assert($("#trade-panel").classList.contains("hidden"), "台面空：面板自动收起（留着【交易详情】入口）");
+      const hide = all("#g-floor .item").find(el => el.textContent.indexOf("兽皮") === 0);
+      const hr = hide.getBoundingClientRect();
+      fire(hide, "mousedown", hr.left + 3, hr.top + 3);
+      await new Promise(r => setTimeout(r, 350));
+      const caseSpot = at("#g-display", 5, 5);
+      fire(document, "mousemove", ...caseSpot); fire(document, "mouseup", ...caseSpot);
+      assert($("#g-display .item"), "展示柜能拖入物品（营业前备货）");
+      assert($("#v-case").textContent === "1", "展示柜计数＝1 件");
+
+      // ① 开业：白天必须手动点【开业】，第一位客人才上场（照参考图右上）
       assert($("#tp-mode").textContent === "未开业", "开门前：面板「未开业」");
       assert($("#v-left").textContent === "1", "开门前：剩余客人显示 1");
       assert($("#shop-btn").textContent === "开业", "开门前：按钮是【开业】");
       $("#shop-btn").click();
       assert($("#shop-btn").textContent === "结束营业", "开业后：按钮变【结束营业】");
       assert($("#tp-mode").textContent === "无可交易", "开业后：面板进入可交易判断（台面空）");
+      assert($("#console").textContent.indexOf("展示柜锁定 1 件") >= 0, "开业时锁定展示柜（写进日志）");
       $("#shop-btn").click();
       assert($("#tp-mode").textContent === "无可交易", "还有客人没走：结束营业被拦住（仍在营业中）");
 
-      // ① 空台面：面板无可交易
+      // ② 空台面：面板无可交易
       assert($("#tp-name").textContent === "药剂商 · 米拉", "面板显示客人名字");
       assert($("#tp-mode").textContent === "无可交易", "空台面：面板无可交易");
       assert($("#tp-list .tp-empty"), "空台面：列表显示提示");
 
-      // ② 买入优先：台面上有客人的货 → 面板进买入态（分区条写客人的动作）
+      // ③ 买入优先：台面上有客人的货 → 面板进买入态（分区条写客人的动作）
       alt("#g-npc .item");
       assert($("#tp-mode").textContent === "出售", "买入态：分区条写「出售」（客人在卖）");
+      assert(!$("#trade-panel").classList.contains("hidden"), "台面从空变有货：面板自动展开");
       assert($("#tp-total-label").textContent === "你的资金", "买入态：合计口径＝你的资金");
       assert($("#tp-btn").textContent === "购买 1 物品", "买入态：主按钮＝购买 1 物品");
       assert($("#tp-needs").textContent === "", "买入态不显示客人需求");
       assert(all("#tp-list .tp-row").length === 1, "买入态列表列出 1 件客货");
-      // 价格来源：点一件货 → 展开它的来源条与修正行（照参考图那块）
+      // 买入态：修正行全是默认 → 不列来源块
       fire($("#tp-list .tp-row"), "click", 0, 0);
-      assert($("#tp-list .tp-item.sel .tp-src"), "点一件货：展开价格来源条");
-      const modsText = all("#tp-list .tp-item.sel .tp-mod").map(el => el.textContent).join("｜");
-      assert(modsText.indexOf("商店默认加价") >= 0, "修正行里有「商店默认加价」");
-      assert(modsText.indexOf("客人需求") < 0 && modsText.indexOf("环境事件") < 0, "默认值不显示（客人需求 / 环境事件）");
+      assert(all("#tp-list .tp-detail").length === 0, "买入态：没有非默认来源 → 不列来源块");
       const rowH = $("#tp-list .tp-row").getBoundingClientRect().height;
       assert(rowH * 8 <= $("#tp-list").clientHeight + 1, "列表高度能同时列 8 个物品（" + Math.round($("#tp-list").clientHeight / rowH) + " 行）");
       alt("#g-counter .item");
       assert($("#tp-mode").textContent === "无可交易", "拿回后：面板回到无可交易");
+      assert($("#trade-panel").classList.contains("hidden"), "台面从有货变空：面板自动收起");
 
       // ③ 卖出态：框选两件客人要的货，整组拖上台面
       const a = at("#g-floor", 5, 29), b = at("#g-floor", 141, 68);
@@ -204,6 +216,10 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
       assert($("#tp-total-label").textContent === "顾客预算", "卖出态：合计口径＝顾客预算");
       assert($("#tp-needs .chip"), "卖出态：显示客人需要的类型");
       assert($("#tp-list .tp-item.sel .tp-src").textContent === "市场与商人", "卖出态默认选中第一件，来源条＝市场与商人");
+      assert(all("#tp-list .tp-detail").length === all("#tp-list .tp-item").length, "卖出态：每一件都列出自己的来源块（2 / 2）");
+      const modsText = all("#tp-list .tp-mod").map(el => el.textContent).join("｜");
+      assert(modsText.indexOf("商店默认加价") >= 0, "来源块里有「商店默认加价」");
+      assert(modsText.indexOf("客人需求") < 0 && modsText.indexOf("环境事件") < 0, "默认值不显示（客人需求 / 环境事件）");
       assert(!document.getElementById("ledger"), "面板里没有流水区（照参考图去掉）");
       assert($("#v-total").textContent === "414 μ", "卖出态：总计 414 μ（2×207，已含商店默认加价）");
       assert($("#v-excess").textContent.indexOf("超出") === 0, "两件一起卖：超出预算会写出来");
@@ -261,7 +277,8 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
 
       // ⑥ 最后再摆一批（1 件要的 + 1 件不要的），停在卖出态——文档的图就截这个状态
       altEl(all("#g-floor .item").find(el => el.textContent.indexOf("药水") === 0));
-      altEl(all("#g-floor .item").find(el => el.textContent.indexOf("兽皮") === 0));
+      altEl($("#g-display .item"));   // 展示柜里的货开盘后也能搬出来卖
+      assert($("#v-case").textContent === "0", "从展示柜搬走：计数回到 0（当天锁定的加成不变）");
       assert($("#tp-mode").textContent === "购买" && $("#tp-list .tp-row.off"), "重摆后：卖出态回来，不要的仍标灰");
       assert($("#tp-list .tp-item.sel .tp-src"), "重摆后：选中件仍展开价格来源");
 
