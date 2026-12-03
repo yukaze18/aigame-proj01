@@ -22,6 +22,22 @@ namespace Game.EditorTools
         const string ScenePath = "Assets/Scenes/Main.unity";
         const string EntryType = "AppBootstrap";
 
+        /// <summary>
+        /// 出的包默认 **1600×900 窗口化**（本人 2026-12-03 要求：别全屏、别抢屏）。
+        /// 每次出包都会强制一遍，不依赖谁手点编辑器。
+        /// </summary>
+        [MenuItem("项目/应用播放器设置（1600×900 窗口化）")]
+        public static void ApplyPlayerSettings()
+        {
+            PlayerSettings.defaultScreenWidth = 1600;
+            PlayerSettings.defaultScreenHeight = 900;
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.defaultIsNativeResolution = false;
+            PlayerSettings.resizableWindow = true;
+            PlayerSettings.runInBackground = true;
+            Debug.Log("[ProjectTools] 播放器设置：默认 1600×900 窗口化（可缩放）");
+        }
+
         [MenuItem("项目/生成 Main.unity 场景")]
         public static void GenerateScene()
         {
@@ -68,6 +84,7 @@ namespace Game.EditorTools
         /// <summary>命令行一次做完：生成场景 → 出包。</summary>
         public static void GenerateSceneAndBuild()
         {
+            ApplyPlayerSettings();
             GenerateScene();
             BuildWindows();
         }
