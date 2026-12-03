@@ -53,10 +53,13 @@ namespace Game.UI
             {
                 var key = ZoneKey(zone);
                 if (!Tables.Layout.TryGetValue(key, out var row)) continue;
+                // 外框先画（它必须在格子下面——uGUI 里后加的子节点在上层）
+                UiKit.Panel(_root, "frame-" + key, new Vector2(row.X - 3f, row.Y - 3f), new Vector2(row.W + 6f, row.H + 6f),
+                            "zone_frame", new Color(0.29f, 0.34f, 0.28f));
                 var zoneRt = UiKit.Rect(_root, "zone-" + key, new Vector2(row.X, row.Y), new Vector2(row.W, row.H), new Vector2(0f, 1f));
-                // 区域标题：中文名也从表里来
-                UiKit.Label(zoneRt, "label", row.Cn + "  " + row.Cols + "×" + row.Rows, UiSkin.ThemePx("font_size_small", 15),
-                            new Color(0.85f, 0.87f, 0.78f), new Vector2(0f, 22f), new Vector2(row.W, 22f));
+                // 区域标题放在**区域上方**（原来放在区域里，被格子盖住了）
+                UiKit.Label(zoneRt, "label", row.Cn + "  " + row.Cols + "×" + row.Rows, UiSkin.ThemePx("font_size_title", 15),
+                            new Color(0.85f, 0.87f, 0.78f), new Vector2(0f, -22f), new Vector2(row.W, 22f));
                 BuildCells(zoneRt, zone, row);
                 _zones[zone] = zoneRt;
             }
@@ -202,7 +205,7 @@ namespace Game.UI
         {
             var line = UiSkin.ThemeColor("slot_line", new Color(0.24f, 0.28f, 0.25f));
             var bg = UiSkin.ThemeColor("slot_bg", new Color(0.17f, 0.20f, 0.17f));
-            var grid = UiKit.Rect(zoneRt, "grid", new Vector2(0f, 24f), new Vector2(row.W, row.H), new Vector2(0f, 1f));
+            var grid = UiKit.Rect(zoneRt, "grid", Vector2.zero, new Vector2(row.W, row.H), new Vector2(0f, 1f));
             for (var r = 0; r < row.Rows; r++)
             {
                 for (var c = 0; c < row.Cols; c++)
@@ -266,7 +269,7 @@ namespace Game.UI
             var cp = row.Cell;
             var gap = row.Gap;
             var size = new Vector2(it.W * cp + (it.W - 1) * gap, it.H * cp + (it.H - 1) * gap);
-            var pos = new Vector2(it.Col * (cp + gap), 24f + it.Row * (cp + gap));
+            var pos = new Vector2(it.Col * (cp + gap), it.Row * (cp + gap));
             var icon = UiSkin.ItemIcon(it.Def);
             var img = UiKit.Panel(zoneRt, "item-" + it.Id, pos, size, "item_bg", new Color(0.49f, 0.55f, 0.42f));
             if (icon != null) { img.sprite = icon; img.color = Color.white; }
