@@ -65,21 +65,20 @@ namespace Game.EditorTools
             Debug.Log("[ProjectTools] 已生成场景：" + ScenePath + "（相机 ＋ AppBootstrap）");
         }
 
-        /// <summary>产物目录：默认 <c>Build/win64</c>；命令行传 <c>-buildOut &lt;相对路径&gt;</c> 可以换地方
-        /// （**验证时用另一个目录，就不会动到本人正在看的那份**）。</summary>
+        /// <summary>
+        /// 产物目录：**只有一个** <c>GameProj/Build/win64</c>（本人 2026-12-03 定：不要多出 exe）。
+        /// 出包前如果这份正在跑（或编辑器开着工程），命令行会失败——**这时要提醒本人关掉，再继续**，
+        /// 不要偷偷换个目录出第二份。
+        /// </summary>
         static string OutputDir()
         {
-            var args = System.Environment.GetCommandLineArgs();
-            var i = System.Array.IndexOf(args, "-buildOut");
-            var rel = (i >= 0 && i + 1 < args.Length) ? args[i + 1] : "Build/win64";
             var projectRoot = Directory.GetParent(Application.dataPath).FullName;
-            return Path.Combine(projectRoot, rel);
+            return Path.Combine(projectRoot, "Build/win64");
         }
 
         [MenuItem("项目/出 Windows exe")]
         public static void BuildWindows()
         {
-            // 产物落在**工程目录**下（GameProj/Build/win64），不再跟命令行的工作目录跑
             var outDir = OutputDir();
             Directory.CreateDirectory(outDir);
             var report = BuildPipeline.BuildPlayer(
