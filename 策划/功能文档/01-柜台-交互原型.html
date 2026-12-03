@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 柜台 · 交互原型</title>
+<style>
+  /* ==========================================================================
+     01 柜台 · 交互原型样式（2026-12-02 合并版）
+
+     设计基准 1920 × 1080；JS 按视口等比缩放，**命中检测一律除以 stageScale()**。
+
+     坐标表（三块物品区共用中心线 x = 960；宽度 = 列数 × 单元 + 间隙）：
+       NPC 窗口            620 – 1300   宽 680
+       NPC 物品柜台  18×4  709 – 1211   宽 502
+       交易柜台      18×4  709 – 1211   宽 502
+       主物品栏      24×10 565 – 1355   宽 790
+     改任何一块，先改这张表，再改下面的规则。
+     ========================================================================== */
+  :root{
+    --slot-bg:#29322e; --slot-line:#475147;
+    --gold:#ba9234; --txt:#ebe4d6;
+    --green:#568454; --red:#964e48;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:#141210; font-family:"Microsoft YaHei",sans-serif; color:var(--txt); }
+
+  /* ---------- 画布：16:9 视口 + 固定 1920×1080 舞台（JS 缩放并水平居中） ---------- */
+  #viewport{ position:relative; overflow:hidden; aspect-ratio:16/9; max-width:1920px; margin:auto; }
+  #stage{ position:absolute; left:0; top:0; width:1920px; height:1080px; display:block;
+          background:#343a37; transform-origin:top left; text-align:left; overflow:hidden; user-select:none; }
+
+  /* ---------- 场景三层：墙 / 台面（梯形）/ 台前柜体 ---------- */
+  #scene-wall{ position:absolute; inset:0 0 548px;
+               background:repeating-linear-gradient(90deg,transparent 0 238px,#27312d 239px 242px),#414a44; }
+  #scene-counter{ position:absolute; left:380px; right:380px; top:528px; height:164px; border:0;
+                  background:#777b6b; clip-path:polygon(10% 0,90% 0,100% 100%,0 100%); }
+  #scene-front{ position:absolute; left:380px; right:380px; top:692px; bottom:0; background:#252925;
+                border-top:12px solid #52584e; box-shadow:inset 0 6px #171d19; }
+
+  /* ---------- NPC 窗口（含立绘、名字、台词） ---------- */
+  #window{ position:absolute; left:620px; top:4px; width:680px; height:525px; background:#232a2a;
+           border:10px solid #52483c; border-radius:10px 10px 3px 3px;
+           box-shadow:0 0 0 3px #242d29,inset 0 0 0 3px #807569; }
+  #window .npc{ position:absolute; left:14px; right:14px; top:22px; height:374px; border:0; border-radius:4px;
+                background:repeating-linear-gradient(0deg,transparent 0 72px,#343b38 73px 76px),#293330; overflow:hidden; }
+  .npc svg{ display:block; width:310px; height:355px; margin:18px auto 0; }
+  #npc-name{ position:absolute; right:17px; top:244px; z-index:2; padding:4px 10px; font-size:17px; font-weight:bold;
+             line-height:1.2; text-align:left; color:var(--txt);
+             background:#28221e; border:2px solid #776453; border-radius:4px; }
+  #bubble{ position:absolute; right:17px; top:271px; width:273px; min-height:34px; z-index:2;
+           padding:6px 10px; font-size:16px; line-height:1.35; white-space:normal;
+           background:#29221e; border:2px solid #776453; border-radius:6px; }
+
+  /* ---------- 左上状态卡：钱 / 日期 / 距交租 ---------- */
+  #stat{ position:absolute; left:228px; top:47px; width:320px; height:145px; background:none; border:0; }
+  #stat .money{ position:absolute; left:0; top:83px; padding:3px 10px; font-size:28px; font-weight:bold;
+                color:#233f36; background:#a3b2a0; border:3px solid #373d37; }
+  #stat .date{ position:absolute; left:106px; right:0; top:0; padding:19px 14px 0; min-height:49px; font-size:20px;
+               color:#383628; background:#d3c49c; border:3px solid #736551; border-bottom:0; border-radius:0; }
+  #stat .rent{ position:absolute; left:106px; right:0; top:49px; padding:0 14px 14px; font-size:16px; font-weight:bold;
+               color:#383628; background:#d3c49c; border:3px solid #736551; border-top:0; border-radius:0; }
+
+  /* ---------- 左边缘声望页签 / 左墙展示柜 / 右下睡袋 ---------- */
+  #repute{ position:absolute; left:0; top:352px; width:44px; height:108px; display:grid; place-items:center;
+           font-size:23px; font-weight:bold; line-height:1.35; text-align:center; color:var(--txt);
+           background:#3c342d; border:2px solid #64584c; }
+  #display-prop{ position:absolute; left:220px; top:242px; width:295px; height:226px; padding:13px; font-size:17px;
+                 color:#c4c7ae; background:#252f2d; border:10px solid #665c50; box-shadow:inset 0 0 0 4px #3c4841; }
+  #display-prop::after{ content:''; position:absolute; left:8px; right:8px; bottom:12px; border-bottom:3px solid #6c7465; }
+  #sleep{ position:absolute; right:133px; bottom:42px; width:170px; height:72px; font-size:18px; font-weight:bold;
+          line-height:66px; text-align:center; cursor:pointer;
+          background:#524838; border:3px solid #75664e; border-radius:10px; }
+  #sleep:hover{ background:#6a564a; }
+
+  /* ---------- 三块物品区（.grid 尺寸由 JS 按格数算，这里只定位） ---------- */
+  .zone{ position:absolute; padding:0; border:0; background:none; }
+  .zone-label{ position:absolute; bottom:100%; left:0; padding-bottom:4px; font-size:15px; font-weight:bold;
+               color:#f3ead5; white-space:nowrap; }
+  .zone-sub{ display:none; }
+  #zone-npc{ left:709px; top:418px; width:502px; height:112px; }
+  #zone-counter{ left:709px; top:550px; width:502px; height:112px; }
+  #zone-floor{ left:565px; top:730px; width:790px; height:330px; }
+  #zone-floor .zone-label{ left:10px; }
+  .grid{ position:absolute; left:0; top:0; background:var(--slot-bg); border:0; border-radius:0;
+         box-shadow:0 0 0 2px #53574a; }
+  .grid .cell{ position:absolute; background:var(--slot-bg); outline:1px solid var(--slot-line); border-radius:1px; }
+  #g-npc .cell{ background:#39443c; }
+  #g-counter .cell{ background:#555e50; outline-color:#727b69; }
+  #g-floor{ box-shadow:0 0 0 3px #8b6954,0 0 0 7px #202521; }
+
+  /* ---------- 物品（按形状占格） ---------- */
+  .item{ position:absolute; z-index:5; overflow:hidden; display:flex; align-items:center; justify-content:center;
+         font-size:12px; font-weight:bold; line-height:1.1; text-align:center; color:#161a17;
+         border:1px solid #aa9164; border-radius:3px; cursor:grab; user-select:none; }
+  .item.selected{ outline:2px solid var(--gold); outline-offset:1px; z-index:6; }
+  .item.dragging{ opacity:.55; z-index:50; cursor:grabbing; pointer-events:none; }
+  .item.drag-ghost{ z-index:130; pointer-events:none; opacity:.85; }
+  .item .tag{ position:absolute; right:0; top:0; padding:0 1px; font-size:8px; border-radius:2px; color:#100e0c; }
+  .item .tag.sell{ background:#7fb56e; }
+  .item .tag.buy{ background:#7fa8d0; }
+  .item .tag.sold{ background:#7fb56e; }
+
+  /* ---------- 框选矩形 / 合计面板 / 操作按钮 ---------- */
+  #marquee{ position:absolute; display:none; z-index:120; pointer-events:none;
+            border:1px dashed var(--gold); background:rgba(186,146,52,.12); }
+  #summary{ position:absolute; left:1280px; top:540px; width:235px; height:121px; padding:8px 10px; font-size:15px;
+            background:#272e29; border:2px solid #605e50; border-radius:7px; }
+  #summary .row{ display:flex; justify-content:space-between; margin:2px 0; }
+  #summary .excess{ font-size:13px; font-weight:bold; color:var(--gold); white-space:nowrap; }
+  .btn{ position:absolute; height:40px; line-height:36px; text-align:center; font-size:17px; font-weight:bold;
+        border:2px solid #1e1a16; border-radius:6px; cursor:pointer; }
+  #btn-settle{ left:815px; top:675px; width:150px; background:#d8cdb4; color:#2a241e; }
+  #btn-settle.live{ background:var(--green); color:#122010; }
+  #btn-dialog{ left:973px; top:675px; width:62px; background:#c4b69c; color:#2e2a22; }
+  #btn-leave{ left:1043px; top:675px; width:62px; background:var(--red); color:#faf0e6; }
+
+  /* ---------- 背包弹窗（内网格尺寸由 JS 按格数算，不写死） ---------- */
+  #bag-modal{ display:none; position:absolute; left:1442px; top:748px; width:230px; height:184px; z-index:100;
+              background:#2c2620; border:2px solid var(--gold); border-radius:5px; }
+  #bag-modal .title{ margin:14px 16px; font-size:16px; font-weight:bold; color:var(--gold); }
+  #bag-modal .inner{ position:absolute; left:16px; top:61px; background:#1e1a18; border:0; border-radius:5px; }
+  #bag-modal .close{ position:absolute; right:12px; top:10px; width:34px; height:30px; line-height:28px; text-align:center;
+                     font-size:16px; cursor:pointer; background:#964e48; color:#faf0e6; border-radius:5px; }
+
+  /* ---------- 控制台（默认收起，供调试与规则演示） ---------- */
+  #console-wrap{ max-width:1200px; margin:14px auto; padding:0 16px; text-align:left; }
+  #console{ min-height:120px; max-height:220px; overflow:auto; padding:10px 14px;
+            font-family:Consolas,monospace; font-size:14px; color:#c9bfae;
+            background:#16130f; border:1px solid #4a4034; border-radius:8px; }
+  #console .line{ margin:2px 0; }
+  noscript{ display:block; margin:20px; text-align:center; font-size:18px; color:#f0c060; }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <div id="scene-wall"></div><div id="scene-counter"></div><div id="scene-front"></div>
+    <div id="window">
+      <div class="npc" aria-label="NPC 立绘示意">
+        <svg viewBox="0 0 310 355" role="img" aria-label="站在窗口后的客人剪影">
+          <defs><linearGradient id="coat" x1="0" x2="1"><stop stop-color="#8e7965"/><stop offset=".48" stop-color="#b29b7b"/><stop offset="1" stop-color="#66594f"/></linearGradient></defs>
+          <ellipse cx="156" cy="341" rx="111" ry="13" fill="#1e2523"/>
+          <path d="M57 337 Q61 248 81 204 Q97 178 133 172 L178 172 Q219 179 234 214 Q251 258 255 337Z" fill="url(#coat)" stroke="#4a4038" stroke-width="5"/>
+          <path d="M128 174 L155 226 L183 174 L169 337 L143 337Z" fill="#393d38"/>
+          <path d="M110 76 Q103 24 154 19 Q205 22 201 78 L194 134 Q185 170 156 178 Q125 169 116 132Z" fill="#d2ad8e" stroke="#54473d" stroke-width="4"/>
+          <path d="M106 80 Q96 28 144 10 Q195 4 209 50 L197 75 Q178 55 157 56 Q134 57 112 83Z" fill="#73634f"/>
+          <path d="M127 97 Q139 90 148 97 M165 97 Q176 90 186 97" fill="none" stroke="#493f36" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="140" cy="104" r="3" fill="#282a27"/><circle cx="175" cy="104" r="3" fill="#282a27"/>
+          <path d="M156 106 L151 127 L160 128 M142 143 Q157 150 173 142" fill="none" stroke="#705548" stroke-width="3" stroke-linecap="round"/>
+          <path d="M83 220 Q45 238 39 289 L48 333 L86 333 L100 267Z M225 220 Q263 241 269 291 L259 333 L222 333 L209 268Z" fill="#bd9c7c" stroke="#51453b" stroke-width="4"/>
+        </svg>
+      </div>
+      <div id="npc-name">药剂商 · 米拉</div>
+      <div id="bubble">「我看到了橱窗里的三瓶醒神药水。」</div>
+    </div>
+    <div id="stat">
+      <div class="money">1,240 μ</div>
+      <div class="date">星期三 · 12月3日</div>
+      <div class="rent">距交租还有 4 天</div>
+    </div>
+    <div id="repute">声<br>望</div>
+    <div id="display-prop">展示柜<br><br>橱窗物品展示区</div>
+    <div id="sleep">睡袋 · 结束一天</div>
+
+    <div class="zone" id="zone-npc">
+      <div class="zone-label">NPC 物品柜台 <span class="zone-sub">18 × 4 · 他想卖的 / 他刚买走的</span></div>
+      <div class="grid" id="g-npc"></div>
+    </div>
+    <div class="zone" id="zone-counter">
+      <div class="zone-label">交易柜台 <span class="zone-sub">18 × 4 · 待结算</span></div>
+      <div class="grid" id="g-counter"></div>
+    </div>
+    <div class="zone" id="zone-floor">
+      <div class="zone-label">店铺主物品栏 <span class="zone-sub">24 × 10 · 大格子 · 双击背包打开</span></div>
+      <div class="grid" id="g-floor"></div>
+    </div>
+
+    <div id="summary">
+      <div class="row"><span>客人剩余预算</span><span id="v-budget">400 μ</span></div>
+      <div class="row"><span>卖出合计</span><span id="v-sell">0 μ</span></div>
+      <div class="excess" id="v-excess">未超出预算</div>
+      <div class="row"><span>买入应付</span><span id="v-pay">0 μ</span></div>
+    </div>
+    <div id="btn-settle" class="btn">结算（0 件）</div>
+    <div id="btn-dialog" class="btn">对话</div>
+    <div id="btn-leave" class="btn">赶走</div>
+    <div id="marquee"></div>
+
+    <div id="bag-modal">
+      <div class="title">背包（容器 · 内网格 3 × 3）</div>
+      <div class="close" id="bag-close">✕</div>
+      <div class="inner" id="bag-inner"></div>
+    </div>
+  </div>
+</div>
+
+<div id="console-wrap"><div id="console"></div></div>
+<noscript>当前环境拦截了脚本，交互原型无法运行——请用浏览器直接打开本文件。</noscript>
+
+<script>
+(function(){
+  "use strict";
+  var GAP = 2;
+  /* 每区格子尺寸独立；格数、形状、拖放与碰撞均使用相同的区域尺寸。 */
+  var CELL_BY_GRID = { bag:34, npc:26, counter:26, floor:32 };
+
+  /* ===== 物品类型（形状 = 宽×高 占格，可旋转） ===== */
+  var TYPES = {
+    potion:  { name:"药水",   w:1, h:1, color:"#64a064" },
+    dagger:  { name:"匕首",   w:1, h:2, color:"#91877a" },
+    lamp:    { name:"长明灯", w:2, h:2, color:"#b69852" },
+    hide:    { name:"兽皮",   w:2, h:1, color:"#966e46" },
+    ingot:   { name:"银锭",   w:2, h:1, color:"#acb2bc" },
+    gem:     { name:"宝石",   w:2, h:2, color:"#ac5c5c" },
+    backpack:{ name:"背包",   w:3, h:3, color:"#5c7088", container:{cols:3,rows:3} },
+  };
+
+  /* ===== 网格定义 ===== */
+  var GRIDS = {
+    bag:     { cols:3, rows:3 },
+    npc:     { cols:18, rows:4  },
+    counter: { cols:18, rows:4  },
+    floor:   { cols:24, rows:10 },
+  };
+  var gridEls = {}, occupancy = {}, items = [];
+  var seq = 0, budget = 400, cash = 1240, customerPresent = true;
+  function price(it){return it.type === "potion" ? 180 : it.w*it.h*40;}
+
+  function cellSize(key){ return CELL_BY_GRID[key]; }
+  function cellSpan(key,n){ return n * cellSize(key) + (n - 1) * GAP; }
+
+  function buildGrid(key){
+    var g = GRIDS[key], el = gridEls[key], cellPx = cellSize(key);
+    el.style.width  = cellSpan(key,g.cols) + "px";
+    el.style.height = cellSpan(key,g.rows) + "px";
+    el.dataset.cell = String(cellPx);
+    occupancy[key] = [];
+    for(var r=0; r<g.rows; r++){
+      occupancy[key].push([]);
+      for(var c=0; c<g.cols; c++){
+        occupancy[key][r].push(0);
+        var cell = document.createElement("div");
+        cell.className = "cell";
+        cell.style.left = c*(cellPx+GAP) + "px";
+        cell.style.top  = r*(cellPx+GAP) + "px";
+        cell.style.width = cellPx + "px";
+        cell.style.height = cellPx + "px";
+        el.appendChild(cell);
+      }
+    }
+  }
+
+  function addItem(key, col, row, type, tag){
+    var t = TYPES[type];
+    var it = { id:++seq, key:key, col:col, row:row, w:t.w, h:t.h, type:type,
+               name:t.name, color:t.color, container:t.container, tag:tag||null, selected:false };
+    items.push(it);
+    place(it, key, col, row, /*skipRender*/true);
+    return it;
+  }
+
+  function mark(it, v){ for(var r=it.row;r<it.row+it.h;r++)for(var c=it.col;c<it.col+it.w;c++){ if(r<occupancy[it.key].length&&c<occupancy[it.key][0].length) occupancy[it.key][r][c]=v?1:0; } }
+
+  function canPlace(key, col, row, w, h, self){
+    var g = GRIDS[key];
+    if(col<0||row<0||col+w>g.cols||row+h>g.rows) return false;
+    for(var r=row;r<row+h;r++)for(var c=col;c<col+w;c++){
+      if(occupancy[key][r][c] && !(self && self.col===col && self.row===row)) return false;
+    }
+    return true;
+  }
+  function place(it, key, col, row, skip){
+    mark(it, 0);
+    updateLocation(it, key, col, row);
+    mark(it, 1);
+    if(!skip) render();
+  }
+
+  /* ===== 渲染 ===== */
+  function render(){
+    Object.values(gridEls).forEach(function(el){el.querySelectorAll(".item").forEach(function(i){i.remove();});});
+    items.forEach(function(it){
+      var host = gridEls[it.key];
+      var d = document.createElement("div");
+      d.className = "item" + (it.selected ? " selected":"");
+      var cp = cellSize(it.key);
+      d.style.left = it.col*(cp+GAP) + "px";
+      d.style.top  = it.row*(cp+GAP) + "px";
+      d.style.width  = cellSpan(it.key,it.w) + "px";
+      d.style.height = cellSpan(it.key,it.h) + "px";
+      d.style.background = it.color;
+      d.textContent = it.name;
+      d.setAttribute("data-id", it.id);
+      if(it.tag){
+        var t = document.createElement("span");
+        t.className = "tag " + (it.tag==="买"?"buy":(it.tag==="卖"?"sell":"sold"));
+        t.textContent = it.tag;
+        d.appendChild(t);
+      }
+      host.appendChild(d);
+      it.el = d;
+    });
+    updateSummary();
+  }
+
+  /* ===== 合计面板 ===== */
+  function stagedItems(){ return items.filter(function(i){ return i.key==="counter"; }); }
+  function updateSummary(){
+    var staged = stagedItems();
+    var n = staged.length;
+    var sellSum = 0, paySum = 0;
+    staged.forEach(function(i){
+      if(i.tag==="买") paySum += price(i); else sellSum += price(i);
+    });
+    var excess = Math.max(0, sellSum - budget);
+    document.querySelector(".money").textContent = cash.toLocaleString("zh-CN") + " μ";
+    document.getElementById("v-budget").textContent = budget + " μ";
+    document.getElementById("v-sell").textContent = sellSum + " μ";
+    document.getElementById("v-pay").textContent = paySum + " μ";
+    document.getElementById("v-excess").textContent = excess>0
+      ? ("超出 " + excess + " → 实力 +" + (excess/10) + " · 声望 +1") : "未超出预算";
+    var btn = document.getElementById("btn-settle");
+    btn.textContent = "结算（" + n + " 件）";
+    btn.className = "btn" + (n>0 ? " live":"");
+  }
+
+  /* ===== 控制台 ===== */
+  function log(msg){
+    var c = document.getElementById("console");
+    var line = document.createElement("div");
+    line.className = "line";
+    line.textContent = "> " + msg;
+    c.appendChild(line);
+    c.scrollTop = c.scrollHeight;
+  }
+
+  /* ===== 命中检测：格子坐标 ===== */
+  function stageScale(){
+    return document.getElementById("stage").getBoundingClientRect().width / 1920 || 1;
+  }
+  function gridFromEvent(e){
+    for(var k in GRIDS){
+      var el = gridEls[k], r = el.getBoundingClientRect(), scale = stageScale();
+      if(!r.width || !r.height || e.clientX >= r.right || e.clientY >= r.bottom) continue;
+      var x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
+      var cp = cellSize(k);
+      var col = Math.floor(x/(cp+GAP)), row = Math.floor(y/(cp+GAP));
+      if(col>=0 && row>=0 && col<GRIDS[k].cols && row<GRIDS[k].rows){
+        return {key:k, col:col, row:row, x:x, y:y};
+      }
+    }
+    return null;
+  }
+  function itemFromEvent(e){
+    var t = e.target;
+    while(t && t!==document.body && !t.classList.contains("item")) t = t.parentNode;
+    if(!t || !t.classList.contains("item")) return null;
+    var id = +t.getAttribute("data-id");
+    for(var i=0;i<items.length;i++) if(items[i].id===id) return items[i];
+    return null;
+  }
+
+  /* ===== 拖放（长按触发） + Alt 快捷 + 旋转 + 框选 ===== */
+  var drag = null, longTimer = null, pressedItem = null, pressPos = null;
+
+  function updateLocation(it, key, col, row){
+    if(key === "counter" && it.key !== key){
+      it.origin = it.key;
+      it.tag = it.key === "npc" ? "买" : "卖";
+    } else if(it.key === "counter" && key !== it.key){
+      it.tag = null;
+    }
+    it.key = key; it.col = col; it.row = row; it.selected = false;
+  }
+
+  function beginDrag(it){
+    var group = it.selected ? items.filter(function(i){return i.selected && i.key === it.key;}) : [it];
+    drag = {it:it, group:group, w:it.w, h:it.h, ghosts:[]};
+    group.forEach(function(i){
+      i.el.classList.add("dragging");
+      var ghost = i.el.cloneNode(true);
+      ghost.removeAttribute("data-id");
+      ghost.classList.add("drag-ghost");
+      document.getElementById("stage").appendChild(ghost);
+      drag.ghosts.push(ghost);
+    });
+    paintDrag(pressPos.x, pressPos.y);
+  }
+  function paintDrag(x, y){
+    var s = stageScale(), r = document.getElementById("stage").getBoundingClientRect();
+    var a = drag.it, p = cellSize(a.key) + GAP;
+    drag.ghosts.forEach(function(el,index){
+      var i = drag.group[index];
+      el.style.left = ((x-r.left)/s - p/2 + (i.col-a.col)*p) + "px";
+      el.style.top = ((y-r.top)/s - p/2 + (i.row-a.row)*p) + "px";
+      if(i === a){el.style.width = cellSpan(a.key,drag.w)+"px";el.style.height = cellSpan(a.key,drag.h)+"px";}
+    });
+    drag.x = x; drag.y = y;
+  }
+  function allowed(it,key){
+    if(it.key === key) return true;
+    if(it.key === "counter") return key === it.origin;
+    if(key === "counter") return customerPresent && it.tag !== "买走" &&
+      !(it.container && items.some(function(i){return i.key === "bag";}));
+    return (it.key === "floor" && key === "bag" && !it.container) || (it.key === "bag" && key === "floor");
+  }
+  function dropGroup(g){
+    var a = drag.it, group = drag.group;
+    var moves = group.map(function(i){return {it:i,col:g.col+i.col-a.col,row:g.row+i.row-a.row,w:i===a?drag.w:i.w,h:i===a?drag.h:i.h};});
+    if(!moves.every(function(m){return allowed(m.it,g.key);})) return false;
+    group.forEach(function(i){mark(i,0);});
+    var valid = moves.every(function(m){return canPlace(g.key,m.col,m.row,m.w,m.h,null);});
+    if(valid) moves.forEach(function(m){m.it.w=m.w;m.it.h=m.h;updateLocation(m.it,g.key,m.col,m.row);});
+    group.forEach(function(i){mark(i,1);});
+    return valid;
+  }
+
+  document.addEventListener("mousedown", function(e){
+    if(e.button !== 0) return;
+    var it = itemFromEvent(e);
+    if(!it){
+      // 框选：在格子空白处按下
+      var g = gridFromEvent(e);
+      if(g && !e.altKey){
+        startMarquee(g, e);
+      }
+      return;
+    }
+    if(e.altKey){
+      quickMove(it);           // Alt＋左键：快捷上架/拿回
+      e.preventDefault();
+      return;
+    }
+    // 长按进入拖动
+    pressedItem = it;
+    pressPos = {x:e.clientX, y:e.clientY};
+    longTimer = setTimeout(function(){
+      if(pressedItem){
+        beginDrag(pressedItem);
+        log("长按拖动：" + pressedItem.name);
+      }
+    }, 300);
+  });
+
+  function quickMove(it){
+    var key = it.key === "counter" ? it.origin : "counter";
+    if(!allowed(it,key)) return;
+    var spot = findSpot(key,it.w,it.h,null);
+    if(spot){place(it,key,spot.col,spot.row);log(it.name + " → " + zoneName(key));}
+    else log(zoneName(key) + "没有可用空位");
+  }
+  function findSpot(key, w, h, self){
+    var g = GRIDS[key];
+    for(var r=0;r<g.rows;r++)for(var c=0;c<g.cols;c++){
+      if(canPlace(key, c, r, w, h, self)) return {col:c, row:r};
+    }
+    return null;
+  }
+
+  document.addEventListener("mousemove", function(e){
+    if(marquee.active) updateMarquee(e);
+    if(drag) paintDrag(e.clientX,e.clientY);
+    else if(pressedItem) pressPos = {x:e.clientX,y:e.clientY};
+  });
+
+  document.addEventListener("keydown", function(e){
+    if(!drag) return;
+    var k = e.key.toUpperCase();
+    if(k==="Q" || k==="E"){
+      if(drag.group.length !== 1) return;
+      var w = drag.w; drag.w = drag.h; drag.h = w;
+      paintDrag(drag.x,drag.y);
+      e.preventDefault();
+    }
+  });
+
+  document.addEventListener("mouseup", function(e){
+    if(longTimer){ clearTimeout(longTimer); longTimer=null; }
+    if(marquee.active) endMarquee(e);
+    if(!drag){ pressedItem=null; return; }
+    var g = gridFromEvent(e);
+    if(g && dropGroup(g)) log("放置 " + drag.group.length + " 件 → " + zoneName(g.key));
+    else log("无法放置，物品回到原处");
+    drag.ghosts.forEach(function(el){el.remove();});
+    drag = null; pressedItem = null;
+    render();
+  });
+
+  function zoneName(k){ return {counter:"交易柜台",npc:"NPC 物品柜台",floor:"主物品栏",bag:"背包"}[k]; }
+
+  /* ===== 框选 ===== */
+  var marquee = { active:false, key:null, sx:0, sy:0, rect:null, gridRect:null };
+  function startMarquee(g, e){
+    var el = gridEls[g.key];
+    var r = el.getBoundingClientRect();
+    marquee.active = true; marquee.key = g.key;
+    marquee.sx = g.x; marquee.sy = g.y;
+    var s = stageScale(), stage = document.getElementById("stage").getBoundingClientRect();
+    marquee.ox = (r.left - stage.left) / s; marquee.oy = (r.top - stage.top) / s;
+    marquee.gridRect = r;
+    marquee.rect = document.getElementById("marquee");
+    marquee.rect.style.display = "block";
+    marquee.rect.style.left = marquee.sx + "px";
+    marquee.rect.style.top = marquee.sy + "px";
+    marquee.rect.style.width = "0px"; marquee.rect.style.height = "0px";
+  }
+  function updateMarquee(e){
+    var r = marquee.gridRect;
+    var scale = stageScale(), px = (e.clientX - r.left) / scale, py = (e.clientY - r.top) / scale;
+    var x = Math.min(marquee.sx, px), y = Math.min(marquee.sy, py);
+    var w = Math.abs(px - marquee.sx), h = Math.abs(py - marquee.sy);
+    marquee.rect.style.left = (marquee.ox + x) + "px";
+    marquee.rect.style.top = (marquee.oy + y) + "px";
+    marquee.rect.style.width = w + "px";
+    marquee.rect.style.height = h + "px";
+  }
+  function endMarquee(e){
+    var r = marquee.gridRect, scale = stageScale();
+    var px = (e.clientX - r.left) / scale, py = (e.clientY - r.top) / scale;
+    var mx1 = Math.min(marquee.sx, px), my1 = Math.min(marquee.sy, py);
+    var mx2 = Math.max(marquee.sx, px), my2 = Math.max(marquee.sy, py);
+    var n = 0;
+    items.forEach(function(it){
+      if(it.key !== marquee.key) return;
+      var cp = cellSize(it.key);
+      var x1 = it.col*(cp+GAP), y1 = it.row*(cp+GAP);
+      var x2 = x1 + cellSpan(it.key,it.w), y2 = y1 + cellSpan(it.key,it.h);
+      if(x1>=mx1 && x2<=mx2 && y1>=my1 && y2<=my2){ it.selected = !it.selected; if(it.selected) n++; }
+    });
+    marquee.rect.style.display = "none";
+    marquee.active = false;
+    log("框选：选中 " + n + " 件（再长按其中一件整体拖动）");
+    render();
+  }
+
+  /* ===== 双击背包 ===== */
+  document.addEventListener("dblclick", function(e){
+    var it = itemFromEvent(e);
+    if(it && it.container){
+      openBag(it);
+    }
+  });
+  function openBag(it){
+    var m = document.getElementById("bag-modal");
+    m.style.display = "block";
+    log("双击打开背包：" + it.name);
+  }
+  document.getElementById("bag-close").onclick = function(){
+    document.getElementById("bag-modal").style.display = "none";
+  };
+
+  /* ===== 结算 / 赶走 ===== */
+  document.getElementById("btn-settle").onclick = function(){
+    var staged = stagedItems();
+    if(!staged.length){ log("台面没有货：先挑要结算的货"); return; }
+    var buy = staged.filter(function(it){return it.tag === "买";});
+    var sell = staged.filter(function(it){return it.tag === "卖";});
+    var total = function(group){return group.reduce(function(sum,it){return sum+price(it);},0);};
+    var earned = Math.min(budget,total(sell)), pay = total(buy);
+    if(cash + earned < pay){log("钱不够，买不下这些货");return;}
+    var arrivals = [];
+    for(var it of staged){
+      var key = it.tag === "买" ? "floor" : "npc";
+      var spot = findSpot(key,it.w,it.h,null);
+      if(!spot){
+        arrivals.forEach(function(a){mark(a.target,0);});
+        log(zoneName(key) + "没有足够的位置，交易未改变");
+        return;
+      }
+      var target = {key:key,col:spot.col,row:spot.row,w:it.w,h:it.h};
+      mark(target,1);
+      arrivals.push({item:it,target:target});
+    }
+    arrivals.forEach(function(a){
+      mark(a.item,0);
+      updateLocation(a.item,a.target.key,a.target.col,a.target.row);
+      if(a.target.key === "npc") a.item.tag = "买走";
+    });
+    cash += earned - pay;
+    budget -= earned;
+    document.getElementById("bubble").textContent = "「交易完成。还有别的货吗？」";
+    render();
+    log("结算完成：卖出 " + sell.length + " 件，买入 " + buy.length + " 件");
+    if(budget === 0) leave("「预算花完了，下次见。」");
+  };
+  function leave(reason){
+    var returns = [];
+    for(var it of stagedItems().filter(function(i){return i.tag === "卖";})){
+      var key = it.origin, spot = findSpot(key,it.w,it.h,null);
+      if(!spot){returns.forEach(function(a){mark(a.target,0);});log(zoneName(key) + "没有空位退货");return;}
+      var target = {key:key,col:spot.col,row:spot.row,w:it.w,h:it.h};
+      mark(target,1); returns.push({it:it,target:target});
+    }
+    returns.forEach(function(a){mark(a.it,0);updateLocation(a.it,a.target.key,a.target.col,a.target.row);});
+    items.filter(function(i){return i.key === "npc" || i.key === "counter";}).forEach(removeItem);
+    document.getElementById("npc-name").textContent = "柜台空闲";
+    document.getElementById("bubble").textContent = reason;
+    document.querySelector("#window svg").style.visibility = "hidden";
+    document.querySelectorAll(".btn").forEach(function(el){el.hidden = true;});
+    customerPresent = false;
+    render(); log("客人已离场，未成交货物已退回");
+  }
+  document.getElementById("btn-leave").onclick = function(){leave("「好，我先走了。」");};
+  document.getElementById("btn-dialog").onclick = function(){
+    document.getElementById("bubble").textContent = "「有药水的话，放到柜台上让我看看。」";
+  };
+  function removeItem(it){
+    mark(it,0);
+    items = items.filter(function(x){return x!==it;});
+  }
+
+  /* ===== 缩放适配 ===== */
+  function fit(){
+    var viewport = document.getElementById("viewport");
+    var stage = document.getElementById("stage");
+    // 量到的尺寸可能是瞬时异常值（无头截图会把视口临时改成极小值、切后台、嵌 iframe 同理）；
+    // 这种时候直接跳过，否则会把舞台缩成 0，整个版面塌掉。
+    var vw = viewport.clientWidth || document.documentElement.clientWidth || 1920;
+    var vh = window.innerHeight || 1080;
+    if(vw < 320 || vh < 240) return;
+    var s = Math.min(vw/1920, vh/1080, 1);
+    stage.style.left = ((vw - 1920*s)/2) + "px";
+    stage.style.transform = "scale(" + s + ")";
+    viewport.style.height = (1080*s) + "px";
+  }
+  window.addEventListener("resize", fit);
+  window.addEventListener("load", fit);   // 字体与滚动条稳定后再量一次
+
+  /* ===== 初始化 ===== */
+  gridEls.npc = document.getElementById("g-npc");
+  gridEls.counter = document.getElementById("g-counter");
+  gridEls.floor = document.getElementById("g-floor");
+  gridEls.bag = document.getElementById("bag-inner");
+  buildGrid("npc"); buildGrid("counter"); buildGrid("floor"); buildGrid("bag");
+
+  // NPC 物品柜台：他带来的货
+  addItem("npc", 1, 0, "dagger");
+  addItem("npc", 4, 0, "lamp");
+  addItem("npc", 9, 1, "hide");
+  addItem("npc", 14, 0, "potion");
+  // 主物品栏：玩家的货
+  addItem("floor", 1, 1, "potion");
+  addItem("floor", 3, 1, "potion");
+  addItem("floor", 6, 0, "dagger");
+  addItem("floor", 9, 2, "ingot");
+  addItem("floor", 13, 1, "hide");
+  addItem("floor", 17, 4, "backpack");
+
+  render();
+  fit();
+  log("原型已加载：三块网格 18×4 / 18×4 / 24×10，物品按形状占格。");
+  log("提示：Alt+左键快捷上架；框选后长按其中一件整体拖动；Q/E 旋转；双击背包打开内网格。");
+})();
+</script>
+</body>
+</html>
