@@ -20,7 +20,7 @@ namespace Game.UI
 
         Image _panel;
         Text _npcName, _modeBar, _needs, _totalLabel, _totalValue, _totalNote;
-        Text _shopBtnLabel, _leftCount;
+        Text _shopBtnLabel, _leftCount, _cardMoney, _bubble;
         Button _shopBtn, _tpBtn, _tpOpen, _btnDialog, _btnLeave;
         readonly List<GameObject> _dynamic = new List<GameObject>();
 
@@ -43,8 +43,10 @@ namespace Game.UI
         {
             var stage = UiSkin.Stage;
 
-            // 背景（正式资源到位后换图：ui_theme.背景图）
+            // 背景（正式资源到位后换图：ui_theme.stage_bg / sprite）
             UiKit.Panel(_root, "BG", Vector2.zero, stage, "stage_bg", new Color(0.16f, 0.19f, 0.17f));
+
+            BuildSceneDressing();
 
             // 四个格子区（坐标与格数全部读表）
             foreach (var zone in new[] { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor })
@@ -124,6 +126,65 @@ namespace Game.UI
             }
         }
 
+        /// <summary>
+        /// 布景：台面、窗口与立绘（占位）、台词气泡、状态卡、声望页签、展示柜外框。
+        /// 全部按 `ui_layout` 的坐标 ＋ `ui_theme` 的颜色画；**正式美术资源到位后，
+        /// 把对应的 sprite 名填进 ui_theme（或 npc.art / item.art）就自动换成图**。
+        /// </summary>
+        void BuildSceneDressing()
+        {
+            // 台面那一片（中/下两块格子区坐在这上面）
+            if (Tables.Layout.TryGetValue("desk", out var d))
+            {
+                UiKit.Panel(_root, "desk", new Vector2(d.X, d.Y), new Vector2(d.W, d.H), "desk_bg", new Color(0.23f, 0.29f, 0.27f));
+                UiKit.Panel(_root, "desk-edge", new Vector2(d.X, d.Y), new Vector2(d.W, 4f), "desk_edge", new Color(0.33f, 0.41f, 0.37f));
+            }
+
+            // 窗口 ＋ 立绘占位 ＋ 名字
+            if (Tables.Layout.TryGetValue("window", out var w))
+            {
+                UiKit.Panel(_root, "window-frame", new Vector2(w.X - 8f, w.Y - 8f), new Vector2(w.W + 16f, w.H + 16f),
+                            "window_frame", new Color(0.4f, 0.36f, 0.31f));
+                UiKit.Panel(_root, "window", new Vector2(w.X, w.Y), new Vector2(w.W, w.H), "window_bg", new Color(0.18f, 0.23f, 0.21f));
+            }
+            if (Tables.Layout.TryGetValue("portrait", out var po))
+            {
+                UiKit.Panel(_root, "portrait", new Vector2(po.X, po.Y), new Vector2(po.W, po.H), "portrait_bg", new Color(0.43f, 0.48f, 0.40f));
+                UiKit.Label(_root, "portrait-hint", Tables.T("portrait_hint", "（立绘占位）"), UiSkin.ThemePx("font_size_small", 15),
+                            new Color(0.85f, 0.87f, 0.78f), new Vector2(po.X, po.Y + po.H - 24f), new Vector2(po.W, 22f), TextAnchor.MiddleCenter);
+            }
+            if (Tables.Layout.TryGetValue("bubble", out var bub))
+            {
+                UiKit.Panel(_root, "bubble", new Vector2(bub.X, bub.Y), new Vector2(bub.W, bub.H), "bubble_bg", new Color(0.16f, 0.16f, 0.14f));
+                _bubble = UiKit.Label(_root, "bubble-text", "", UiSkin.ThemePx("font_size_small", 15),
+                                      new Color(0.94f, 0.91f, 0.82f), new Vector2(bub.X + 12f, bub.Y + 10f), new Vector2(bub.W - 24f, bub.H - 20f));
+            }
+
+            // 状态卡：金额 ＋ 日期 ＋ 距交租
+            if (Tables.Layout.TryGetValue("stat_card", out var c))
+            {
+                UiKit.Panel(_root, "stat-card", new Vector2(c.X, c.Y), new Vector2(c.W, c.H), "card_bg", new Color(0.9f, 0.86f, 0.76f));
+                var fg = UiSkin.ThemeColor("card_fg", new Color(0.18f, 0.16f, 0.14f));
+                UiKit.Label(_root, "card-money-label", Tables.T("card_money", "当前金额"), UiSkin.ThemePx("font_size_small", 15), fg,
+                            new Vector2(c.X + 14f, c.Y + 12f), new Vector2(c.W - 28f, 22f));
+                _cardMoney = UiKit.Label(_root, "card-money", "0 μ", UiSkin.ThemePx("font_size_name", 21), fg,
+                                         new Vector2(c.X + 14f, c.Y + 36f), new Vector2(c.W - 28f, 30f));
+                UiKit.Label(_root, "card-day", Tables.T("card_day", "第 1 天"), UiSkin.ThemePx("font_size_small", 15), fg,
+                            new Vector2(c.X + 14f, c.Y + 76f), new Vector2(c.W - 28f, 22f));
+                UiKit.Label(_root, "card-rent", Tables.T("card_rent", "距交租还有 4 天"), UiSkin.ThemePx("font_size_small", 15), fg,
+                            new Vector2(c.X + 14f, c.Y + 102f), new Vector2(c.W - 28f, 22f));
+            }
+
+            // 左边缘声望页签
+            if (Tables.Layout.TryGetValue("repute", out var r))
+            {
+                UiKit.Panel(_root, "repute", new Vector2(r.X, r.Y), new Vector2(r.W, r.H), "repute_bg", new Color(0.24f, 0.2f, 0.18f));
+                UiKit.Label(_root, "repute-text", Tables.T("repute_tab", "声望"), UiSkin.ThemePx("font_size_base", 17),
+                            UiSkin.ThemeColor("repute_fg", new Color(0.94f, 0.91f, 0.82f)),
+                            new Vector2(r.X, r.Y), new Vector2(r.W, r.H), TextAnchor.MiddleCenter);
+            }
+        }
+
         static Color Ink() => UiSkin.ThemeColor("panel_fg", new Color(0.18f, 0.16f, 0.14f));
 
         static string ZoneKey(Zone z)
@@ -185,6 +246,12 @@ namespace Game.UI
             _tpBtn.GetComponent<Image>().color = live
                 ? UiSkin.ThemeColor("btn_bg", new Color(0.25f, 0.23f, 0.2f))
                 : UiSkin.ThemeColor("btn_dead_bg", new Color(0.81f, 0.75f, 0.63f));
+
+            if (_cardMoney != null) _cardMoney.text = _state.Cash.ToString("N0") + " μ";
+            if (_bubble != null)
+                _bubble.text = _state.Opened
+                    ? (_state.CurrentNpc != null ? "「我看到了橱窗里的三瓶醒神药水。」" : "")
+                    : "点右上角【开业】，开始今天的营业。";
 
             _shopBtnLabel.text = _state.Opened ? Tables.T("close_shop", "结束营业") : Tables.T("open_shop", "开业");
             _shopBtn.GetComponent<Image>().color = UiSkin.ThemeColor(_state.Opened ? "btn_close_bg" : "btn_open_bg",

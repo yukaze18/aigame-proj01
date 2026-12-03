@@ -137,6 +137,42 @@
       "cn": "睡袋按钮",
       "text": "睡袋 · 结束一天",
       "desc": "结束一天"
+    },
+    {
+      "key": "card_money",
+      "cn": "当前金额",
+      "text": "当前金额",
+      "desc": "状态卡第一行"
+    },
+    {
+      "key": "card_day",
+      "cn": "日期",
+      "text": "星期三 · 12月3日",
+      "desc": "状态卡第二行"
+    },
+    {
+      "key": "card_rent",
+      "cn": "距交租",
+      "text": "距交租还有 4 天",
+      "desc": "状态卡第三行"
+    },
+    {
+      "key": "repute_tab",
+      "cn": "声望页签",
+      "text": "声望",
+      "desc": "左边缘竖排页签"
+    },
+    {
+      "key": "portrait_hint",
+      "cn": "立绘占位提示",
+      "text": "（立绘占位）",
+      "desc": "npc.art 到位后换成真立绘"
+    },
+    {
+      "key": "zone_hint",
+      "cn": "格子区提示",
+      "text": "格子区",
+      "desc": ""
     }
   ]
 }

@@ -188,6 +188,83 @@
       "kind": "px",
       "value": "15",
       "desc": ""
+    },
+    {
+      "key": "desk_bg",
+      "cn": "台面色",
+      "kind": "color",
+      "value": "#3B4A44",
+      "desc": "柜台台面那一片"
+    },
+    {
+      "key": "desk_edge",
+      "cn": "台面边线",
+      "kind": "color",
+      "value": "#55685F",
+      "desc": ""
+    },
+    {
+      "key": "window_bg",
+      "cn": "窗口底色",
+      "kind": "color",
+      "value": "#2E3B36",
+      "desc": "立绘窗口内部"
+    },
+    {
+      "key": "window_frame",
+      "cn": "窗口框色",
+      "kind": "color",
+      "value": "#665C50",
+      "desc": ""
+    },
+    {
+      "key": "portrait_bg",
+      "cn": "立绘占位色",
+      "kind": "color",
+      "value": "#6E7A66",
+      "desc": "正式立绘到位后换 item/npc.art"
+    },
+    {
+      "key": "bubble_bg",
+      "cn": "台词气泡底",
+      "kind": "color",
+      "value": "#2A2A24",
+      "desc": ""
+    },
+    {
+      "key": "card_bg",
+      "cn": "状态卡底",
+      "kind": "color",
+      "value": "#E6DCC3",
+      "desc": "左上那张纸卡"
+    },
+    {
+      "key": "card_fg",
+      "cn": "状态卡文字",
+      "kind": "color",
+      "value": "#2E2A24",
+      "desc": ""
+    },
+    {
+      "key": "repute_bg",
+      "cn": "声望页签底",
+      "kind": "color",
+      "value": "#3C342D",
+      "desc": ""
+    },
+    {
+      "key": "repute_fg",
+      "cn": "声望页签文字",
+      "kind": "color",
+      "value": "#F0E8D2",
+      "desc": ""
+    },
+    {
+      "key": "zone_frame",
+      "cn": "格子区外框",
+      "kind": "color",
+      "value": "#4A5648",
+      "desc": ""
     }
   ]
 }
