@@ -44,13 +44,15 @@ const STAGE_HELP = `const $=s=>document.querySelector(s);const all=s=>[...docume
   const altEl=el=>{const r=el.getBoundingClientRect();fire(el,"mousedown",r.left+3,r.top+3,{altKey:true});};
   const wait=ms=>new Promise(r=>setTimeout(r,ms));`;
 const STAGE_SCRIPTS = {
-  // 买入态：把客人货架上的两件货摆上台面（分区条会写"出售"）
+  // 买入态：先开业，再把客人货架上的两件货摆上台面（分区条会写"出售"）
   buy: `(async () => { ${STAGE_HELP}
+    $("#shop-btn").click(); await wait(120);
     altEl($("#g-npc .item")); await wait(60);
     altEl($("#g-npc .item")); await wait(120);
     return $("#tp-mode").textContent; })()`,
-  // 卖出态：摆一件客人要的（药水）+ 一件客人不要的（匕首），看灰行与需求标签
+  // 卖出态：开业，再摆一件客人要的（药水）+ 一件客人不要的（匕首），看灰行与需求标签
   sell: `(async () => { ${STAGE_HELP}
+    $("#shop-btn").click(); await wait(120);
     altEl(all("#g-floor .item").find(el=>el.textContent.indexOf("药水")===0)); await wait(60);
     altEl(all("#g-floor .item").find(el=>el.textContent.indexOf("匕首")===0)); await wait(120);
     return $("#tp-mode").textContent; })()`,
@@ -155,6 +157,16 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
 
       const altEl = el => { const r = el.getBoundingClientRect(); fire(el, "mousedown", r.left + 3, r.top + 3, { altKey: true }); };
 
+      // ⓪ 开业：白天必须手动点【开业】，第一位客人才上场（照参考图右上）
+      assert($("#tp-mode").textContent === "未开业", "开门前：面板「未开业」");
+      assert($("#v-left").textContent === "1", "开门前：剩余客人显示 1");
+      assert($("#shop-btn").textContent === "开业", "开门前：按钮是【开业】");
+      $("#shop-btn").click();
+      assert($("#shop-btn").textContent === "结束营业", "开业后：按钮变【结束营业】");
+      assert($("#tp-mode").textContent === "无可交易", "开业后：面板进入可交易判断（台面空）");
+      $("#shop-btn").click();
+      assert($("#tp-mode").textContent === "无可交易", "还有客人没走：结束营业被拦住（仍在营业中）");
+
       // ① 空台面：面板无可交易
       assert($("#tp-name").textContent === "药剂商 · 米拉", "面板显示客人名字");
       assert($("#tp-mode").textContent === "无可交易", "空台面：面板无可交易");
@@ -170,8 +182,9 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
       // 价格来源：点一件货 → 展开它的来源条与修正行（照参考图那块）
       fire($("#tp-list .tp-row"), "click", 0, 0);
       assert($("#tp-list .tp-item.sel .tp-src"), "点一件货：展开价格来源条");
-      assert(all("#tp-list .tp-item.sel .tp-mod").length >= 3, "价格来源下面列出修正行");
-      assert(all("#tp-list .tp-item.sel .tp-mod").some(el => el.textContent.indexOf("商店默认加价") >= 0), "修正行里有「商店默认加价」");
+      const modsText = all("#tp-list .tp-item.sel .tp-mod").map(el => el.textContent).join("｜");
+      assert(modsText.indexOf("商店默认加价") >= 0, "修正行里有「商店默认加价」");
+      assert(modsText.indexOf("客人需求") < 0 && modsText.indexOf("环境事件") < 0, "默认值不显示（客人需求 / 环境事件）");
       const rowH = $("#tp-list .tp-row").getBoundingClientRect().height;
       assert(rowH * 8 <= $("#tp-list").clientHeight + 1, "列表高度能同时列 8 个物品（" + Math.round($("#tp-list").clientHeight / rowH) + " 行）");
       alt("#g-counter .item");
@@ -222,7 +235,17 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
       $("#tp-btn").click();
       assert($("#v-total-money").textContent === "193 μ", "结算：预算扣到 193 μ");
       assert(all("#g-counter .item").length === 1, "结算后：不要的那件仍留在台面");
-      assert($("#tp-mode").textContent === "无可交易", "结算后：面板无可交易（台面只剩不要的货）");
+      assert($("#tp-mode").textContent === "不可交易", "剩的货客人都不收：面板「不可交易」");
+      assert(all("#tp-list .tp-row.off").length === 1, "不可交易时：货仍然列在面板里（标灰）");
+      assert($("#tp-btn").textContent === "不可交易", "不可交易时：主按钮写「不可交易」");
+
+      // 面板可以收起；收起后柜台右侧留【交易详情】；重开时状态与收起前一致
+      fire($("#tp-close"), "click", 0, 0);
+      assert($("#trade-panel").classList.contains("hidden"), "点 ✕：面板收起");
+      assert($("#tp-open").style.display === "flex", "面板收起后：柜台右侧出现【交易详情】");
+      fire($("#tp-open"), "click", 0, 0);
+      assert(!$("#trade-panel").classList.contains("hidden"), "点【交易详情】：面板重新展开");
+      assert($("#tp-mode").textContent === "不可交易", "重开后面板状态与收起前一致");
 
       const bag = all("#g-floor .item").find(i => i.textContent === "背包");
       fire(bag, "dblclick", 0, 0);

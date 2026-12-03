@@ -142,6 +142,26 @@
            text-align:center; font-size:19px; font-weight:bold; cursor:pointer;
            background:#cfc0a2; color:#6f6857; border:2px solid #b3a284; border-radius:6px; }
   #tp-btn.live{ background:#3f3b33; color:#f2ead6; border-color:#2c2923; }
+  /* ---------- 右上：开业／结束营业 ＋ 剩余客人（照参考图） ---------- */
+  #shop-btn{ position:absolute; left:1180px; top:24px; width:150px; height:46px; z-index:55;
+             display:flex; align-items:center; justify-content:center; cursor:pointer;
+             font-size:18px; font-weight:bold; color:#122010; background:#6f9a5e;
+             border:3px solid #1e1a16; border-radius:8px; }
+  #shop-btn.closing{ background:#9c4a42; color:#faf0e6; }
+  #left-count{ position:absolute; left:1348px; top:24px; width:76px; height:46px; z-index:55;
+               display:flex; align-items:baseline; justify-content:center; gap:3px;
+               background:#20211c; border:3px solid #6b6459; border-radius:8px; }
+  #left-count .big{ font-size:24px; font-weight:bold; color:#f0e8d2; }
+  #left-count .cap{ font-size:12px; color:#a9a291; }
+  /* 面板收起后，柜台右侧留的入口 */
+  #tp-open{ position:absolute; left:1252px; top:878px; width:150px; height:40px; z-index:55; display:none;
+            align-items:center; justify-content:center; cursor:pointer;
+            font-size:16px; font-weight:bold; color:#2e2a24; background:#cfc0a2;
+            border:2px solid #1e1a16; border-radius:6px; }
+  #tp-close{ position:absolute; right:12px; top:10px; width:30px; height:30px; z-index:2; cursor:pointer;
+             display:flex; align-items:center; justify-content:center; border-radius:5px;
+             font-size:15px; font-weight:bold; color:#f2ead6; background:#3f3b33; }
+  #trade-panel.hidden{ display:none; }
   .btn{ position:absolute; height:40px; line-height:36px; text-align:center; font-size:17px; font-weight:bold;
         border:2px solid #1e1a16; border-radius:6px; cursor:pointer; }
   #btn-dialog{ left:815px; top:675px; width:110px; background:#c4b69c; color:#2e2a22; }
@@ -208,7 +228,10 @@
       <div class="grid" id="g-floor"></div>
     </div>
 
+    <div id="shop-btn">开业</div>
+    <div id="left-count"><span class="big" id="v-left">1</span><span class="cap">客人</span></div>
     <div id="trade-panel">
+      <div id="tp-close">✕</div>
       <div id="tp-name">药剂商 · 米拉</div>
       <div id="tp-mode">—</div>
       <div id="tp-needs"></div>
@@ -220,6 +243,7 @@
       </div>
       <div id="tp-btn">—</div>
     </div>
+    <div id="tp-open">交易详情</div>
     <div id="btn-dialog" class="btn">对话</div>
     <div id="btn-leave" class="btn">赶走</div>
     <div id="marquee"></div>
@@ -268,7 +292,11 @@
     floor:   { cols:24, rows:10 },
   };
   var gridEls = {}, occupancy = {}, items = [];
-  var seq = 0, budget = 400, cash = 1240, customerPresent = true, selectedItemId = null;
+  var seq = 0, budget = 400, cash = 1240, customerPresent = false, selectedItemId = null;
+  /* 白天要先点【开业】，第一位客人才上场；面板可以被收起 */
+  var opened = false, panelOpen = true, TODAY_QUEUE = 1;
+  /* 这次到访的需求 / 当前环境事件：默认值不显示在价格来源里 */
+  var DEMAND = 1, ENV_MODS = [];
   /* 价格：基础价 × 商店默认加价（真实值读配置；商店默认加价就是面板上那条「−商店默认加价 (+15%)」） */
   var SHOP_MARKUP = 1.15;
   function basePrice(it){ return it.type === "potion" ? 180 : it.w * it.h * 40; }
@@ -355,10 +383,11 @@
   function stagedItems(){ return items.filter(function(i){ return i.key==="counter"; }); }
   /* 台面上有客人的货 → 买入；没有 → 再看有没有客人要的货 → 卖出；都没有 → 无可交易 */
   function panelMode(){
+    if(!opened) return "closed";
     var staged = stagedItems();
     if(staged.some(function(i){ return i.origin === "npc"; })) return "buy";
     if(staged.some(function(i){ return i.origin === "floor" && wantedByCustomer(i); })) return "sell";
-    return null;
+    return staged.length ? "blocked" : null;
   }
   /* 这一批能结算的货：买入态＝客人的货；卖出态＝自己的、且客人要的货 */
   function settleable(mode){
@@ -373,29 +402,42 @@
   function priceBreakdown(it, mode){
     var base = basePrice(it);
     var src = mode === "sell" ? "市场与商人" : (CUSTOMER.name + " 的开价");
-    var mods = [
-      "基础价格 " + base + " μ",
-      "− 商店默认加价 (+" + Math.round((SHOP_MARKUP - 1) * 100) + "%)",
-      "× 客人需求 (" + (mode === "sell" ? "1.0" : "1.0") + ")",
-      "− 环境事件 (无)"
-    ];
+    var mods = ["基础价格 " + base + " μ"];
+    if(SHOP_MARKUP !== 1){
+      mods.push("− 商店默认加价 (+" + Math.round((SHOP_MARKUP - 1) * 100) + "%)");
+    }
+    if(DEMAND !== 1) mods.push("× 客人需求 (" + DEMAND + ")");
+    if(ENV_MODS.length){
+      mods.push("− 环境事件 (" + ENV_MODS.map(function(m){ return m.name + " " + m.pct + "%"; }).join(" / ") + ")");
+    }
     return {src: src, mods: mods};
   }
   function updatePanel(){
     var staged = stagedItems(), mode = panelMode();
+    var buy = mode === "buy", sell = mode === "sell";
     var batch = settleable(mode);
     var total = batch.reduce(function(s,i){ return s + price(i); }, 0);
-    var buy = mode === "buy";
-    var earned = buy ? 0 : Math.min(budget, total);
-    var folded = buy ? 0 : total - earned;
+    var earned = sell ? Math.min(budget, total) : 0;
+    var folded = sell ? total - earned : 0;
+
+    // 右上：开业／结束营业 ＋ 剩余客人（照参考图）
+    var shopBtn = document.getElementById("shop-btn");
+    shopBtn.textContent = opened ? "结束营业" : "开业";
+    shopBtn.className = opened ? "closing" : "";
+    document.getElementById("v-left").textContent = remainingCount();
+
+    // 面板可以收起；收起后在柜台右侧留【交易详情】
+    document.getElementById("trade-panel").classList.toggle("hidden", !panelOpen);
+    document.getElementById("tp-open").style.display = panelOpen ? "none" : "flex";
 
     document.querySelector(".money").textContent = cash.toLocaleString("zh-CN") + " μ";
     document.getElementById("tp-name").textContent = CUSTOMER.name;
-    document.getElementById("tp-mode").textContent = buy ? "出售" : (mode === "sell" ? "购买" : "无可交易");
+    document.getElementById("tp-mode").textContent = !opened ? "未开业"
+      : (buy ? "出售" : (sell ? "购买" : (mode === "blocked" ? "不可交易" : "无可交易")));
 
-    // 卖出态才显示"客人需要什么"
+    // 卖出态才显示"客人需要什么"（可以多项）
     var needs = document.getElementById("tp-needs");
-    if(mode === "sell"){
+    if(sell){
       needs.innerHTML = "感兴趣的商品：" +
         CUSTOMER.wantTags.map(function(g){ return '<span class="chip">' + g + '</span>'; }).join("") +
         CUSTOMER.wantItems.map(function(k){ return '<span class="chip">' + ((TYPES[k] && TYPES[k].name) || k) + '</span>'; }).join("");
@@ -403,10 +445,13 @@
       needs.textContent = "";
     }
 
-    // 列表：一件货一块；选中那件展开价格来源。卖出态默认选中第一件可卖的货（照参考图）
+    // 列表：一件货一块；选中那件展开价格来源
     var list = document.getElementById("tp-list");
     list.innerHTML = "";
-    if(!mode){
+    if(!opened){
+      list.innerHTML = '<div class="tp-empty">开门后才接待客人</div>';
+      selectedItemId = null;
+    } else if(!mode){
       list.innerHTML = '<div class="tp-empty">台面上没有可交易的货</div>';
       selectedItemId = null;
     } else {
@@ -415,7 +460,7 @@
       if(!shown.length) list.innerHTML = '<div class="tp-empty">台面上没有可交易的货</div>';
       var pickable = shown.filter(function(i){ return buy || wantedByCustomer(i); });
       if(!pickable.some(function(i){ return i.id === selectedItemId; })){
-        selectedItemId = (mode === "sell" && pickable.length) ? pickable[0].id : null;
+        selectedItemId = (sell && pickable.length) ? pickable[0].id : null;
       }
       shown.forEach(function(it){
         var ok = buy || wantedByCustomer(it);
@@ -455,17 +500,50 @@
 
     // 合计：买入态看"你的资金"，卖出态看"顾客预算"
     document.getElementById("tp-total-label").textContent = buy ? "你的资金" : "顾客预算";
+    document.getElementById("tp-total-money-note") && 0;
     document.getElementById("v-total-money").textContent = (buy ? cash : budget) + " μ";
     document.getElementById("v-total").textContent = total + " μ";
-    document.getElementById("v-excess").textContent = buy
-      ? (total ? ("合计支出 " + total + " μ") : "未选中要买的货")
-      : (folded > 0 ? ("超出 " + folded + " μ → 声望 +1") : "未超出预算");
+    document.getElementById("v-excess").textContent = mode === "blocked" ? "台面上的货客人都不收"
+      : (buy ? (total ? ("合计支出 " + total + " μ") : "未选中要买的货")
+             : (folded > 0 ? ("超出 " + folded + " μ → 声望 +1") : "未超出预算"));
 
     var btn = document.getElementById("tp-btn");
     btn.textContent = buy ? ("购买 " + batch.length + " 物品")
-                          : (mode === "sell" ? ("出售 " + batch.length + " 物品") : "无可交易");
+                   : sell ? ("出售 " + batch.length + " 物品")
+                   : (mode === "blocked" ? "不可交易" : (opened ? "无可交易" : "未开业"));
     btn.className = batch.length ? "live" : "";
   }
+
+  /* ===== 开业 / 结束营业 / 面板开关 ===== */
+  function remainingCount(){
+    return opened ? (customerPresent ? 1 : 0) : TODAY_QUEUE;
+  }
+  function waitingForOpen(){
+    opened = false; customerPresent = false;
+    document.getElementById("npc-name").textContent = "等待开业";
+    document.getElementById("bubble").textContent = "点右上角【开业】，开始今天的营业。";
+    document.querySelector("#window svg").style.visibility = "hidden";
+  }
+  function openShop(){
+    if(opened) return;
+    opened = true; customerPresent = true;
+    document.getElementById("npc-name").textContent = CUSTOMER.name;
+    document.getElementById("bubble").textContent = "「我看到了橱窗里的三瓶醒神药水。」";
+    document.querySelector("#window svg").style.visibility = "visible";
+    document.querySelectorAll(".btn").forEach(function(el){ el.hidden = false; });
+    document.getElementById("tp-btn").hidden = false;
+    log("开业：第一位客人上场");
+    render();
+  }
+  function closeShop(){
+    if(remainingCount() > 0){ log("还有客人没走完——先把他送走再结束营业"); return; }
+    log("结束营业：进入夜间行动（原型只示意）");
+    waitingForOpen();
+    render();
+  }
+  document.getElementById("shop-btn").onclick = function(){ opened ? closeShop() : openShop(); };
+  document.getElementById("tp-close").onclick = function(){ panelOpen = false; render(); };
+  document.getElementById("tp-open").onclick = function(){ panelOpen = true; render(); };
 
   /* ===== 控制台 ===== */
   function log(msg){
@@ -543,7 +621,7 @@
   function allowed(it,key){
     if(it.key === key) return true;
     if(it.key === "counter") return key === it.origin;
-    if(key === "counter") return customerPresent && it.tag !== "买走" &&
+    if(key === "counter") return it.tag !== "买走" &&
       !(it.container && items.some(function(i){return i.key === "bag";}));
     return (it.key === "floor" && key === "bag" && !it.container) || (it.key === "bag" && key === "floor");
   }
@@ -809,10 +887,11 @@
   addItem("floor", 13, 1, "hide");
   addItem("floor", 17, 4, "backpack");
 
+  waitingForOpen();
   render();
   fit();
   log("原型已加载：三块网格 18×4 / 18×4 / 24×10，物品按形状占格。");
-  log("提示：Alt+左键快捷上架；框选后长按其中一件整体拖动；Q/E 旋转；双击背包打开内网格。");
+  log("提示：点右上角【开业】开始营业；Alt+左键快捷上架；框选后长按整体拖动；Q/E 旋转；双击背包。");
 })();
 </script>
 </body>
