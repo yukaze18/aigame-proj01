@@ -361,6 +361,21 @@ powershell -ExecutionPolicy Bypass -File .\Tools\checkin.ps1
       Krea 2 不在其中（569 条里 0 条）→ 纯 API 装不了**（实测 HTTP 400，非猜测）。
       → 落地方式：**由人下载**那三个文件到 `unet_gguf/` `clip_gguf/` `vae/`。
     - 许可：**`krea-2-community-license`**（自定义）。按本人 2026-12-02 的定性（内部比赛 / 非商用 / 验证用途）不构成阻塞。
+    - **★ 踩出来的生态规则（2026-12-03，花了几小时才定位，务必先看这条）**：
+      **GGUF 是分生态的，先看 README 说它给谁做的，再下。**
+      - ❌ `gguf-org/krea-2-gguf`、`Abiray/Krea-2-Turbo-GGUF` → README 写明给
+        **`gguf-desktop` / `stable-diffusion.cpp`**。在 ComfyUI 上必失败，且**失败点很迷惑**：
+        文本编码器报 `This gguf file is incompatible with llama.cpp!`（因为其 `general.architecture`
+        被写成 `pig`/`cow` 这类自定义标记，ComfyUI-GGUF 对**文本模型**遇到该标记直接拒绝）；
+        主模型报内核的 `Unknown model architecture`。
+      - ✅ 要 ComfyUI 能用，**README 必须写明 `ComfyUI-GGUF`（city96）或 `ComfyUI`**。候选：
+        `byteshape/Krea-2-Turbo-GGUF`（**声称用现有 city96 版即可**，Q4_K_S 6.37GB）；
+        `molbal/krea2-gguf`（**要求换成它的 fork**，会与现有插件撞名）。
+      - **文本编码器别用 GGUF**：一律走**官方 safetensors ＋ 标准 `CLIPLoader`**（已装上的
+        `qwen3vl_4b_fp8_scaled.safetensors` 4.88GB ＋ type `krea2` 即可，已验证被加载器认到）。
+      - **排查工具**：`GET /api/experiment/models` 直接读磁盘，能吐出每个模型目录的**真实物理路径**
+        ——由此确认 `unet_gguf` / `clip_gguf` **不是目录**，而是"同一批路径 ＋ 只看 `.gguf`"的视图。
+      - **采样参数（byteshape 与官方工作流一致）**：8 步 / **CFG 1（无引导）** / euler / simple / shift 3。
 - **G: 盘只剩 68GB（已用 93%）**，而 E: 有 1.5TB 空闲。团结工程的 `Library/` 动辄 1–3GB、
   每个构建约 80MB，**默认都落在 G: 的工程目录里**。建议：**构建产物与试验工程放 E:**，
   G: 只留仓库源码与文档——否则会在最忙的时候被磁盘卡住。

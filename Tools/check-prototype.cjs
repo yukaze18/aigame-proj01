@@ -8,6 +8,7 @@
  *   node Tools/check-prototype.cjs <文件> --no-shot     # 只跑断言，不截图
  *   node Tools/check-prototype.cjs <文件> --out <png>   # 截图另存（文档里的示意图片就从这里生成）
  *   node Tools/check-prototype.cjs <文件> --after <png> # 交互跑完再截一张（看结算后的流水等状态）
+ *   node Tools/check-prototype.cjs --stage buy|sell --out <png>  # 只摆货、截图（出文档用的面板状态图）
  *
  * 它做三件事（照《运营活动策划文档规范》§9.4 的四层验收里"几何 + 交互 + 像素"三层）：
  *   1. 几何：三块网格的格子数、是否越界、是否互相重叠
@@ -34,6 +35,26 @@ const SHOT = outIdx > 0 && process.argv[outIdx + 1]
 const target = path.resolve(ROOT, process.argv[2] && !process.argv[2].startsWith("--")
   ? process.argv[2] : "策划/功能文档/01-店铺-交互原型.html");
 const wantShot = !process.argv.includes("--no-shot");
+const stageIdx = process.argv.indexOf("--stage");
+const STAGE = stageIdx > 0 ? process.argv[stageIdx + 1] : null;
+
+/* 只摆货、不跑断言：用来出"面板两个状态"的文档图（对应参考图 交易/01、02） */
+const STAGE_HELP = `const $=s=>document.querySelector(s);const all=s=>[...document.querySelectorAll(s)];
+  const fire=(el,t,x,y,o={})=>el.dispatchEvent(new MouseEvent(t,{bubbles:true,clientX:x,clientY:y,...o}));
+  const altEl=el=>{const r=el.getBoundingClientRect();fire(el,"mousedown",r.left+3,r.top+3,{altKey:true});};
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));`;
+const STAGE_SCRIPTS = {
+  // 买入态：把客人货架上的两件货摆上台面（分区条会写"出售"）
+  buy: `(async () => { ${STAGE_HELP}
+    altEl($("#g-npc .item")); await wait(60);
+    altEl($("#g-npc .item")); await wait(120);
+    return $("#tp-mode").textContent; })()`,
+  // 卖出态：摆一件客人要的（药水）+ 一件客人不要的（匕首），看灰行与需求标签
+  sell: `(async () => { ${STAGE_HELP}
+    altEl(all("#g-floor .item").find(el=>el.textContent.indexOf("药水")===0)); await wait(60);
+    altEl(all("#g-floor .item").find(el=>el.textContent.indexOf("匕首")===0)); await wait(120);
+    return $("#tp-mode").textContent; })()`,
+};
 const afterIdx = process.argv.indexOf("--after");
 const AFTER = afterIdx > 0 && process.argv[afterIdx + 1]
   ? path.resolve(ROOT, process.argv[afterIdx + 1]) : null;
@@ -87,6 +108,24 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
   await loaded;
   await new Promise(r => setTimeout(r, 300));   // 等 init() 跑完
 
+  // 只摆货、截图（出文档图用）：跑完就退出，不做断言
+  if (STAGE) {
+    if (!STAGE_SCRIPTS[STAGE]) throw new Error("--stage 只认 buy / sell");
+    const staged = await send("Runtime.evaluate", {
+      awaitPromise: true, returnByValue: true, expression: STAGE_SCRIPTS[STAGE],
+    });
+    if (staged.exceptionDetails) throw new Error("摆货失败：" + (staged.exceptionDetails.exception?.description || ""));
+    console.log("已摆出「" + STAGE + "」态，面板分区条＝" + staged.result.value);
+    if (wantShot) {
+      fs.mkdirSync(path.dirname(SHOT), { recursive: true });
+      const pic = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+      fs.writeFileSync(SHOT, Buffer.from(pic.data, "base64"));
+      console.log("截图 " + path.relative(ROOT, SHOT));
+    }
+    ws.close();
+    return;
+  }
+
   const { exceptionDetails, result } = await send("Runtime.evaluate", {
     awaitPromise: true, returnByValue: true,
     expression: `(async () => {
@@ -114,13 +153,27 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
         el.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, ...opts }));
       const alt = sel => { const r = rect(sel); fire($(sel), "mousedown", r.left + 3, r.top + 3, { altKey: true }); };
 
-      alt("#g-npc .item");
-      assert($("#g-counter .tag") && $("#g-counter .tag").textContent === "买", "Alt 上架：打「买」标");
-      assert($("#ledger .line.out"), "流水：上架后立刻列出支出（红）");
-      alt("#g-counter .item");
-      assert(all("#g-npc .item").length === 4, "Alt 取消：退回 NPC 柜台");
-      assert(all("#ledger .line").length === 0 && $("#ledger .empty"), "拿回后流水清空");
+      const altEl = el => { const r = el.getBoundingClientRect(); fire(el, "mousedown", r.left + 3, r.top + 3, { altKey: true }); };
 
+      // ① 空台面：面板无可交易
+      assert($("#tp-name").textContent === "药剂商 · 米拉", "面板显示客人名字");
+      assert($("#tp-mode").textContent === "无可交易", "空台面：面板无可交易");
+      assert($("#tp-list .tp-empty"), "空台面：列表显示提示");
+
+      // ② 买入优先：台面上有客人的货 → 面板进买入态（分区条写客人的动作）
+      alt("#g-npc .item");
+      assert($("#tp-mode").textContent === "出售", "买入态：分区条写「出售」（客人在卖）");
+      assert($("#tp-total-label").textContent === "你的资金", "买入态：合计口径＝你的资金");
+      assert($("#tp-btn").textContent === "购买 1 物品", "买入态：主按钮＝购买 1 物品");
+      assert($("#ledger .line.out") && !$("#ledger .line.in"), "买入态流水只有支出（红）");
+      assert($("#tp-needs").textContent === "", "买入态不显示客人需求");
+      assert(all("#tp-list .tp-row").length === 1, "买入态列表列出 1 件客货");
+      const rowH = $("#tp-list .tp-row").getBoundingClientRect().height;
+      assert(rowH * 8 <= $("#tp-list").clientHeight + 1, "列表高度能同时列 8 个物品（" + Math.round($("#tp-list").clientHeight / rowH) + " 行）");
+      alt("#g-counter .item");
+      assert($("#tp-mode").textContent === "无可交易", "拿回后：面板回到无可交易");
+
+      // ③ 卖出态：框选两件客人要的货，整组拖上台面
       const a = at("#g-floor", 5, 29), b = at("#g-floor", 141, 68);
       fire($("#g-floor"), "mousedown", ...a); fire(document, "mousemove", ...b); fire(document, "mouseup", ...b);
       assert(all("#g-floor .selected").length === 2, "框选：选中 2 件");
@@ -130,31 +183,58 @@ const bail = setTimeout(() => { chrome.kill(); console.error("超时：浏览器
       const dst = at("#g-counter", 8, 8);
       fire(document, "mousemove", ...dst); fire(document, "mouseup", ...dst);
       assert(all("#g-counter .item").length === 2, "整组拖动：落下 2 件");
-      assert($("#ledger .line.in").textContent.indexOf("+360 μ") >= 0, "流水：待结算里卖出记 +360 μ（绿）");
-      assert($("#ledger .line.net"), "流水：有净额一条");
+      assert($("#tp-mode").textContent === "购买", "卖出态：分区条写「购买」（客人在买）");
+      assert($("#tp-total-label").textContent === "顾客预算", "卖出态：合计口径＝顾客预算");
+      assert($("#tp-needs .chip"), "卖出态：显示客人需要的类型");
+      assert($("#ledger .line.in") && !$("#ledger .line.out"), "卖出态流水只有收入（绿）");
+      assert($("#v-total").textContent === "360 μ", "卖出态：总计 360 μ");
 
-      $("#btn-settle").click();
-      assert($("#v-budget").textContent === "40 μ", "结算：预算扣到 40 μ");
+      // 面板内部三段不许互相压（这里踩过：流水区被主按钮盖住一截）
+      const tpTot = document.querySelector(".tp-totals").getBoundingClientRect();
+      const tpLed = $("#ledger").getBoundingClientRect();
+      const tpBtn = $("#tp-btn").getBoundingClientRect();
+      assert(tpTot.bottom <= tpLed.top + 1, "面板：合计区不压流水区（" + Math.round(tpTot.bottom) + " ≤ " + Math.round(tpLed.top) + "）");
+      assert(tpLed.bottom <= tpBtn.top + 1, "面板：流水区不压主按钮（" + Math.round(tpLed.bottom) + " ≤ " + Math.round(tpBtn.top) + "）");
+
+      // ④ 顾客不要的货：可以摆上台面，但灰掉、不给价、不计入总计、不进结算
+      const dagger = all("#g-floor .item").find(el => el.textContent.indexOf("匕首") === 0);
+      assert(dagger, "主物品栏里找得到客人不要的货（匕首）");
+      altEl(dagger);
+      assert($("#tp-list .tp-row.off"), "不要的货：列表里标灰");
+      assert($("#tp-list .tp-row.off .pr").textContent === "—", "不要的货：不给价");
+      assert($("#v-total").textContent === "360 μ", "不要的货：不计入总计");
+      assert($("#tp-btn").textContent === "出售 2 物品", "不要的货：不进结算件数");
+
+      // ⑤ 单次只结一批：拿回一件 → 这一批只剩 1 件要的 + 1 件不要的
+      const potionOnCounter = all("#g-counter .item").find(el => el.textContent.indexOf("药水") === 0);
+      assert(potionOnCounter, "台面上找到一件客人要的货（药水）");
+      altEl(potionOnCounter);
+      assert($("#v-total").textContent === "180 μ", "拿回一件后：总计降到 180 μ");
+      assert($("#tp-btn").textContent === "出售 1 物品", "拿回一件后：主按钮＝出售 1 物品");
+
+      $("#tp-btn").click();
+      assert($("#v-total-money").textContent === "220 μ", "结算：预算扣到 220 μ");
+      assert(all("#g-counter .item").length === 1, "结算后：不要的那件仍留在台面");
+      assert($("#tp-mode").textContent === "无可交易", "结算后：面板无可交易（台面只剩不要的货）");
       assert(all("#ledger .line").length === 0 && $("#ledger .empty"), "结算后流水清空");
 
       const bag = all("#g-floor .item").find(i => i.textContent === "背包");
       fire(bag, "dblclick", 0, 0);
       assert(all("#bag-inner .cell").length === 9, "双击背包：打开 3×3 内格");
-      const src = $("#g-floor .item").getBoundingClientRect();
-      fire($("#g-floor .item"), "mousedown", src.left + 3, src.top + 3);
+      const intoBag = all("#g-floor .item").find(el => el.textContent.indexOf("银锭") === 0);   // 指定一件，别把后面要用的药水吞了
+      assert(intoBag, "主物品栏里有银锭（拿它试装包）");
+      const src = intoBag.getBoundingClientRect();
+      fire(intoBag, "mousedown", src.left + 3, src.top + 3);
       await new Promise(r => setTimeout(r, 350));
       const into = at("#bag-inner", 5, 5);
       fire(document, "mousemove", ...into); fire(document, "mouseup", ...into);
       assert($("#bag-inner .item"), "物品能装进背包");
 
-      // 最后再摆一批，停在"待结算"状态：预算只剩 40 μ，所以这一件必触发折算
-      const sellable = all("#g-floor .item").find(el =>
-        /^(匕首|银锭|兽皮)/.test(el.textContent) && el.textContent.indexOf("买走") < 0);
-      assert(sellable, "主物品栏里找得到还可卖的货");
-      const sr = sellable.getBoundingClientRect();
-      fire(sellable, "mousedown", sr.left + 3, sr.top + 3, { altKey: true });
-      assert($("#ledger .line.in"), "流水：再摆货立刻又出现（收入绿）");
-      assert($("#ledger .line.fold"), "流水：超预算出现折算行（金）");
+      // ⑥ 最后再摆一批（1 件要的 + 1 件不要的），停在卖出态——文档的图就截这个状态
+      altEl(all("#g-floor .item").find(el => el.textContent.indexOf("药水") === 0));
+      altEl(all("#g-floor .item").find(el => el.textContent.indexOf("兽皮") === 0));
+      assert($("#tp-mode").textContent === "购买" && $("#tp-list .tp-row.off"), "重摆后：卖出态回来，不要的仍标灰");
+      assert($("#ledger .line.in"), "重摆后：流水立刻又出现（收入绿）");
 
       return "PASS  " + seen.length + " 项：\\n  " + seen.join("\\n  ");
     })()`,

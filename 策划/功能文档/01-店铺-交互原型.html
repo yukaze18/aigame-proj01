@@ -104,25 +104,48 @@
   /* ---------- 框选矩形 / 合计面板 / 操作按钮 ---------- */
   #marquee{ position:absolute; display:none; z-index:120; pointer-events:none;
             border:1px dashed var(--gold); background:rgba(186,146,52,.12); }
-  #summary{ position:absolute; left:1280px; top:500px; width:235px; height:215px; padding:8px 10px; font-size:15px;
-            background:#272e29; border:2px solid #605e50; border-radius:7px; }
-  #summary .row{ display:flex; justify-content:space-between; margin:2px 0; }
-  #summary .excess{ font-size:13px; font-weight:bold; color:var(--gold); white-space:nowrap; }
-  /* 流水结算：收入绿、支出红、折算金；净额加一条上边线 */
-  #ledger{ margin-top:6px; padding-top:5px; border-top:1px solid #4a5048; font-size:13px;
-           max-height:96px; overflow:auto; }
-  #ledger .line{ display:flex; justify-content:space-between; gap:6px; margin:1px 0; }
-  #ledger .line.in{ color:#8fd48a; }
-  #ledger .line.out{ color:#e08a80; }
-  #ledger .line.fold{ color:var(--gold); }
-  #ledger .line.net{ margin-top:3px; padding-top:3px; border-top:1px solid #4a5048; font-weight:bold; }
-  #ledger .empty{ color:#7e8779; }
+  /* ---------- 交易面板（纸质，右侧）：单次只能买或卖；列表按 8 行设计 ---------- */
+  #trade-panel{ position:absolute; left:1248px; top:96px; width:600px; height:764px; z-index:60;
+                background:#e9dcc2; border:6px solid #b9a884; border-radius:10px; color:#2e2a24;
+                box-shadow:0 10px 26px rgba(0,0,0,.45); font-size:17px; }
+  #tp-name{ margin:14px 0 8px; text-align:center; font-size:21px; font-weight:bold; }
+  #tp-mode{ margin:0 22px; padding:7px 0; text-align:center; font-size:19px; font-weight:bold;
+            color:#f2ead6; background:#3f3b33; border-radius:4px; }
+  #tp-needs{ margin:10px 22px 0; min-height:22px; font-size:15px; color:#5d5546; }
+  #tp-needs .chip{ display:inline-block; margin-right:6px; padding:2px 10px; border-radius:11px;
+                   background:#bfae8c; color:#2e2a24; font-weight:bold; }
+  #tp-list{ position:absolute; left:22px; right:22px; top:214px; height:286px; overflow:auto;
+            background:#ded1b4; border:2px solid #c0b092; border-radius:6px; padding:6px 0; }
+  .tp-row{ display:flex; justify-content:space-between; align-items:center; height:34px; padding:0 14px;
+           border-bottom:1px solid #cfc0a2; }
+  .tp-row:last-child{ border-bottom:0; }
+  .tp-row .nm{ overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .tp-row .pr{ margin-left:12px; white-space:nowrap; font-weight:bold; }
+  .tp-row.off{ color:#8b8371; }
+  .tp-row.off .nm em{ font-style:normal; font-size:13px; margin-left:6px; padding:1px 6px;
+                      border-radius:9px; background:#c9bda6; color:#5f5849; }
+  .tp-empty{ padding:120px 0; text-align:center; color:#8b8371; }
+  .tp-totals{ position:absolute; left:22px; right:22px; top:502px; }
+  .tp-totals .row{ display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed #c0b092; }
+  .tp-totals .row span:last-child{ font-weight:bold; }
+  .tp-totals .excess{ padding-top:6px; font-size:15px; font-weight:bold; color:#8a6a1e; }
+  /* 流水结算：待结算预览。买入态全是支出（红）、卖出态全是收入（绿）+ 折算金 */
+  #ledger{ position:absolute; left:22px; right:22px; top:600px; height:80px; overflow:auto;
+           padding-top:6px; border-top:1px solid #c0b092; font-size:15px; }
+  #ledger .line{ display:flex; justify-content:space-between; margin:2px 0; }
+  #ledger .line.in{ color:#2f6b2a; }
+  #ledger .line.out{ color:#8f2f28; }
+  #ledger .line.fold{ color:#8a6a1e; }
+  #ledger .line.net{ margin-top:4px; padding-top:4px; border-top:1px solid #c0b092; font-weight:bold; }
+  #ledger .empty{ color:#8b8371; }
+  #tp-btn{ position:absolute; left:22px; right:22px; bottom:16px; height:48px; line-height:44px;
+           text-align:center; font-size:19px; font-weight:bold; cursor:pointer;
+           background:#cfc0a2; color:#6f6857; border:2px solid #b3a284; border-radius:6px; }
+  #tp-btn.live{ background:#b7c9a2; color:#243d1f; border-color:#7e9169; }
   .btn{ position:absolute; height:40px; line-height:36px; text-align:center; font-size:17px; font-weight:bold;
         border:2px solid #1e1a16; border-radius:6px; cursor:pointer; }
-  #btn-settle{ left:815px; top:675px; width:150px; background:#d8cdb4; color:#2a241e; }
-  #btn-settle.live{ background:var(--green); color:#122010; }
-  #btn-dialog{ left:973px; top:675px; width:62px; background:#c4b69c; color:#2e2a22; }
-  #btn-leave{ left:1043px; top:675px; width:62px; background:var(--red); color:#faf0e6; }
+  #btn-dialog{ left:815px; top:675px; width:110px; background:#c4b69c; color:#2e2a22; }
+  #btn-leave{ left:937px; top:675px; width:110px; background:var(--red); color:#faf0e6; }
 
   /* ---------- 背包弹窗（内网格尺寸由 JS 按格数算，不写死） ---------- */
   #bag-modal{ display:none; position:absolute; left:1442px; top:748px; width:230px; height:184px; z-index:100;
@@ -185,14 +208,19 @@
       <div class="grid" id="g-floor"></div>
     </div>
 
-    <div id="summary">
-      <div class="row"><span>客人剩余预算</span><span id="v-budget">400 μ</span></div>
-      <div class="row"><span>卖出合计</span><span id="v-sell">0 μ</span></div>
-      <div class="excess" id="v-excess">未超出预算</div>
-      <div class="row"><span>买入应付</span><span id="v-pay">0 μ</span></div>
-      <div id="ledger"><div class="empty">流水结算（结算后逐条列出）</div></div>
+    <div id="trade-panel">
+      <div id="tp-name">药剂商 · 米拉</div>
+      <div id="tp-mode">—</div>
+      <div id="tp-needs"></div>
+      <div id="tp-list"></div>
+      <div class="tp-totals">
+        <div class="row"><span id="tp-total-label">顾客预算</span><span id="v-total-money">0 μ</span></div>
+        <div class="row"><span>总计</span><span id="v-total">0 μ</span></div>
+        <div class="excess" id="v-excess">未超出预算</div>
+      </div>
+      <div id="ledger"><div class="empty">流水结算（摆上货后逐条列出）</div></div>
+      <div id="tp-btn">—</div>
     </div>
-    <div id="btn-settle" class="btn">结算（0 件）</div>
     <div id="btn-dialog" class="btn">对话</div>
     <div id="btn-leave" class="btn">赶走</div>
     <div id="marquee"></div>
@@ -215,16 +243,23 @@
   /* 每区格子尺寸独立；格数、形状、拖放与碰撞均使用相同的区域尺寸。 */
   var CELL_BY_GRID = { bag:34, npc:26, counter:26, floor:32 };
 
-  /* ===== 物品类型（形状 = 宽×高 占格，可旋转） ===== */
+  /* ===== 物品类型（形状 = 宽×高 占格，可旋转；tags 用于顾客偏好判断） ===== */
   var TYPES = {
-    potion:  { name:"药水",   w:1, h:1, color:"#64a064" },
-    dagger:  { name:"匕首",   w:1, h:2, color:"#91877a" },
-    lamp:    { name:"长明灯", w:2, h:2, color:"#b69852" },
-    hide:    { name:"兽皮",   w:2, h:1, color:"#966e46" },
-    ingot:   { name:"银锭",   w:2, h:1, color:"#acb2bc" },
-    gem:     { name:"宝石",   w:2, h:2, color:"#ac5c5c" },
-    backpack:{ name:"背包",   w:3, h:3, color:"#5c7088", container:{cols:3,rows:3} },
+    potion:  { name:"药水",   w:1, h:1, color:"#64a064", tags:["药品"] },
+    dagger:  { name:"匕首",   w:1, h:2, color:"#91877a", tags:["武器"] },
+    lamp:    { name:"长明灯", w:2, h:2, color:"#b69852", tags:["古董","宝物"] },
+    hide:    { name:"兽皮",   w:2, h:1, color:"#966e46", tags:["材料"] },
+    ingot:   { name:"银锭",   w:2, h:1, color:"#acb2bc", tags:["材料","金属"] },
+    gem:     { name:"宝石",   w:2, h:2, color:"#ac5c5c", tags:["奢侈品"] },
+    backpack:{ name:"背包",   w:3, h:3, color:"#5c7088", tags:["容器"], container:{cols:3,rows:3} },
   };
+  /* 顾客偏好：只要某些标签，或某几件特定物品（写成配置就是 npc.want_tags / want_item_ids） */
+  var CUSTOMER = { name:"药剂商 · 米拉", wantTags:["药品"], wantItems:["lamp"] };
+  function wantedByCustomer(it){
+    var tags = (TYPES[it.type] && TYPES[it.type].tags) || [];
+    return CUSTOMER.wantTags.some(function(g){ return tags.indexOf(g) >= 0; }) ||
+           CUSTOMER.wantItems.indexOf(it.type) >= 0;
+  }
 
   /* ===== 网格定义 ===== */
   var GRIDS = {
@@ -311,60 +346,114 @@
       host.appendChild(d);
       it.el = d;
     });
-    updateSummary();
+    updatePanel();
   }
 
-  /* ===== 合计面板 ===== */
+  /* ===== 交易面板（单次只能买或卖；买入优先） ===== */
   function stagedItems(){ return items.filter(function(i){ return i.key==="counter"; }); }
-  /* 流水是**待结算预览**：台面上有什么就列什么，结算完清空，再摆货再出现。 */
-  function renderLedger(staged){
+  /* 台面上有客人的货 → 买入；没有 → 再看有没有客人要的货 → 卖出；都没有 → 无可交易 */
+  function panelMode(){
+    var staged = stagedItems();
+    if(staged.some(function(i){ return i.origin === "npc"; })) return "buy";
+    if(staged.some(function(i){ return i.origin === "floor" && wantedByCustomer(i); })) return "sell";
+    return null;
+  }
+  /* 这一批能结算的货：买入态＝客人的货；卖出态＝自己的、且客人要的货 */
+  function settleable(mode){
+    var staged = stagedItems();
+    if(mode === "buy") return staged.filter(function(i){ return i.origin === "npc"; });
+    if(mode === "sell") return staged.filter(function(i){ return i.origin === "floor" && wantedByCustomer(i); });
+    return [];
+  }
+  /* 流水：待结算预览。买入态全是支出（红），卖出态全是收入（绿）+ 折算（金） */
+  function renderLedger(mode, batch, total, earned, folded){
     var box = document.getElementById("ledger");
     box.innerHTML = "";
-    if(!staged.length){
+    if(!mode || !batch.length){
       var empty = document.createElement("div");
       empty.className = "empty";
       empty.textContent = "流水结算（摆上货后逐条列出）";
       box.appendChild(empty);
       return;
     }
-    var sell = staged.filter(function(i){return i.tag !== "买";});
-    var buy = staged.filter(function(i){return i.tag === "买";});
-    var sellSum = sell.reduce(function(s,i){return s+price(i);},0);
-    var paySum = buy.reduce(function(s,i){return s+price(i);},0);
-    var earned = Math.min(budget, sellSum), folded = sellSum - earned;
-    var line = function(label, text, kind){
+    var line = function(label, text, kind, net){
       var row = document.createElement("div");
-      row.className = "line " + kind;
+      row.className = "line " + kind + (net ? " net" : "");
       var a = document.createElement("span"); a.textContent = label;
       var b = document.createElement("span"); b.textContent = text;
       row.appendChild(a); row.appendChild(b);
       box.appendChild(row);
-      return row;
     };
-    if(sell.length) line("卖出 " + sell.length + " 件", "+" + earned + " μ", "in");
-    if(folded > 0) line("超出预算 " + folded + " μ → 声望", "折算", "fold");
-    if(buy.length) line("买入 " + buy.length + " 件", "−" + paySum + " μ", "out");
-    var net = earned - paySum;
-    line("净额", (net >= 0 ? "+" : "−") + Math.abs(net) + " μ", (net >= 0 ? "in" : "out")).classList.add("net");
+    if(mode === "buy"){
+      line("买入 " + batch.length + " 件", "−" + total + " μ", "out");
+      line("净额", "−" + total + " μ", "out", true);
+    } else {
+      line("卖出 " + batch.length + " 件", "+" + earned + " μ", "in");
+      if(folded > 0) line("超出预算 " + folded + " μ → 声望", "折算", "fold");
+      line("净额", "+" + earned + " μ", "in", true);
+    }
   }
-  function updateSummary(){
-    var staged = stagedItems();
-    var n = staged.length;
-    var sellSum = 0, paySum = 0;
-    staged.forEach(function(i){
-      if(i.tag==="买") paySum += price(i); else sellSum += price(i);
-    });
-    var excess = Math.max(0, sellSum - budget);
+  function updatePanel(){
+    var staged = stagedItems(), mode = panelMode();
+    var batch = settleable(mode);
+    var total = batch.reduce(function(s,i){ return s + price(i); }, 0);
+    var buy = mode === "buy";
+    var earned = buy ? 0 : Math.min(budget, total);
+    var folded = buy ? 0 : total - earned;
+
     document.querySelector(".money").textContent = cash.toLocaleString("zh-CN") + " μ";
-    document.getElementById("v-budget").textContent = budget + " μ";
-    document.getElementById("v-sell").textContent = sellSum + " μ";
-    document.getElementById("v-pay").textContent = paySum + " μ";
-    document.getElementById("v-excess").textContent = excess>0
-      ? ("超出 " + excess + " μ → 声望 +1") : "未超出预算";
-    renderLedger(staged);
-    var btn = document.getElementById("btn-settle");
-    btn.textContent = "结算（" + n + " 件）";
-    btn.className = "btn" + (n>0 ? " live":"");
+    document.getElementById("tp-name").textContent = CUSTOMER.name;
+    document.getElementById("tp-mode").textContent = buy ? "出售" : (mode === "sell" ? "购买" : "无可交易");
+
+    // 卖出态才显示"客人需要什么"
+    var needs = document.getElementById("tp-needs");
+    if(mode === "sell"){
+      needs.innerHTML = "感兴趣的商品：" +
+        CUSTOMER.wantTags.map(function(g){ return '<span class="chip">' + g + '</span>'; }).join("") +
+        CUSTOMER.wantItems.map(function(k){ return '<span class="chip">' + ((TYPES[k] && TYPES[k].name) || k) + '</span>'; }).join("");
+    } else {
+      needs.textContent = "";
+    }
+
+    // 列表：买入态列客人的货；卖出态列自己摆在台面上的货，客人不要的灰掉但仍在列（结算不认）
+    var list = document.getElementById("tp-list");
+    list.innerHTML = "";
+    if(!mode){
+      list.innerHTML = '<div class="tp-empty">台面上没有可交易的货</div>';
+    } else {
+      var shown = buy ? staged.filter(function(i){ return i.origin === "npc"; })
+                      : staged.filter(function(i){ return i.origin === "floor"; });
+      if(!shown.length) list.innerHTML = '<div class="tp-empty">台面上没有可交易的货</div>';
+      shown.forEach(function(it){
+        var ok = buy || wantedByCustomer(it);
+        var row = document.createElement("div");
+        row.className = "tp-row" + (ok ? "" : " off");
+        var nm = document.createElement("span");
+        nm.className = "nm";
+        nm.textContent = it.name;
+        if(!ok){ var em = document.createElement("em"); em.textContent = "不要"; nm.appendChild(em); }
+        var pr = document.createElement("span");
+        pr.className = "pr";
+        pr.textContent = ok ? (price(it) + " μ") : "—";
+        row.appendChild(nm); row.appendChild(pr);
+        list.appendChild(row);
+      });
+    }
+
+    // 合计：买入态看"你的资金"，卖出态看"顾客预算"
+    document.getElementById("tp-total-label").textContent = buy ? "你的资金" : "顾客预算";
+    document.getElementById("v-total-money").textContent = (buy ? cash : budget) + " μ";
+    document.getElementById("v-total").textContent = total + " μ";
+    document.getElementById("v-excess").textContent = buy
+      ? (total ? ("合计支出 " + total + " μ") : "未选中要买的货")
+      : (folded > 0 ? ("超出 " + folded + " μ → 声望 +1") : "未超出预算");
+
+    renderLedger(mode, batch, total, earned, folded);
+
+    var btn = document.getElementById("tp-btn");
+    btn.textContent = buy ? ("购买 " + batch.length + " 物品")
+                          : (mode === "sell" ? ("出售 " + batch.length + " 物品") : "无可交易");
+    btn.className = batch.length ? "live" : "";
   }
 
   /* ===== 控制台 ===== */
@@ -593,38 +682,47 @@
   };
 
   /* ===== 结算 / 赶走 ===== */
-  document.getElementById("btn-settle").onclick = function(){
-    var staged = stagedItems();
-    if(!staged.length){ log("台面没有货：先挑要结算的货"); return; }
-    var buy = staged.filter(function(it){return it.tag === "买";});
-    var sell = staged.filter(function(it){return it.tag === "卖";});
-    var total = function(group){return group.reduce(function(sum,it){return sum+price(it);},0);};
-    var sellSum = total(sell), pay = total(buy);
-    var earned = Math.min(budget, sellSum), folded = sellSum - earned;
-    if(cash + earned < pay){log("钱不够，买不下这些货");return;}
+  /* 结算：按面板当前模式结一批——买入态只结客人的货，卖出态只结客人要的货；
+     台面上其余的东西（含"客人不要"的）原样留着。 */
+  document.getElementById("tp-btn").onclick = function(){
+    var mode = panelMode();
+    if(!mode){ log("台面上没有可交易的货"); return; }
+    var batch = settleable(mode);
+    if(!batch.length){ log("这一批没有可结算的货"); return; }
+    var total = batch.reduce(function(s,i){ return s + price(i); }, 0);
+    var buy = mode === "buy";
+    if(buy && cash < total){ log("钱不够，买不下这些货"); return; }
+
     var arrivals = [];
-    for(var it of staged){
-      var key = it.tag === "买" ? "floor" : "npc";
-      var spot = findSpot(key,it.w,it.h,null);
+    for(var i=0;i<batch.length;i++){
+      var it = batch[i];
+      var key = buy ? "floor" : "npc";
+      var spot = findSpot(key, it.w, it.h, null);
       if(!spot){
-        arrivals.forEach(function(a){mark(a.target,0);});
+        arrivals.forEach(function(a){ mark(a.target, 0); });
         log(zoneName(key) + "没有足够的位置，交易未改变");
         return;
       }
-      var target = {key:key,col:spot.col,row:spot.row,w:it.w,h:it.h};
-      mark(target,1);
-      arrivals.push({item:it,target:target});
+      var target = {key:key, col:spot.col, row:spot.row, w:it.w, h:it.h};
+      mark(target, 1);
+      arrivals.push({item:it, target:target});
     }
     arrivals.forEach(function(a){
-      mark(a.item,0);
-      updateLocation(a.item,a.target.key,a.target.col,a.target.row);
+      mark(a.item, 0);
+      updateLocation(a.item, a.target.key, a.target.col, a.target.row);
       if(a.target.key === "npc") a.item.tag = "买走";
     });
-    cash += earned - pay;
-    budget -= earned;
+
+    if(buy){
+      cash -= total;
+    } else {
+      var earned = Math.min(budget, total);
+      cash += earned;
+      budget -= earned;
+    }
     document.getElementById("bubble").textContent = "「交易完成。还有别的货吗？」";
-    render();   // 台面清空 → 流水也跟着清空（流水是待结算预览，不是流水账）
-    log("结算完成：卖出 " + sell.length + " 件，买入 " + buy.length + " 件");
+    render();   // 台面变 → 流水与面板跟着重算（流水是待结算预览）
+    log("结算完成：" + (buy ? "买入 " : "卖出 ") + batch.length + " 件");
     if(budget === 0) leave("「预算花完了，下次见。」");
   };
   function leave(reason){
@@ -641,6 +739,7 @@
     document.getElementById("bubble").textContent = reason;
     document.querySelector("#window svg").style.visibility = "hidden";
     document.querySelectorAll(".btn").forEach(function(el){el.hidden = true;});
+    document.getElementById("tp-btn").hidden = true;   // 客人走了，面板没有可结算的东西
     customerPresent = false;
     render(); log("客人已离场，未成交货物已退回");
   }
