@@ -158,68 +158,6 @@
       ],
       "rows": 7
     },
-    "quality": {
-      "cn": "品质表",
-      "columns": [
-        {
-          "col": 0,
-          "field": "id",
-          "cn": "编号（号段 33）",
-          "type": "int",
-          "elem": null,
-          "key": 1
-        },
-        {
-          "col": 1,
-          "field": "name",
-          "cn": "名称",
-          "type": "string",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 2,
-          "field": "en_name",
-          "cn": "英文名",
-          "type": "string",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 3,
-          "field": "level",
-          "cn": "1–4",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 4,
-          "field": "multiplier",
-          "cn": "价值倍率（属于①基础价格那一层）",
-          "type": "float",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 5,
-          "field": "weight",
-          "cn": "出现权重",
-          "type": "float",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 6,
-          "field": "cond",
-          "cn": "出现条件",
-          "type": "string",
-          "elem": null,
-          "key": 0
-        }
-      ],
-      "rows": 4
-    },
     "npc": {
       "cn": "人物表",
       "columns": [
@@ -338,51 +276,67 @@
       ],
       "rows": 2
     },
-    "ui_theme": {
-      "cn": "界面主题表",
+    "quality": {
+      "cn": "品质表",
       "columns": [
         {
           "col": 0,
-          "field": "key",
-          "cn": "键名（英文，代码按它取）",
-          "type": "string",
+          "field": "id",
+          "cn": "编号（号段 33）",
+          "type": "int",
           "elem": null,
           "key": 1
         },
         {
           "col": 1,
-          "field": "cn",
-          "cn": "中文名",
+          "field": "name",
+          "cn": "名称",
           "type": "string",
           "elem": null,
           "key": 0
         },
         {
           "col": 2,
-          "field": "kind",
-          "cn": "值类型：color/px/ratio/font/sprite",
+          "field": "en_name",
+          "cn": "英文名",
           "type": "string",
           "elem": null,
           "key": 0
         },
         {
           "col": 3,
-          "field": "value",
-          "cn": "值（color 用 #RRGGBB；px 用整数；sprite 留空 = 先用色块）",
-          "type": "string",
+          "field": "level",
+          "cn": "1–4",
+          "type": "int",
           "elem": null,
           "key": 0
         },
         {
           "col": 4,
-          "field": "desc",
-          "cn": "说明",
+          "field": "multiplier",
+          "cn": "价值倍率（属于①基础价格那一层）",
+          "type": "float",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "weight",
+          "cn": "出现权重",
+          "type": "float",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "cond",
+          "cn": "出现条件",
           "type": "string",
           "elem": null,
           "key": 0
         }
       ],
-      "rows": 40
+      "rows": 4
     },
     "ui_layout": {
       "cn": "界面版式表",
@@ -507,6 +461,52 @@
         },
         {
           "col": 3,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 40
+    },
+    "ui_theme": {
+      "cn": "界面主题表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "key",
+          "cn": "键名（英文，代码按它取）",
+          "type": "string",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "cn",
+          "cn": "中文名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "kind",
+          "cn": "值类型：color/px/ratio/font/sprite",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "value",
+          "cn": "值（color 用 #RRGGBB；px 用整数；sprite 留空 = 先用色块）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
           "field": "desc",
           "cn": "说明",
           "type": "string",

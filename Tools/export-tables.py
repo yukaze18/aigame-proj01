@@ -19,10 +19,11 @@ import sys
 from openpyxl import load_workbook
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-XLSX = os.path.join(ROOT, "策划", "数据表", "数据表.xlsx")
+TABLE_DIR = os.path.join(ROOT, "GameProj", "DataTables")   # ★ 一个表一个 xlsx
+CATALOG_NAME = "目录.xlsx"                                  # 目录不导出
 OUT_DATA = os.path.join(ROOT, "GameProj", "Assets", "Resources", "Data")
 OUT_CS = os.path.join(ROOT, "GameProj", "Assets", "Scripts", "Data", "Generated")
-META = os.path.join(ROOT, "策划", "数据表", "_列元数据.json")
+META = os.path.join(TABLE_DIR, "_列元数据.json")             # 列元数据与源表放一起
 
 HEADER_ROWS = 5
 KEY_MARKS = {"*": 1, "**": 2, "***": 3}
@@ -182,15 +183,20 @@ def write_poco(name, cn_name, cols):
 
 
 def main():
-    if not os.path.exists(XLSX):
-        raise SystemExit("✗ 找不到 %s（先跑 Tools/init-tables-xlsx.py）" % XLSX)
-    wb = load_workbook(XLSX, data_only=True)
+    if not os.path.isdir(TABLE_DIR):
+        raise SystemExit("✗ 找不到表目录 %s（先跑 Tools/init-tables-xlsx.py）" % TABLE_DIR)
     os.makedirs(OUT_DATA, exist_ok=True)
     tables, meta = [], {}
-    print("读表：%s" % XLSX)
-    for sheet in wb.sheetnames:
-        if sheet.startswith("_"):          # _目录 之类是元信息，不导出
-            continue
+    print("读表：%s（**一个表一个 xlsx**）" % os.path.relpath(TABLE_DIR, ROOT))
+    files = sorted(f for f in os.listdir(TABLE_DIR)
+                   if f.endswith(".xlsx") and not f.startswith("~$") and f != CATALOG_NAME)
+    for fname in files:
+        path = os.path.join(TABLE_DIR, fname)
+        stem = fname[:-5]
+        wb = load_workbook(path, data_only=True)
+        sheet = stem if stem in wb.sheetnames else wb.sheetnames[0]
+        if sheet != stem:
+            fail(stem, 1, 1, "文件叫 %s.xlsx，但里面的 sheet 叫 %r——两者要一致" % (stem, sheet))
         name, cn_name, cols, rows = read_sheet(wb[sheet])
         with open(os.path.join(OUT_DATA, name + ".json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump({"rows": rows}, f, ensure_ascii=False, indent=2)

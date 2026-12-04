@@ -18,7 +18,8 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-XLSX = os.path.join(ROOT, "策划", "数据表", "数据表.xlsx")
+TABLE_DIR = os.path.join(ROOT, "GameProj", "DataTables")   # ★ 一个表一个 xlsx
+CATALOG = os.path.join(TABLE_DIR, "目录.xlsx")               # 检索用的目录
 HEADER_ROWS = 5
 
 # ---------------------------------------------------------------- 表定义
@@ -221,64 +222,58 @@ def style_header(ws, ncols):
         ws.column_dimensions[ws.cell(row=1, column=c).column_letter].width = 22
 
 
-def ensure_sheet(wb, name, cn, fields):
-    """缺 sheet 就建（含表头 + 种子行）；已存在就只补缺失的种子行。"""
-    created = False
-    if name not in wb.sheetnames:
-        ws = wb.create_sheet(name)
+def ensure_table_file(name, cn, fields):
+    """**一个表一个文件**：缺 `<表名>.xlsx` 就建（含表头 + 种子行）；已存在只检查种子，绝不动数据。"""
+    path = os.path.join(TABLE_DIR, name + ".xlsx")
+    if not os.path.exists(path):
+        wb = Workbook()
+        ws = wb.active
+        ws.title = name                       # sheet 名＝表名（与第 1 行 FileName 一致）
         for row in header_rows(name, cn, fields):
             ws.append(row)
         style_header(ws, len(fields))
-        created = True
-        print("  + %-10s 新建（%s，%d 列）" % (name, cn, len(fields)))
-    else:
-        ws = wb[name]
-        print("  · %-10s 已存在，只检查种子" % name)
-    # 种子：数据区为空才写
-    seed = SEEDS.get(name, [])
-    if seed:
-        has_data = any(ws.cell(row=r, column=1).value not in (None, "")
-                       for r in range(HEADER_ROWS + 1, ws.max_row + 1))
-        if not has_data:
-            for row in seed:
-                ws.append(list(row))
-            print("    ↳ 写入 %d 行种子数据" % len(seed))
-        else:
-            print("    ↳ 已有数据，不写种子")
-    return created
+        for row in SEEDS.get(name, []):
+            ws.append(list(row))
+        wb.save(path)
+        print("  + %-10s 新建 %s（%s，%d 列，种子 %d 行）"
+              % (name, name + ".xlsx", cn, len(fields), len(SEEDS.get(name, []))))
+        return True
+    wb = load_workbook(path)
+    ws = wb[wb.sheetnames[0]]
+    has_data = any(ws.cell(row=r, column=1).value not in (None, "")
+                   for r in range(HEADER_ROWS + 1, ws.max_row + 1))
+    print("  · %-10s 已存在（%s）%s" % (name, name + ".xlsx", "有数据，不动" if has_data else "空，写种子"))
+    if not has_data and SEEDS.get(name):
+        for row in SEEDS.get(name, []):
+            ws.append(list(row))
+        wb.save(path)
+    return False
 
 
-def ensure_catalog(wb):
-    if "_目录" in wb.sheetnames:
-        print("  · _目录      已存在")
-        return
-    ws = wb.create_sheet("_目录", 0)
-    ws.append(["表（英文名）", "表（中文名）", "这个表管什么", "导出文件"])
-    for c in range(1, 5):
+def ensure_catalog():
+    """目录是**派生文件**（每次重建，内容是表清单），不含手写数据。"""
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "目录"
+    ws.append(["表（英文名）", "表（中文名）", "这个表管什么", "文件", "导出文件"])
+    for c in range(1, 6):
         ws.cell(row=1, column=c).font = Font(bold=True, color="FFFFFF")
         ws.cell(row=1, column=c).fill = PatternFill("solid", fgColor="44546A")
-        ws.column_dimensions[ws.cell(row=1, column=c).column_letter].width = 26
+        ws.column_dimensions[ws.cell(row=1, column=c).column_letter].width = 28
     for name, cn, _f in TABLES:
-        ws.append([name, cn, CATALOG_NOTES.get(name, ""), "GameProj/Assets/Resources/Data/%s.json" % name])
-    print("  + _目录      新建")
+        ws.append([name, cn, CATALOG_NOTES.get(name, ""), name + ".xlsx",
+                   "Assets/Resources/Data/%s.json" % name])
+    wb.save(CATALOG)
+    print("  ✓ 目录 → %s" % os.path.relpath(CATALOG, ROOT))
 
 
 def main():
-    os.makedirs(os.path.dirname(XLSX), exist_ok=True)
-    if os.path.exists(XLSX):
-        wb = load_workbook(XLSX)
-        print("打开已有工作簿（%d 个 sheet）" % len(wb.sheetnames))
-    else:
-        wb = Workbook()
-        wb.remove(wb.active)
-        print("新建工作簿")
+    os.makedirs(TABLE_DIR, exist_ok=True)
+    print("表目录：%s（一个表一个 xlsx）" % os.path.relpath(TABLE_DIR, ROOT))
     for name, cn, fields in TABLES:
-        ensure_sheet(wb, name, cn, fields)
-    ensure_catalog(wb)
-    if "_目录" in wb.sheetnames:
-        wb.move_sheet("_目录", offset=-len(wb.sheetnames))
-    wb.save(XLSX)
-    print("已保存：%s" % os.path.relpath(XLSX, ROOT))
+        ensure_table_file(name, cn, fields)
+    ensure_catalog()
+    print("完成：%d 张表 ＋ 1 个目录" % len(TABLES))
     return 0
 
 
