@@ -915,7 +915,7 @@ namespace Game.UI
             }
         }
 
-        int LeftCount() => _state.Opened ? (_state.CustomerPresent ? 1 : 0) : 1;
+        int LeftCount() => _state.RemainingToday();
 
         // ------------------------------------------------------------------ 交互（先接三个，证明"代码生成的界面点得动"）
         // ---- 价格来源（照 HTML 的 priceBreakdown 逐条搬过来）----
@@ -1050,6 +1050,8 @@ namespace Game.UI
             if (_state.Opened) { Debug.Log("[柜台] 睡袋：先【结束营业】再睡。"); return; }
             // 新的一天：把今天的名单重新装上——**调度篇没接之前的权宜**（谁上场归调度）
             _state.Day++;
+            _state.CustomersDone = 0;                 // 新的一天：名单重新开始算
+            _state.CustomersToday = 1;
             _state.NpcStock.Clear();
             _state.NpcStock.Add((30002, 1, 0));
             _state.NpcStock.Add((30003, 4, 0));
@@ -1075,7 +1077,7 @@ namespace Game.UI
         {
             if (!_state.Opened) { Debug.Log("[柜台] 先【开业】。"); return; }
             if (_state.CustomerPresent) { Debug.Log("[柜台] 先把台上这位送走，再叫下一位。"); return; }
-            if (_state.NpcStock.Count == 0) { Debug.Log("[柜台] 今天没有客人了。"); return; }
+            if (_state.RemainingToday() == 0 || _state.NpcStock.Count == 0) { Debug.Log("[柜台] " + Tables.T("no_more_customers", "今天没有客人了。")); return; }
             _state.CustomerPresent = true;
             foreach (var (itemId, col, row) in _state.NpcStock) _state.Place(Zone.Npc, col, row, itemId);
             if (_portraitShape != null) _portraitShape.gameObject.SetActive(true);
@@ -1098,6 +1100,7 @@ namespace Game.UI
             // **他把自己货架上剩下的、以及他买走的，全部带走**（01 篇《客人离开规则》）
             foreach (var it in _state.Items.FindAll(i => i.Zone == Zone.Npc)) _state.Items.Remove(it);
             _state.NpcStock.Clear();   // 他带走了自己的货——今天不再上场
+            _state.CustomersDone++;    // 这位已经结束交易（右上角的数字减一）
             Debug.Log("[柜台] 客人离场");
             Refresh();
         }

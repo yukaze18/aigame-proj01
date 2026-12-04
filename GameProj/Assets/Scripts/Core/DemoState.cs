@@ -29,6 +29,15 @@ namespace Game.Core
         public int Cash = 1240;
         public int Budget;
         public int Day = 1;
+        /// <summary>今天的来客名单有几位（开业时锁定；demo 先固定 1）</summary>
+        public int CustomersToday = 1;
+        /// <summary>今天已经走完（结束交易）的几位</summary>
+        public int CustomersDone;
+        /// <summary>
+        /// 右上角那个数字：**当天名单里还没结束交易的人数**。
+        /// **不随"开没开业""人在不在场"变**——早晨没开业也是 1（今天还有一位没走）——本人 2026-12-04。
+        /// </summary>
+        public int RemainingToday() { var n = CustomersToday - CustomersDone; return n < 0 ? 0 : n; }
         public bool Opened;             // 营业前／营业中（《开业规则》）
         public bool CustomerPresent;
         public List<ItemInstance> Items = new List<ItemInstance>();

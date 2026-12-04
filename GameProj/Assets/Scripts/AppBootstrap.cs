@@ -100,15 +100,17 @@ public class AppBootstrap : MonoBehaviour
 
         // ① 开业／结束营业两道闸门
         Check(scr.ModeNow == CounterScreen.Mode.Closed, "开门前：面板「未开业」");
+        Check(scr.LeftCountNow == 1, "开门前（早晨未开业）：剩余客人 = 1，**不是 0**（今天还有 1 位没结束交易）");
         Check(!scr.PortraitVisible, "开业前：客人不在场（立绘不显示）");
         Check(scr.NpcShelfCount == 0, "开业前：NPC 物品柜台是空的");
         scr.ClickShop();
         Check(scr.ModeNow == CounterScreen.Mode.None, "开业后：台面空 →「无可交易」");
-        Check(!scr.PortraitVisible && scr.LeftCountNow == 0, "开业只开门：客人还没来（要手动点【下一位】）");
+        Check(!scr.PortraitVisible, "开业只开门：客人还没来（要手动点【下一位】）");
+        Check(scr.LeftCountNow == 1, "开业后客人还没来：剩余客人**仍是 1**（他还没结束交易）");
         Check(scr.NpcShelfCount == 0, "客人没来时：NPC 柜台仍然空着");
         scr.ClickNext();
         Check(scr.PortraitVisible, "点【下一位】：客人上场，立绘出现");
-        Check(scr.LeftCountNow == 1, "点【下一位】后：剩余客人 = 1");
+        Check(scr.LeftCountNow == 1, "点【下一位】后：剩余客人 = 1（人在场上，也算在里面）");
         Check(scr.NpcShelfCount == 4, "客人上场：他的货摆上了 NPC 物品柜台（4 件）");
         scr.ClickShop();
         Check(scr.ModeNow != CounterScreen.Mode.Closed, "还有客人没走：结束营业被拦住");
@@ -231,7 +233,7 @@ public class AppBootstrap : MonoBehaviour
 
         // ⑦ 赶走 → 台面清空 → 可以结束营业
         scr.ClickLeave();
-        Check(scr.LeftCountNow == 0, "赶走后：剩余客人归 0");
+        Check(scr.LeftCountNow == 0, "赶走后：剩余客人归 0（这位已结束交易）");
         Check(hide.Zone == hide.Origin || hide.Zone == Zone.Floor, "离场：台面上的货退回原处");
         scr.ClickShop();
         Check(scr.ModeNow == CounterScreen.Mode.Closed, "客人走完：能结束营业（回到未开业）");
