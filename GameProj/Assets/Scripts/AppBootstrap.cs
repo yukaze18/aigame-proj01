@@ -52,6 +52,16 @@ public class AppBootstrap : MonoBehaviour
 #endif
             yield break;
         }
+        // 出"有货"的示意图用：-stageDemo 先把两件货摆上台面（这样截图里能看见面板清单）
+        if (System.Array.IndexOf(args, "-stageDemo") >= 0)
+        {
+            screen.ClickShop();
+            foreach (var it in state.Items)
+                if (it.Zone == Zone.Floor && it.Def != null && (it.Name.Contains("药水") || it.Name.Contains("匕首")))
+                    screen.QuickMove(it);
+            yield return null;
+        }
+
         var idx = System.Array.IndexOf(args, "-screenshot");
         if (idx >= 0 && idx + 1 < args.Length)
         {
@@ -102,7 +112,9 @@ public class AppBootstrap : MonoBehaviour
         Check(npcItem.Zone == Zone.Counter, "Alt＋左键：客人的货上了台面");
         Check(scr.ModeNow == CounterScreen.Mode.Buy, "买入优先：面板进买入态");
         var buyTotal = scr.TotalNow;
-        Check(buyTotal > 0 && scr.SettleableNow == 1, "买入态：1 件可结算，总计 " + buyTotal + " μ");
+        Check(buyTotal == 70, $"买入态：1 件可结算，总计 {buyTotal} μ（= price_buy 70，**②商店加价不参与买入**）");
+        Check(scr.ListText.Contains("旧匕首"), "面板清单：列出了这件货的名称");
+        Check(!scr.ListText.Contains("商店默认加价"), "面板清单：买入态**不列**「商店默认加价」（方向不对不写）");
 
         // ③ 结算（买入）：钱少了、货自动落店铺主物品栏
         var cash0 = st.Cash;
@@ -118,7 +130,10 @@ public class AppBootstrap : MonoBehaviour
         var sellTotal = scr.TotalNow;
         var budget0 = st.Budget;
         var cash1 = st.Cash;
-        Check(sellTotal > 0, "卖出态：总计 " + sellTotal + " μ");
+        Check(sellTotal == 207, $"卖出态：总计 {sellTotal} μ（= 180 × 1.15）");
+        Check(scr.ListText.Contains("市场与商人"), "面板清单：卖出态有来源条「市场与商人」");
+        Check(scr.ListText.Contains("基础价格 180 μ"), "面板清单：列出「基础价格 180 μ」");
+        Check(scr.ListText.Contains("商店默认加价"), "面板清单：列出「商店默认加价 (+15%)」");
         scr.ClickPrimary();
         Check(st.Cash == cash1 + sellTotal, $"结算：钱 {cash1} → {st.Cash}（收 {sellTotal}）");
         Check(st.Budget == budget0 - Mathf.Min(budget0, sellTotal), $"结算：客人预算 {budget0} → {st.Budget}");

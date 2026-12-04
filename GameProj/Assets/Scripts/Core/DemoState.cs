@@ -93,12 +93,15 @@ namespace Game.Core
             return false;
         }
 
-        public int Price(ItemInstance it)
-        {
-            if (it?.Def == null) return 0;
-            // 四层价：① 基础价格（卖出读 price_* ）× ② 商店默认加价（**只对卖出有效**）
-            var basePrice = it.Def.PriceSell;
-            return UnityEngine.Mathf.RoundToInt(basePrice * 1.15f);
-        }
+        /// <summary>卖出报价：① 基础价格（price_sell）× ② 商店默认加价（**只对卖出有效**）。</summary>
+        public int PriceSellOf(ItemInstance it)
+            => it?.Def == null ? 0 : UnityEngine.Mathf.RoundToInt(it.Def.PriceSell * 1.15f);
+
+        /// <summary>买入报价：① 基础价格（price_buy）——**② 不参与**（01 篇《价格规则》方向）。</summary>
+        public int PriceBuyOf(ItemInstance it)
+            => it?.Def == null ? 0 : it.Def.PriceBuy;
+
+        /// <summary>按当前面板方向取价：rt=true 表示"卖出方向"。</summary>
+        public int Price(ItemInstance it, bool sell) => sell ? PriceSellOf(it) : PriceBuyOf(it);
     }
 }

@@ -20,7 +20,7 @@ namespace Game.UI
 
         Image _panel;
         Text _npcName, _modeBar, _needs, _totalLabel, _totalValue, _totalNote;
-        Text _shopBtnLabel, _leftCount, _cardMoney, _bubble;
+        Text _shopBtnLabel, _leftCount, _cardMoney, _bubble, _totalNum;
         Button _shopBtn, _tpBtn, _tpOpen, _btnDialog, _btnLeave;
         readonly List<GameObject> _dynamic = new List<GameObject>();
         readonly Dictionary<int, RectTransform> _itemViews = new Dictionary<int, RectTransform>();
@@ -107,12 +107,17 @@ namespace Game.UI
                 _needs = UiKit.Label(pt, "needs", "", UiSkin.ThemePx("font_size_small", 15), Ink(),
                                      new Vector2(22f, 88f), new Vector2(p.W - 44f, 22f));
                 UiKit.Panel(pt, "list-bg", new Vector2(22f, 118f), new Vector2(p.W - 44f, 350f), "list_bg", new Color(0.87f, 0.82f, 0.71f));
+                _listView = UiKit.Rect(pt, "list-view", new Vector2(22f, 118f), new Vector2(p.W - 44f, 350f), new Vector2(0f, 1f));
+                _listView.gameObject.AddComponent<RectMask2D>();          // 超出就裁掉（可滚）
+                _listContent = UiKit.Rect(_listView, "list-content", Vector2.zero, new Vector2(p.W - 44f, 0f), new Vector2(0f, 1f));
                 _totalLabel = UiKit.Label(pt, "total-label", "-", UiSkin.ThemePx("font_size_base", 17), Ink(),
                                           new Vector2(22f, 482f), new Vector2((p.W - 44f) * 0.6f, 26f));
                 _totalValue = UiKit.Label(pt, "total-money", "-", UiSkin.ThemePx("font_size_base", 17), Ink(),
                                           new Vector2(p.W - 22f - (p.W - 44f) * 0.4f, 482f), new Vector2((p.W - 44f) * 0.4f, 26f), TextAnchor.MiddleRight);
                 UiKit.Label(pt, "lbl-total", Tables.T("label_total", "总计"), UiSkin.ThemePx("font_size_base", 17), Ink(),
                             new Vector2(22f, 516f), new Vector2((p.W - 44f) * 0.6f, 26f));
+                _totalNum = UiKit.Label(pt, "total-num", "0 μ", UiSkin.ThemePx("font_size_base", 17), Ink(),
+                            new Vector2(p.W - 22f - (p.W - 44f) * 0.4f, 516f), new Vector2((p.W - 44f) * 0.4f, 26f), TextAnchor.MiddleRight);
                 _totalNote = UiKit.Label(pt, "total-note", "", UiSkin.ThemePx("font_size_small", 15), Ink(),
                                          new Vector2(22f, 552f), new Vector2(p.W - 44f, 24f));
                 _tpBtn = UiKit.Btn(pt, "tp-btn", "-", UiSkin.ThemePx("font_size_base", 17),
@@ -255,6 +260,8 @@ namespace Game.UI
         }
 
         Image _console; Text _consoleText;
+        RectTransform _listView, _listContent;
+        readonly List<GameObject> _listRows = new List<GameObject>();
         readonly List<string> _lines = new List<string>();
 
         void OnLog(string msg, string stack, LogType type)
@@ -315,6 +322,38 @@ namespace Game.UI
             _bagOpen = !_bagOpen;
             Refresh();
             return true;
+        }
+
+        /// <summary>按下/松开的即时反馈（描边）——让"按到了"马上看得见。</summary>
+        public void SetPressed(ItemInstance it, bool pressed)
+        {
+            if (it == null) return;
+            if (!_itemViews.TryGetValue(it.Id, out var rt)) return;
+            var ol = rt.GetComponent<Outline>();
+            if (pressed)
+            {
+                if (ol == null) ol = rt.gameObject.AddComponent<Outline>();
+                ol.effectColor = new Color(0.95f, 0.92f, 0.70f);
+                ol.effectDistance = new Vector2(2f, 2f);
+            }
+            else if (ol != null && !Selected.Contains(it)) Object.Destroy(ol);
+        }
+
+        public bool PointerOverList(Vector2 screen)
+            => _listView != null && RectTransformUtility.RectangleContainsScreenPoint(_listView, screen, null);
+
+        /// <summary>清单里现在有几行（自测用）。</summary>
+        public int ListRowCount => _listRows.Count;
+        /// <summary>清单文本拼起来（自测查"来源条/加价行"在不在）。</summary>
+        public string ListText
+        {
+            get
+            {
+                var sb = new System.Text.StringBuilder();
+                foreach (var go in _listRows)
+                    foreach (var t in go.GetComponentsInChildren<Text>()) sb.Append(t.text).Append('|');
+                return sb.ToString();
+            }
         }
 
         public void SetSelected(List<ItemInstance> list)
@@ -455,19 +494,42 @@ namespace Game.UI
             }
             if (_itemViews.TryGetValue(it.Id, out var rt))
             {
-                rt.SetParent(_root, true);
+                var tlNow = new Vector2(rt.anchoredPosition.x, -rt.anchoredPosition.y);
+                var cursorInZone = ScreenToTopLeft(Input.mousePosition);
+                // 区域内的相对位置 = 画布左上坐标 − 区域左上坐标；抓到哪就抓哪
+                if (_zones.TryGetValue(it.Zone, out var zoneRt))
+                {
+                    var zoneTl = ScreenToTopLeft(RectTransformUtility.WorldToScreenPoint(null, zoneRt.position));
+                    _grabOffset = cursorInZone - (zoneTl + tlNow);
+                }
+                else _grabOffset = new Vector2(rt.sizeDelta.x * 0.5f, rt.sizeDelta.y * 0.5f);
+                _grabOffset.x = Mathf.Clamp(_grabOffset.x, 0f, rt.sizeDelta.x);
+                _grabOffset.y = Mathf.Clamp(_grabOffset.y, 0f, rt.sizeDelta.y);
+                rt.SetParent(_root, false);
                 rt.SetAsLastSibling();
+                var tl = ScreenToTopLeft(Input.mousePosition) - _grabOffset;
+                rt.anchoredPosition = new Vector2(tl.x, -tl.y);
                 var img = rt.GetComponent<Image>();
-                if (img != null) img.color = new Color(img.color.r, img.color.g, img.color.b, 0.75f);
+                if (img != null) img.color = new Color(img.color.r, img.color.g, img.color.b, 0.8f);
             }
+        }
+
+        Vector2 _grabOffset;      // 抓取点相对物品左上角的偏移（跟手的关键）
+
+        /// <summary>屏幕坐标 → 画布左上角坐标系（x 右、y 下）。</summary>
+        Vector2 ScreenToTopLeft(Vector2 screen)
+        {
+            var canvasRt = (RectTransform)_root;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, screen, null, out var local)) return Vector2.zero;
+            return new Vector2(local.x + canvasRt.rect.width * 0.5f, canvasRt.rect.height * 0.5f - local.y);
         }
 
         public void DragTo(Vector2 screen)
         {
             if (Dragging == null) return;
             if (!_itemViews.TryGetValue(Dragging.Id, out var rt)) return;
-            if (!RectTransformUtility.ScreenPointToWorldPointInRectangle((RectTransform)_root, screen, null, out var world)) return;
-            rt.position = world - new Vector3(rt.sizeDelta.x * 0.5f, rt.sizeDelta.y * 0.5f, 0f);
+            var tl = ScreenToTopLeft(screen) - _grabOffset;              // 保持抓取点不动
+            rt.anchoredPosition = new Vector2(tl.x, -tl.y);
         }
 
         public void RotateDragged()
@@ -611,9 +673,14 @@ namespace Game.UI
                                         mode == Mode.Buy ? "你的资金" : "顾客预算");
             _totalValue.text = (mode == Mode.Buy ? _state.Cash : _state.Budget) + " μ";
             var total = Total(mode);
+            var budgetNow = _state.Budget;
+            var folded = mode == Mode.Sell ? Mathf.Max(0, total - budgetNow) : 0;
+            if (_totalNum != null) _totalNum.text = total + " μ";
             _totalNote.text = mode == Mode.Blocked
                 ? Tables.T("not_wanted", "台面上的货客人都不收")
-                : (total > 0 ? Tables.T("label_total", "总计") + " " + total + " μ" : Tables.T("no_trade", "台面上没有可交易的货"));
+                : mode == Mode.Sell && folded > 0 ? $"超出 {folded} μ → 声望 +1"
+                : mode == Mode.Sell ? "未超出预算"
+                : total > 0 ? "" : Tables.T("no_trade", "台面上没有可交易的货");
 
             var batch = Settleable(mode).Count;
             _tpBtn.GetComponentInChildren<Text>().text = mode == Mode.Buy ? Tables.T("btn_buy", "购买") + " " + batch + " 物品"
@@ -637,10 +704,94 @@ namespace Game.UI
                     ? (_state.CurrentNpc != null ? "「我看到了橱窗里的三瓶醒神药水。」" : "")
                     : "点右上角【开业】，开始今天的营业。";
 
+            RebuildPanelList(mode);
+
             _shopBtnLabel.text = _state.Opened ? Tables.T("close_shop", "结束营业") : Tables.T("open_shop", "开业");
             _shopBtn.GetComponent<Image>().color = UiSkin.ThemeColor(_state.Opened ? "btn_close_bg" : "btn_open_bg",
                 _state.Opened ? new Color(0.61f, 0.29f, 0.26f) : new Color(0.44f, 0.60f, 0.37f));
             _leftCount.text = LeftCount() + "\n" + Tables.T("left_count_cap", "客人");
+        }
+
+        /// <summary>
+        /// 交易面板的清单——**照 HTML 原型逐条搬**：
+        /// 一行一件（左名称／右价格，客人不要的标灰并挂「不要」），
+        /// **只要这件货有非默认的价格来源，就把「来源条 ＋ 修正行」列在它自己下面**。
+        /// </summary>
+        void RebuildPanelList(Mode mode)
+        {
+            foreach (var go in _listRows) Object.Destroy(go);
+            _listRows.Clear();
+            if (_listView == null || _listContent == null) return;
+            var fg = Ink();
+            var dim = UiSkin.ThemeColor("row_off_fg", new Color(0.55f, 0.51f, 0.44f));
+            var sell = mode == Mode.Sell;
+
+            string empty = null;
+            if (mode == Mode.Closed) empty = Tables.T("open_hint", "开门后才接待客人");
+            else
+            {
+                var staged = Staged();
+                var shown = mode == Mode.Buy ? staged.FindAll(i => i.Origin == Zone.Npc) : staged.FindAll(i => i.Origin == Zone.Floor);
+                if (shown.Count == 0) empty = Tables.T("no_trade", "台面上没有可交易的货");
+                else
+                {
+                    var y = 0f;
+                    var rowH = 34f;
+                    foreach (var it in shown)
+                    {
+                        var ok = mode == Mode.Buy || _state.IsWanted(it);
+                        var row = UiKit.Rect(_listContent, "row-" + it.Id, new Vector2(0f, y), new Vector2(_listContent.sizeDelta.x, rowH), new Vector2(0f, 1f));
+                        UiKit.Label(row, "nm", it.Name, UiSkin.ThemePx("font_size_base", 17), ok ? fg : dim,
+                                    new Vector2(14f, 0f), new Vector2(_listContent.sizeDelta.x - 110f, rowH));
+                        UiKit.Label(row, "pr", ok ? (_state.Price(it, sell) + " μ") : "—", UiSkin.ThemePx("font_size_base", 17), ok ? fg : dim,
+                                    new Vector2(_listContent.sizeDelta.x - 110f, 0f), new Vector2(96f, rowH), TextAnchor.MiddleRight);
+                        if (!ok)
+                            UiKit.Label(row, "off", Tables.T("tag_off", "不要"), 13, dim,
+                                        new Vector2(_listContent.sizeDelta.x - 130f, 0f), new Vector2(48f, rowH), TextAnchor.MiddleRight);
+                        _listRows.Add(row.gameObject);
+                        y += rowH;
+
+                        if (ok)
+                        {
+                            var (src, mods, hasMods) = PriceBreakdown(it, sell);
+                            if (hasMods)
+                            {
+                                var detail = UiKit.Rect(_listContent, "detail-" + it.Id, new Vector2(10f, y), new Vector2(_listContent.sizeDelta.x - 20f, 0f), new Vector2(0f, 1f));
+                                var srcBar = UiKit.Panel(detail, "src", Vector2.zero, new Vector2(_listContent.sizeDelta.x - 20f, 24f),
+                                                         "mode_bar_bg", new Color(0.25f, 0.23f, 0.20f));
+                                UiKit.Label(srcBar.transform, "src-text", src, 14, UiSkin.ThemeColor("mode_bar_fg", Color.white),
+                                            new Vector2(0f, 0f), new Vector2(_listContent.sizeDelta.x - 20f, 24f), TextAnchor.MiddleCenter);
+                                var my = 26f;
+                                foreach (var m in mods)
+                                {
+                                    UiKit.Label(detail, "mod", m, 14, UiSkin.ThemeColor("panel_fg", fg),
+                                                new Vector2(6f, my), new Vector2(_listContent.sizeDelta.x - 32f, 20f));
+                                    my += 20f;
+                                }
+                                _listRows.Add(detail.gameObject);
+                                y += my + 6f;
+                            }
+                        }
+                    }
+                    _listContent.sizeDelta = new Vector2(_listContent.sizeDelta.x, y);
+                }
+            }
+            if (empty != null)
+            {
+                var t = UiKit.Label(_listContent, "empty", empty, UiSkin.ThemePx("font_size_base", 17), dim,
+                                    new Vector2(0f, 150f), new Vector2(_listContent.sizeDelta.x, 30f), TextAnchor.MiddleCenter);
+                _listRows.Add(t.gameObject);
+            }
+            _listContent.anchoredPosition = new Vector2(0f, 0f);
+        }
+
+        /// <summary>清单滚动（鼠标滚轮）。</summary>
+        public void ScrollList(float delta)
+        {
+            if (_listContent == null) return;
+            var max = Mathf.Max(0f, _listContent.sizeDelta.y - 350f);
+            var y = Mathf.Clamp(_listContent.anchoredPosition.y - delta * 40f, 0f, max);
+            _listContent.anchoredPosition = new Vector2(_listContent.anchoredPosition.x, y);
         }
 
         void DrawItem(ItemInstance it)
@@ -713,7 +864,8 @@ namespace Game.UI
         int Total(Mode mode)
         {
             var sum = 0;
-            foreach (var it in Settleable(mode)) sum += _state.Price(it);
+            var sell = mode == Mode.Sell;                    // 方向：卖出读 price_sell×加价，买入读 price_buy
+            foreach (var it in Settleable(mode)) sum += _state.Price(it, sell);
             return sum;
         }
 
@@ -732,6 +884,29 @@ namespace Game.UI
         int LeftCount() => _state.Opened ? (_state.CustomerPresent ? 1 : 0) : 1;
 
         // ------------------------------------------------------------------ 交互（先接三个，证明"代码生成的界面点得动"）
+        // ---- 价格来源（照 HTML 的 priceBreakdown 逐条搬过来）----
+        /// <summary>基础价格（不含加价的原始价）。</summary>
+        int BasePriceOf(ItemInstance it) => it?.Def == null ? 0 : it.Def.PriceSell;
+
+        /// <summary>商店默认加价（只对卖出有效）。</summary>
+        float ShopMarkup => 1.15f;
+
+        const float Demand = 1f;                       // 这次到访的需求倍率（默认 1 → 不显示）
+        static readonly List<string> EnvMods = new List<string>();   // 环境事件（默认空 → 不显示）
+
+        /// <summary>来源条 + 修正行。**值为默认的不写、方向不对的不写**（照 01 篇）。</summary>
+        (string src, List<string> mods, bool hasMods) PriceBreakdown(ItemInstance it, bool sell)
+        {
+            var src = sell ? Tables.T("src_market", "市场与商人")
+                           : (_state.CurrentNpc != null ? _state.CurrentNpc.Name + " 的开价" : "客人开价");
+            var mods = new List<string> { "基础价格 " + BasePriceOf(it) + " μ" };
+            if (sell && Mathf.Abs(ShopMarkup - 1f) > 0.0001f)
+                mods.Add("− " + Tables.T("mod_markup", "商店默认加价") + " (+" + Mathf.RoundToInt((ShopMarkup - 1f) * 100f) + "%)");
+            if (Mathf.Abs(Demand - 1f) > 0.0001f) mods.Add("× 客人需求 (" + Demand + ")");
+            if (EnvMods.Count > 0) mods.Add("− 环境事件 (" + string.Join(" / ", EnvMods) + ")");
+            return (src, mods, mods.Count > 1);
+        }
+
         // ---- 给自测（命令行）用的公开接口 ----
         public Mode ModeNow => CurrentMode();
         public int TotalNow => Total(CurrentMode());

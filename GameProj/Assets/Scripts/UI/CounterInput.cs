@@ -68,6 +68,7 @@ namespace Game.UI
                 else
                 {
                     _pressed = hit; _pressAt = Time.unscaledTime; _holding = true;
+                    _screen.SetPressed(hit, true);            // 按下去立刻有反馈（描边），不用等 0.3 秒
                 }
             }
 
@@ -76,12 +77,14 @@ namespace Game.UI
             {
                 if (Input.GetMouseButton(0) && Time.unscaledTime - _pressAt >= LongPressSeconds)
                 {
+                    _screen.SetPressed(_pressed, false);
                     if (!_screen.Selected.Contains(_pressed)) _screen.SetSelected(new List<ItemInstance> { _pressed });
                     _screen.BeginDrag(_pressed);
                     _pressed = null; _holding = false;
                 }
                 else if (Input.GetMouseButtonUp(0))
                 {
+                    _screen.SetPressed(_pressed, false);
                     _screen.SetSelected(new List<ItemInstance> { _pressed });   // 短按 = 只选它
                     _holding = false; _pressed = null;
                 }
@@ -98,6 +101,10 @@ namespace Game.UI
                     _marquee = false;
                 }
             }
+
+            // ---- 滚轮：面板清单滚动 ----
+            var wheel = Input.mouseScrollDelta.y;
+            if (Mathf.Abs(wheel) > 0.01f && _screen.PointerOverList(screen)) _screen.ScrollList(wheel);
 
             // ---- 拖动中 ----
             if (_screen.Dragging != null)
