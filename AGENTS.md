@@ -23,10 +23,10 @@
 | 3 | 按任务类型 ↓ | |
 | | 策划方向 → [策划/策划框架.md](策划/策划框架.md) | |
 | | 系统与依赖 → [策划/功能架构.md](策划/功能架构.md) | |
-| | 表与字段 → [策划/数据表/表结构.md](策划/数据表/表结构.md)（结构定义）；**要改数值就改 `GameProj/DataTables/*.xlsx`**（见[怎么改配置](策划/数据表/怎么改配置.md)） | |
+| | 表与字段 → [GameProj/DataTables/表结构.md](GameProj/DataTables/表结构.md)（结构定义）；**要改数值就改 `GameProj/DataTables/*.xlsx`**（见[怎么改配置](GameProj/DataTables/怎么改配置.md)） | |
 | | 规则与判定 → [策划/功能文档/README.md](策划/功能文档/README.md)（**写作口径在这里**） | |
 | | 代码与目录 → [架构方案·测试版.md](架构方案·测试版.md)（工程在哪、怎么出包） | |
-| | **跑起来 / 改配置** → [架构方案](架构方案·测试版.md) §3.4（`Main.unity`＋`AppBootstrap`、`-selftest`）＋ [怎么改配置](策划/数据表/怎么改配置.md)（Excel → 一条命令 → Play） | |
+| | **跑起来 / 改配置** → [架构方案](架构方案·测试版.md) §3.4（`Main.unity`＋`AppBootstrap`、`-selftest`）＋ [怎么改配置](GameProj/DataTables/怎么改配置.md)（Excel → 一条命令 → Play） | |
 | | 立项缘由与已否决方案 → [立项记录.md](立项记录.md)（**已冻结，不回改**） | |
 | | **AI 出图（配方 / 提示词 / 坑）** → [AI出图·配方与经验.md](AI出图·配方与经验.md)（**出图必给中文提示词、必记录**) | | |
 

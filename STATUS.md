@@ -82,7 +82,7 @@
       人物统一 `npc`、破绽拆 `item_tell`/`npc_tell`、首日不建表、新增 `affection`/`faction`/`global`、
       **`dialogue`/`dialogue_option`（对话与选项独立成系统）**；
       **取消通用配方表，改为四个生产玩法各自的规则表** `cook`/`alchemy`/`forge`/`garden` ＋ 总纲 `craft`）→
-      [`策划/数据表/表结构.md`](策划/数据表/表结构.md)。**只定结构，不填数值**
+      [`GameProj/DataTables/表结构.md`](GameProj/DataTables/表结构.md)。**只定结构，不填数值**
 - [x] **表管线改用 T6 配表规范**（2026-12-02）：五段式表头（`FileName:` / 字段名带 `*`主键 / 中文说明 / 类型 / 标记位）
       ＋ int 编号 id ＋ snake_case ＋ 数组写 `{a,b,c}`。参照本机 `G:\T6_proj\trunk\doc\sheet`
       - **本人 2026-12-02 明确：`数据表.xlsx` 与 C# 类型暂不生成，有规划即可**
@@ -169,7 +169,7 @@
       **顺带按 01 篇修了价格方向**：卖出＝`price_sell`×加价、**买入＝`price_buy`（加价不参与）**
 - [x] **长按跟手（2026-12-04）**：改成"**记住抓取点 + 左上坐标系**"直接算位置（不再靠世界坐标/换父），
       按下**立刻有描边反馈**（0.3 秒长按只决定"什么时候开始拖"，不再决定"按没按到"）
-- [x] **写出《怎么改配置》**（2026-12-04）→ [`策划/数据表/怎么改配置.md`](策划/数据表/怎么改配置.md)：
+- [x] **写出《怎么改配置》**（2026-12-04）→ [`GameProj/DataTables/怎么改配置.md`](GameProj/DataTables/怎么改配置.md)：
       Excel 改 → `python Tools/export-tables.py` → Play 生效；含 6 张表说明书、常见改法（改价/加货/换客人/配色/挪界面/文案）、
       三条硬规矩（JSON 与 Generated 不手改、改完提交、报错照 sheet/行/列去改）
 - [x] **推进计划改版（2026-12-04，本人要求）**：**不再按天排期** → 改成
@@ -203,14 +203,18 @@
       现在**＝当天名单里还没结束交易的人数**（**不随"开没开业""人在不在场"变**）：
       早晨未开业 = 名单人数（1）· 开业后客人还没来 = 1 · 客人上场 = 1 · 客人离场 = 0 · 睡袋新的一天 = 回到名单人数。
       文档四处口径同步（界面规格 / 状态表 / 结束营业规则 / 离开规则）＋ 自测新增 2 条（60 → **62 项**）
-- [x] **数据表改布局（2026-12-04，本人要求）**：表从 `策划/数据表/数据表.xlsx`（一个工作簿多 sheet）
+- [x] **数据表改布局（2026-12-04，本人要求）**：表从 `GameProj/DataTables/数据表.xlsx`（一个工作簿多 sheet）
       **搬进工程目录**并改成 **一个表一个 xlsx**：`GameProj/DataTables/` 下
       `item.xlsx` `quality.xlsx` `npc.xlsx` `ui_theme.xlsx` `ui_layout.xlsx` `ui_text.xlsx`，
-      另加 **`目录.xlsx`（只用于检索，不导出）**；旧的 `数据表.xlsx` 与 `策划/数据表/_列元数据.json` 已删
+      另加 **`目录.xlsx`（只用于检索，不导出）**；旧的 `数据表.xlsx` 与 `GameProj/DataTables/_列元数据.json` 已删
       （元数据随源表放在 `GameProj/DataTables/_列元数据.json`）。
       两个脚本按新布局改好（`init-tables-xlsx.py` 一表一文件、`export-tables.py` 扫目录下 `*.xlsx`），
       **跑通验证：导出 6 张表 → 出包 Succeeded → 自测 62 项全过（表载入：物品 7·品质 4·人物 2·主题 40·版式 18·文案 40）**
       规矩：**文件名 ＝ 里面的 sheet 名 ＝ 第 1 行的 FileName**，三者不一致导出器会报错
+- [x] **表文档跟着表走（2026-12-04，本人要求）**：`表结构.md` 与 `怎么改配置.md` 也搬进 **`GameProj/DataTables/`**，
+      **原 `策划/数据表/` 目录已删**。现在这一个目录里就是表的全部：
+      6 个 `<表名>.xlsx` ＋ `目录.xlsx`（检索）＋ `_列元数据.json` ＋ `表结构.md` ＋ `怎么改配置.md`。
+      全库引用路径已跟着改（AGENTS 路由／架构方案／功能文档的相对链接／AI出图／链路验证），**没有残留**。
 - [ ] **还没接的**：**鉴定对比**（归 M1，12-13）· 夜间行动／夜间生产（睡袋只回话）· 对话与选项（SY-09，按钮只回话）
 - [x] **01 篇收口（设计轨，2026-12-03）**：[`策划/功能文档/01-店铺与交易.md`](策划/功能文档/01-店铺与交易.md)
       **第四版**——交易面板照参考图重做（单次只买或卖 · 买入优先 · 顾客偏好随事件 · 价格来源带方向 · 面板可收起重开 ·
@@ -252,13 +256,13 @@
   3. **垃圾桶**＝左下角固定区域 6×2，**过夜清空、清空前可捞回**；
   4. **满仓**：主物品栏满→买不成、NPC 柜台满→卖不成、柜台满→上不了架；**置灰仍可点＋飘字**；
   5. **`item.price_base` 基础价格**（只做比较／鉴定基准）与 **`price_sell`/`price_buy` 方向基准价** 分开，01 篇 ① 层已改名。
-- **已回写的文件**（防止两份说法打架）：`策划/数据表/表结构.md`（§3.8 加 `ability`／`price_base`／`craft_ref`、§3.9 `item_effect` 字段与字典重写、§3.14 参数改名）、
-  `策划/功能文档/01-店铺与交易.md`（① 层改名＋容器单击＋Ctrl 声明＋《能放在哪》容器推广）、`策划/数据表/怎么改配置.md`、`策划/功能文档/README.md`（操作词表、02 篇状态）。
+- **已回写的文件**（防止两份说法打架）：`GameProj/DataTables/表结构.md`（§3.8 加 `ability`／`price_base`／`craft_ref`、§3.9 `item_effect` 字段与字典重写、§3.14 参数改名）、
+  `策划/功能文档/01-店铺与交易.md`（① 层改名＋容器单击＋Ctrl 声明＋《能放在哪》容器推广）、`GameProj/DataTables/怎么改配置.md`、`策划/功能文档/README.md`（操作词表、02 篇状态）。
 - **明确欠账（别当成已做）**：
   1. **02 的 HTML 原型＋断言**（六步第 2 步，未开工）；
   2. **01 原型与那 70 项断言**里仍是"双击背包"，`GameProj/Assets/Scripts/UI/CounterScreen.cs` 也是双击开内网格——**要改单击**；
   3. **Ctrl＋左键快捷移动**、垃圾桶、满仓、悬停详情、右键菜单**都还没实现**；
-  4. **表管道还是旧字段**（已验证）：`策划/数据表/数据表.xlsx` → [`GameProj/Assets/Resources/Data/item.json`](GameProj/Assets/Resources/Data/item.json) → [`GameProj/Assets/Scripts/Data/Generated/item.cs`](GameProj/Assets/Scripts/Data/Generated/item.cs)
+  4. **表管道还是旧字段**（已验证）：`GameProj/DataTables/数据表.xlsx` → [`GameProj/Assets/Resources/Data/item.json`](GameProj/Assets/Resources/Data/item.json) → [`GameProj/Assets/Scripts/Data/Generated/item.cs`](GameProj/Assets/Scripts/Data/Generated/item.cs)
      里**只有 `price_sell`，没有 `ability`／`price_base`／`craft_ref`**，`item_effect` 也还是 `p1/p2/p3/cond`——
      **做 02 功能前先改 xlsx 再 `python Tools/export-tables.py` 重新生成**（表结构已改，生成物没跟）。
 - **环境阻塞**：`ops_bash` 报 **工作区祖先含 reparse point、ACL 前置检查拒绝**（非授权拒绝），所以**本轮没提交、也没能跑 `check-prototype.cjs`**——
@@ -348,7 +352,7 @@ GameProj\Build\win64\DeepSpacePawnshop.exe            # 唯一产物（1600×900
       [`策划/功能架构.md`](策划/功能架构.md)。**口径变更（本人定）：按完整形态设计，不写 M1/M2/M3 分档**，
       档位与日期归 [`项目推进计划.md`](项目推进计划.md)
 - [x] 23. **配置表结构（设计轨）** —— **结构已收尾（2026-12-02）**：22 张表 / 字段 / 类型 / 主键 / 引用 →
-      [`策划/数据表/表结构.md`](策划/数据表/表结构.md)。
+      [`GameProj/DataTables/表结构.md`](GameProj/DataTables/表结构.md)。
       **⚠️ xlsx 骨架与 C# 类型暂缓（本人 2026-12-02 定：表格都不用建，有规划就好）**
 - [ ] 26. **功能文档设计（设计轨，当前重点）** —— 篇目见 [`策划/功能文档/README.md`](策划/功能文档/README.md)；
       **顺序由本人定：01 店铺与交易 → 02 物品系统与背包·储藏区**（其余按我的建议排）。
@@ -381,9 +385,9 @@ GameProj\Build\win64\DeepSpacePawnshop.exe            # 唯一产物（1600×900
       **边界守住**：只学结构、未取任何内容，游戏目录只读已核实
 - [ ] 15. **确认团结引擎许可条款**（免费 / 商用 / 收入上限）—— 本机 `Tuanjie_lic.ulf`
       已激活（2026-12-01 16:24 更新），但**条款本身**要在 Hub 里看，或问 IT
-- [ ] 16. **写 `Tools/export-tables.py`**（xlsx → JSON）＋ 建 `策划/数据表/数据表.xlsx`
+- [ ] 16. **写 `Tools/export-tables.py`**（xlsx → JSON）＋ 建 `GameProj/DataTables/数据表.xlsx`
       的 **17 个 sheet** 骨架 —— **⚠️ 暂缓**（本人 2026-12-02 定：表格都不用建，有规划就好；
-      结构见 [`策划/数据表/表结构.md`](策划/数据表/表结构.md)）
+      结构见 [`GameProj/DataTables/表结构.md`](GameProj/DataTables/表结构.md)）
 - [ ] 17. **架构按测试版落地**：`Assets\{Scripts\{Core,Data,Game,UI},Editor,Resources\Data}`
       ＋ `ProjectSettings\` / `Packages\`（**等第 14 条通过再做**）
 - [ ] 18. **重写过程证明方案** —— 换引擎后证据链变了（xlsx→JSON diff ＋ C# diff ＋ 编辑器留痕），
@@ -626,7 +630,7 @@ powershell -ExecutionPolicy Bypass -File .\Tools\checkin.ps1
 
 > **读法（2026-12-02 定）**：本节是**历史存档**，**开工不必逐条读**——只有要查"当初为什么这么定"才翻。
 > **从 2026-12-02 起不再往这里堆**：**决策了啥就直接改那份文档**——
-> 字段／类型 → [`策划/数据表/表结构.md`](策划/数据表/表结构.md)；系统边界 → [`策划/功能架构.md`](策划/功能架构.md)；
+> 字段／类型 → [`GameProj/DataTables/表结构.md`](GameProj/DataTables/表结构.md)；系统边界 → [`策划/功能架构.md`](策划/功能架构.md)；
 > 规则 → [`策划/功能文档/`](策划/功能文档/)。
 > 本节只收三类：① 跨文件／外部约束（引擎、工作流、包体口径、钱）② **推翻另一份文档**的决定 ③ 无归属的取舍。
 
@@ -679,7 +683,7 @@ powershell -ExecutionPolicy Bypass -File .\Tools\checkin.ps1
 | 2026-12-01 | **日期暂不重算**，等报名确认到了再一次性调（沿用推进计划 §7「只调一次」） | 报名若没报上，日期排得再准也要全部作废；先调等于白调 |
 | 2026-12-01 | 技术底座的 **Node 环境由本人自行安排，暂不安装**，只记进文档 | 装环境是一次性的事，不值得占 W0 的注意力；DSH 自带 Node v24.21.0 + pnpm 11.28.5 已验证可用，**不构成阻塞** |
 | 2026-12-01 | **技术方案改为团结引擎（Unity 2022 LTS 系），产物 Windows exe**；⚠️ **测试版，待链路验证** | 本人要求 exe 运行 + 多端是长期目标；本机引擎/许可/VS 已就位，git 底座（[.gitattributes](.gitattributes) 的 unityyamlmerge、[.gitignore](.gitignore) 的 Unity 段、[资源同步方案.md](资源同步方案.md) 的 `Assets/Art` junction）本来就是为 Unity 写的。**代价**：推翻立项记录 §8 的四条论证、过程证明变弱一档、编辑器里的活部分归本人 |
-| 2026-12-01 | **数据表改为 xlsx 编辑 → 导出 JSON 再用**：一个 `策划/数据表/数据表.xlsx`（16 个 sheet；第 1 行字段名 / 第 2 行中文说明 / 第 3 行起数据）→ `Tools/export-tables.py` → `Assets/Resources/Data/*.json` | 本人要用 xlsx 编辑；JSON 进 git 让**数值变更留下文本 diff**，正好补上换引擎后变弱的过程证明。放 `Resources` 而非 `StreamingAssets` 是为了未来多端（WebGL / 小游戏读不了文件） |
+| 2026-12-01 | **数据表改为 xlsx 编辑 → 导出 JSON 再用**：一个 `GameProj/DataTables/数据表.xlsx`（16 个 sheet；第 1 行字段名 / 第 2 行中文说明 / 第 3 行起数据）→ `Tools/export-tables.py` → `Assets/Resources/Data/*.json` | 本人要用 xlsx 编辑；JSON 进 git 让**数值变更留下文本 diff**，正好补上换引擎后变弱的过程证明。放 `Resources` 而非 `StreamingAssets` 是为了未来多端（WebGL / 小游戏读不了文件） |
 | 2026-12-01 | 架构（目录结构、代码分层、表管线）**由 AI 先定，一律标记"测试版"**；链路验证通过前不当既成事实 | 本人授权先定，但方案本身还没验证；避免把暂定方案当成结论去引用 |
 | 2026-12-01 | 改走团结引擎后**三条待办直接作废**：删 `.gitignore` 的 Unity / Godot 段、`资源同步方案.md` 按 Vite 重写、Node 环境 | 这三条都是"因为选了 Web"才派生出来的；回到 Unity，原设计正好可用，或干脆用不上（Node 与团结引擎无关） |
 | 2026-12-02 | **链路验证通过**：命令行（无界面）建工程 → 脚本生成场景 → 出 Windows exe → exe 启动并加载场景 | 这是"换团结引擎"成立与否的分水岭。**结论：成立**——出包不需要人工点编辑器，"编辑器里的活归你"这个代价基本消失。**画面渲染与鼠标点击仍待本人双击确认** |
