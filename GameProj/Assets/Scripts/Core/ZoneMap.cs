@@ -110,19 +110,29 @@ namespace Game.Core
         /// 台面只收"本次要交易的货"；展示柜与主物品栏/台面/背包互通；背包与主物品栏互通；
         /// **他刚买走的货（买走）不能反手上台面**。
         /// </summary>
+        bool IsContainer(ItemInstance it) => it?.Def != null && !string.IsNullOrEmpty(it.Def.InnerGrid);
+        bool HasBagContent()
+        {
+            foreach (var i in _s.Items) if (i.Zone == Zone.Bag) return true;
+            return false;
+        }
+
         public bool Allowed(ItemInstance it, Zone to)
         {
             if (it == null) return false;
             if (it.Zone == to) return true;
-            if (to == Zone.Bag) return it.Zone == Zone.Floor && (it.Def == null || string.IsNullOrEmpty(it.Def.InnerGrid));
+            if (to == Zone.Bag) return it.Zone == Zone.Floor && !IsContainer(it);
             if (it.Zone == Zone.Bag) return to == Zone.Floor;
             if (to == Zone.Display) return it.Zone == Zone.Floor || it.Zone == Zone.Counter ||
                                          (it.Def != null && !string.IsNullOrEmpty(it.Def.InnerGrid));
             if (it.Zone == Zone.Display) return to == Zone.Floor || to == Zone.Counter ||
                                                (it.Def != null && !string.IsNullOrEmpty(it.Def.InnerGrid));
             if (it.Zone == Zone.Counter) return to == it.Origin;
-            if (to == Zone.Counter) return it.Tag != "买走";
-            return true;
+            if (to == Zone.Counter)
+                return it.Tag != "买走" && !(IsContainer(it) && HasBagContent());
+            // 只剩"主物品栏 ↔ 背包"这一对互通（照 HTML 原型的 allowed()）
+            return (it.Zone == Zone.Floor && to == Zone.Bag && !IsContainer(it))
+                || (it.Zone == Zone.Bag && to == Zone.Floor);
         }
     }
 }

@@ -100,9 +100,16 @@ public class AppBootstrap : MonoBehaviour
 
         // ① 开业／结束营业两道闸门
         Check(scr.ModeNow == CounterScreen.Mode.Closed, "开门前：面板「未开业」");
+        Check(!scr.PortraitVisible, "开业前：客人不在场（立绘不显示）");
+        Check(scr.NpcShelfCount == 0, "开业前：NPC 物品柜台是空的");
         scr.ClickShop();
         Check(scr.ModeNow == CounterScreen.Mode.None, "开业后：台面空 →「无可交易」");
-        Check(scr.LeftCountNow == 1, "开业后：剩余客人 = 1");
+        Check(!scr.PortraitVisible && scr.LeftCountNow == 0, "开业只开门：客人还没来（要手动点【下一位】）");
+        Check(scr.NpcShelfCount == 0, "客人没来时：NPC 柜台仍然空着");
+        scr.ClickNext();
+        Check(scr.PortraitVisible, "点【下一位】：客人上场，立绘出现");
+        Check(scr.LeftCountNow == 1, "点【下一位】后：剩余客人 = 1");
+        Check(scr.NpcShelfCount == 4, "客人上场：他的货摆上了 NPC 物品柜台（4 件）");
         scr.ClickShop();
         Check(scr.ModeNow != CounterScreen.Mode.Closed, "还有客人没走：结束营业被拦住");
 
@@ -230,7 +237,10 @@ public class AppBootstrap : MonoBehaviour
         Check(scr.ModeNow == CounterScreen.Mode.Closed, "客人走完：能结束营业（回到未开业）");
 
         // ⑫ 自动开合 / 离场隐藏立绘 / 成交台词与交易记录（照 01 篇）
-        scr.ReopenWithCustomer();                           // 确保"营业中 + 客人在场" 
+        scr.ClickSleep();                                   // 新的一天：把名单重新装上（调度篇没接前的权宜）
+        scr.ClickShop();                                    // 开业只开门
+        scr.ClickNext();                                    // 请客人上场
+        Check(scr.PortraitVisible, "重新开张：客人上场，立绘出现");
         Check(scr.PortraitVisible, "客人上场：立绘（剪影）可见");
         var log0 = scr.TradeLogCount;
         var potion3 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("药水"));
@@ -241,6 +251,7 @@ public class AppBootstrap : MonoBehaviour
         Check(scr.BubbleText.Contains("交易完成"), "结算后播成交台词（现在=" + scr.BubbleText + "）");
         scr.ClickLeave();
         Check(!scr.PortraitVisible, "客人离场后：立绘隐藏");
+        Check(scr.NpcShelfCount == 0, "客人离场后：他把自己柜台的货全部带走了");
         Check(scr.NameText.Contains("空闲") || scr.NameText.Contains("柜台"), "客人离场后：名字位置回「柜台空闲」（现在=" + scr.NameText + "）");
         Check(!scr.PanelOpen, "离场后台面清空：面板自动收起");
         Debug.Log($"[自测] 结果：PASS {pass} · FAIL {fail}");

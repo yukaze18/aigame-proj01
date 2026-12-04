@@ -32,6 +32,7 @@ namespace Game.UI
         int _prevStaged;
         int _budgetBefore;
         Image _portraitShape;
+        Button _nextBtn;
         readonly List<GameObject> _portraitParts = new List<GameObject>();
         public ItemInstance Dragging;
         readonly Dictionary<int, Vector2Int> _dragOffset = new Dictionary<int, Vector2Int>();
@@ -90,6 +91,13 @@ namespace Game.UI
                                      new Vector2(sb.X, sb.Y), new Vector2(sb.W, sb.H), OnShopButton,
                                      "btn_open_bg", new Color(0.44f, 0.60f, 0.37f));
                 _shopBtnLabel = _shopBtn.GetComponentInChildren<Text>();
+            }
+            if (Tables.Layout.TryGetValue("shop_next", out var sn))
+            {
+                _nextBtn = UiKit.Btn(_root, "shop-next", Tables.T("btn_next", "下一位"), UiSkin.ThemePx("font_size_base", 17),
+                          new Vector2(sn.X, sn.Y), new Vector2(sn.W, sn.H), OnNextCustomerClick,
+                          "list_bg", new Color(0.81f, 0.75f, 0.63f));
+                _nextBtn.gameObject.SetActive(false);          // 营业前不显示
             }
             if (Tables.Layout.TryGetValue("left_count", out var lc))
             {
@@ -680,6 +688,10 @@ namespace Game.UI
             var mode = CurrentMode();
             _npcName.text = (_state.CustomerPresent && _state.CurrentNpc != null)
                 ? _state.CurrentNpc.Name : Tables.T("npc_idle", "柜台空闲");
+            // 客人在场才显示立绘（含剪影）——**初始未开业时不该有客人**
+            var showNpc = _state.CustomerPresent;
+            if (_portraitShape != null) _portraitShape.gameObject.SetActive(showNpc);
+            foreach (var go in _portraitParts) if (go != null) go.SetActive(showNpc);
             _modeBar.text = ModeText(mode);
             _needs.text = mode == Mode.Sell ? "感兴趣的商品：" + NeedsText() : "";
 
@@ -722,6 +734,15 @@ namespace Game.UI
                 ? new Color(0.42f, 0.30f, 0.28f)
                 : UiSkin.ThemeColor(_state.Opened ? "btn_close_bg" : "btn_open_bg",
                                     _state.Opened ? new Color(0.61f, 0.29f, 0.26f) : new Color(0.44f, 0.60f, 0.37f));
+            // 【下一位】：营业中才显示；**台上已经有人时置灰**（先把这位送走）
+            if (_nextBtn != null)
+            {
+                _nextBtn.gameObject.SetActive(_state.Opened);
+                var canNext = _state.Opened && !_state.CustomerPresent && _state.NpcStock.Count > 0;
+                _nextBtn.GetComponent<Image>().color = canNext
+                    ? UiSkin.ThemeColor("list_bg", new Color(0.81f, 0.75f, 0.63f))
+                    : new Color(0.55f, 0.51f, 0.45f);
+            }
             _leftCount.text = LeftCount() + "\n" + Tables.T("left_count_cap", "客人");
         }
 
@@ -926,6 +947,8 @@ namespace Game.UI
         public int LeftCountNow => LeftCount();
         public int SettleableNow => Settleable(CurrentMode()).Count;
         public void ClickShop() => OnShopButton();
+        public void ClickNext() => OnNextCustomerClick();
+        public bool NextButtonVisible => _nextBtn != null && _nextBtn.gameObject.activeSelf;
 
         /// <summary>确保回到"营业中 ＋ 客人在场"（自测用：营业中且没人时，先结束营业再开业）。</summary>
         public void ReopenWithCustomer()
@@ -936,6 +959,7 @@ namespace Game.UI
         }
         public void ClickPrimary() => OnPrimary();
         public void ClickLeave() => OnLeaveClick();
+        public void ClickSleep() => OnSleepClick();
         public void TogglePanel(bool open) { PanelOpen = open; Refresh(); }
         /// <summary>某件货的屏幕中心（给自测模拟框选/拖动）。</summary>
         public Vector2 ItemScreenPoint(ItemInstance it)
@@ -972,6 +996,9 @@ namespace Game.UI
         }
 
         /// <summary>立绘（含剪影）现在可见吗——自测用。</summary>
+        /// <summary>NPC 物品柜台上现在有几件（自测用）。</summary>
+        public int NpcShelfCount => _state.Items.FindAll(i => i.Zone == Zone.Npc).Count;
+
         public bool PortraitVisible =>
             (_portraitShape != null && _portraitShape.gameObject.activeSelf) ||
             _portraitParts.Exists(g => g != null && g.activeSelf);
@@ -993,14 +1020,12 @@ namespace Game.UI
             if (!_state.Opened)
             {
                 _state.Opened = true;
-                _state.CustomerPresent = true;
-                // 客人上场：**立绘/剪影显示出来** ＋ 播到来台词（01 篇《客人状态与台词执行规则》）
-                if (_portraitShape != null) _portraitShape.gameObject.SetActive(true);
-                foreach (var go in _portraitParts) if (go != null) go.SetActive(true);
-                if (_npcName != null && _state.CurrentNpc != null) _npcName.text = _state.CurrentNpc.Name;
-                if (_bubble != null) _bubble.text = Tables.T("bubble_open", "「我看到了橱窗里的三瓶醒神药水。」");
+                // **开业只"开门"**：客人不会自己来（要玩家点【下一位】请他上场）——本人 2026-12-04
+                _state.CustomerPresent = false;
+                // 开业只"开门"：**客人不会自己来**，要玩家点【下一位】请他上场（本人 2026-12-04）
+                if (_bubble != null) _bubble.text = Tables.T("bubble_opened", "开门了。点【下一位】请客人上场。");
                 var shown = _state.Items.FindAll(i => i.Zone == Zone.Display).Count;
-                Debug.Log($"[柜台] 开业：第一位客人上场；展示柜锁定 {shown} 件（展示加成按招牌篇算）");
+                Debug.Log($"[柜台] 开业：门开了；展示柜锁定 {shown} 件（展示加成按招牌篇算）。**客人要手动点【下一位】请**");
             }
             else
             {
@@ -1022,9 +1047,17 @@ namespace Game.UI
         /// <summary>睡袋：结束一天。夜里那两段（夜间行动／夜间生产）还没接。</summary>
         void OnSleepClick()
         {
-            Debug.Log(_state.Opened
-                ? "[柜台] 睡袋：先【结束营业】再睡。"
-                : "[柜台] 睡袋：结束一天 → 夜间行动／夜间生产（还没接）。");
+            if (_state.Opened) { Debug.Log("[柜台] 睡袋：先【结束营业】再睡。"); return; }
+            // 新的一天：把今天的名单重新装上——**调度篇没接之前的权宜**（谁上场归调度）
+            _state.Day++;
+            _state.NpcStock.Clear();
+            _state.NpcStock.Add((30002, 1, 0));
+            _state.NpcStock.Add((30003, 4, 0));
+            _state.NpcStock.Add((30004, 9, 1));
+            _state.NpcStock.Add((30001, 14, 0));
+            if (_bubble != null) _bubble.text = $"第 {_state.Day} 天。（谁上场归调度篇，现在先用同一份名单）";
+            Debug.Log($"[柜台] 睡袋：进入第 {_state.Day} 天；今日名单已备好（夜间两段还没接）");
+            Refresh();
         }
 
         /// <summary>客人离场：**立绘与剪影隐藏** ＋ 名字回「柜台空闲」＋ 播离场台词（01 篇《客人离开规则》）。</summary>
@@ -1037,6 +1070,22 @@ namespace Game.UI
             if (_bubble != null) _bubble.text = Tables.T("bubble_leave", "「好，我先走了。」");
         }
 
+        /// <summary>点【下一位】：把名单里的下一位请上场，并**把他的货摆上 NPC 物品柜台**（本人 2026-12-04）。</summary>
+        void OnNextCustomerClick()
+        {
+            if (!_state.Opened) { Debug.Log("[柜台] 先【开业】。"); return; }
+            if (_state.CustomerPresent) { Debug.Log("[柜台] 先把台上这位送走，再叫下一位。"); return; }
+            if (_state.NpcStock.Count == 0) { Debug.Log("[柜台] 今天没有客人了。"); return; }
+            _state.CustomerPresent = true;
+            foreach (var (itemId, col, row) in _state.NpcStock) _state.Place(Zone.Npc, col, row, itemId);
+            if (_portraitShape != null) _portraitShape.gameObject.SetActive(true);
+            foreach (var go in _portraitParts) if (go != null) go.SetActive(true);
+            if (_npcName != null && _state.CurrentNpc != null) _npcName.text = _state.CurrentNpc.Name;
+            if (_bubble != null) _bubble.text = Tables.T("bubble_open", "「我看到了橱窗里的三瓶醒神药水。」");
+            Debug.Log("[柜台] 下一位客人上场；他带来 " + _state.NpcStock.Count + " 件货");
+            Refresh();
+        }
+
         void OnLeaveClick()
         {
             // 离场：台面上的货按 origin 退回原处（01 篇《客人离开规则》）
@@ -1046,6 +1095,9 @@ namespace Game.UI
                 if (_map.FindSpot(back, it.Col, it.Row, it.W, it.H, it, out var c, out var r)) MoveItem(it, back, c, r);
             }
             HideCustomer();                       // 立绘隐藏 ＋ 名字回「柜台空闲」＋ 离场台词
+            // **他把自己货架上剩下的、以及他买走的，全部带走**（01 篇《客人离开规则》）
+            foreach (var it in _state.Items.FindAll(i => i.Zone == Zone.Npc)) _state.Items.Remove(it);
+            _state.NpcStock.Clear();   // 他带走了自己的货——今天不再上场
             Debug.Log("[柜台] 客人离场");
             Refresh();
         }

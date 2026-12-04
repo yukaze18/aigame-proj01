@@ -35,6 +35,8 @@ namespace Game.Core
         public int Seq;
 
         public Npc CurrentNpc;
+        /// <summary>客人这一趟带来的货（id, 列, 行）——**上场时才摆到 NPC 物品柜台，离场时他全部带走**。</summary>
+        public readonly List<(int itemId, int col, int row)> NpcStock = new List<(int, int, int)>();
         /// <summary>这次到访的偏好：标签 ＋ 点名物品（可多项，命中任一即算）——真实来源是 `event` 表</summary>
         public List<string> WantTags = new List<string>();
         public List<int> WantItemIds = new List<int>();
@@ -55,11 +57,11 @@ namespace Game.Core
             s.WantTags.Add(WantTagMedicine);      // 米拉要「药品」
             s.WantItemIds.Add(30003);             // 并且点名「长明灯」
 
-            // 摆一批货（位置照着原型）
-            s.Place(Zone.Npc, 1, 0, 30002);
-            s.Place(Zone.Npc, 4, 0, 30003);
-            s.Place(Zone.Npc, 9, 1, 30004);
-            s.Place(Zone.Npc, 14, 0, 30001);
+            // 客人的货先记成"他带来的"，**开业后点【下一位】才摆到台面上**（本人 2026-12-04）
+            s.NpcStock.Add((30002, 1, 0));
+            s.NpcStock.Add((30003, 4, 0));
+            s.NpcStock.Add((30004, 9, 1));
+            s.NpcStock.Add((30001, 14, 0));
             s.Place(Zone.Floor, 1, 1, 30001);
             s.Place(Zone.Floor, 3, 1, 30001);
             s.Place(Zone.Floor, 6, 0, 30002);
