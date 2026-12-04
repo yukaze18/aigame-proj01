@@ -25,8 +25,14 @@ namespace Game.UI
         readonly List<GameObject> _dynamic = new List<GameObject>();
         readonly Dictionary<int, RectTransform> _itemViews = new Dictionary<int, RectTransform>();
         readonly Dictionary<Zone, UiLayout> _zoneRows = new Dictionary<Zone, UiLayout>();
-        public bool PanelOpen = true;
+        public bool PanelOpen = false;          // 台面空 → 初始收起（照 01 篇 + HTML 原型）
         public readonly List<ItemInstance> Selected = new List<ItemInstance>();
+        /// <summary>交易记录：每次结算记一条（天数／客人／买入件与卖出件／合计／超出折算）——01 篇《交易记录规则》</summary>
+        public readonly List<string> TradeLog = new List<string>();
+        int _prevStaged;
+        int _budgetBefore;
+        Image _portraitShape;
+        readonly List<GameObject> _portraitParts = new List<GameObject>();
         public ItemInstance Dragging;
         readonly Dictionary<int, Vector2Int> _dragOffset = new Dictionary<int, Vector2Int>();
         RectTransform _marquee; Image _bagModal; RectTransform _bagGrid; bool _bagOpen;
@@ -183,36 +189,36 @@ namespace Game.UI
                 var sp = UiSkin.ThemeSprite("portrait_bg");
                 if (sp != null)
                 {
-                    var img = UiKit.Panel(_root, "portrait", new Vector2(po.X, po.Y), new Vector2(po.W, po.H), "portrait_bg", Color.white);
-                    img.sprite = sp;
-                    img.type = Image.Type.Simple;
+                    _portraitShape = UiKit.Panel(_root, "portrait", new Vector2(po.X, po.Y), new Vector2(po.W, po.H), "portrait_bg", Color.white);
+                    _portraitShape.sprite = sp;
+                    _portraitShape.type = Image.Type.Simple;
                 }
                 else
                 {
-                    UiKit.Panel(_root, "portrait", new Vector2(po.X, po.Y), new Vector2(po.W, po.H), "portrait_bg", new Color(0.30f, 0.34f, 0.30f));
+                    _portraitShape = UiKit.Panel(_root, "portrait", new Vector2(po.X, po.Y), new Vector2(po.W, po.H), "portrait_bg", new Color(0.30f, 0.34f, 0.30f));
                     var skin = UiSkin.ThemeColor("portrait_skin", new Color(0.62f, 0.55f, 0.46f));
                     var cloth = UiSkin.ThemeColor("portrait_cloth", new Color(0.30f, 0.38f, 0.42f));
                     var cx = po.X + po.W * 0.5f;
                     // 肩
-                    UiKit.Panel(_root, "portrait-shoulder", new Vector2(cx - po.W * 0.34f, po.Y + po.H * 0.52f),
-                                new Vector2(po.W * 0.68f, po.H * 0.42f), "portrait_cloth", cloth);
+                    _portraitParts.Add(UiKit.Panel(_root, "portrait-shoulder", new Vector2(cx - po.W * 0.34f, po.Y + po.H * 0.52f),
+                                new Vector2(po.W * 0.68f, po.H * 0.42f), "portrait_cloth", cloth).gameObject);
                     // 脖子
-                    UiKit.Panel(_root, "portrait-neck", new Vector2(cx - po.W * 0.06f, po.Y + po.H * 0.44f),
-                                new Vector2(po.W * 0.12f, po.H * 0.10f), "portrait_skin", skin);
+                    _portraitParts.Add(UiKit.Panel(_root, "portrait-neck", new Vector2(cx - po.W * 0.06f, po.Y + po.H * 0.44f),
+                                new Vector2(po.W * 0.12f, po.H * 0.10f), "portrait_skin", skin).gameObject);
                     // 头
-                    UiKit.Panel(_root, "portrait-head", new Vector2(cx - po.W * 0.14f, po.Y + po.H * 0.18f),
-                                new Vector2(po.W * 0.28f, po.H * 0.30f), "portrait_skin", skin);
+                    _portraitParts.Add(UiKit.Panel(_root, "portrait-head", new Vector2(cx - po.W * 0.14f, po.Y + po.H * 0.18f),
+                                new Vector2(po.W * 0.28f, po.H * 0.30f), "portrait_skin", skin).gameObject);
                     // 头发
-                    UiKit.Panel(_root, "portrait-hair", new Vector2(cx - po.W * 0.15f, po.Y + po.H * 0.15f),
-                                new Vector2(po.W * 0.30f, po.H * 0.09f), "mode_bar_bg", new Color(0.25f, 0.23f, 0.20f));
-                    UiKit.Label(_root, "portrait-hint", Tables.T("portrait_hint", "（立绘占位）"), UiSkin.ThemePx("font_size_small", 15),
-                                new Color(0.85f, 0.87f, 0.78f), new Vector2(po.X, po.Y + po.H - 24f), new Vector2(po.W, 22f), TextAnchor.MiddleCenter);
+                    _portraitParts.Add(UiKit.Panel(_root, "portrait-hair", new Vector2(cx - po.W * 0.15f, po.Y + po.H * 0.15f),
+                                new Vector2(po.W * 0.30f, po.H * 0.09f), "mode_bar_bg", new Color(0.25f, 0.23f, 0.20f)).gameObject);
+                    _portraitParts.Add(UiKit.Label(_root, "portrait-hint", Tables.T("portrait_hint", "（立绘占位）"), UiSkin.ThemePx("font_size_small", 15),
+                                new Color(0.85f, 0.87f, 0.78f), new Vector2(po.X, po.Y + po.H - 24f), new Vector2(po.W, 22f), TextAnchor.MiddleCenter).gameObject);
                 }
             }
             if (Tables.Layout.TryGetValue("bubble", out var bub))
             {
                 UiKit.Panel(_root, "bubble", new Vector2(bub.X, bub.Y), new Vector2(bub.W, bub.H), "bubble_bg", new Color(0.16f, 0.16f, 0.14f));
-                _bubble = UiKit.Label(_root, "bubble-text", "", UiSkin.ThemePx("font_size_small", 15),
+                _bubble = UiKit.Label(_root, "bubble-text", Tables.T("open_hint_bubble", "点右上角【开业】，开始今天的营业。"), UiSkin.ThemePx("font_size_small", 15),
                                       new Color(0.94f, 0.91f, 0.82f), new Vector2(bub.X + 12f, bub.Y + 10f), new Vector2(bub.W - 24f, bub.H - 20f));
             }
 
@@ -658,6 +664,13 @@ namespace Game.UI
         // ------------------------------------------------------------------ 动态刷新
         public void Refresh()
         {
+            // 面板自动开合：**只看台面上有没有货**，客人来去不触发（01 篇《交易面板模式规则》）
+            var stagedNow = 0;
+            foreach (var it in _state.Items) if (it.Zone == Zone.Counter) stagedNow++;
+            if (stagedNow > 0 && _prevStaged == 0) PanelOpen = true;      // 从空变有货 → 自动展开
+            if (stagedNow == 0 && _prevStaged > 0) PanelOpen = false;     // 从有货变空 → 自动收起
+            _prevStaged = stagedNow;
+
             // 货：清掉上一轮，按状态重画
             foreach (var go in _dynamic) Object.Destroy(go);
             _dynamic.Clear();
@@ -665,7 +678,8 @@ namespace Game.UI
             foreach (var it in _state.Items) DrawItem(it);
 
             var mode = CurrentMode();
-            _npcName.text = _state.CurrentNpc != null ? _state.CurrentNpc.Name : "-";
+            _npcName.text = (_state.CustomerPresent && _state.CurrentNpc != null)
+                ? _state.CurrentNpc.Name : Tables.T("npc_idle", "柜台空闲");
             _modeBar.text = ModeText(mode);
             _needs.text = mode == Mode.Sell ? "感兴趣的商品：" + NeedsText() : "";
 
@@ -699,16 +713,15 @@ namespace Game.UI
             if (_panel != null) _panel.gameObject.SetActive(PanelOpen);
             if (_tpOpenBtn != null) _tpOpenBtn.gameObject.SetActive(!PanelOpen);
             if (_cardMoney != null) _cardMoney.text = _state.Cash.ToString("N0") + " μ";
-            if (_bubble != null)
-                _bubble.text = _state.Opened
-                    ? (_state.CurrentNpc != null ? "「我看到了橱窗里的三瓶醒神药水。」" : "")
-                    : "点右上角【开业】，开始今天的营业。";
-
             RebuildPanelList(mode);
 
             _shopBtnLabel.text = _state.Opened ? Tables.T("close_shop", "结束营业") : Tables.T("open_shop", "开业");
-            _shopBtn.GetComponent<Image>().color = UiSkin.ThemeColor(_state.Opened ? "btn_close_bg" : "btn_open_bg",
-                _state.Opened ? new Color(0.61f, 0.29f, 0.26f) : new Color(0.44f, 0.60f, 0.37f));
+            // 还有客人没走完 → 【结束营业】置灰（仍可点，点了给飘字）——01 篇《结束营业规则》
+            var closeBlocked = _state.Opened && LeftCount() > 0;
+            _shopBtn.GetComponent<Image>().color = closeBlocked
+                ? new Color(0.42f, 0.30f, 0.28f)
+                : UiSkin.ThemeColor(_state.Opened ? "btn_close_bg" : "btn_open_bg",
+                                    _state.Opened ? new Color(0.61f, 0.29f, 0.26f) : new Color(0.44f, 0.60f, 0.37f));
             _leftCount.text = LeftCount() + "\n" + Tables.T("left_count_cap", "客人");
         }
 
@@ -913,6 +926,14 @@ namespace Game.UI
         public int LeftCountNow => LeftCount();
         public int SettleableNow => Settleable(CurrentMode()).Count;
         public void ClickShop() => OnShopButton();
+
+        /// <summary>确保回到"营业中 ＋ 客人在场"（自测用：营业中且没人时，先结束营业再开业）。</summary>
+        public void ReopenWithCustomer()
+        {
+            if (_state.Opened && LeftCount() > 0) { Refresh(); return; }
+            if (_state.Opened) OnShopButton();      // 先结束营业
+            OnShopButton();                          // 再开业
+        }
         public void ClickPrimary() => OnPrimary();
         public void ClickLeave() => OnLeaveClick();
         public void TogglePanel(bool open) { PanelOpen = open; Refresh(); }
@@ -950,6 +971,14 @@ namespace Game.UI
             return RectTransformUtility.WorldToScreenPoint(null, world);
         }
 
+        /// <summary>立绘（含剪影）现在可见吗——自测用。</summary>
+        public bool PortraitVisible =>
+            (_portraitShape != null && _portraitShape.gameObject.activeSelf) ||
+            _portraitParts.Exists(g => g != null && g.activeSelf);
+        public string BubbleText => _bubble != null ? _bubble.text : "";
+        public int TradeLogCount => TradeLog.Count;
+        public string NameText => _npcName != null ? _npcName.text : "";
+
         public bool PanelVisible => _panel != null && _panel.gameObject.activeSelf;
         public bool OpenButtonVisible => _tpOpenBtn != null && _tpOpenBtn.gameObject.activeSelf;
         public bool HasButton(string name)
@@ -965,6 +994,11 @@ namespace Game.UI
             {
                 _state.Opened = true;
                 _state.CustomerPresent = true;
+                // 客人上场：**立绘/剪影显示出来** ＋ 播到来台词（01 篇《客人状态与台词执行规则》）
+                if (_portraitShape != null) _portraitShape.gameObject.SetActive(true);
+                foreach (var go in _portraitParts) if (go != null) go.SetActive(true);
+                if (_npcName != null && _state.CurrentNpc != null) _npcName.text = _state.CurrentNpc.Name;
+                if (_bubble != null) _bubble.text = Tables.T("bubble_open", "「我看到了橱窗里的三瓶醒神药水。」");
                 var shown = _state.Items.FindAll(i => i.Zone == Zone.Display).Count;
                 Debug.Log($"[柜台] 开业：第一位客人上场；展示柜锁定 {shown} 件（展示加成按招牌篇算）");
             }
@@ -993,6 +1027,16 @@ namespace Game.UI
                 : "[柜台] 睡袋：结束一天 → 夜间行动／夜间生产（还没接）。");
         }
 
+        /// <summary>客人离场：**立绘与剪影隐藏** ＋ 名字回「柜台空闲」＋ 播离场台词（01 篇《客人离开规则》）。</summary>
+        void HideCustomer()
+        {
+            _state.CustomerPresent = false;
+            if (_portraitShape != null) _portraitShape.gameObject.SetActive(false);
+            foreach (var go in _portraitParts) if (go != null) go.SetActive(false);
+            if (_npcName != null) _npcName.text = Tables.T("npc_idle", "柜台空闲");
+            if (_bubble != null) _bubble.text = Tables.T("bubble_leave", "「好，我先走了。」");
+        }
+
         void OnLeaveClick()
         {
             // 离场：台面上的货按 origin 退回原处（01 篇《客人离开规则》）
@@ -1001,13 +1045,14 @@ namespace Game.UI
                 var back = it.Origin ?? Zone.Floor;
                 if (_map.FindSpot(back, it.Col, it.Row, it.W, it.H, it, out var c, out var r)) MoveItem(it, back, c, r);
             }
-            _state.CustomerPresent = false;
+            HideCustomer();                       // 立绘隐藏 ＋ 名字回「柜台空闲」＋ 离场台词
             Debug.Log("[柜台] 客人离场");
             Refresh();
         }
 
         void OnPrimary()
         {
+            _budgetBefore = _state.Budget;        // 记下交易前的预算，供交易记录算"超出折算"
             var mode = CurrentMode();
             var batch = Settleable(mode);
             if (batch.Count == 0)
@@ -1030,7 +1075,15 @@ namespace Game.UI
                 _state.Budget -= earned;
                 foreach (var it in batch) { it.Zone = Zone.Npc; it.Origin = null; }
             }
-            Debug.Log($"[柜台] 结算：{(mode == Mode.Buy ? "买入" : "卖出")} {batch.Count} 件，共 {total} μ（只搬这一批）");
+            var who = _state.CurrentNpc != null ? _state.CurrentNpc.Name : "?";
+            var folded = mode == Mode.Sell ? Mathf.Max(0, total - _budgetBefore) : 0;
+            var rec = "第" + _state.Day + "天 · " + who
+                      + " · 买入" + (mode == Mode.Buy ? batch.Count : 0)
+                      + "件 / 卖出" + (mode == Mode.Sell ? batch.Count : 0)
+                      + "件 · 合计 " + total + " μ · 超出折算 " + folded + " μ";
+            TradeLog.Add(rec);                                        // 01 篇《交易记录规则》：每次结算记一条
+            if (_bubble != null) _bubble.text = Tables.T("bubble_deal", "「交易完成。还有别的货吗？」");   // 成交台词
+            Debug.Log("[柜台] 结算：" + rec);
             Refresh();
         }
     }

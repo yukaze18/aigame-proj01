@@ -21,6 +21,7 @@ namespace Game.UI
         float _pressAt;
         bool _holding;
         ItemInstance _pressed;
+        Vector2 _pressPos;
         ItemInstance _lastClicked;
         float _lastClickAt = -9f;
 
@@ -67,15 +68,18 @@ namespace Game.UI
                 }
                 else
                 {
-                    _pressed = hit; _pressAt = Time.unscaledTime; _holding = true;
-                    _screen.SetPressed(hit, true);            // 按下去立刻有反馈（描边），不用等 0.3 秒
+                    _pressed = hit; _pressAt = Time.unscaledTime; _pressPos = screen; _holding = true;
+                    _screen.SetPressed(hit, true);            // 按下去立刻有反馈（描边）
                 }
             }
 
             // ---- 按住：长按进拖动 ----
             if (_holding && _pressed != null)
             {
-                if (Input.GetMouseButton(0) && Time.unscaledTime - _pressAt >= LongPressSeconds)
+                // **移动即拖**：手指/鼠标一挪（>4px）立刻进入拖动，不用等长按倒计时；
+                // 原地按住到 0.3 秒也进拖动（文档里那条"长按"照旧成立）
+                var moved = (screen - _pressPos).magnitude > 4f;
+                if (Input.GetMouseButton(0) && (moved || Time.unscaledTime - _pressAt >= LongPressSeconds))
                 {
                     _screen.SetPressed(_pressed, false);
                     if (!_screen.Selected.Contains(_pressed)) _screen.SetSelected(new List<ItemInstance> { _pressed });

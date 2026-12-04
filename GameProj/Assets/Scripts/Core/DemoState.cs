@@ -101,7 +101,18 @@ namespace Game.Core
         public int PriceBuyOf(ItemInstance it)
             => it?.Def == null ? 0 : it.Def.PriceBuy;
 
-        /// <summary>按当前面板方向取价：rt=true 表示"卖出方向"。</summary>
-        public int Price(ItemInstance it, bool sell) => sell ? PriceSellOf(it) : PriceBuyOf(it);
+        /// <summary>按当前面板方向取价：sell=true 表示"卖出方向"。
+        /// **客人本单定价覆盖**（01 篇《价格规则》）：`deal_price_buy`／`deal_price_sell` 配了就直接用，
+        /// **可为负 —— 负价就是反向付款**（玩家收钱拿货）；没配（0）才走四层价。</summary>
+        public int Price(ItemInstance it, bool sell)
+        {
+            var npc = CurrentNpc;
+            if (npc != null && it != null && it.Def != null)
+            {
+                var deal = sell ? npc.DealPriceSell : npc.DealPriceBuy;
+                if (deal != 0) return deal;
+            }
+            return sell ? PriceSellOf(it) : PriceBuyOf(it);
+        }
     }
 }

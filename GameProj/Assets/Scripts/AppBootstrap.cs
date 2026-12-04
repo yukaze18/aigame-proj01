@@ -229,6 +229,20 @@ public class AppBootstrap : MonoBehaviour
         scr.ClickShop();
         Check(scr.ModeNow == CounterScreen.Mode.Closed, "客人走完：能结束营业（回到未开业）");
 
+        // ⑫ 自动开合 / 离场隐藏立绘 / 成交台词与交易记录（照 01 篇）
+        scr.ReopenWithCustomer();                           // 确保"营业中 + 客人在场" 
+        Check(scr.PortraitVisible, "客人上场：立绘（剪影）可见");
+        var log0 = scr.TradeLogCount;
+        var potion3 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("药水"));
+        if (potion3 != null) scr.QuickMove(potion3);
+        Check(scr.PanelOpen, "台面从空变有货：面板自动展开");
+        scr.ClickPrimary();
+        Check(scr.TradeLogCount == log0 + 1, $"结算后记了一条交易记录（{log0} → {scr.TradeLogCount}，模式 {scr.ModeNow}，可结算 {scr.SettleableNow} 件，有药水 {potion3 != null}）");
+        Check(scr.BubbleText.Contains("交易完成"), "结算后播成交台词（现在=" + scr.BubbleText + "）");
+        scr.ClickLeave();
+        Check(!scr.PortraitVisible, "客人离场后：立绘隐藏");
+        Check(scr.NameText.Contains("空闲") || scr.NameText.Contains("柜台"), "客人离场后：名字位置回「柜台空闲」（现在=" + scr.NameText + "）");
+        Check(!scr.PanelOpen, "离场后台面清空：面板自动收起");
         Debug.Log($"[自测] 结果：PASS {pass} · FAIL {fail}");
     }
 
