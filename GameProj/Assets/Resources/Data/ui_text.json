@@ -239,6 +239,192 @@
       "cn": "先送走这位",
       "text": "先把台上这位送走，再叫下一位。",
       "desc": ""
+    },
+    {
+      "key": "toast_magic_pouch_only",
+      "cn": "魔法口袋只装魔法物品",
+      "text": "魔法口袋只装魔法物品",
+      "desc": "容器规则"
+    },
+    {
+      "key": "toast_magic_need_pouch",
+      "cn": "魔法物品只能进魔法口袋",
+      "text": "魔法物品只能放进魔法口袋",
+      "desc": "容器规则"
+    },
+    {
+      "key": "toast_not_container",
+      "cn": "进不了容器",
+      "text": "这个东西进不了容器",
+      "desc": "容器规则"
+    },
+    {
+      "key": "toast_container_reject",
+      "cn": "容器不收它",
+      "text": "这个容器装不下它",
+      "desc": "容器规则"
+    },
+    {
+      "key": "toast_charge_empty",
+      "cn": "附魔石不够了",
+      "text": "这块附魔石不够了",
+      "desc": "容量"
+    },
+    {
+      "key": "toast_shell",
+      "cn": "空壳",
+      "text": "空壳（要先充能才能再附魔）",
+      "desc": "容量"
+    },
+    {
+      "key": "toast_enchant_ok",
+      "cn": "附魔完成",
+      "text": "附魔完成",
+      "desc": "物品间交互"
+    },
+    {
+      "key": "toast_enchant_bad",
+      "cn": "不是附魔对象",
+      "text": "这个只能附在武器或护甲上",
+      "desc": "物品间交互"
+    },
+    {
+      "key": "toast_pick_target",
+      "cn": "先选对象",
+      "text": "再点一件要作用的对象",
+      "desc": "物品间交互"
+    },
+    {
+      "key": "toast_floor_full_kept",
+      "cn": "主物品栏满了",
+      "text": "主物品栏满了，货先留在台面",
+      "desc": "满仓"
+    },
+    {
+      "key": "toast_npc_full",
+      "cn": "他那边满了",
+      "text": "他那边放不下了",
+      "desc": "满仓"
+    },
+    {
+      "key": "toast_counter_full",
+      "cn": "柜台满了",
+      "text": "交易柜台没有地方放这个",
+      "desc": "满仓"
+    },
+    {
+      "key": "toast_discard",
+      "cn": "丢进垃圾桶",
+      "text": "已丢进垃圾桶",
+      "desc": "丢弃"
+    },
+    {
+      "key": "toast_trash_cleared",
+      "cn": "桶清空",
+      "text": "垃圾桶已清空",
+      "desc": "丢弃"
+    },
+    {
+      "key": "toast_tidy",
+      "cn": "整理完成",
+      "text": "整理好了",
+      "desc": "区域菜单"
+    },
+    {
+      "key": "toast_select_all",
+      "cn": "已全选",
+      "text": "已全选",
+      "desc": "区域菜单"
+    },
+    {
+      "key": "toast_no_container",
+      "cn": "没带容器",
+      "text": "没有带容器",
+      "desc": "携带"
+    },
+    {
+      "key": "menu_use",
+      "cn": "使用",
+      "text": "使用",
+      "desc": "菜单"
+    },
+    {
+      "key": "menu_equip",
+      "cn": "装备",
+      "text": "装备",
+      "desc": "菜单"
+    },
+    {
+      "key": "menu_unequip",
+      "cn": "取消装备",
+      "text": "取消装备",
+      "desc": "菜单"
+    },
+    {
+      "key": "menu_discard",
+      "cn": "丢弃",
+      "text": "丢弃",
+      "desc": "菜单"
+    },
+    {
+      "key": "menu_tidy",
+      "cn": "整理物品",
+      "text": "整理物品",
+      "desc": "菜单"
+    },
+    {
+      "key": "menu_select_all",
+      "cn": "全选",
+      "text": "全选",
+      "desc": "菜单"
+    },
+    {
+      "key": "lbl_price_base",
+      "cn": "基础价格",
+      "text": "基础价格",
+      "desc": "详情卡"
+    },
+    {
+      "key": "lbl_charge",
+      "cn": "剩余",
+      "text": "剩余",
+      "desc": "详情卡"
+    },
+    {
+      "key": "lbl_container_in",
+      "cn": "里面",
+      "text": "里面",
+      "desc": "详情卡"
+    },
+    {
+      "key": "lbl_pieces",
+      "cn": "件",
+      "text": "件",
+      "desc": "详情卡"
+    },
+    {
+      "key": "lbl_equipped",
+      "cn": "已装备",
+      "text": "已装备",
+      "desc": "装备态"
+    },
+    {
+      "key": "hint_select_target",
+      "cn": "再点一件对象",
+      "text": "再点一件要作用的对象",
+      "desc": "物品间交互"
+    },
+    {
+      "key": "toast_trash_full",
+      "cn": "垃圾桶满了",
+      "text": "垃圾桶满了",
+      "desc": "丢弃"
+    },
+    {
+      "key": "toast_trash_clear_hint",
+      "cn": "桶内会清空",
+      "text": "明天会被清空",
+      "desc": "丢弃"
     }
   ]
 }

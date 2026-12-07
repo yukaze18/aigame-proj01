@@ -298,13 +298,77 @@ public class AppBootstrap : MonoBehaviour
             Check(scr.CtrlMove(gem) && gem.Zone == Zone.Floor, $"Ctrl（容器里 → 主物品栏）：→ {gem.Zone}");
             scr.CloseContainer();
         }
-        var npcGoods = st.Items.Find(i => i.Zone == Zone.Npc);
+        var npcGoods = st.Items.Find(i => i.Zone == Zone.Npc && i.Tag != "买走");   // 客人自带的货（不是"买走"那些）
         if (npcGoods != null)
         {
-            Check(scr.CtrlMove(npcGoods) && npcGoods.Zone == Zone.Counter, $"Ctrl（NPC 柜台 → 交易柜台）：→ {npcGoods.Zone}");
-            Check(scr.CtrlMove(npcGoods) && npcGoods.Zone == Zone.Npc, $"Ctrl（台面·客人的货 → 回他那边）：→ {npcGoods.Zone}");
+            scr.CtrlMove(npcGoods);
+            Check(npcGoods.Zone == Zone.Counter, $"Ctrl（NPC 柜台 → 交易柜台）：→ {npcGoods.Zone}");
+            scr.CtrlMove(npcGoods);
+            Check(npcGoods.Zone == Zone.Npc, $"Ctrl（台面·客人的货 → 回他那边）：→ {npcGoods.Zone}");
         }
-        else Check(true, "（此刻 NPC 柜台上没有货，Ctrl 的那两条跳过）");
+        else Check(true, "（此刻客人自带的货不在 NPC 柜台，Ctrl 那两条跳过）");
+
+        // ⑧c 02 篇（第一批）：双击＝主交互 · 物品间交互（附魔）· 容量与空壳 · 垃圾桶 · 两种右键菜单 · 详情卡
+        var sword = st.Items.Find(i => i.Def != null && i.Def.Id == 30008);
+        var stone2 = st.Items.Find(i => i.Def != null && i.Def.Id == 30009);
+        Check(sword != null && stone2 != null, "配表里有附魔测试对（长剑＋附魔石）");
+        if (sword != null && stone2 != null)
+        {
+            stone2.Charge = 5;
+            scr.ClickItem(stone2);                                      // 单击 = 配"施加源"
+            Check(scr.SourceOf == stone2, "单击附魔石：成为当前的施加源");
+            scr.ClickItem(sword);                                       // 再点对象 → 执行
+            Check(sword.Attrs.ContainsKey("atk") && sword.Attrs["atk"] == 5,
+                  $"附魔：长剑 atk = {(sword.Attrs.TryGetValue("atk", out var a0) ? a0 : 0)}（+5）");
+            Check(stone2.Charge == 3, $"附魔扣容量：5 → {stone2.Charge}（cost=2）");
+            Check(scr.SourceOf == null, "一次组合执行完：解除选中（施加源清空）");
+
+            scr.UsePrimary(stone2);                                     // 双击 = 主交互：附魔源进入装备态
+            Check(stone2.Equipped && scr.SourceOf == stone2, "双击附魔石：进入装备态（长期选中）");
+            scr.ClickItem(sword);
+            Check(sword.Attrs["atk"] == 10, $"装备态下连续单击：长剑 atk = {sword.Attrs["atk"]}（再 +5）");
+            Check(stone2.Charge == 1, $"连做也扣容量：→ {stone2.Charge}");
+            scr.ToggleEquip(stone2);                                    // 右键菜单的"取消装备"走同一个开关
+            Check(!stone2.Equipped && scr.SourceOf == null, "取消装备：装备态解除、施加源清空");
+            scr.ClickItem(stone2);
+            scr.ClickItem(sword);
+            Check(sword.Attrs["atk"] == 10 && stone2.Charge == 1, "剩 1 点不够扣 2：这次不生效（置灰＋飘字）");
+        }
+
+        // 垃圾桶：丢进去 → 取回 → 再丢 → 过夜清空
+        var bottle = st.Items.Find(i => i.Def != null && i.Def.Id == 30014);
+        if (bottle != null)
+        {
+            Check(scr.Discard(bottle) && bottle.Zone == Zone.Trash, $"丢弃：进垃圾桶（{bottle.Zone}）");
+            Check(scr.TrashCount == 1, $"桶里有 {scr.TrashCount} 件");
+            scr.CtrlMove(bottle);
+            Check(bottle.Zone == Zone.Floor, $"垃圾桶 → 取回主物品栏：{bottle.Zone}");
+            Check(scr.Discard(bottle) && scr.TrashCount == 1, "再丢回去：桶里 1 件（过夜清空那步放到自测最后，别在这里收摊）");
+        }
+
+        // 两种右键菜单 + 详情卡
+        if (sword != null)
+        {
+            scr.ShowItemMenu(sword, new Vector2(600f, 500f));
+            var mt = scr.MenuTexts;
+            Check(mt.Contains("丢弃"), $"物品菜单里有「丢弃」：{mt}");
+            scr.HideMenu();
+            Check(!scr.MenuOpen, "菜单能关掉");
+            scr.ShowAreaMenu(Zone.Floor, new Vector2(600f, 700f));
+            var at = scr.MenuTexts;
+            Check(at.Contains("整理物品") && at.Contains("全选"), $"区域菜单＝整理物品＋全选：{at}");
+            Check(scr.MenuZone == Zone.Floor, "区域菜单记得自己作用在哪个区");
+            scr.HideMenu();
+        }
+        if (stone2 != null)                                 // 详情卡用附魔石验：它才有"使用配置"
+        {
+            scr.ShowTip(stone2);
+            Check(scr.TooltipOn && scr.TooltipText.Contains("基础价格"), "详情卡：有「基础价格」一行");
+            Check(scr.TooltipText.Contains("附魔"), $"详情卡：列出使用配置（{scr.TooltipText.Replace("\n", " / ")}）");
+            Check(scr.TooltipText.Contains("剩余"), "详情卡：有容量的道具显示剩余");
+            scr.HideTip();
+            Check(!scr.TooltipOn, "详情卡能收起来");
+        }
 
         // ⑨ 旋转：Q／E 换朝向
         var rot = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("匕首"));
@@ -350,6 +414,21 @@ public class AppBootstrap : MonoBehaviour
         Check(scr.NpcShelfCount == 0, "客人离场后：他把自己柜台的货全部带走了");
         Check(scr.NameText.Contains("空闲") || scr.NameText.Contains("柜台"), "客人离场后：名字位置回「柜台空闲」（现在=" + scr.NameText + "）");
         Check(!scr.PanelOpen, "离场后台面清空：面板自动收起");
+
+        // ⑬ 垃圾桶过夜清空（放最后：这一步会真的推进一天）
+        var doomed = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30006)
+                     ?? st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && !i.Equipped);
+        Check(doomed != null, "手上还有东西可以丢进桶（验过夜清空）");
+        if (doomed != null)
+        {
+            scr.Discard(doomed);
+            Check(scr.TrashCount >= 1, $"睡前桶里有 {scr.TrashCount} 件（清空还没发生）");
+        }
+        if (scr.ModeNow != CounterScreen.Mode.Closed) scr.ClickShop();      // 先结束营业，才睡得着
+        scr.ClickSleep();
+        Check(scr.TrashCount == 0, $"过夜：垃圾桶清空（现在 {scr.TrashCount} 件）");
+        if (doomed != null) Check(!st.Items.Contains(doomed), "过夜清空＝那件真的从状态里移除（不可取回）");
+
         Debug.Log($"[自测] 结果：PASS {pass} · FAIL {fail}");
     }
 

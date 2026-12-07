@@ -16,6 +16,7 @@ namespace Game.UI
 
         readonly DemoState _state;
         readonly Transform _root;
+        readonly RectTransform _rootRt;                  // 叠层定位要用它（_root 只是 Transform）
         readonly Dictionary<Zone, RectTransform> _zones = new Dictionary<Zone, RectTransform>();
 
         Image _panel;
@@ -43,6 +44,8 @@ namespace Game.UI
         CounterScreen(Transform root, DemoState state)
         {
             _root = root;
+            _rootRt = root as RectTransform;
+            if (_rootRt == null) _rootRt = root.GetComponentInParent<RectTransform>();
             _state = state;
         }
 
@@ -67,8 +70,8 @@ namespace Game.UI
             BuildConsole();
             BuildBagModal();
 
-            // 四个格子区（坐标与格数全部读表）
-            foreach (var zone in new[] { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor })
+            // 五个格子区（坐标与格数全部读表）——垃圾桶也是固定区域（02 篇）
+            foreach (var zone in new[] { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor, Zone.Trash })
             {
                 var key = ZoneKey(zone);
                 if (!Tables.Layout.TryGetValue(key, out var row)) continue;
@@ -168,6 +171,8 @@ namespace Game.UI
                           new Vector2(sl.X, sl.Y), new Vector2(sl.W, sl.H), OnSleepClick,
                           "list_bg", new Color(0.5f, 0.44f, 0.38f));
             }
+
+            BuildOverlays02();          // 飘字 / 详情卡 / 右键菜单（最后加 = 在最上层）
         }
 
         /// <summary>
@@ -759,6 +764,8 @@ namespace Game.UI
                 case Zone.Npc: return "npc";
                 case Zone.Counter: return "counter";
                 case Zone.Floor: return "floor";
+                case Zone.Bag: return "bag";
+                case Zone.Trash: return "trash";
                 default: return "display";
             }
         }
@@ -1181,7 +1188,12 @@ namespace Game.UI
             _state.NpcStock.Add((30004, 9, 1));
             _state.NpcStock.Add((30001, 14, 0));
             if (_bubble != null) _bubble.text = $"第 {_state.Day} 天。（谁上场归调度篇，现在先用同一份名单）";
-            Debug.Log($"[柜台] 睡袋：进入第 {_state.Day} 天；今日名单已备好（夜间两段还没接）");
+            // **过夜：垃圾桶清空**（02 篇《丢弃规则》——进新的一天那一刻永久移除）
+            var cleared = _state.ClearTrash();
+            if (_source != null && !_state.Items.Contains(_source)) _source = null;
+            Selected.RemoveAll(x => !_state.Items.Contains(x));
+            if (cleared > 0) ShowToast(Tables.T("toast_trash_cleared", "垃圾桶已清空"));
+            Debug.Log($"[柜台] 睡袋：进入第 {_state.Day} 天；垃圾桶清掉 {cleared} 件（夜间两段还没接）");
             Refresh();
         }
 
@@ -1242,16 +1254,40 @@ namespace Game.UI
             var total = Total(mode);
             if (mode == Mode.Buy)
             {
-                if (_state.Cash < total) { Debug.Log("[柜台] " + Tables.T("cant_afford", "钱不够，买不下这件货")); return; }
+                if (_state.Cash < total) { ShowToast(Tables.T("cant_afford", "钱不够，买不下这件货")); return; }
                 _state.Cash -= total;
-                foreach (var it in batch) { it.Zone = Zone.Floor; it.Origin = null; }
+                var kept = false;
+                foreach (var it in batch)
+                {
+                    // **主物品栏满不影响买入**（本人 2026-12-07）：成交照常，放不下的**留在交易柜台**
+                    if (_map.FindSpot(Zone.Floor, it.Col, it.Row, it.Shape.W, it.Shape.H, it, out var c, out var r))
+                        MoveItem(it, Zone.Floor, c, r);
+                    else kept = true;
+                    it.Origin = null;
+                }
+                if (kept) ShowToast(Tables.T("toast_floor_full_kept", "主物品栏满了，货先留在台面"));
             }
             else
             {
+                // **卖出前先确认 NPC 物品柜台放得下**：放不下就不成交（本人 2026-12-07）
+                var snap = new List<(ItemInstance it, Zone z, int c, int r, string tag, Zone? org)>();
+                foreach (var it in batch)
+                {
+                    snap.Add((it, it.Zone, it.Col, it.Row, it.Tag, it.Origin));
+                    if (_map.FindSpot(Zone.Npc, it.Col, it.Row, it.Shape.W, it.Shape.H, it, out var c, out var r))
+                        MoveItem(it, Zone.Npc, c, r);
+                    else
+                    {
+                        foreach (var s in snap) { s.it.Zone = s.z; s.it.Col = s.c; s.it.Row = s.r; s.it.Tag = s.tag; s.it.Origin = s.org; }
+                        ShowToast(Tables.T("toast_npc_full", "他那边放不下了"));
+                        Refresh();
+                        return;
+                    }
+                }
                 var earned = Mathf.Min(_state.Budget, total);
                 _state.Cash += earned;
                 _state.Budget -= earned;
-                foreach (var it in batch) { it.Zone = Zone.Npc; it.Origin = null; }
+                foreach (var it in batch) it.Origin = null;
             }
             var who = _state.CurrentNpc != null ? _state.CurrentNpc.Name : "?";
             var folded = mode == Mode.Sell ? Mathf.Max(0, total - _budgetBefore) : 0;
@@ -1263,6 +1299,367 @@ namespace Game.UI
             if (_bubble != null) _bubble.text = Tables.T("bubble_deal", "「交易完成。还有别的货吗？」");   // 成交台词
             Debug.Log("[柜台] 结算：" + rec);
             Refresh();
+        }
+
+        // ===================== 02 篇：飘字 / 详情卡 / 右键菜单 / 装备态 / 垃圾桶 =====================
+
+        RectTransform _toastRt; Text _toastText; float _toastUntil;
+        RectTransform _tipRt; Text _tipText; ItemInstance _hoverItem; float _hoverAt; bool _tipOn;
+        RectTransform _menuRt; readonly List<Text> _menuLabel = new List<Text>();        readonly List<System.Action> _menuAct = new List<System.Action>();
+        readonly List<GameObject> _menuRows = new List<GameObject>();
+        ItemInstance _source;                       // 当前的"施加源"（组合第一件／装备态的长期选中）
+
+        public ItemInstance SourceOf => _source;
+        public int TrashCount { get { var n = 0; foreach (var i in _state.Items) if (i.Zone == Zone.Trash) n++; return n; } }
+        public int EquippedCount { get { var n = 0; foreach (var i in _state.Items) if (i.Equipped) n++; return n; } }
+        public bool TooltipOn => _tipOn;
+        public string TooltipText => _tipText != null ? _tipText.text : "";
+        /// <summary>当前菜单上真正显示的项（`a|b|`），自测与排查用。</summary>
+        public string MenuTexts
+        {
+            get
+            {
+                var s = "";
+                foreach (var t in _menuLabel) if (t != null && t.gameObject.activeSelf && t.text.Length > 0) s += t.text + "|";
+                return s;
+            }
+        }
+        public bool MenuOpen => _menuRt != null && _menuRt.gameObject.activeSelf;
+
+        (float x, float y, float w, float h) LayoutOr(string key, float x, float y, float w, float h)
+        {
+            if (Tables.Layout.TryGetValue(key, out var r)) return (r.X, r.Y, r.W, r.H);
+            return (x, y, w, h);
+        }
+
+        void BuildOverlays02()
+        {
+            var tc = LayoutOr("toast", 660f, 880f, 600f, 36f);
+            _toastRt = UiKit.Panel(_root, "toast", new Vector2(tc.x, tc.y), new Vector2(tc.w, tc.h),
+                                   "mode_bar_bg", new Color(0.24f, 0.21f, 0.18f, 0.94f)).rectTransform;
+            _toastText = UiKit.Label(_toastRt, "text", "", UiSkin.ThemePx("font_size_base", 17),
+                                     new Color(0.97f, 0.94f, 0.86f), Vector2.zero, new Vector2(tc.w, tc.h), TextAnchor.MiddleCenter);
+            _toastRt.gameObject.SetActive(false);
+
+            var tp = LayoutOr("tooltip", 0f, 0f, 300f, 240f);
+            _tipRt = UiKit.Panel(_root, "tooltip", Vector2.zero, new Vector2(tp.w, 120f),
+                                 "card_bg", new Color(0.94f, 0.90f, 0.80f, 0.98f)).rectTransform;
+            _tipText = UiKit.Label(_tipRt, "text", "", UiSkin.ThemePx("font_size_small", 15), Ink(),
+                                   new Vector2(10f, 8f), new Vector2(tp.w - 20f, 200f), TextAnchor.UpperLeft);
+            _tipRt.gameObject.SetActive(false);
+
+            var mp = LayoutOr("menu", 0f, 0f, 160f, 140f);
+            _menuRt = UiKit.Panel(_root, "menu", Vector2.zero, new Vector2(mp.w, 40f),
+                                  "panel_bg", new Color(0.91f, 0.86f, 0.76f, 0.98f), "panel_bg_sprite").rectTransform;
+            for (var i = 0; i < 6; i++)
+            {
+                var idx = i;
+                var btn = UiKit.Btn(_menuRt, "menu-" + i, "", UiSkin.ThemePx("font_size_small", 15),
+                                    new Vector2(4f, 4f + i * 32f), new Vector2(mp.w - 8f, 30f), () => OnMenuIndex(idx),
+                                    "list_bg", new Color(0.87f, 0.82f, 0.71f));
+                _menuLabel.Add(btn.GetComponentInChildren<Text>());
+                _menuRows.Add(btn.gameObject);
+            }
+            _menuRt.gameObject.SetActive(false);
+        }
+
+        // ---------- 飘字 ----------
+
+        public void ShowToast(string msg)
+        {
+            if (_toastText == null || string.IsNullOrEmpty(msg)) return;
+            _toastText.text = msg;
+            _toastRt.gameObject.SetActive(true);
+            _toastUntil = Time.unscaledTime + 2.4f;
+        }
+
+        /// <summary>每帧由输入层调用：飘字到期就收（**界面上真的能看见飘字**）。</summary>
+        public void TickOverlays()
+        {
+            if (_toastRt != null && _toastRt.gameObject.activeSelf && Time.unscaledTime > _toastUntil)
+                _toastRt.gameObject.SetActive(false);
+        }
+
+        // ---------- 详情卡（0.4 秒延迟，跟随鼠标） ----------
+
+        public void TickHover(Vector2 screen)
+        {
+            TickOverlays();
+            if (Dragging != null) { HideTip(); return; }
+            var hit = ItemAt(screen);
+            if (hit != _hoverItem) { _hoverItem = hit; _hoverAt = Time.unscaledTime; HideTip(); }
+            if (hit == null) return;
+            if (!_tipOn)
+            {
+                if (Time.unscaledTime - _hoverAt >= 0.4f) ShowTip(hit);
+                return;
+            }
+            MoveTip(screen);
+        }
+
+        public void HideTip() { _tipOn = false; if (_tipRt != null) _tipRt.gameObject.SetActive(false); }
+
+        public void ShowTip(ItemInstance it)
+        {
+            if (_tipRt == null || it == null || it.Def == null) return;
+            _tipText.text = TipText(it);
+            var lines = _tipText.text.Split('\n').Length;
+            _tipRt.sizeDelta = new Vector2(_tipRt.sizeDelta.x, 16f + lines * 22f);
+            _tipOn = true;
+            _tipRt.gameObject.SetActive(true);
+        }
+
+        /// <summary>详情卡的正文（02 篇《悬停看详情规则》：**不写形状行**）。</summary>
+        public string TipText(ItemInstance it)
+        {
+            if (it?.Def == null) return "";
+            var sb = new System.Text.StringBuilder();
+            sb.Append(it.Name).Append("   ").Append(it.Shape.W).Append('×').Append(it.Shape.H).Append('\n');
+            var tags = ItemRules.TagsOf(it.Def);
+            if (tags.Length > 0) sb.Append(tags).Append('\n');
+            sb.Append(Tables.T("lbl_price_base", "基础价格")).Append(' ').Append(it.Def.PriceBase).Append('\n');
+            foreach (var e in Tables.EffectsOf(it.Def.Id))
+                sb.Append(UseLine(e)).Append('\n');
+            if (it.Def.ChargeMax > 0)
+                sb.Append(Tables.T("lbl_charge", "剩余")).Append(' ').Append(it.Charge).Append('/').Append(it.Def.ChargeMax)
+                  .Append(ItemRules.IsShell(it) ? "   " + Tables.T("lbl_shell", "空壳") : "").Append('\n');
+            if (it.Equipped) sb.Append(Tables.T("lbl_equipped", "已装备")).Append('\n');
+            if (!string.IsNullOrEmpty(it.AttrsText())) sb.Append(it.AttrsText()).Append('\n');
+            if (ItemRules.IsContainer(it.Def))
+            {
+                sb.Append(ContainerKindCn(it.Def)).Append(" · ").Append(it.Def.InnerGrid);
+                if (OpenBagItem != null && OpenBagItem.Id == it.Id)
+                    sb.Append(" · ").Append(Tables.T("lbl_container_in", "里面")).Append(' ')
+                      .Append(BagItemCount).Append(' ').Append(Tables.T("lbl_pieces", "件"));
+                sb.Append('\n');
+            }
+            if (it.Zone == Zone.Trash) sb.Append(Tables.T("toast_trash_clear_hint", "明天会被清空")).Append('\n');
+            return sb.ToString().TrimEnd('\n');
+        }
+
+        static string UseLine(ItemEffect e)
+        {
+            var t = e.UseKind == "open" ? "打开" : e.UseKind == "use" ? "使用" : e.UseKind == "equip" ? "装备"
+                  : e.UseKind == "enchant" ? "附魔" : e.UseKind == "place" ? "摆放" : e.UseKind == "hold" ? "持有" : e.UseKind;
+            var obj = string.IsNullOrEmpty(e.TargetKind) || e.TargetKind == "none" ? "" : "（对象：" + e.TargetKind + "）";
+            var cost = ItemRules.CostOf(e);
+            return "· " + t + obj + (cost > 0 ? "  消耗 " + cost : "") + (string.IsNullOrEmpty(e.Desc) ? "" : "  " + e.Desc);
+        }
+
+        void MoveTip(Vector2 screen)
+        {
+            if (_tipRt == null) return;
+            const float pad = 16f;
+            var size = _rootRt.rect.size;
+            var w = _tipRt.sizeDelta.x; var h = _tipRt.sizeDelta.y;
+            var x = screen.x + pad; var y = screen.y + pad;
+            if (x + w > size.x) x = screen.x - pad - w;      // 贴边改到光标另一侧
+            if (y + h > size.y) y = screen.y - pad - h;
+            var tl = RootTopLeftOf(screen);
+            _tipRt.anchoredPosition = new Vector2(tl.x + (x - screen.x), -(tl.y + (y - screen.y)));
+        }
+
+        /// <summary>屏幕点 → _root 里"左上为原点、y 向下"的坐标。</summary>
+        Vector2 RootTopLeftOf(Vector2 screen)
+        {
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_rootRt, screen, null, out var local);
+            var size = _rootRt.rect.size;
+            return new Vector2(local.x + size.x * 0.5f, size.y * 0.5f - local.y);
+        }
+
+        // ---------- 右键菜单（物品／区域两种） ----------
+
+        void ShowMenu(Vector2 screen, List<(string text, System.Action act)> entries)
+        {
+            if (_menuRt == null) return;
+            _menuAct.Clear();
+            for (var i = 0; i < _menuRows.Count; i++)
+            {
+                var on = i < entries.Count;
+                _menuRows[i].SetActive(on);
+                _menuLabel[i].text = on ? entries[i].text : "";
+            }
+            for (var i = 0; i < entries.Count && i < 6; i++) _menuAct.Add(entries[i].act);
+            _menuRt.sizeDelta = new Vector2(_menuRt.sizeDelta.x, 8f + entries.Count * 32f);
+            var tl = RootTopLeftOf(screen);
+            var size = _rootRt.rect.size;
+            var w = _menuRt.sizeDelta.x; var h = _menuRt.sizeDelta.y;
+            var x = tl.x + 4f; var y = tl.y + 4f;
+            if (x + w > size.x) x = tl.x - w - 4f;
+            if (y + h > size.y) y = tl.y - h - 4f;
+            _menuRt.anchoredPosition = new Vector2(x, -y);
+            _menuRt.gameObject.SetActive(true);
+        }
+
+        public void HideMenu() { if (_menuRt != null) _menuRt.gameObject.SetActive(false); }
+
+        void OnMenuIndex(int i)
+        {
+            var act = (i >= 0 && i < _menuAct.Count) ? _menuAct[i] : null;
+            HideMenu();
+            act?.Invoke();
+        }
+
+        /// <summary>物品菜单：使用 / 装备（或取消装备）/ 丢弃。</summary>
+        public void ShowItemMenu(ItemInstance it, Vector2 screen)
+        {
+            if (it?.Def == null) return;
+            var list = new List<(string, System.Action)>();
+            if (Tables.HasUse(it.Def.Id, "use") || Tables.HasUse(it.Def.Id, "enchant") || Tables.HasUse(it.Def.Id, "upgrade"))
+                list.Add((Tables.T("menu_use", "使用"), () => UsePrimary(it)));
+            if (Tables.HasUse(it.Def.Id, "equip") || Tables.HasUse(it.Def.Id, "enchant"))
+                list.Add(it.Equipped ? (Tables.T("menu_unequip", "取消装备"), (System.Action)(() => ToggleEquip(it)))
+                                     : (Tables.T("menu_equip", "装备"), (System.Action)(() => ToggleEquip(it))));
+            list.Add((Tables.T("menu_discard", "丢弃"), () => Discard(it)));
+            ShowMenu(screen, list);
+            _menuZone = null;
+        }
+
+        /// <summary>区域菜单：整理物品 / 全选（起步两项）。</summary>
+        public void ShowAreaMenu(Zone zone, Vector2 screen)
+        {
+            var list = new List<(string, System.Action)>
+            {
+                (Tables.T("menu_tidy", "整理物品"), () => { TidyZone(zone); ShowToast(Tables.T("toast_tidy", "整理好了")); }),
+                (Tables.T("menu_select_all", "全选"), () => { SelectAllIn(zone); ShowToast(Tables.T("toast_select_all", "已全选")); }),
+            };
+            ShowMenu(screen, list);
+            _menuZone = zone;
+        }
+
+        Zone? _menuZone;
+        public Zone? MenuZone => _menuZone;
+
+        // ---------- 主交互（双击）／物品间交互 ----------
+
+        /// <summary>
+        /// **双击＝主交互**（02 篇）：打开（容器／机械）／使用（消耗品）／装备／附魔源进入装备态。
+        /// </summary>
+        public bool UsePrimary(ItemInstance it)
+        {
+            if (it?.Def == null) return false;
+            if (Tables.HasUse(it.Def.Id, "open"))
+            {
+                if (OpenContainer(it)) { ShowToast(ContainerKindCn(it.Def) + " 打开了"); return true; }
+            }
+            if (Tables.HasUse(it.Def.Id, "enchant")) { ArmSource(it); return true; }
+            if (Tables.HasUse(it.Def.Id, "equip")) { ToggleEquip(it); return true; }
+            var use = ItemRules.EffectOf(it.Def.Id, "use");
+            if (use != null) { ApplyUse(it, use); return true; }
+            return false;
+        }
+
+        /// <summary>消耗品：跑一次效果，**再扣 1 件**（数量归 0 就移除）。</summary>
+        void ApplyUse(ItemInstance it, ItemEffect e)
+        {
+            var what = ItemRules.ApplyEffect(e, it);
+            if (e.EffectType == "grant_money") _state.Cash += ItemRules.ParamInt(e.EffectParams, "value", 0);
+            var name = it.Name;
+            if (it.Equipped) it.Equipped = false;
+            if (_source == it) _source = null;
+            _state.Items.Remove(it);                       // 一件＝一个实例（堆叠系统还没做）
+            Selected.Remove(it);
+            ShowToast($"{name}：{what}");
+            Refresh();
+        }
+
+        /// <summary>附魔源进入**装备态**（长期选中）：之后连续单击别的物品就能逐件施加。</summary>
+        public void ArmSource(ItemInstance it)
+        {
+            if (it == null) return;
+            _source = it;
+            it.Equipped = true;
+            SetSelected(new List<ItemInstance> { it });
+            ShowToast(Tables.T("hint_select_target", "再点一件要作用的对象"));
+            Refresh();
+        }
+
+        /// <summary>装备／卸下（容器＝外出携带用的那个；工具＝装备态）。**装备位起步 1 个。**</summary>
+        public void ToggleEquip(ItemInstance it)
+        {
+            if (it?.Def == null) return;
+            if (!it.Equipped)
+                foreach (var other in _state.Items)
+                    if (other != it && other.Equipped) other.Equipped = false;      // 装备位＝1：装新的先卸旧的
+            it.Equipped = !it.Equipped;
+            if (it.Equipped) { _source = it; SetSelected(new List<ItemInstance> { it }); }
+            else if (_source == it) _source = null;
+            ShowToast(it.Equipped ? Tables.T("lbl_equipped", "已装备") : Tables.T("menu_unequip", "取消装备"));
+            Refresh();
+        }
+
+        /// <summary>
+        /// **单击一件物品**：容器＝打开；其余＝选中，并按《物品间交互规则》配成"施加源＋对象"再执行。
+        /// 返回 true 表示这一下已经"做完"（不用再走默认选中）。
+        /// </summary>
+        public bool ClickItem(ItemInstance it)
+        {
+            if (it?.Def == null) return false;
+            if (ItemRules.IsContainer(it.Def)) { OpenContainer(it); return true; }
+            if (_source == null)
+            {
+                _source = it;
+                SetSelected(new List<ItemInstance> { it });
+                ShowToast(Tables.T("hint_select_target", "再点一件要作用的对象"));
+                return true;
+            }
+            if (_source == it)
+            {
+                if (it.Equipped) return true;                 // 装备态：再点自己不动
+                _source = null; SetSelected(new List<ItemInstance>()); HideTip();
+                return true;
+            }
+            var src = _source;
+            var armed = src.Equipped;                          // 装备态才连做
+            if (!TryApply(src, it)) return true;
+            if (armed) { SetSelected(new List<ItemInstance> { src }); }
+            else { _source = null; SetSelected(new List<ItemInstance>()); }
+            return true;
+        }
+
+        /// <summary>把 <paramref name="src"/> 施加到 <paramref name="dst"/>（附魔石头→剑）。</summary>
+        public bool TryApply(ItemInstance src, ItemInstance dst)
+        {
+            if (src?.Def == null || dst?.Def == null || src == dst) return false;
+            var e = ItemRules.EnchantFor(src.Def, dst.Def);
+            if (e == null) { ShowToast(Tables.T("toast_enchant_bad", "这个只能附在武器或护甲上")); return false; }
+            if (!ItemRules.HasChargeFor(src, e)) { ShowToast(Tables.T("toast_shell", "空壳（要先充能才能再附魔）")); return false; }
+            ItemRules.SpendCharge(src, e);
+            var what = ItemRules.ApplyEffect(e, dst);
+            ShowToast($"{src.Name} → {dst.Name}：{what}");
+            Refresh();
+            return true;
+        }
+
+        /// <summary>框选一批对象：对框住的每一件各施加一次（**任一件不合法就整批不动**）。</summary>
+        public int ApplyToSelection()
+        {
+            if (_source == null) return 0;
+            var targets = new List<ItemInstance>();
+            foreach (var it in Selected) if (it != _source && ItemRules.EnchantFor(_source.Def, it.Def) != null) targets.Add(it);
+            if (targets.Count == 0) { ShowToast(Tables.T("toast_enchant_bad", "这个只能附在武器或护甲上")); return 0; }
+            var e = ItemRules.EnchantFor(_source.Def, targets[0].Def);
+            foreach (var t in targets)
+                if (!ItemRules.HasChargeFor(_source, e)) { ShowToast(Tables.T("toast_shell", "空壳（要先充能才能再附魔）")); return 0; }
+            var n = 0;
+            foreach (var t in targets) { if (!TryApply(_source, t)) break; n++; }
+            _source = _source.Equipped ? _source : null;
+            Refresh();
+            return n;
+        }
+
+        /// <summary>丢弃（Delete 或拖进垃圾桶）：进桶、不弹确认；桶满就弹回。</summary>
+        public bool Discard(ItemInstance it)
+        {
+            if (it == null) return false;
+            if (!_map.FindSpot(Zone.Trash, 0, 0, it.Shape.W, it.Shape.H, it, out var c, out var r))
+            { ShowToast(Tables.T("toast_trash_full", "垃圾桶满了")); return false; }
+            if (it.Equipped) it.Equipped = false;
+            if (_source == it) _source = null;
+            MoveItem(it, Zone.Trash, c, r);
+            ShowToast(Tables.T("toast_discard", "已丢进垃圾桶"));
+            Refresh();
+            return true;
         }
     }
 }

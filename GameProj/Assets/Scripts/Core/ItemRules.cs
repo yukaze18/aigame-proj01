@@ -19,6 +19,20 @@ namespace Game.Core
         public static bool HasTag(Item def, string tag)
             => def?.Tags != null && def.Tags.Contains(tag);
 
+        /// <summary>详情卡上的方括号标签（kind / sub_kind / tags 合成，可重叠多类）。</summary>
+        public static string TagsOf(Item def)
+        {
+            if (def == null) return "";
+            var list = new List<string>();
+            void Add(string s) { if (!string.IsNullOrEmpty(s) && !list.Contains(s)) list.Add(s); }
+            if (def.Tags != null) foreach (var t in def.Tags) Add(t);
+            Add(def.Kind);
+            Add(def.SubKind);
+            var sb = new System.Text.StringBuilder();
+            foreach (var t in list) sb.Append('[').Append(t).Append("] ");
+            return sb.ToString().TrimEnd();
+        }
+
         /// <summary>是不是容器（有 inner_grid）。</summary>
         public static bool IsContainer(Item def)
             => def != null && !string.IsNullOrEmpty(def.InnerGrid);
@@ -131,6 +145,55 @@ namespace Game.Core
             return list;
         }
 
+        // ---------- 物品间交互（附魔／施加） ----------
+
+        /// <summary>`target_kind` 匹配对象：可以是 **标签 / kind / sub_kind**，逗号分隔，命中任一即算。</summary>
+        public static bool TargetMatches(string targetKind, Item target)
+        {
+            if (target == null || string.IsNullOrEmpty(targetKind)) return false;
+            if (targetKind == "self") return true;
+            if (targetKind == "none") return false;
+            foreach (var k in targetKind.Split(',', '，', '|'))
+            {
+                var t = k.Trim();
+                if (t.Length == 0) continue;
+                if (t == target.Kind || t == target.SubKind) return true;
+                if (HasTag(target, t)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>找到"这件施加源能作用到那件对象"的那条配置（按 id 升序取第一条）。</summary>
+        public static ItemEffect EnchantFor(Item source, Item target)
+        {
+            if (source == null || target == null) return null;
+            foreach (var e in Tables.EffectsOf(source.Id))
+            {
+                if (e.UseKind != "enchant" && e.UseKind != "use") continue;
+                if (TargetMatches(e.TargetKind, target)) return e;
+            }
+            return null;
+        }
+
+        /// <summary>把效果写进目标（现在做 `add_attr`；钱的增减由界面层管）。返回给玩家看的一句话。</summary>
+        public static string ApplyEffect(ItemEffect e, ItemInstance target)
+        {
+            if (e == null || target == null) return "";
+            switch (e.EffectType)
+            {
+                case "add_attr":
+                    var attr = ParseParams(e.EffectParams).TryGetValue("attr", out var a) && a.Length > 0 ? a : "attr";
+                    var val = ParamInt(e.EffectParams, "value", 1);
+                    var cur = target.Attrs.TryGetValue(attr, out var c) ? c : 0;
+                    target.Attrs[attr] = cur + val;
+                    return attr + " +" + val;
+                case "grant_money":
+                    return "钱 +" + ParamInt(e.EffectParams, "value", 0);
+                default:
+                    return e.EffectType;
+            }
+        }
+
         // ---------- Ctrl 快捷移动（店铺场景） ----------
 
         /// <summary>
@@ -150,6 +213,8 @@ namespace Game.Core
                     return Zone.Floor;                                     // 容器里 → 取出来
                 case Zone.Display:
                     return Zone.Floor;                                     // 展示柜 → 玩家的货归位
+                case Zone.Trash:
+                    return Zone.Floor;                                     // 垃圾桶 → 取回
                 case Zone.Floor:
                     return lastOpenedContainer ?? Zone.Counter;            // 主物品栏 → 最近打开的容器，没有就上台面
                 default:

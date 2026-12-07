@@ -5,7 +5,7 @@ namespace Game.Core
 {
     public static class Zones
     {
-        public static readonly Zone[] All = { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor, Zone.Bag };
+        public static readonly Zone[] All = { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor, Zone.Bag, Zone.Trash };
 
         public static string Key(Zone z)
         {
@@ -15,6 +15,7 @@ namespace Game.Core
                 case Zone.Counter: return "counter";
                 case Zone.Floor: return "floor";
                 case Zone.Bag: return "bag";
+                case Zone.Trash: return "trash";
                 default: return "display";
             }
         }
@@ -27,6 +28,7 @@ namespace Game.Core
                 case "counter": return Zone.Counter;
                 case "floor": return Zone.Floor;
                 case "bag": return Zone.Bag;
+                case "trash": return Zone.Trash;
                 default: return Zone.Display;
             }
         }
@@ -167,6 +169,10 @@ namespace Game.Core
             LastReason = null;
             if (it == null) { LastReason = "这里放不下这个东西"; return false; }
             if (it.Zone == to) return true;
+
+            if (to == Zone.Trash) return true;                       // 任意区域 → 垃圾桶：丢弃（单向）
+            if (it.Zone == Zone.Trash)                               // 垃圾桶 → 取回
+                return to == Zone.Floor || to == Zone.Display;
 
             if (to == Zone.Bag)
             {

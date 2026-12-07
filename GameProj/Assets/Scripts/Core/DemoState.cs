@@ -3,7 +3,7 @@ using Game.Data;
 
 namespace Game.Core
 {
-    public enum Zone { Npc, Counter, Floor, Display, Bag }
+    public enum Zone { Npc, Counter, Floor, Display, Bag, Trash }
 
     /// <summary>摆在某个格子区里的一件货。</summary>
     public class ItemInstance
@@ -20,8 +20,21 @@ namespace Game.Core
         public ItemShape Shape;
         /// <summary>运行时剩余容量（有 charge_max 的道具；扣到 0 = 空壳，物品不消失）。</summary>
         public int Charge;
+        /// <summary>**装备态**（双击装备／附魔源长期选中；右键取消）。</summary>
+        public bool Equipped;
+        /// <summary>附魔等施加后的属性加成（属性名 → 数值）。</summary>
+        public Dictionary<string, int> Attrs = new Dictionary<string, int>();
 
         public string Name => Def != null ? Def.Name : ("#" + Id);
+
+        /// <summary>属性加成的可读串（详情卡与自测用）。</summary>
+        public string AttrsText()
+        {
+            if (Attrs == null || Attrs.Count == 0) return "";
+            var parts = new List<string>();
+            foreach (var kv in Attrs) parts.Add(kv.Key + "+" + kv.Value);
+            return string.Join(" ", parts);
+        }
     }
 
     /// <summary>
@@ -92,6 +105,14 @@ namespace Game.Core
             s.Place(Zone.Floor, 3, 5, 30014);    // 空瓶 1×1
             s.Place(Zone.Floor, 12, 5, 30015);   // 皮甲 2×2（附魔对象：armor）
             return s;
+        }
+
+        /// <summary>过夜：**垃圾桶清空**（02 篇《丢弃规则》——进新的一天那一刻永久移除，不可取回）。返回清掉几件。</summary>
+        public int ClearTrash()
+        {
+            var doomed = Items.FindAll(i => i.Zone == Zone.Trash);
+            foreach (var it in doomed) Items.Remove(it);
+            return doomed.Count;
         }
 
         public ItemInstance Place(Zone zone, int col, int row, int itemId)

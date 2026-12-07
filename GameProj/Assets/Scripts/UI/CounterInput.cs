@@ -24,6 +24,7 @@ namespace Game.UI
         Vector2 _pressPos;
         ItemInstance _lastClicked;
         float _lastClickAt = -9f;
+        bool _doubleHandled;
 
         // 框选
         bool _marquee;
@@ -39,10 +40,45 @@ namespace Game.UI
             if (_screen == null) return;
             var screen = (Vector2)Input.mousePosition;
 
-            // ---- 按下 ----
+            _screen.TickHover(screen);            // 详情卡 0.4 秒延迟 + 飘字到期
+
+            // ---- 右键：物品菜单 / 区域菜单（02 篇《右键菜单规则》）----
+            if (Input.GetMouseButtonDown(1))
+            {
+                var hitR = _screen.ItemAt(screen);
+                if (hitR != null) _screen.ShowItemMenu(hitR, screen);
+                else
+                {
+                    var z = _screen.ZoneAt(screen);
+                    if (z.HasValue) _screen.ShowAreaMenu(z.Value, screen);
+                    else _screen.HideMenu();
+                }
+            }
+
+            // ---- Delete：把光标下那件丢进垃圾桶 ----
+            if (Input.GetKeyDown(KeyCode.Delete))
+            {
+                var hitD = _screen.ItemAt(screen);
+                if (hitD != null) _screen.Discard(hitD);
+            }
+
+            // ---- 左键按下 ----
             if (Input.GetMouseButtonDown(0))
             {
                 var hit = _screen.ItemAt(screen);
+                if (_screen.MenuOpen) _screen.HideMenu();          // 点别处就关菜单
+
+                // **双击＝主交互**（02 篇：使用／装备／打开；容器双击也打开）
+                if (hit != null && hit == _lastClicked && Time.unscaledTime - _lastClickAt <= DoubleClickSeconds)
+                {
+                    _doubleHandled = true;
+                    _lastClicked = null;
+                    _screen.UsePrimary(hit);
+                    _pressed = null; _holding = false;
+                    return;
+                }
+                _lastClicked = hit;
+                _lastClickAt = Time.unscaledTime;
 
                 var alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
                 if (hit != null && alt)
@@ -88,17 +124,9 @@ namespace Game.UI
                 else if (Input.GetMouseButtonUp(0))
                 {
                     _screen.SetPressed(_pressed, false);
-                    // **单击＝打开或选中**（02 篇）：容器与机械单击就打开界面；其余物品进入选中态
-                    if (_pressed.Def != null && !string.IsNullOrEmpty(_pressed.Def.InnerGrid))
-                    {
-                        _screen.OpenContainer(_pressed);
-                        _lastClicked = _pressed; _lastClickAt = Time.unscaledTime;
-                    }
-                    else
-                    {
-                        _screen.SetSelected(new List<ItemInstance> { _pressed });   // 短按 = 只选它
-                        _lastClicked = _pressed; _lastClickAt = Time.unscaledTime;
-                    }
+                    // **单击＝打开或选中**（02 篇）：容器单击就打开；其余＝选中并配成"施加源＋对象"再执行
+                    if (_doubleHandled) _doubleHandled = false;
+                    else _screen.ClickItem(_pressed);
                     _holding = false; _pressed = null;
                 }
             }
@@ -111,6 +139,8 @@ namespace Game.UI
                 {
                     _screen.MarqueeShow(_marqueeStart, screen, false);
                     _screen.SelectInRect(_marqueeStart, screen);               // 框住的高亮；没框到就清空
+                    // 已经选了"施加源"时：框住一批对象 → **逐件施加一次**（02 篇《物品间交互规则》）
+                    if (_screen.SourceOf != null) _screen.ApplyToSelection();
                     _marquee = false;
                 }
             }
