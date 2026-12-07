@@ -314,6 +314,48 @@
       "kind": "color",
       "value": "#7ED957",
       "desc": "02 篇：拖附魔石时给可附魔对象描绿边"
+    },
+    {
+      "key": "item_bg_material",
+      "cn": "材料底色（木/布/皮）",
+      "kind": "color",
+      "value": "#8C7A4B",
+      "desc": "02 篇：物品按 kind 上色"
+    },
+    {
+      "key": "item_bg_product",
+      "cn": "成品底色（药水/菜/装备）",
+      "kind": "color",
+      "value": "#5F8F72",
+      "desc": ""
+    },
+    {
+      "key": "item_bg_treasure",
+      "cn": "宝物底色",
+      "kind": "color",
+      "value": "#B08A3E",
+      "desc": ""
+    },
+    {
+      "key": "item_bg_tool",
+      "cn": "工具底色",
+      "kind": "color",
+      "value": "#7A8AA0",
+      "desc": ""
+    },
+    {
+      "key": "item_bg_bag",
+      "cn": "容器/背包底色",
+      "kind": "color",
+      "value": "#8A6E8F",
+      "desc": ""
+    },
+    {
+      "key": "item_bg_storage",
+      "cn": "储藏区底色",
+      "kind": "color",
+      "value": "#6E7F8F",
+      "desc": ""
     }
   ]
 }

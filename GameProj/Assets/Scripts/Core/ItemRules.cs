@@ -232,6 +232,9 @@ namespace Game.Core
                     return attr + " +" + val;
                 case "grant_money":
                     return "钱 +" + ParamInt(e.EffectParams, "value", 0);
+                case "notify":
+                    // 只飘一句话，不改任何数（药水这类"先占位、效果以后拓展"的用它）
+                    return ParseParams(e.EffectParams).TryGetValue("text", out var msg) && msg.Length > 0 ? msg : "已使用";
                 default:
                     return e.EffectType;
             }

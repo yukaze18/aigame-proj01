@@ -54,7 +54,7 @@ public class AppBootstrap : MonoBehaviour
         }
         // 截图用：-stageUi 摆出深色详情卡 ＋ 深色右键菜单；-stageDrag 摆出"拖附魔石＋目标绿边"
         if (System.Array.IndexOf(args, "-stageUi") >= 0 || System.Array.IndexOf(args, "-stageDrag") >= 0
-            || System.Array.IndexOf(args, "-stageTip") >= 0)
+            || System.Array.IndexOf(args, "-stageTip") >= 0 || System.Array.IndexOf(args, "-stageSelect") >= 0)
         {
             input.enabled = false;          // 截图阶段：停掉输入层，画面才定得住（否则悬停逻辑会把详情卡收掉）
             var stoneI = state.Items.Find(i => i.Def != null && i.Def.Id == 30009);
@@ -67,6 +67,9 @@ public class AppBootstrap : MonoBehaviour
             // 只拍深色详情卡（菜单开着时按新口径会把它收掉，所以单开一个开关）
             if (System.Array.IndexOf(args, "-stageTip") >= 0 && stoneI != null)
                 screen.ShowTipAt(stoneI, screen.ItemScreenPoint(stoneI));
+            // 拍"单击选中附魔石 → 目标描绿边"（不拖动）
+            if (System.Array.IndexOf(args, "-stageSelect") >= 0 && stoneI != null)
+                screen.ClickItem(stoneI);
             if (System.Array.IndexOf(args, "-stageDrag") >= 0 && stoneI != null && swordI != null)
             {
                 screen.BeginDrag(stoneI);
@@ -312,10 +315,15 @@ public class AppBootstrap : MonoBehaviour
         // ⑧d 02 篇第八版：深色菜单/详情卡 · 菜单开着不弹详情 · 容器开关式 · 拖附魔石给目标描绿边
         if (bag != null)
         {
+            scr.CloseAllContainer();
             Check(scr.OpenContainer(bag) && scr.IsWindowOpen(bag), "（前置）背包窗口开着");
             Check(!scr.ToggleContainer(bag) && !scr.IsWindowOpen(bag), "再单击同一件容器＝关掉（开关式）");
-            scr.OpenContainer(bag);
-            Check(scr.ToggleContainer(bag) == false && !scr.IsWindowOpen(bag), "开关是来回的：再点一次又关掉");
+            // **用户的真实路径**：ClickItem 一次开、再一次关
+            scr.CloseAllContainer();
+            scr.ClickItem(bag);
+            Check(scr.IsWindowOpen(bag), "单击容器＝打开（真实点击路径）");
+            scr.ClickItem(bag);
+            Check(!scr.IsWindowOpen(bag), "再单击同一件容器＝关掉（真实点击路径）");
         }
         var sword8 = st.Items.Find(i => i.Def != null && i.Def.Id == 30008);
         var stone8 = st.Items.Find(i => i.Def != null && i.Def.Id == 30009);
@@ -436,25 +444,53 @@ public class AppBootstrap : MonoBehaviour
         {
             scr.ClearSource();                                          // 从干净状态开始测附魔
             stone2.Charge = 5;
-            scr.ClickItem(stone2);                                      // 单击 = 配"施加源"
+            sword.Enchanted = false; sword.Attrs.Clear();
+            var armorX = st.Items.Find(i => i.Def != null && i.Def.Id == 30015);
+            if (armorX != null) { armorX.Enchanted = false; armorX.Attrs.Clear(); }
+
+            scr.ClickItem(stone2);                                      // 单击＝选中成"施加源"
             Check(scr.SourceOf == stone2, "单击附魔石：成为当前的施加源");
-            scr.ClickItem(sword);                                       // 再点对象 → 执行
+            Check(scr.WouldHighlightAsTarget(sword), "选中后**不用拖**：可附魔的长剑已经描绿边");
+            scr.ClickItem(sword);                                       // 再点对象 → 施加一次
             Check(sword.Attrs.ContainsKey("atk") && sword.Attrs["atk"] == 5,
                   $"附魔：长剑 atk = {(sword.Attrs.TryGetValue("atk", out var a0) ? a0 : 0)}（+5）");
             Check(stone2.Charge == 3, $"附魔扣容量：5 → {stone2.Charge}（cost=2）");
-            Check(scr.SourceOf == null, "一次组合执行完：解除选中（施加源清空）");
+            Check(sword.Enchanted, "附过的物品进入「已附魔」状态");
+            Check(scr.SourceOf == null, "一次性：施加完自动取消选中");
 
-            scr.UsePrimary(stone2);                                     // 双击 = 主交互：附魔源进入装备态
-            Check(stone2.Equipped && scr.SourceOf == stone2, "双击附魔石：进入装备态（长期选中）");
-            scr.ClickItem(sword);
-            Check(sword.Attrs["atk"] == 10, $"装备态下连续单击：长剑 atk = {sword.Attrs["atk"]}（再 +5）");
-            Check(stone2.Charge == 1, $"连做也扣容量：→ {stone2.Charge}");
-            scr.ToggleEquip(stone2);                                    // 右键菜单的"取消装备"走同一个开关
-            Check(!stone2.Equipped && scr.SourceOf == null, "取消装备：装备态解除、施加源清空");
             scr.ClickItem(stone2);
+            Check(!scr.WouldHighlightAsTarget(sword), "已附魔的不再是目标（不再描绿边）");
             scr.ClickItem(sword);
-            Check(sword.Attrs["atk"] == 10 && stone2.Charge == 1, "剩 1 点不够扣 2：这次不生效（置灰＋飘字）");
+            Check(sword.Attrs["atk"] == 5 && stone2.Charge == 3, "已附魔不能重复附（攻击和容量都不变）");
+
+            // 装备态：**持续选中**，可以连续施加到别的目标，直到右键取消
+            scr.ClearSource();
+            scr.UsePrimary(stone2);                                     // 双击＝装备态（持久选中）
+            Check(stone2.Equipped && scr.SourceOf == stone2, "双击附魔石：装备态（持续选中）");
+            if (armorX != null)
+            {
+                Check(scr.WouldHighlightAsTarget(armorX), "装备态下：皮甲被描绿边");
+                scr.ClickItem(armorX);
+                Check(armorX.Attrs.ContainsKey("def") && armorX.Attrs["def"] == 3, "连续施加：皮甲 def +3");
+                Check(stone2.Charge == 2, $"扣的是这条配置的 cost（1）：→ {stone2.Charge}");
+                Check(scr.SourceOf == stone2, "装备态下施加完仍保持选中");
+            }
+            scr.ToggleEquip(stone2);                                    // 右键「取消装备」走同一个开关
+            Check(!stone2.Equipped && scr.SourceOf == null, "取消装备：装备态解除、施加源清空");
         }
+
+        // 药水：用掉就销毁 ＋ 飘字（效果先不管，本人 2026-12-07）
+        var potionUse = st.Items.Find(i => i.Def != null && i.Def.Id == 30001);
+        if (potionUse != null)
+        {
+            var n0 = st.Items.Count;
+            scr.UsePrimary(potionUse);
+            Check(!st.Items.Contains(potionUse) && st.Items.Count == n0 - 1, "药水：使用后被销毁（数量 -1）");
+        }
+
+        // 物品按类别上色（方便测试）
+        Check(CounterScreen.ItemTint(Tables.Item(30001)) != CounterScreen.ItemTint(Tables.Item(30003)),
+              "物品按 kind 上色：成品与宝物不是同一个底色");
 
         // 垃圾桶：丢进去 → 取回 → 再丢 → 过夜清空
         var bottle = st.Items.Find(i => i.Def != null && i.Def.Id == 30014);

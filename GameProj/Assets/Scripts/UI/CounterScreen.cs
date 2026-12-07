@@ -582,18 +582,25 @@ namespace Game.UI
         }
 
         /// <summary>按下/松开的即时反馈（描边）——让"按到了"马上看得见。</summary>
+        readonly Dictionary<int, Color> _pressedTint = new Dictionary<int, Color>();
+
         public void SetPressed(ItemInstance it, bool pressed)
         {
             if (it == null) return;
+            if (ItemRules.IsContainer(it.Def)) return;          // 容器：按下不闪边（单击＝开关，别干扰）
             if (!_itemViews.TryGetValue(it.Id, out var rt)) return;
-            var ol = rt.GetComponent<Outline>();
+            var img = rt.GetComponent<Image>();
+            if (img == null) return;
             if (pressed)
             {
-                if (ol == null) ol = rt.gameObject.AddComponent<Outline>();
-                ol.effectColor = new Color(0.95f, 0.92f, 0.70f);
-                ol.effectDistance = new Vector2(2f, 2f);
+                if (!_pressedTint.ContainsKey(it.Id)) _pressedTint[it.Id] = img.color;
+                img.color = Color.Lerp(img.color, Color.white, 0.35f);   // 只"提亮"一下，不抢 Outline（绿边/选中/装备都用 Outline）
             }
-            else if (ol != null && !Selected.Contains(it)) Object.Destroy(ol);
+            else if (_pressedTint.TryGetValue(it.Id, out var c0))
+            {
+                img.color = c0;
+                _pressedTint.Remove(it.Id);
+            }
         }
 
         public bool PointerOverList(Vector2 screen)
@@ -788,6 +795,9 @@ namespace Game.UI
         {
             if (it == null) return;
             Dragging = it;
+            // 拖起"施加源"也算它"在场"：可作用的目标要立刻描绿边（本人 2026-12-07）
+            if (_source == null && it.Def != null && Tables.HasUse(it.Def.Id, "enchant")) _source = it;
+            Refresh();                     // 重画一次让绿边出现（视图要在下面重新取，所以放这里安全）
             _dragOffset.Clear();
             if (Selected.Count > 1 && Selected.Contains(it))
             {
@@ -816,23 +826,6 @@ namespace Game.UI
                 rt.anchoredPosition = new Vector2(tl.x, -tl.y);
                 var img = rt.GetComponent<Image>();
                 if (img != null) img.color = new Color(img.color.r, img.color.g, img.color.b, 0.8f);
-            }
-            // 拿起后立刻给"能被它作用的目标"描绿边——**不整屏重画**（那会把正在拖的这个视图销毁）
-            HighlightTargetsFor(it);
-        }
-
-        /// <summary>拖着"施加源"时：给所有能被它作用的物品描绿边（本人 2026-12-07）。</summary>
-        void HighlightTargetsFor(ItemInstance src)
-        {
-            if (src?.Def == null) return;
-            foreach (var other in _state.Items)
-            {
-                if (other == src || other.Def == null) continue;
-                if (ItemRules.EnchantFor(src.Def, other.Def) == null) continue;
-                if (!_itemViews.TryGetValue(other.Id, out var rt) || rt == null) continue;
-                var ol = rt.gameObject.AddComponent<Outline>();
-                ol.effectColor = UiSkin.ThemeColor("target_ok", new Color(0.49f, 0.85f, 0.34f));
-                ol.effectDistance = new Vector2(3f, 3f);
             }
         }
 
@@ -1169,7 +1162,8 @@ namespace Game.UI
             var size = new Vector2(it.W * cp + (it.W - 1) * gap, it.H * cp + (it.H - 1) * gap);
             var pos = new Vector2(it.Col * (cp + gap), it.Row * (cp + gap));
             var icon = UiSkin.ItemIcon(it.Def);
-            var img = UiKit.Panel(zoneRt, "item-" + it.Id, pos, size, "item_bg", new Color(0.49f, 0.55f, 0.42f));
+            var tintKey = it.Def != null && !string.IsNullOrEmpty(it.Def.Kind) ? "item_bg_" + it.Def.Kind : "item_bg";
+            var img = UiKit.Panel(zoneRt, "item-" + it.Id, pos, size, tintKey, ItemTint(it.Def));
             if (icon != null) { img.sprite = icon; img.color = Color.white; }
             var t = UiKit.Label(img.transform, "name", it.Name, UiSkin.ThemePx("font_size_small", 15),
                                 UiSkin.ThemeColor("item_fg", new Color(0.94f, 0.91f, 0.82f)),
@@ -1191,9 +1185,8 @@ namespace Game.UI
                             UiSkin.ThemePx("font_size_small", 13), new Color(0.98f, 0.80f, 0.35f),
                             new Vector2(0f, 0f), new Vector2(size.x, 16f), TextAnchor.UpperLeft);
             }
-            // **拖着"施加源"时：能被它作用的物品描绿边**（本人 2026-12-07）
-            if (Dragging != null && Dragging != it && Dragging.Def != null
-                && ItemRules.EnchantFor(Dragging.Def, it.Def) != null)
+            // **有"施加源"在场时（拖着／单击选中／装备态）：能被它作用的物品描绿边**（本人 2026-12-07）
+            if (it != ActiveSource && IsEnchantTarget(it))
             {
                 var og = img.gameObject.AddComponent<Outline>();
                 og.effectColor = UiSkin.ThemeColor("target_ok", new Color(0.49f, 0.85f, 0.34f));
@@ -1673,6 +1666,7 @@ namespace Game.UI
                 sb.Append(Tables.T("lbl_charge", "剩余")).Append(' ').Append(it.Charge).Append('/').Append(it.Def.ChargeMax)
                   .Append(ItemRules.IsShell(it) ? "   " + Tables.T("lbl_shell", "空壳") : "").Append('\n');
             if (it.Equipped) sb.Append(Tables.T("lbl_equipped", "已装备")).Append('\n');
+            if (it.Enchanted) sb.Append(Tables.T("lbl_enchanted", "已附魔")).Append('\n');
             if (!string.IsNullOrEmpty(it.AttrsText())) sb.Append(it.AttrsText()).Append('\n');
             if (ItemRules.IsContainer(it.Def))
             {
@@ -1756,7 +1750,7 @@ namespace Game.UI
             if (it?.Def == null) return;
             var list = new List<(string, System.Action)>();
             if (Tables.HasUse(it.Def.Id, "use") || Tables.HasUse(it.Def.Id, "enchant") || Tables.HasUse(it.Def.Id, "upgrade"))
-                list.Add((Tables.T("menu_use", "使用"), () => UsePrimary(it)));
+                list.Add((Tables.T("menu_use", "使用"), () => UseByMenu(it)));
             if (Tables.HasUse(it.Def.Id, "equip") || Tables.HasUse(it.Def.Id, "enchant"))
                 list.Add(it.Equipped ? (Tables.T("menu_unequip", "取消装备"), (System.Action)(() => ToggleEquip(it)))
                                      : (Tables.T("menu_equip", "装备"), (System.Action)(() => ToggleEquip(it))));
@@ -1820,14 +1814,42 @@ namespace Game.UI
             if (_source == it) _source = null;
             _state.Items.Remove(it);                       // 一件＝一个实例（堆叠系统还没做）
             Selected.Remove(it);
-            ShowToast($"{name}：{what}");
+            ShowToast(e.EffectType == "notify" ? $"{name} {Tables.T("toast_used", "已使用")}" : $"{name}：{what}");
             Refresh();
         }
 
         /// <summary>拖着"施加源"时，这件东西会不会被描绿边（本人 2026-12-07；自测用）。</summary>
-        public bool WouldHighlightAsTarget(ItemInstance it)
-            => Dragging != null && it != null && Dragging != it && Dragging.Def != null
-               && ItemRules.EnchantFor(Dragging.Def, it.Def) != null;
+        public bool WouldHighlightAsTarget(ItemInstance it) => IsEnchantTarget(it);
+
+        /// <summary>当前"在场的施加源"：**拖着的优先，其次是单击选中／装备态的那个**（本人 2026-12-07）。</summary>
+        ItemInstance ActiveSource => Dragging ?? _source;
+
+        /// <summary>这件东西现在能不能被施加源作用（**已附魔的不能**）。</summary>
+        bool IsEnchantTarget(ItemInstance it)
+        {
+            if (it?.Def == null || it.Enchanted) return false;
+            var src = ActiveSource;
+            return src?.Def != null && src != it && ItemRules.EnchantFor(src.Def, it.Def) != null;
+        }
+
+        /// <summary>物品按类别上色（本人 2026-12-07：一眼能分辨，也方便测试）。颜色读 `ui_theme`。</summary>
+        public static Color ItemTint(Item def)
+        {
+            var kind = def != null ? def.Kind : null;
+            var key = string.IsNullOrEmpty(kind) ? "item_bg" : "item_bg_" + kind;
+            return UiSkin.ThemeColor(key, UiSkin.ThemeColor("item_bg", new Color(0.49f, 0.55f, 0.42f)));
+        }
+
+        /// <summary>**一次性选中**施加源（右键「使用」走这条）：不进装备态，施加一次后自动取消。</summary>
+        public void SelectSource(ItemInstance it)
+        {
+            if (it?.Def == null) return;
+            _source = it;
+            if (it.Equipped) { it.Equipped = false; }        // 「使用」不占装备态
+            SetSelected(new List<ItemInstance> { it });
+            ShowToast(Tables.T("hint_select_target", "再点一件要作用的对象"));
+            Refresh();
+        }
 
         /// <summary>清掉"施加源＋选中"（自测与场景切换用；装备态下点自己也能清）。</summary>
         public void ClearSource()
@@ -1862,20 +1884,14 @@ namespace Game.UI
         }
 
         /// <summary>
-        /// **单击一件物品**：容器＝打开；其余＝选中，并按《物品间交互规则》配成"施加源＋对象"再执行。
+        /// **单击一件物品**：容器＝开关窗口；其余＝选中成"施加源"，并按《物品间交互规则》配对象再执行。
         /// 返回 true 表示这一下已经"做完"（不用再走默认选中）。
         /// </summary>
         public bool ClickItem(ItemInstance it)
         {
             if (it?.Def == null) return false;
             if (ItemRules.IsContainer(it.Def)) { ToggleContainer(it); return true; }   // 单击＝开关（本人 2026-12-07）
-            if (_source == null)
-            {
-                _source = it;
-                SetSelected(new List<ItemInstance> { it });
-                ShowToast(Tables.T("hint_select_target", "再点一件要作用的对象"));
-                return true;
-            }
+            if (_source == null) { SelectSource(it); return true; }
             if (_source == it)
             {
                 if (it.Equipped) return true;                 // 装备态：再点自己不动
@@ -1890,15 +1906,30 @@ namespace Game.UI
             return true;
         }
 
+        /// <summary>
+        /// 右键「使用」：**附魔源＝一次性选中**（施加 1 次后自动取消，本人 2026-12-07）；
+        /// 消耗品＝直接用掉；扩建类＝选中当目标。
+        /// </summary>
+        void UseByMenu(ItemInstance it)
+        {
+            if (it?.Def == null) return;
+            if (Tables.HasUse(it.Def.Id, "enchant")) { SelectSource(it); return; }
+            var use = ItemRules.EffectOf(it.Def.Id, "use");
+            if (use != null) { ApplyUse(it, use); return; }
+            if (Tables.HasUse(it.Def.Id, "upgrade")) SelectSource(it);
+        }
+
         /// <summary>把 <paramref name="src"/> 施加到 <paramref name="dst"/>（附魔石头→剑）。</summary>
         public bool TryApply(ItemInstance src, ItemInstance dst)
         {
             if (src?.Def == null || dst?.Def == null || src == dst) return false;
+            if (dst.Enchanted) { ShowToast(Tables.T("toast_enchant_dup", "这件已经附过魔了")); return false; }
             var e = ItemRules.EnchantFor(src.Def, dst.Def);
             if (e == null) { ShowToast(Tables.T("toast_enchant_bad", "这个只能附在武器或护甲上")); return false; }
             if (!ItemRules.HasChargeFor(src, e)) { ShowToast(Tables.T("toast_shell", "空壳（要先充能才能再附魔）")); return false; }
             ItemRules.SpendCharge(src, e);
             var what = ItemRules.ApplyEffect(e, dst);
+            dst.Enchanted = true;                                   // **附过就不能再附**（本人 2026-12-07）
             ShowToast($"{src.Name} → {dst.Name}：{what}");
             Refresh();
             return true;

@@ -26,6 +26,8 @@ namespace Game.Core
         public bool Equipped;
         /// <summary>附魔等施加后的属性加成（属性名 → 数值）。</summary>
         public Dictionary<string, int> Attrs = new Dictionary<string, int>();
+        /// <summary>**已附魔**：附过一次就置真，**不可再附**（本人 2026-12-07）。</summary>
+        public bool Enchanted;
 
         public string Name => Def != null ? Def.Name : ("#" + Id);
 

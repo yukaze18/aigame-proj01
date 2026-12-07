@@ -88,13 +88,13 @@
       "id": 31008,
       "item_id": 30001,
       "use_kind": "use",
-      "target_kind": "none",
-      "effect_type": "grant_money",
-      "effect_params": "value=30",
+      "target_kind": "",
+      "effect_type": "notify",
+      "effect_params": "text=使用了一份醒神药水",
       "cond_kind": "",
       "cond_subject": "",
       "cond_value": 0.0,
-      "desc": "试用消耗品：用掉一件、+30 钱（只为验证使用流程）"
+      "desc": "试用消耗品：用掉一件、只飘字（效果以后拓展）"
     }
   ]
 }

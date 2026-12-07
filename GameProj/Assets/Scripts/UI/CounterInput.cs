@@ -124,8 +124,12 @@ namespace Game.UI
             {
                 // **移动即拖**：手指/鼠标一挪（>4px）立刻进入拖动，不用等长按倒计时；
                 // 原地按住到 0.3 秒也进拖动（文档里那条"长按"照旧成立）
-                var moved = (screen - _pressPos).magnitude > 4f;
-                if (Input.GetMouseButton(0) && (moved || Time.unscaledTime - _pressAt >= LongPressSeconds))
+                var isBox = _pressed.Def != null && !string.IsNullOrEmpty(_pressed.Def.InnerGrid);
+                // **容器要挪得更明显才算拖动**，而且**容器不长按进拖动**——否则手慢一点/手抖一下，
+                // "单击开关窗口"就被吃掉（本人 2026-12-07 的实测问题）
+                var moved = (screen - _pressPos).magnitude > (isBox ? 8f : 5f);
+                var longPress = !isBox && Time.unscaledTime - _pressAt >= LongPressSeconds;
+                if (Input.GetMouseButton(0) && (moved || longPress))
                 {
                     _screen.SetPressed(_pressed, false);
                     if (!_screen.Selected.Contains(_pressed)) _screen.SetSelected(new List<ItemInstance> { _pressed });
