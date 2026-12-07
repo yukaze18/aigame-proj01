@@ -347,6 +347,19 @@ namespace Game.UI
 
         Vector2 TopLeftOf(RectTransform rt) => new Vector2(rt.anchoredPosition.x, -rt.anchoredPosition.y);
 
+        /// <summary>
+        /// **开关容器窗口**（本人 2026-12-07）：**已经开着就关掉**，没开就打开。返回"现在是否开着"。
+        /// ✕ 按钮与 Esc 也走同一条关窗路径。
+        /// </summary>
+        public bool ToggleContainer(ItemInstance it)
+        {
+            if (it == null || it.Def == null || string.IsNullOrEmpty(it.Def.InnerGrid)) return false;
+            var w = _wins.Find(x => x.Container == it);
+            if (w != null) { CloseWindow(w); return false; }
+            OpenContainer(it);
+            return true;
+        }
+
         /// <summary>**打开容器窗口**：已经开着就提到最上层（多开）；否则新建一个（按它自己的 `inner_grid`）。</summary>
         public bool OpenContainer(ItemInstance it)
         {
@@ -804,6 +817,23 @@ namespace Game.UI
                 var img = rt.GetComponent<Image>();
                 if (img != null) img.color = new Color(img.color.r, img.color.g, img.color.b, 0.8f);
             }
+            // 拿起后立刻给"能被它作用的目标"描绿边——**不整屏重画**（那会把正在拖的这个视图销毁）
+            HighlightTargetsFor(it);
+        }
+
+        /// <summary>拖着"施加源"时：给所有能被它作用的物品描绿边（本人 2026-12-07）。</summary>
+        void HighlightTargetsFor(ItemInstance src)
+        {
+            if (src?.Def == null) return;
+            foreach (var other in _state.Items)
+            {
+                if (other == src || other.Def == null) continue;
+                if (ItemRules.EnchantFor(src.Def, other.Def) == null) continue;
+                if (!_itemViews.TryGetValue(other.Id, out var rt) || rt == null) continue;
+                var ol = rt.gameObject.AddComponent<Outline>();
+                ol.effectColor = UiSkin.ThemeColor("target_ok", new Color(0.49f, 0.85f, 0.34f));
+                ol.effectDistance = new Vector2(3f, 3f);
+            }
         }
 
         Vector2 _grabOffset;      // 抓取点相对物品左上角的偏移（跟手的关键）
@@ -1160,6 +1190,14 @@ namespace Game.UI
                 UiKit.Label(img.transform, "equipped", Tables.T("lbl_equipped", "已装备"),
                             UiSkin.ThemePx("font_size_small", 13), new Color(0.98f, 0.80f, 0.35f),
                             new Vector2(0f, 0f), new Vector2(size.x, 16f), TextAnchor.UpperLeft);
+            }
+            // **拖着"施加源"时：能被它作用的物品描绿边**（本人 2026-12-07）
+            if (Dragging != null && Dragging != it && Dragging.Def != null
+                && ItemRules.EnchantFor(Dragging.Def, it.Def) != null)
+            {
+                var og = img.gameObject.AddComponent<Outline>();
+                og.effectColor = UiSkin.ThemeColor("target_ok", new Color(0.49f, 0.85f, 0.34f));
+                og.effectDistance = new Vector2(3f, 3f);
             }
             // 台面上的货打「买/卖」标（照原型）
             if (it.Zone == Zone.Counter)
@@ -1543,21 +1581,24 @@ namespace Game.UI
 
             var tp = LayoutOr("tooltip", 0f, 0f, 300f, 240f);
             _tipRt = UiKit.Panel(_root, "tooltip", Vector2.zero, new Vector2(tp.w, 120f),
-                                 "card_bg", new Color(0.94f, 0.90f, 0.80f, 0.98f)).rectTransform;
-            _tipText = UiKit.Label(_tipRt, "text", "", UiSkin.ThemePx("font_size_small", 15), Ink(),
+                                 "tooltip_bg", new Color(0.12f, 0.12f, 0.10f, 0.97f)).rectTransform;
+            _tipText = UiKit.Label(_tipRt, "text", "", UiSkin.ThemePx("font_size_small", 15),
+                                   UiSkin.ThemeColor("tooltip_fg", new Color(0.94f, 0.91f, 0.82f)),
                                    new Vector2(10f, 8f), new Vector2(tp.w - 20f, 200f), TextAnchor.UpperLeft);
             _tipRt.gameObject.SetActive(false);
 
             var mp = LayoutOr("menu", 0f, 0f, 160f, 140f);
             _menuRt = UiKit.Panel(_root, "menu", Vector2.zero, new Vector2(mp.w, 40f),
-                                  "panel_bg", new Color(0.91f, 0.86f, 0.76f, 0.98f), "panel_bg_sprite").rectTransform;
+                                  "menu_bg", new Color(0.15f, 0.14f, 0.12f, 0.98f)).rectTransform;
             for (var i = 0; i < 6; i++)
             {
                 var idx = i;
                 var btn = UiKit.Btn(_menuRt, "menu-" + i, "", UiSkin.ThemePx("font_size_small", 15),
                                     new Vector2(4f, 4f + i * 32f), new Vector2(mp.w - 8f, 30f), () => OnMenuIndex(idx),
-                                    "list_bg", new Color(0.87f, 0.82f, 0.71f));
-                _menuLabel.Add(btn.GetComponentInChildren<Text>());
+                                    "menu_bg", new Color(0.21f, 0.20f, 0.17f));
+                var lbl = btn.GetComponentInChildren<Text>();
+                if (lbl != null) lbl.color = UiSkin.ThemeColor("menu_fg", new Color(0.95f, 0.92f, 0.84f));
+                _menuLabel.Add(lbl);
                 _menuRows.Add(btn.gameObject);
             }
             _menuRt.gameObject.SetActive(false);
@@ -1586,6 +1627,7 @@ namespace Game.UI
         {
             TickOverlays();
             if (Dragging != null) { HideTip(); return; }
+            if (MenuOpen) { HideTip(); return; }        // **菜单开着时不弹详情**（本人 2026-12-07）
             var hit = ItemAt(screen);
             if (hit != _hoverItem) { _hoverItem = hit; _hoverAt = Time.unscaledTime; HideTip(); }
             if (hit == null) return;
@@ -1607,6 +1649,13 @@ namespace Game.UI
             _tipRt.sizeDelta = new Vector2(_tipRt.sizeDelta.x, 16f + lines * 22f);
             _tipOn = true;
             _tipRt.gameObject.SetActive(true);
+        }
+
+        /// <summary>把详情卡放到某个屏幕点旁边（截图/自测用）。</summary>
+        public void ShowTipAt(ItemInstance it, Vector2 screen)
+        {
+            ShowTip(it);
+            MoveTip(screen);
         }
 
         /// <summary>详情卡的正文（02 篇《悬停看详情规则》：**不写形状行**）。</summary>
@@ -1643,7 +1692,8 @@ namespace Game.UI
                   : e.UseKind == "enchant" ? "附魔" : e.UseKind == "place" ? "摆放" : e.UseKind == "hold" ? "持有" : e.UseKind;
             var obj = string.IsNullOrEmpty(e.TargetKind) || e.TargetKind == "none" ? "" : "（对象：" + e.TargetKind + "）";
             var cost = ItemRules.CostOf(e);
-            return "· " + t + obj + (cost > 0 ? "  消耗 " + cost : "") + (string.IsNullOrEmpty(e.Desc) ? "" : "  " + e.Desc);
+            // **不带 `desc`**：那一列是写给人和策划看的（表结构里写明"不参与判定"），不该出现在玩家卡片上
+            return "· " + t + obj + (cost > 0 ? "  消耗 " + cost : "");
         }
 
         void MoveTip(Vector2 screen)
@@ -1774,6 +1824,11 @@ namespace Game.UI
             Refresh();
         }
 
+        /// <summary>拖着"施加源"时，这件东西会不会被描绿边（本人 2026-12-07；自测用）。</summary>
+        public bool WouldHighlightAsTarget(ItemInstance it)
+            => Dragging != null && it != null && Dragging != it && Dragging.Def != null
+               && ItemRules.EnchantFor(Dragging.Def, it.Def) != null;
+
         /// <summary>清掉"施加源＋选中"（自测与场景切换用；装备态下点自己也能清）。</summary>
         public void ClearSource()
         {
@@ -1813,7 +1868,7 @@ namespace Game.UI
         public bool ClickItem(ItemInstance it)
         {
             if (it?.Def == null) return false;
-            if (ItemRules.IsContainer(it.Def)) { OpenContainer(it); return true; }
+            if (ItemRules.IsContainer(it.Def)) { ToggleContainer(it); return true; }   // 单击＝开关（本人 2026-12-07）
             if (_source == null)
             {
                 _source = it;

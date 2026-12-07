@@ -279,6 +279,41 @@
       "kind": "color",
       "value": "#4D616B",
       "desc": "立绘剪影的衣服"
+    },
+    {
+      "key": "menu_bg",
+      "cn": "右键菜单底色（深色，本人 2026-12-07）",
+      "kind": "color",
+      "value": "#26241F",
+      "desc": "02 篇：两种右键菜单共用"
+    },
+    {
+      "key": "menu_fg",
+      "cn": "右键菜单文字色",
+      "kind": "color",
+      "value": "#F2EAD6",
+      "desc": ""
+    },
+    {
+      "key": "tooltip_bg",
+      "cn": "物品详情卡底色（深色，本人 2026-12-07）",
+      "kind": "color",
+      "value": "#1F1E1A",
+      "desc": "02 篇：悬停详情卡"
+    },
+    {
+      "key": "tooltip_fg",
+      "cn": "物品详情卡文字色",
+      "kind": "color",
+      "value": "#F0E8D2",
+      "desc": ""
+    },
+    {
+      "key": "target_ok",
+      "cn": "可作用目标的高亮边框（绿，本人 2026-12-07）",
+      "kind": "color",
+      "value": "#7ED957",
+      "desc": "02 篇：拖附魔石时给可附魔对象描绿边"
     }
   ]
 }

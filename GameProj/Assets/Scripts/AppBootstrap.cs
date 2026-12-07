@@ -52,6 +52,28 @@ public class AppBootstrap : MonoBehaviour
 #endif
             yield break;
         }
+        // 截图用：-stageUi 摆出深色详情卡 ＋ 深色右键菜单；-stageDrag 摆出"拖附魔石＋目标绿边"
+        if (System.Array.IndexOf(args, "-stageUi") >= 0 || System.Array.IndexOf(args, "-stageDrag") >= 0
+            || System.Array.IndexOf(args, "-stageTip") >= 0)
+        {
+            input.enabled = false;          // 截图阶段：停掉输入层，画面才定得住（否则悬停逻辑会把详情卡收掉）
+            var stoneI = state.Items.Find(i => i.Def != null && i.Def.Id == 30009);
+            var swordI = state.Items.Find(i => i.Def != null && i.Def.Id == 30008);
+            if (System.Array.IndexOf(args, "-stageUi") >= 0)
+            {
+                if (stoneI != null) screen.ShowTipAt(stoneI, screen.ItemScreenPoint(stoneI));
+                if (swordI != null) screen.ShowItemMenu(swordI, screen.ItemScreenPoint(swordI));
+            }
+            // 只拍深色详情卡（菜单开着时按新口径会把它收掉，所以单开一个开关）
+            if (System.Array.IndexOf(args, "-stageTip") >= 0 && stoneI != null)
+                screen.ShowTipAt(stoneI, screen.ItemScreenPoint(stoneI));
+            if (System.Array.IndexOf(args, "-stageDrag") >= 0 && stoneI != null && swordI != null)
+            {
+                screen.BeginDrag(stoneI);
+                screen.DragTo(screen.ItemScreenPoint(swordI));
+            }
+            yield return null;
+        }
         // 出"容器窗口"的示意图用：-stageBag 把两个容器窗口都打开（验多开与位置记忆）
         if (System.Array.IndexOf(args, "-stageBag") >= 0)
         {
@@ -285,6 +307,36 @@ public class AppBootstrap : MonoBehaviour
             Check(!bag.Equipped && !ItemRules.CarryArea(st, out _, out _) && ItemRules.EquippedContainer(st) == null,
                   "卸下装备：携带区没了（没带容器就出门 → 带不回来）");
             scr.ClearSource();                                             // 装备态是"长期选中"，测完显式清掉
+        }
+
+        // ⑧d 02 篇第八版：深色菜单/详情卡 · 菜单开着不弹详情 · 容器开关式 · 拖附魔石给目标描绿边
+        if (bag != null)
+        {
+            Check(scr.OpenContainer(bag) && scr.IsWindowOpen(bag), "（前置）背包窗口开着");
+            Check(!scr.ToggleContainer(bag) && !scr.IsWindowOpen(bag), "再单击同一件容器＝关掉（开关式）");
+            scr.OpenContainer(bag);
+            Check(scr.ToggleContainer(bag) == false && !scr.IsWindowOpen(bag), "开关是来回的：再点一次又关掉");
+        }
+        var sword8 = st.Items.Find(i => i.Def != null && i.Def.Id == 30008);
+        var stone8 = st.Items.Find(i => i.Def != null && i.Def.Id == 30009);
+        var armor8 = st.Items.Find(i => i.Def != null && i.Def.Id == 30015);
+        if (sword8 != null)
+        {
+            scr.ShowTip(sword8);
+            Check(scr.TooltipOn, "（前置）详情卡开着");
+            scr.ShowItemMenu(sword8, new Vector2(600f, 500f));
+            scr.TickHover(new Vector2(600f, 500f));
+            Check(!scr.TooltipOn, "菜单开着时：悬停不再弹详情卡（菜单优先）");
+            scr.HideMenu();
+        }
+        if (sword8 != null && stone8 != null && armor8 != null)
+        {
+            // 拖着附魔石时：能被它作用的物品要描绿边
+            scr.BeginDrag(stone8);
+            Check(scr.WouldHighlightAsTarget(sword8), "拖着附魔石：长剑（weapon）会被描绿边");
+            Check(scr.WouldHighlightAsTarget(armor8), "拖着附魔石：皮甲（armor）也会被描绿边");
+            Check(!scr.WouldHighlightAsTarget(stone8), "附魔石自己不算目标");
+            scr.DropAt(scr.ZoneCenterScreen(Zone.Floor));
         }
 
         // ⑧b2 02 篇（第六版）：形状挖空 · 容器三条收容 · 容量与空壳 · 整理 · 全选 · Ctrl 快捷移动

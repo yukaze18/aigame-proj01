@@ -82,6 +82,8 @@ namespace Game.UI
                 {
                     _doubleHandled = true;
                     _lastClicked = null;
+                    // 容器的开/关由**单击**管（开关式，本人 2026-12-07）：双击不重复触发，否则会开了又关
+                    if (hit.Def != null && !string.IsNullOrEmpty(hit.Def.InnerGrid)) return;
                     _screen.UsePrimary(hit);
                     _pressed = null; _holding = false;
                     return;
