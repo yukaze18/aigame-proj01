@@ -29,6 +29,8 @@ namespace Game.Data
         [JsonProperty("gap")] public int Gap;
         /// <summary>说明</summary>
         [JsonProperty("desc")] public string Desc;
+        /// <summary>属于哪个场景（区域由场景声明：shop 店铺／trip 外出）</summary>
+        [JsonProperty("scene")] public string Scene;
     }
 
     public class UiLayoutTable { public List<UiLayout> rows; }

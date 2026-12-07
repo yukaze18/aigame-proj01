@@ -250,7 +250,44 @@ public class AppBootstrap : MonoBehaviour
             Check(!scr.BagOpen, "全部关掉：容器窗口都收了");
         }
 
-        // ⑧b 02 篇（第六版）：形状挖空 · 容器三条收容 · 容量与空壳 · 整理 · 全选 · Ctrl 快捷移动
+        // ⑧b1 场景化区域表 + 携带区（02 篇第五版）
+        Check(Tables.SceneOf("floor") == Tables.SceneShop && Tables.SceneOf("trash") == Tables.SceneShop,
+              "区域表带 scene 列：店铺场景声明了自己的区域");
+        Check(Tables.LayoutOf(Tables.SceneTrip).Count == 0,
+              "外出场景还没声明区域（它的区域由外出篇往 ui_layout 里加行）");
+        if (bag != null)
+        {
+            scr.ToggleEquip(bag);                                          // 装备背包
+            Check(scr.EquippedCount == 1 && ItemRules.EquippedContainer(st) == bag, "装备背包：占用装备位");
+            Check(ItemRules.CarryArea(st, out var cc, out var rr) && cc == 3 && rr == 3,
+                  $"装备后有了携带区 = 它的内网格 {cc}×{rr}（外出场景里那片格子）");
+            var carry = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30005);
+            Check(carry != null && !ItemRules.CanBringBack(st, carry), "没放进装备中的容器：带不回来");
+            if (carry != null && scr.OpenContainer(bag))
+            {
+                scr.BeginDrag(carry);
+                scr.DropAt(scr.BoxCenterScreen(bag));
+                Check(carry.Zone == Zone.Bag && carry.Parent == bag.Id && ItemRules.CanBringBack(st, carry),
+                      "放进装备中的容器：**这是带回来的唯一途径**");
+                Check(ItemRules.CarryList(st).Contains(carry), "携带清单里有它");
+                scr.BeginDrag(carry);
+                scr.DropAt(scr.ZoneCenterScreen(Zone.Floor));
+                scr.CloseAllContainer();
+            }
+            var pouch = st.Items.Find(i => i.Def != null && i.Def.Id == 30010);
+            if (pouch != null)
+            {
+                scr.ToggleEquip(pouch);
+                Check(scr.EquippedCount == 1 && ItemRules.EquippedContainer(st) == pouch, "装备位＝1：装魔法口袋时背包自动卸下");
+                scr.ToggleEquip(pouch);
+            }
+            if (bag.Equipped) scr.ToggleEquip(bag);                        // 确保卸下（中间装过魔法口袋，会把背包挤下来）
+            Check(!bag.Equipped && !ItemRules.CarryArea(st, out _, out _) && ItemRules.EquippedContainer(st) == null,
+                  "卸下装备：携带区没了（没带容器就出门 → 带不回来）");
+            scr.ClearSource();                                             // 装备态是"长期选中"，测完显式清掉
+        }
+
+        // ⑧b2 02 篇（第六版）：形状挖空 · 容器三条收容 · 容量与空壳 · 整理 · 全选 · Ctrl 快捷移动
         var charm = st.Items.Find(i => i.Def != null && i.Def.Id == 30012);      // 鱼形护符：外接 3×2、掏空第 2 行第 2、3 列
         Check(charm != null, "配表里有非矩形样板（鱼形护符）");
         if (charm != null)
@@ -345,6 +382,7 @@ public class AppBootstrap : MonoBehaviour
         Check(sword != null && stone2 != null, "配表里有附魔测试对（长剑＋附魔石）");
         if (sword != null && stone2 != null)
         {
+            scr.ClearSource();                                          // 从干净状态开始测附魔
             stone2.Charge = 5;
             scr.ClickItem(stone2);                                      // 单击 = 配"施加源"
             Check(scr.SourceOf == stone2, "单击附魔石：成为当前的施加源");

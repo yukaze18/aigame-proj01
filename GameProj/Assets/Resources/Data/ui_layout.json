@@ -11,7 +11,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": "立绘＋名字＋台词气泡"
+      "desc": "立绘＋名字＋台词气泡",
+      "scene": "shop"
     },
     {
       "key": "npc",
@@ -24,7 +25,8 @@
       "rows": 4,
       "cell": 26,
       "gap": 2,
-      "desc": "18×4"
+      "desc": "18×4",
+      "scene": "shop"
     },
     {
       "key": "counter",
@@ -37,7 +39,8 @@
       "rows": 4,
       "cell": 26,
       "gap": 2,
-      "desc": "18×4"
+      "desc": "18×4",
+      "scene": "shop"
     },
     {
       "key": "floor",
@@ -50,7 +53,8 @@
       "rows": 10,
       "cell": 32,
       "gap": 2,
-      "desc": "24×10"
+      "desc": "24×10",
+      "scene": "shop"
     },
     {
       "key": "display",
@@ -63,7 +67,8 @@
       "rows": 6,
       "cell": 26,
       "gap": 2,
-      "desc": "10×6，开业前摆货"
+      "desc": "10×6，开业前摆货",
+      "scene": "shop"
     },
     {
       "key": "panel",
@@ -76,7 +81,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": "右侧纸质面板"
+      "desc": "右侧纸质面板",
+      "scene": "shop"
     },
     {
       "key": "shop_btn",
@@ -89,7 +95,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": "右边缘与睡袋对齐"
+      "desc": "右边缘与睡袋对齐",
+      "scene": "shop"
     },
     {
       "key": "left_count",
@@ -102,7 +109,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": ""
+      "desc": "",
+      "scene": "shop"
     },
     {
       "key": "tp_open",
@@ -115,7 +123,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": "面板收起时才显示"
+      "desc": "面板收起时才显示",
+      "scene": "shop"
     },
     {
       "key": "btn_dialog",
@@ -128,7 +137,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": ""
+      "desc": "",
+      "scene": "shop"
     },
     {
       "key": "btn_leave",
@@ -141,7 +151,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": ""
+      "desc": "",
+      "scene": "shop"
     },
     {
       "key": "sleep",
@@ -154,7 +165,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": "结束一天"
+      "desc": "结束一天",
+      "scene": "shop"
     },
     {
       "key": "desk",
@@ -167,7 +179,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": "柜台台面那片（含中/下两块格子区的底）"
+      "desc": "柜台台面那片（含中/下两块格子区的底）",
+      "scene": "shop"
     },
     {
       "key": "stat_card",
@@ -180,7 +193,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": "当前金额 ＋ 星期日期 ＋ 距交租还有 X 天"
+      "desc": "当前金额 ＋ 星期日期 ＋ 距交租还有 X 天",
+      "scene": "shop"
     },
     {
       "key": "repute",
@@ -193,7 +207,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": "左边缘竖排页签"
+      "desc": "左边缘竖排页签",
+      "scene": "shop"
     },
     {
       "key": "bubble",
@@ -206,7 +221,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": "贴在窗口右下"
+      "desc": "贴在窗口右下",
+      "scene": "shop"
     },
     {
       "key": "portrait",
@@ -219,7 +235,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": "npc.art 到位后换成真立绘"
+      "desc": "npc.art 到位后换成真立绘",
+      "scene": "shop"
     },
     {
       "key": "shop_next",
@@ -232,7 +249,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": "营业中显示；台上有人时置灰"
+      "desc": "营业中显示；台上有人时置灰",
+      "scene": "shop"
     },
     {
       "key": "trash",
@@ -245,7 +263,8 @@
       "rows": 2,
       "cell": 26,
       "gap": 2,
-      "desc": "02 篇：左下角固定区域，6×2，过夜清空"
+      "desc": "02 篇：左下角固定区域，6×2，过夜清空",
+      "scene": "shop"
     },
     {
       "key": "bag_modal",
@@ -258,7 +277,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": "02 篇：首次居中、之后记位置；宽=列×32+24、高=36+行×32+24+40"
+      "desc": "02 篇：首次居中、之后记位置；宽=列×32+24、高=36+行×32+24+40",
+      "scene": "shop"
     },
     {
       "key": "toast",
@@ -271,7 +291,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": "02 篇：拒绝/提示都飘在这里"
+      "desc": "02 篇：拒绝/提示都飘在这里",
+      "scene": "shop"
     },
     {
       "key": "tooltip",
@@ -284,7 +305,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": "02 篇：跟随鼠标，0.4 秒延迟；坐标由跟随逻辑给"
+      "desc": "02 篇：跟随鼠标，0.4 秒延迟；坐标由跟随逻辑给",
+      "scene": "shop"
     },
     {
       "key": "menu",
@@ -297,7 +319,8 @@
       "rows": 0,
       "cell": 0,
       "gap": 0,
-      "desc": "02 篇：物品菜单/区域菜单共用；跟随鼠标"
+      "desc": "02 篇：物品菜单/区域菜单共用；跟随鼠标",
+      "scene": "shop"
     }
   ]
 }

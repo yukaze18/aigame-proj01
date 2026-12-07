@@ -562,6 +562,14 @@
           "type": "string",
           "elem": null,
           "key": 0
+        },
+        {
+          "col": 11,
+          "field": "scene",
+          "cn": "属于哪个场景（区域由场景声明：shop 店铺／trip 外出）",
+          "type": "string",
+          "elem": null,
+          "key": 0
         }
       ],
       "rows": 23

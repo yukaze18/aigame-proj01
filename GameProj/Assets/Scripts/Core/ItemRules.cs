@@ -124,6 +124,49 @@ namespace Game.Core
         public static bool IsShell(ItemInstance it) => it != null && it.Def != null
             && it.Def.ChargeMax > 0 && it.Charge <= 0;
 
+        // ---------- 容器装备与外出携带（02 篇《容器装备与外出携带规则》） ----------
+
+        /// <summary>当前**装备中的容器**（装备位起步 1 个，所以最多取到一件）。</summary>
+        public static ItemInstance EquippedContainer(DemoState s)
+        {
+            if (s == null) return null;
+            foreach (var it in s.Items)
+                if (it.Equipped && IsContainer(it.Def)) return it;
+            return null;
+        }
+
+        /// <summary>
+        /// **携带区**：外出场景里"装备中的容器的内部"就是携带区。
+        /// 没装备容器 → 没有携带区（`cols=rows=0`）。
+        /// </summary>
+        public static bool CarryArea(DemoState s, out int cols, out int rows)
+        {
+            cols = rows = 0;
+            var c = EquippedContainer(s);
+            if (c?.Def == null || string.IsNullOrEmpty(c.Def.InnerGrid)) return false;
+            Tables.ParseSize(c.Def.InnerGrid, out cols, out rows);
+            return cols > 0 && rows > 0;
+        }
+
+        /// <summary>**带回来的唯一途径**：东西得在装备中的容器里（02 篇写死）。</summary>
+        public static bool CanBringBack(DemoState s, ItemInstance it)
+        {
+            if (s == null || it == null) return false;
+            var c = EquippedContainer(s);
+            return c != null && it.Zone == Zone.Bag && it.Parent == c.Id;
+        }
+
+        /// <summary>带上路的东西清单（外出回来时"跟着走"的那些）。</summary>
+        public static List<ItemInstance> CarryList(DemoState s)
+        {
+            var list = new List<ItemInstance>();
+            if (s == null) return list;
+            var c = EquippedContainer(s);
+            if (c == null) return list;
+            foreach (var it in s.Items) if (it.Zone == Zone.Bag && it.Parent == c.Id) list.Add(it);
+            return list;
+        }
+
         // ---------- 区域整理 ----------
 
         /// <summary>

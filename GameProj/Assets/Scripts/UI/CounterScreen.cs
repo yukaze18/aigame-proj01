@@ -88,10 +88,11 @@ namespace Game.UI
             BuildConsole();
             BuildBagLayer();
 
-            // 五个格子区（坐标与格数全部读表）——垃圾桶也是固定区域（02 篇）
+            // 五个格子区（坐标与格数全部读表）——**只建"店铺场景"声明的区域**（02 篇：区域由场景声明）
             foreach (var zone in new[] { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor, Zone.Trash })
             {
                 var key = ZoneKey(zone);
+                if (Tables.SceneOf(key) != Tables.SceneShop) continue;
                 if (!Tables.Layout.TryGetValue(key, out var row)) continue;
                 // 外框先画（它必须在格子下面——uGUI 里后加的子节点在上层）
                 UiKit.Panel(_root, "frame-" + key, new Vector2(row.X - 3f, row.Y - 3f), new Vector2(row.W + 6f, row.H + 6f),
@@ -282,9 +283,13 @@ namespace Game.UI
         {
             var sizes = new Dictionary<Zone, (int, int)>();
             foreach (var z in Zones.All)
-                if (Tables.Layout.TryGetValue(Zones.Key(z), out var r)) sizes[z] = (r.Cols, r.Rows);
+                if (Tables.SceneOf(Zones.Key(z)) == Tables.SceneShop && Tables.Layout.TryGetValue(Zones.Key(z), out var r))
+                    sizes[z] = (r.Cols, r.Rows);
             _map = new ZoneMap(_state, sizes);
         }
+
+        /// <summary>当前场景声明了几个格子区（自测用：验"区域由场景声明"）。</summary>
+        public int ShopZoneCount => Tables.LayoutOf(Tables.SceneShop).Count;
 
         /// <summary>屏幕控制台（照原型：控制台默认打开）——最近几行日志直接看得见。</summary>
         void BuildConsole()
@@ -1146,6 +1151,16 @@ namespace Game.UI
                 ol.effectColor = new Color(0.95f, 0.85f, 0.35f);
                 ol.effectDistance = new Vector2(2f, 2f);
             }
+            // **装备态**：粗框 ＋ 角标（02 篇《物品间交互规则》）
+            if (it.Equipped)
+            {
+                var ol2 = img.gameObject.AddComponent<Outline>();
+                ol2.effectColor = new Color(0.98f, 0.72f, 0.26f);
+                ol2.effectDistance = new Vector2(3f, 3f);
+                UiKit.Label(img.transform, "equipped", Tables.T("lbl_equipped", "已装备"),
+                            UiSkin.ThemePx("font_size_small", 13), new Color(0.98f, 0.80f, 0.35f),
+                            new Vector2(0f, 0f), new Vector2(size.x, 16f), TextAnchor.UpperLeft);
+            }
             // 台面上的货打「买/卖」标（照原型）
             if (it.Zone == Zone.Counter)
             {
@@ -1758,6 +1773,13 @@ namespace Game.UI
             Selected.Remove(it);
             ShowToast($"{name}：{what}");
             Refresh();
+        }
+
+        /// <summary>清掉"施加源＋选中"（自测与场景切换用；装备态下点自己也能清）。</summary>
+        public void ClearSource()
+        {
+            _source = null;
+            SetSelected(new List<ItemInstance>());
         }
 
         /// <summary>附魔源进入**装备态**（长期选中）：之后连续单击别的物品就能逐件施加。</summary>

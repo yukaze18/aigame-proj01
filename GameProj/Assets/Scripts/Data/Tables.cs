@@ -20,6 +20,28 @@ namespace Game.Data
         public static readonly Dictionary<string, UiTheme> Theme = new Dictionary<string, UiTheme>();
         /// <summary>ui_layout：区域 key → 行（坐标与格子）</summary>
         public static readonly Dictionary<string, UiLayout> Layout = new Dictionary<string, UiLayout>();
+
+        public const string SceneShop = "shop";
+        public const string SceneTrip = "trip";
+
+        /// <summary>
+        /// **区域由场景声明**（02 篇）：取某个场景的区域表。
+        /// 留空的 `scene` 归店铺场景（老行为不变）。
+        /// </summary>
+        public static List<UiLayout> LayoutOf(string scene)
+        {
+            var list = new List<UiLayout>();
+            foreach (var r in Layout.Values)
+            {
+                var s = string.IsNullOrEmpty(r.Scene) ? SceneShop : r.Scene;
+                if (s == scene) list.Add(r);
+            }
+            return list;
+        }
+
+        /// <summary>这个 key 属于哪个场景（没写 = 店铺）。</summary>
+        public static string SceneOf(string key)
+            => Layout.TryGetValue(key, out var r) && !string.IsNullOrEmpty(r.Scene) ? r.Scene : SceneShop;
         /// <summary>ui_text：key → 界面原文</summary>
         public static readonly Dictionary<string, string> Text = new Dictionary<string, string>();
 
