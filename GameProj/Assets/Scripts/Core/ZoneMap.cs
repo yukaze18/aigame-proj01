@@ -5,7 +5,9 @@ namespace Game.Core
 {
     public static class Zones
     {
-        public static readonly Zone[] All = { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor, Zone.Bag, Zone.Trash };
+        public static readonly Zone[] All = { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor, Zone.Trash };
+        /// <summary>容器内网格不在 `Zones.All` 里：它由"哪件容器开着"决定（02 篇：**按容器分开**）。</summary>
+        public static readonly Zone[] AllWithBag = { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor, Zone.Trash, Zone.Bag };
 
         public static string Key(Zone z)
         {
@@ -36,19 +38,20 @@ namespace Game.Core
 
     /// <summary>
     /// 格子区的占位数学：能不能放、放哪儿、能不能从 A 搬到 B。
-    /// **规则照 01 篇《能放在哪》与 02 篇《搬动与旋转》《入格》**——两条都写死了：
-    /// ① 占位按**挖空后的真实形状**逐格判（shape_holes 生效）；② 容器收容按容器类型判（含"魔法物品只能进魔法口袋"）。
+    /// **规则照 01 篇《能放在哪》与 02 篇《入格》《搬动与旋转》**：
+    /// ① 占位按**挖空后的真实形状**逐格判（`shape_holes` 生效）；
+    /// ② 容器收容按容器类型判（含"魔法物品只能进魔法口袋"）；
+    /// ③ **容器内网格按"哪件容器"分开**（同一件容器一个网格，02 篇《单击与双击规则》）。
     /// </summary>
     public class ZoneMap
     {
         readonly DemoState _s;
         readonly Dictionary<Zone, (int cols, int rows)> _size = new Dictionary<Zone, (int, int)>();
+        /// <summary>容器物品 id → 它的内网格规格（开窗时登记）。</summary>
+        readonly Dictionary<int, (int cols, int rows)> _box = new Dictionary<int, (int, int)>();
 
         /// <summary>落点被拒的原因（给界面飘字用；空 = 上一次是过的）。</summary>
         public string LastReason;
-
-        /// <summary>当前打开着的容器定义（`zone == Bag` 时用它判收容）；没开就 null。</summary>
-        public Item OpenContainer;
 
         public ZoneMap(DemoState s, Dictionary<Zone, (int, int)> sizes)
         {
@@ -58,16 +61,32 @@ namespace Game.Core
 
         public (int cols, int rows) Size(Zone z) => _size.TryGetValue(z, out var v) ? v : (0, 0);
         public void SetSize(Zone z, int cols, int rows) => _size[z] = (cols, rows);
+        public void SetBoxSize(int parentId, int cols, int rows) => _box[parentId] = (cols, rows);
+        public (int cols, int rows) BoxSize(int parentId) => _box.TryGetValue(parentId, out var v) ? v : (0, 0);
 
-        /// <summary>两件货的实心格有没有相撞（挖空处可以互相咬合）。</summary>
+        // ---------- 形状级占位 ----------
+
         static bool Hits(ItemInstance a, int col, int row, ItemInstance b)
             => a.Shape.Hits(b.Shape, b.Col - col, b.Row - row);
 
+        /// <summary>顶层区域（不含容器内部）的占用。</summary>
         bool Occupied(Zone z, int col, int row, ItemInstance ignore)
         {
             foreach (var it in _s.Items)
             {
                 if (it == ignore || it.Zone != z) continue;
+                if (z == Zone.Bag) continue;                    // Bag 的内部占用走 BoxOccupied
+                if (Hits(ignore, col, row, it)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>某件容器的内部占用。</summary>
+        bool BoxOccupied(int parentId, int col, int row, ItemInstance ignore)
+        {
+            foreach (var it in _s.Items)
+            {
+                if (it == ignore || it.Zone != Zone.Bag || it.Parent != parentId) continue;
                 if (Hits(ignore, col, row, it)) return true;
             }
             return false;
@@ -79,13 +98,42 @@ namespace Game.Core
             return col >= 0 && row >= 0 && col + w <= cols && row + h <= rows;
         }
 
-        public bool CanPlace(Zone z, int col, int row, ItemInstance it, ItemInstance ignore = null)
-            => it != null && InBounds(z, col, row, it.Shape.W, it.Shape.H) && !Occupied(z, col, row, ignore ?? it);
-
-        /// <summary>落格判定，但**一次性忽略一组货**（整组拖动时，同组伙伴的旧位置不算占用）。</summary>
-        public bool CanPlaceIgnoring(Zone z, int col, int row, ItemInstance it, ICollection<int> ignoreIds)
+        /// <summary>
+        /// 落点判定（**含容器内部**）：`parentId != 0` 表示要落在"那件容器"里面。
+        /// </summary>
+        public bool CanPlace(Zone z, int col, int row, ItemInstance it, ItemInstance ignore = null, int parentId = 0)
         {
-            if (it == null || !InBounds(z, col, row, it.Shape.W, it.Shape.H)) return false;
+            if (it == null) return false;
+            var ig = ignore ?? it;
+            if (z == Zone.Bag)
+            {
+                var (bc, br) = BoxSize(parentId);
+                if (parentId == 0 || bg(bc, br) == false) return false;
+                return col >= 0 && row >= 0 && col + it.Shape.W <= bc && row + it.Shape.H <= br
+                       && !BoxOccupied(parentId, col, row, ig);
+            }
+            return InBounds(z, col, row, it.Shape.W, it.Shape.H) && !Occupied(z, col, row, ig);
+        }
+
+        static bool bg(int c, int r) => c > 0 && r > 0;
+
+        public bool CanPlaceIgnoring(Zone z, int col, int row, ItemInstance it, ICollection<int> ignoreIds, int parentId = 0)
+        {
+            if (it == null) return false;
+            if (z == Zone.Bag)
+            {
+                var (bc, br) = BoxSize(parentId);
+                if (!bg(bc, br)) return false;
+                if (col < 0 || row < 0 || col + it.Shape.W > bc || row + it.Shape.H > br) return false;
+                foreach (var other in _s.Items)
+                {
+                    if (other.Zone != Zone.Bag || other.Parent != parentId) continue;
+                    if (ignoreIds != null && ignoreIds.Contains(other.Id)) continue;
+                    if (Hits(it, col, row, other)) return false;
+                }
+                return true;
+            }
+            if (!InBounds(z, col, row, it.Shape.W, it.Shape.H)) return false;
             foreach (var other in _s.Items)
             {
                 if (other.Zone != z) continue;
@@ -95,37 +143,51 @@ namespace Game.Core
             return true;
         }
 
-        /// <summary>从离 (col,row) 最近的地方开始，找一块能放下它的连片空格。</summary>
-        public bool FindSpot(Zone z, int wantCol, int wantRow, int w, int h, ItemInstance ignore,
-                             out int col, out int row)
+        /// <summary>从离 (col,row) 最近的地方找连片空格（顶层区域）。</summary>
+        public bool FindSpot(Zone z, int wantCol, int wantRow, int w, int h, ItemInstance ignore, out int col, out int row)
         {
             var (cols, rows) = Size(z);
             var best = int.MaxValue;
             col = row = -1;
             for (var r = 0; r + h <= rows; r++)
-            {
                 for (var c = 0; c + w <= cols; c++)
                 {
                     if (Occupied(z, c, r, ignore)) continue;
                     var d = (c - wantCol) * (c - wantCol) + (r - wantRow) * (r - wantRow);
                     if (d >= best) continue;
-                    best = d;
-                    col = c;
-                    row = r;
+                    best = d; col = c; row = r;
                 }
-            }
             return col >= 0;
         }
 
-        /// <summary>整理物品（区域右键菜单）：**面积从大到小、从左上角逐格找连片空位**（02 篇《右键菜单规则》）。</summary>
-        public int TidyInto(Zone z)
+        /// <summary>在某件容器里找连片空格。</summary>
+        public bool FindSpotInBox(int parentId, ItemInstance it, out int col, out int row)
+        {
+            var (cols, rows) = BoxSize(parentId);
+            col = row = -1;
+            if (it == null || !bg(cols, rows)) return false;
+            var best = int.MaxValue;
+            for (var r = 0; r + it.Shape.H <= rows; r++)
+                for (var c = 0; c + it.Shape.W <= cols; c++)
+                {
+                    if (BoxOccupied(parentId, c, r, it)) continue;
+                    var d = (c - it.Col) * (c - it.Col) + (r - it.Row) * (r - it.Row);
+                    if (d >= best) continue;
+                    best = d; col = c; row = r;
+                }
+            return col >= 0;
+        }
+
+        /// <summary>整理：面积从大到小、从左上角逐格找连片空位（02 篇《右键菜单规则》）。</summary>
+        public int TidyInto(Zone z, int parentId = 0)
         {
             var order = new List<ItemInstance>();
-            foreach (var it in _s.Items) if (it.Zone == z) order.Add(it);
+            foreach (var it in _s.Items)
+                if (z == Zone.Bag ? (it.Zone == Zone.Bag && it.Parent == parentId) : it.Zone == z) order.Add(it);
             if (order.Count == 0) return 0;
 
             order = ItemRules.TidyOrder(order);
-            var (cols, rows) = Size(z);
+            var (cols, rows) = z == Zone.Bag ? BoxSize(parentId) : Size(z);
             var placed = new List<ItemInstance>();
             var moved = 0;
             foreach (var it in order)
@@ -152,23 +214,21 @@ namespace Game.Core
 
         bool IsContainer(ItemInstance it) => ItemRules.IsContainer(it?.Def);
 
-        bool HasBagContent()
+        bool HasBoxContent(int parentId)
         {
-            foreach (var i in _s.Items) if (i.Zone == Zone.Bag) return true;
+            foreach (var i in _s.Items) if (i.Zone == Zone.Bag && i.Parent == parentId) return true;
             return false;
         }
 
         /// <summary>
-        /// 能不能从它现在的地方搬到 <paramref name="to"/>。**照 01 篇的 `allowed()` ＋ 02 篇的容器规则**：
-        /// 台面只收"本次要交易的货"；展示柜与主物品栏/台面/容器互通；容器与主物品栏互通；
-        /// **他刚买走的货（买走）不能反手上台面**；**进容器要过容器类型（含魔法物品只能进魔法口袋）**。
-        /// 不行时把原因写进 <see cref="LastReason"/>。
+        /// 能不能从它现在的地方搬到 <paramref name="to"/>。**照 01 篇的 `allowed()` ＋ 02 篇的容器规则**。
+        /// `parentId != 0`＝搬进"那件容器"里面。不行时把原因写进 <see cref="LastReason"/>。
         /// </summary>
-        public bool Allowed(ItemInstance it, Zone to)
+        public bool Allowed(ItemInstance it, Zone to, int parentId = 0)
         {
             LastReason = null;
             if (it == null) { LastReason = "这里放不下这个东西"; return false; }
-            if (it.Zone == to) return true;
+            if (it.Zone == to && (to != Zone.Bag || it.Parent == parentId)) return true;
 
             if (to == Zone.Trash) return true;                       // 任意区域 → 垃圾桶：丢弃（单向）
             if (it.Zone == Zone.Trash)                               // 垃圾桶 → 取回
@@ -176,8 +236,10 @@ namespace Game.Core
 
             if (to == Zone.Bag)
             {
-                if (it.Zone != Zone.Floor && it.Zone != Zone.Display) { LastReason = "这里放不下这个东西"; return false; }
-                if (!ItemRules.TryEnter(OpenContainer, it.Def, out var why)) { LastReason = why; return false; }
+                if (it.Zone != Zone.Floor && it.Zone != Zone.Display && it.Zone != Zone.Bag)
+                { LastReason = "这里放不下这个东西"; return false; }
+                var ci = _s.Items.Find(x => x.Id == parentId);          // parentId 是"容器实例"的 id
+                if (!ItemRules.TryEnter(ci?.Def, it.Def, out var why)) { LastReason = why; return false; }
                 return true;
             }
             if (it.Zone == Zone.Bag) return to == Zone.Floor || to == Zone.Display;
@@ -185,7 +247,7 @@ namespace Game.Core
             if (it.Zone == Zone.Display) return to == Zone.Floor || to == Zone.Counter || IsContainer(it);
             if (it.Zone == Zone.Counter) return to == it.Origin;
             if (to == Zone.Counter)
-                return it.Tag != "买走" && !(IsContainer(it) && HasBagContent());
+                return it.Tag != "买走" && !(IsContainer(it) && HasBoxContent(it.Id));   // 装了东西的容器不上台面
             return it.Zone == Zone.Floor && to == Zone.Bag && !IsContainer(it);
         }
     }

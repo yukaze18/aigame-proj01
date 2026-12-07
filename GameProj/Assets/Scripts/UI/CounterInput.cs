@@ -25,6 +25,7 @@ namespace Game.UI
         ItemInstance _lastClicked;
         float _lastClickAt = -9f;
         bool _doubleHandled;
+        bool _winDrag;
 
         // 框选
         bool _marquee;
@@ -42,17 +43,22 @@ namespace Game.UI
 
             _screen.TickHover(screen);            // 详情卡 0.4 秒延迟 + 飘字到期
 
+            // ---- 拖窗口标题栏：容器窗口可拖动（02 篇）----
+            if (_winDrag)
+            {
+                if (Input.GetMouseButton(0)) _screen.DragWindowTo(screen, screen - _pressPos);
+                if (Input.GetMouseButtonUp(0)) { _screen.EndWindowDrag(); _winDrag = false; }
+                return;
+            }
+
             // ---- 右键：物品菜单 / 区域菜单（02 篇《右键菜单规则》）----
             if (Input.GetMouseButtonDown(1))
             {
                 var hitR = _screen.ItemAt(screen);
                 if (hitR != null) _screen.ShowItemMenu(hitR, screen);
-                else
-                {
-                    var z = _screen.ZoneAt(screen);
-                    if (z.HasValue) _screen.ShowAreaMenu(z.Value, screen);
-                    else _screen.HideMenu();
-                }
+                else if (_screen.TargetAt(screen, out var tz, out var tpid))
+                    _screen.ShowAreaMenu(tz, screen, tz == Zone.Bag ? _screen.ContainerOfWindow(tpid) : null);
+                else _screen.HideMenu();
             }
 
             // ---- Delete：把光标下那件丢进垃圾桶 ----
@@ -65,6 +71,9 @@ namespace Game.UI
             // ---- 左键按下 ----
             if (Input.GetMouseButtonDown(0))
             {
+                // 先看是不是压在容器窗口的标题栏上（那是拖窗口，不是点物品）
+                if (_screen.StartWindowDrag(screen)) { _winDrag = true; _pressPos = screen; return; }
+
                 var hit = _screen.ItemAt(screen);
                 if (_screen.MenuOpen) _screen.HideMenu();          // 点别处就关菜单
 

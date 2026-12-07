@@ -37,8 +37,26 @@ namespace Game.UI
         readonly List<GameObject> _portraitParts = new List<GameObject>();
         public ItemInstance Dragging;
         readonly Dictionary<int, Vector2Int> _dragOffset = new Dictionary<int, Vector2Int>();
-        RectTransform _marquee; Image _bagModal; RectTransform _bagGrid; bool _bagOpen;
+        RectTransform _marquee;
         Image _tpOpenBtn;
+
+        /// <summary>一个开着的**容器窗口**（02 篇：**可以同时开多个**，每个窗口自己一个内网格）。</summary>
+        public class BagWin
+        {
+            public ItemInstance Container;
+            public Image Frame; public RectTransform Rt; public RectTransform TitleBar; public Text Title;
+            public RectTransform Grid; public int Cols, Rows;
+            public float Cell = 34f, Gap = 2f;
+            public int Id => Container != null ? Container.Id : 0;
+        }
+        readonly List<BagWin> _wins = new List<BagWin>();
+        /// <summary>容器实例 id → 窗口位置（**位置记忆**：关掉再打开回到上次的位置）。</summary>
+        readonly Dictionary<int, Vector2> _winPos = new Dictionary<int, Vector2>();
+        int _winSeq;
+        /// <summary>**最近一次打开过的容器**（窗口关掉也留着；Ctrl 的"主物品栏 → 最近打开的容器"用它）。</summary>
+        ItemInstance _lastContainer;
+        /// <summary>上一次落点被拒的原因（飘字用；空 = 没被拒）。</summary>
+        public string LastDropReason { get; private set; }
         ZoneMap _map;
 
         CounterScreen(Transform root, DemoState state)
@@ -68,7 +86,7 @@ namespace Game.UI
             BuildSceneDressing();
             BuildZoneMap();
             BuildConsole();
-            BuildBagModal();
+            BuildBagLayer();
 
             // 五个格子区（坐标与格数全部读表）——垃圾桶也是固定区域（02 篇）
             foreach (var zone in new[] { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor, Zone.Trash })
@@ -292,22 +310,8 @@ namespace Game.UI
         }
 
         /// <summary>背包（容器）弹窗：双击容器物品打开，里面是 inner_grid 的内网格，可往里拖放（照原型）。</summary>
-        void BuildBagModal()
+        void BuildBagLayer()
         {
-            float w = 300f, h = 260f, x = 1408f, y = 640f;
-            if (Tables.Layout.TryGetValue("bag_modal", out var m)) { x = m.X; y = m.Y; w = m.W; h = m.H; }
-            _bagModal = UiKit.Panel(_root, "bag-modal", new Vector2(x, y), new Vector2(w, h), "panel_bg", new Color(0.91f, 0.86f, 0.76f), "panel_bg_sprite");
-            var fg = UiSkin.ThemeColor("panel_fg", new Color(0.18f, 0.16f, 0.14f));
-            _bagTitle = UiKit.Label(_bagModal.transform, "bag-title", Tables.T("bag_title", "容器 · 内网格"), UiSkin.ThemePx("font_size_small", 15), fg,
-                        new Vector2(14f, 12f), new Vector2(w - 60f, 22f));
-            UiKit.Btn(_bagModal.transform, "bag-close", Tables.T("panel_close", "×"), 18, new Vector2(w - 44f, 8f), new Vector2(34f, 34f),
-                      () => { _bagOpen = false; Refresh(); }, "mode_bar_bg", new Color(0.25f, 0.23f, 0.2f));
-            var grid = UiKit.Rect(_bagModal.transform, "bag-grid", new Vector2(14f, 46f), new Vector2(w - 28f, h - 60f), new Vector2(0f, 1f));
-            _bagGrid = grid;
-            _bagModalWidth = w;
-            _zones[Zone.Bag] = grid;
-            _bagModal.gameObject.SetActive(false);
-
             // 选框（照原型：虚线框 + 淡填充）
             _marquee = UiKit.Rect(_root, "marquee", Vector2.zero, Vector2.zero, new Vector2(0f, 1f));
             var mimg = _marquee.gameObject.AddComponent<Image>();
@@ -316,72 +320,160 @@ namespace Game.UI
             _marquee.gameObject.SetActive(false);
         }
 
-        /// <summary>按**当前打开的那件容器**重建内网格（02 篇：容器各自有自己的 `inner_grid`，不是"全场取第一个"。）</summary>
-        void RebuildBagCells(ItemInstance container)
+        // ---------- 容器窗口（多开 / 拖动 / 位置记忆） ----------
+
+        public bool BagOpen => _wins.Count > 0;
+        public int WindowCount => _wins.Count;
+        public ItemInstance FocusContainer => _wins.Count > 0 ? _wins[_wins.Count - 1].Container : null;
+        public ItemInstance OpenBagItem => FocusContainer;
+        public int BagCells { get { var w = Focus; return w != null ? w.Cols * w.Rows : 0; } }
+        public int BagItemCount { get { var w = Focus; return w != null ? CountIn(w.Container) : 0; } }
+        BagWin Focus => _wins.Count > 0 ? _wins[_wins.Count - 1] : null;
+        public bool IsWindowOpen(ItemInstance it) => it != null && _wins.Find(w => w.Container == it) != null;
+        /// <summary>窗口位置（**位置记忆**，自测用）。</summary>
+        public Vector2 WinPosOf(ItemInstance it)
         {
-            foreach (var go in _bagCells) if (go != null) Object.Destroy(go);
-            _bagCells.Clear();
-            int cols = 3, rows = 3;
-            if (container?.Def != null) Tables.ParseSize(container.Def.InnerGrid, out cols, out rows);
-            _bagCols = cols; _bagRows = rows;
-            _bagCell = 34f; _bagGap = 2f;
-            if (_map != null)
-            {
-                _map.SetSize(Zone.Bag, cols, rows);
-                _map.OpenContainer = container?.Def;                 // 收容判定要用容器的类型
-            }
-            if (_bagGrid != null)
-                _bagGrid.sizeDelta = new Vector2(Mathf.Max(_bagModalWidth - 28f, cols * (_bagCell + _bagGap) - _bagGap),
-                                                 Mathf.Max(160f, rows * (_bagCell + _bagGap) - _bagGap));
-            for (var r = 0; r < rows; r++)
-                for (var c = 0; c < cols; c++)
-                {
-                    var go = UiKit.Panel(_bagGrid, "bag-cell", new Vector2(c * (_bagCell + _bagGap), r * (_bagCell + _bagGap)),
-                                         new Vector2(_bagCell, _bagCell), "slot_bg", new Color(0.17f, 0.20f, 0.17f));
-                    _bagCells.Add(go.gameObject);
-                }
+            var w = _wins.Find(x => x.Container == it);
+            return w != null ? TopLeftOf(w.Rt) : (_winPos.TryGetValue(it != null ? it.Id : 0, out var p) ? p : Vector2.zero);
         }
 
-        int _bagCols = 3, _bagRows = 3; float _bagCell = 34f, _bagGap = 2f;
-        Text _bagTitle;
-        float _bagModalWidth = 300f;
-        readonly List<GameObject> _bagCells = new List<GameObject>();
-        ItemInstance _bagItem;
-        /// <summary>**最近一次打开过的容器**（关掉窗口也留着；Ctrl 快捷移动的"主物品栏 → 最近打开的容器"用它）。</summary>
-        ItemInstance _lastContainer;
-        public bool BagOpen => _bagOpen;
-        public int BagCells => _bagRows * _bagCols;
-        public int BagItemCount => _state.Items.FindAll(i => i.Zone == Zone.Bag).Count;
-        /// <summary>当前打开的是哪件容器（没开就 null）。</summary>
-        public ItemInstance OpenBagItem => _bagOpen ? _bagItem : null;
-        /// <summary>上一次落点被拒的原因（飘字用；空 = 没被拒）。</summary>
-        public string LastDropReason { get; private set; }
+        public int CountIn(ItemInstance container)
+            => container == null ? 0 : _state.Items.FindAll(x => x.Zone == Zone.Bag && x.Parent == container.Id).Count;
 
-        /// <summary>
-        /// **打开容器的内网格**（02 篇：容器与机械**单击就打开**，双击也一样打开 → 所以它是"确保打开"，
-        /// 不是"再点一次就关"）。点另一件容器 = 换成它；**要关掉走 ✕ 或 Esc**。
-        /// 内网格大小按**这件容器自己的 `inner_grid`**。
-        /// </summary>
+        Vector2 TopLeftOf(RectTransform rt) => new Vector2(rt.anchoredPosition.x, -rt.anchoredPosition.y);
+
+        /// <summary>**打开容器窗口**：已经开着就提到最上层（多开）；否则新建一个（按它自己的 `inner_grid`）。</summary>
         public bool OpenContainer(ItemInstance it)
         {
             if (it == null || it.Def == null || string.IsNullOrEmpty(it.Def.InnerGrid)) return false;
             _lastContainer = it;
-            if (_bagOpen && _bagItem == it) return true;      // 已经开着它 → 保持打开
-            _bagItem = it;
-            _bagOpen = true;
-            RebuildBagCells(it);
-            if (_bagTitle != null)
-                _bagTitle.text = $"{it.Name}（{ContainerKindCn(it.Def)}） {BagItemCount}/{BagCells}";
+            var exist = _wins.Find(w => w.Container == it);
+            if (exist != null) { exist.Rt.SetAsLastSibling(); Refresh(); return true; }
+            CreateWindow(it);
             Refresh();
             return true;
         }
 
-        /// <summary>关掉容器窗口（✕ 或 Esc）。</summary>
-        public void CloseContainer()
+        void CreateWindow(ItemInstance it)
         {
-            if (!_bagOpen) return;
-            _bagOpen = false;
+            Tables.ParseSize(it.Def.InnerGrid, out var cols, out var rows);
+            var mp = LayoutOr("bag_modal", 810f, 410f, 300f, 260f);
+            var w = Mathf.Max(mp.w, cols * 34f + 26f);
+            var h = 40f + rows * 34f + 20f;
+            var pos = _winPos.TryGetValue(it.Id, out var p) ? p : new Vector2(mp.x + _winSeq * 24f, mp.y + _winSeq * 24f);
+            _winSeq++;
+            var frame = UiKit.Panel(_root, "bag-" + it.Id, pos, new Vector2(w, h),
+                                    "panel_bg", new Color(0.91f, 0.86f, 0.76f), "panel_bg_sprite");
+            var win = new BagWin { Container = it, Frame = frame, Rt = frame.rectTransform, Cols = cols, Rows = rows };
+            var bar = UiKit.Panel(frame.transform, "titlebar", Vector2.zero, new Vector2(w, 36f),
+                                  "mode_bar_bg", new Color(0.25f, 0.23f, 0.2f));
+            win.TitleBar = bar.rectTransform;
+            win.Title = UiKit.Label(bar.transform, "title",
+                        $"{it.Name}（{ContainerKindCn(it.Def)}） {CountIn(it)}/{cols * rows}",
+                        UiSkin.ThemePx("font_size_small", 15), new Color(0.93f, 0.90f, 0.82f),
+                        new Vector2(10f, 6f), new Vector2(w - 50f, 24f));
+            UiKit.Btn(bar.transform, "close", Tables.T("panel_close", "×"), 18, new Vector2(w - 38f, 3f), new Vector2(32f, 30f),
+                      () => CloseWindow(win), "mode_bar_bg", new Color(0.35f, 0.30f, 0.26f));
+            win.Grid = UiKit.Rect(frame.transform, "grid", new Vector2(12f, 42f),
+                                  new Vector2(cols * win.Cell + (cols - 1) * win.Gap, rows * win.Cell + (rows - 1) * win.Gap),
+                                  new Vector2(0f, 1f));
+            for (var r = 0; r < rows; r++)
+                for (var c = 0; c < cols; c++)
+                    UiKit.Panel(win.Grid, "cell", new Vector2(c * (win.Cell + win.Gap), r * (win.Cell + win.Gap)),
+                                new Vector2(win.Cell, win.Cell), "slot_bg", new Color(0.17f, 0.20f, 0.17f));
+            if (_map != null) _map.SetBoxSize(it.Id, cols, rows);
+            _wins.Add(win);
+        }
+
+        public void CloseWindow(BagWin win)
+        {
+            if (win == null) return;
+            _winPos[win.Id] = TopLeftOf(win.Rt);                 // **走之前把位置记下来**
+            if (_map != null) _map.SetBoxSize(win.Id, 0, 0);
+            Object.Destroy(win.Frame.gameObject);
+            _wins.Remove(win);
             Refresh();
+        }
+
+        /// <summary>窗口 id → 它装的是哪件容器（右键落在窗口空白处时用）。</summary>
+        public ItemInstance ContainerOfWindow(int parentId)
+        {
+            var w = _wins.Find(x => x.Id == parentId);
+            return w != null ? w.Container : null;
+        }
+
+        public void CloseContainer(ItemInstance it)
+        {
+            var w = it == null ? Focus : _wins.Find(x => x.Container == it);
+            if (w != null) CloseWindow(w);
+        }
+
+        /// <summary>Esc／全局关掉：关最上面那个窗口。</summary>
+        public void CloseContainer() { var w = Focus; if (w != null) CloseWindow(w); }
+        public void CloseAllContainer() { while (_wins.Count > 0) CloseWindow(_wins[_wins.Count - 1]); }
+
+        // ---------- 窗口拖动 ----------
+
+        /// <summary>光标压在某窗口的标题栏（**不含 ✕ 那一小块**）就返回它。判定走**画布坐标**，不依赖窗口像素尺寸。</summary>
+        BagWin TitleBarAtCanvas(Vector2 pt)
+        {
+            for (var i = _wins.Count - 1; i >= 0; i--)
+            {
+                var w = _wins[i];
+                if (w.Rt == null) continue;
+                var tl = TopLeftOf(w.Rt);
+                var size = new Vector2(w.Rt.sizeDelta.x, w.Rt.sizeDelta.y);
+                if (pt.x < tl.x || pt.x > tl.x + size.x) continue;
+                if (pt.y < tl.y || pt.y > tl.y + 36f) continue;        // 标题栏高 36
+                if (pt.x > tl.x + size.x - 44f) continue;              // 让开 ✕
+                return w;
+            }
+            return null;
+        }
+
+        /// <summary>屏幕坐标 → _root 里"左上为原点、y 向下"的坐标（自测与拖动都用它）。</summary>
+        public Vector2 RootPointOf(Vector2 screen) => RootTopLeftOf(screen);
+
+        /// <summary>标题栏上一个画布坐标点（自测模拟"按住标题栏"用）。</summary>
+        public Vector2 WindowTitleCanvasPoint(ItemInstance container)
+        {
+            var w = _wins.Find(x => x.Container == container);
+            if (w?.Rt == null) return Vector2.zero;
+            var tl = TopLeftOf(w.Rt);
+            return new Vector2(tl.x + 24f, tl.y + 18f);
+        }
+
+        public bool StartWindowDrag(Vector2 screen) => StartWindowDragAtCanvas(RootTopLeftOf(screen));
+        public bool StartWindowDragAtCanvas(Vector2 canvasPt) { _dragWin = TitleBarAtCanvas(canvasPt); return _dragWin != null; }
+        BagWin _dragWin;
+
+        /// <summary>拖动窗口：按画布坐标的位移。</summary>
+        public void DragWindowBy(Vector2 canvasDelta)
+        {
+            if (_dragWin?.Rt == null) return;
+            _dragWin.Rt.anchoredPosition += new Vector2(canvasDelta.x, -canvasDelta.y);
+        }
+
+        /// <summary>拖动窗口：按屏幕像素位移（真实输入走这条）。</summary>
+        public void DragWindowTo(Vector2 screen, Vector2 screenDelta)
+        {
+            var k = _rootRt.rect.size.x / Mathf.Max(1f, Screen.width);
+            DragWindowBy(new Vector2(screenDelta.x * k, screenDelta.y * k));
+        }
+
+        public void EndWindowDrag()
+        {
+            if (_dragWin == null) return;
+            _winPos[_dragWin.Id] = TopLeftOf(_dragWin.Rt);
+            _dragWin = null;
+        }
+
+        /// <summary>标题栏上的一个屏幕点（自测模拟"按住标题栏拖"用）。</summary>
+        public Vector2 WindowTitleScreen(ItemInstance container)
+        {
+            var w = _wins.Find(x => x.Container == container);
+            if (w?.TitleBar == null) return Vector2.zero;
+            return RectTransformUtility.WorldToScreenPoint(null, w.TitleBar.TransformPoint(new Vector3(24f, -18f, 0f)));
         }
 
         /// <summary>容器类型的中文名（标题栏与飘字用）。</summary>
@@ -405,11 +497,32 @@ namespace Game.UI
             return moved;
         }
 
+        /// <summary>整理**某件容器**的内部（区域菜单挂在容器窗口上时走这条）。</summary>
+        public int TidyBox(ItemInstance container)
+        {
+            if (container == null) return 0;
+            var moved = _map.TidyInto(Zone.Bag, container.Id);
+            Refresh();
+            Debug.Log($"[柜台] 整理 {container.Name}：重排 {moved} 件");
+            return moved;
+        }
+
         /// <summary>区域右键菜单之二：**全选**（选中该区全部物品）。返回选中件数。</summary>
         public int SelectAllIn(Zone z)
         {
             Selected.Clear();
             foreach (var it in _state.Items) if (it.Zone == z) Selected.Add(it);
+            Refresh();
+            return Selected.Count;
+        }
+
+        /// <summary>全选**某件容器**里的东西。</summary>
+        public int SelectAllInBox(ItemInstance container)
+        {
+            Selected.Clear();
+            if (container != null)
+                foreach (var it in _state.Items)
+                    if (it.Zone == Zone.Bag && it.Parent == container.Id) Selected.Add(it);
             Refresh();
             return Selected.Count;
         }
@@ -423,17 +536,28 @@ namespace Game.UI
             if (it == null) return false;
             var isNpcGoods = it.Zone == Zone.Counter && (it.Origin == Zone.Npc || it.Tag == "买走");
             var to = ItemRules.CtrlDestination(it.Zone, isNpcGoods, _lastContainer != null ? Zone.Bag : (Zone?)null, out var why);
-            if (to == it.Zone) { LastDropReason = why; return false; }
+            var pid = 0;
+            if (to == Zone.Bag)
+            {
+                // 没有容器（或那件已经不在了）→ 按 02 篇去交易柜台
+                if (_lastContainer == null || !_state.Items.Contains(_lastContainer)) to = Zone.Counter;
+                else pid = _lastContainer.Id;
+            }
+            if (to == it.Zone && (to != Zone.Bag || pid == it.Parent)) { LastDropReason = why; return false; }
 
-            if (!_map.Allowed(it, to)) { LastDropReason = _map.LastReason ?? why; Debug.Log("[柜台] " + LastDropReason); Refresh(); return false; }
-            if (!_map.FindSpot(to, it.Col, it.Row, it.Shape.W, it.Shape.H, it, out var c, out var r))
+            if (!_map.Allowed(it, to, pid)) { LastDropReason = _map.LastReason ?? why; Debug.Log("[柜台] " + LastDropReason); Refresh(); return false; }
+            int c, r;
+            var found = to == Zone.Bag
+                ? _map.FindSpotInBox(pid, it, out c, out r)
+                : _map.FindSpot(to, it.Col, it.Row, it.Shape.W, it.Shape.H, it, out c, out r);
+            if (!found)
             {
                 LastDropReason = "那边没有连片空格放它";
                 Debug.Log("[柜台] " + LastDropReason);
                 Refresh();
                 return false;
             }
-            MoveItem(it, to, c, r);
+            MoveItem(it, to, c, r, pid);
             LastDropReason = null;
             Refresh();
             return true;
@@ -520,16 +644,53 @@ namespace Game.UI
             _marquee.sizeDelta = new Vector2(Mathf.Abs(p1.x - p2.x), Mathf.Abs(p1.y - p2.y));
         }
 
-        /// <summary>屏幕点落在哪个格子区（没有就 null）。</summary>
+        /// <summary>屏幕点落在哪个**顶层**格子区（容器内部不算；它走窗口）。</summary>
         public Zone? ZoneAt(Vector2 screen)
         {
             foreach (var z in Zones.All)
-            {
-                if (z == Zone.Bag && !_bagOpen) continue;
                 if (_zones.TryGetValue(z, out var rt) && RectTransformUtility.RectangleContainsScreenPoint(rt, screen, null))
                     return z;
-            }
             return null;
+        }
+
+        /// <summary>
+        /// 落点目标：**先查容器窗口**（窗口在最上层），再查顶层区域。
+        /// `parentId != 0` 表示落在"那件容器"的内网格里（02 篇多窗口）。
+        /// </summary>
+        public bool TargetAt(Vector2 screen, out Zone zone, out int parentId)
+        {
+            parentId = 0;
+            for (var i = _wins.Count - 1; i >= 0; i--)
+            {
+                var w = _wins[i];
+                if (RectTransformUtility.RectangleContainsScreenPoint(w.Rt, screen, null))
+                { zone = Zone.Bag; parentId = w.Id; return true; }
+            }
+            var z = ZoneAt(screen);
+            if (z.HasValue) { zone = z.Value; return true; }
+            zone = Zone.Floor;
+            return false;
+        }
+
+        /// <summary>屏幕点落在某件容器的第几格。</summary>
+        public bool CellAtBox(int parentId, Vector2 screen, out int col, out int row)
+        {
+            col = row = -1;
+            var w = _wins.Find(x => x.Id == parentId);
+            if (w?.Grid == null) return false;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(w.Grid, screen, null, out var local)) return false;
+            col = Mathf.FloorToInt(local.x / (w.Cell + w.Gap));
+            row = Mathf.FloorToInt(-local.y / (w.Cell + w.Gap));
+            return col >= 0 && row >= 0 && col < w.Cols && row < w.Rows;
+        }
+
+        /// <summary>某件容器窗口中心的屏幕坐标（自测模拟拖动用）。</summary>
+        public Vector2 BoxCenterScreen(ItemInstance container)
+        {
+            var w = _wins.Find(x => x.Container == container);
+            if (w == null || w.Rt == null) return Vector2.zero;
+            var local = new Vector3(w.Rt.rect.width * 0.5f, -w.Rt.rect.height * 0.5f, 0f);
+            return RectTransformUtility.WorldToScreenPoint(null, w.Rt.TransformPoint(local));
         }
 
         /// <summary>屏幕点落在该区的第几格。</summary>
@@ -555,7 +716,7 @@ namespace Game.UI
             return null;
         }
 
-        void MoveItem(ItemInstance it, Zone to, int col, int row)
+        void MoveItem(ItemInstance it, Zone to, int col, int row, int parentId = 0)
         {
             var from = it.Zone;
             if (to == Zone.Counter && from != Zone.Counter) it.Origin = from;
@@ -567,6 +728,7 @@ namespace Game.UI
             it.Zone = to;
             it.Col = col;
             it.Row = row;
+            it.Parent = to == Zone.Bag ? parentId : 0;      // 容器内：记住在哪件容器里
         }
 
         /// <summary>Alt＋左键：不在台面上就送上台面；在台面上就按 origin 拿回。</summary>
@@ -664,8 +826,13 @@ namespace Game.UI
             foreach (var g in group) Rotate(g);              // 外接矩形与掏空形状一起转（原来这里把 Dragging 转了两次）
             if (_itemViews.TryGetValue(Dragging.Id, out var rt))
             {
-                var cp = _zoneRows.ContainsKey(Dragging.Zone) ? _zoneRows[Dragging.Zone].Cell : 26f;
-                var gap = _zoneRows.ContainsKey(Dragging.Zone) ? _zoneRows[Dragging.Zone].Gap : 2f;
+                float cp = 26f, gap = 2f;
+                if (Dragging.Zone == Zone.Bag)
+                {
+                    var w = _wins.Find(x => x.Id == Dragging.Parent);
+                    if (w != null) { cp = w.Cell; gap = w.Gap; }
+                }
+                else if (_zoneRows.ContainsKey(Dragging.Zone)) { cp = _zoneRows[Dragging.Zone].Cell; gap = _zoneRows[Dragging.Zone].Gap; }
                 rt.sizeDelta = new Vector2(Dragging.Shape.W * cp + (Dragging.Shape.W - 1) * gap,
                                            Dragging.Shape.H * cp + (Dragging.Shape.H - 1) * gap);
             }
@@ -676,7 +843,7 @@ namespace Game.UI
         string _planWhy = "";
 
         /// <summary>按"锚点 + 相对偏移"试着给整组排位；成功返回 true 并把结果放 _lastPlan。</summary>
-        bool TryPlan(Zone to, ref int anchorC, ref int anchorR, List<ItemInstance> members, List<int> groupIds)
+        bool TryPlan(Zone to, int parentId, ref int anchorC, ref int anchorR, List<ItemInstance> members, List<int> groupIds)
         {
             _lastPlan = new List<(ItemInstance it, int col, int row)>();
             _planWhy = "";
@@ -688,7 +855,7 @@ namespace Game.UI
                 var off = _dragOffset[m.Id];
                 var tc = anchorC + (off.x - bOff.x);
                 var tr = anchorR + (off.y - bOff.y);
-                if (!_map.CanPlaceIgnoring(to, tc, tr, m, groupIds))
+                if (!_map.CanPlaceIgnoring(to, tc, tr, m, groupIds, parentId))
                 { _planWhy = m.Name + " 落点被别的货占了"; return false; }
                 foreach (var q in _lastPlan)
                     if (m.Shape.Hits(q.it.Shape, q.col - tc, q.row - tr))
@@ -703,16 +870,19 @@ namespace Game.UI
             var it = Dragging;
             Dragging = null;
             if (it == null) return;
-            var to = ZoneAt(screen);
             LastDropReason = null;
-            if (to.HasValue && _map.Allowed(it, to.Value))
+            if (!TargetAt(screen, out var to, out var pid)) { _dragOffset.Clear(); Refresh(); return; }
+            if (_map.Allowed(it, to, pid))
             {
-                if (!CellAt(to.Value, screen, out var c, out var r))
+                int c, r;
+                var okCell = to == Zone.Bag ? CellAtBox(pid, screen, out c, out r) : CellAt(to, screen, out c, out r);
+                if (!okCell)
                 {
-                    if (!_map.FindSpot(to.Value, 0, 0, it.W, it.H, it, out c, out r)) { Refresh(); return; }
+                    var found = to == Zone.Bag ? _map.FindSpotInBox(pid, it, out c, out r)
+                                               : _map.FindSpot(to, 0, 0, it.W, it.H, it, out c, out r);
+                    if (!found) { _dragOffset.Clear(); Refresh(); return; }
                 }
-                // 整组：先把每件按相对偏移算好落点，**全都放得下才搬**（放不下整组弹回）
-                // 整组落格：先按"落点 + 相对偏移"试；不成就**在目标区里扫一个能整体放下的位置**
+                // 整组：先按"落点 + 相对偏移"试；不成就在目标区里扫一个能整体放下的位置
                 var groupIds = new List<int>(_dragOffset.Keys);
                 var members = new List<ItemInstance>();
                 foreach (var kv in _dragOffset)
@@ -722,31 +892,30 @@ namespace Game.UI
                 }
                 List<(ItemInstance it, int col, int row)> plan = null;
                 int anchorC = c, anchorR = r;
-                if (TryPlan(to.Value, ref anchorC, ref anchorR, members, groupIds)) plan = _lastPlan;
-                if (plan == null && _map.Size(to.Value).cols > 0)
+                if (TryPlan(to, pid, ref anchorC, ref anchorR, members, groupIds)) plan = _lastPlan;
+                var (gcols, grows) = to == Zone.Bag ? _map.BoxSize(pid) : _map.Size(to);
+                if (plan == null && gcols > 0)
                 {
-                    // 全扫：从离落点最近的格子开始，找第一处能整体放下的
-                    var (cols, rows) = _map.Size(to.Value);
                     var best = int.MaxValue;
-                    for (var rr = 0; rr < rows; rr++)
-                    for (var cc = 0; cc < cols; cc++)
+                    for (var rr = 0; rr < grows; rr++)
+                    for (var cc = 0; cc < gcols; cc++)
                     {
                         var ac = cc; var ar = rr;
-                        if (!TryPlan(to.Value, ref ac, ref ar, members, groupIds)) continue;
+                        if (!TryPlan(to, pid, ref ac, ref ar, members, groupIds)) continue;
                         var d = (cc - c) * (cc - c) + (rr - r) * (rr - r);
                         if (d >= best) continue;
                         best = d; plan = new List<(ItemInstance it, int col, int row)>(_lastPlan);
                     }
                 }
                 if (plan != null)
-                    foreach (var p in plan) MoveItem(p.it, to.Value, p.col, p.row);
+                    foreach (var p in plan) MoveItem(p.it, to, p.col, p.row, pid);
                 else
                 {
                     LastDropReason = _planWhy;      // 整组没放下 → 把原因留给界面飘字
                     Debug.Log($"[柜台] 这组放不下（{_planWhy}）→ 整组弹回。落点 {c},{r} · 组内 {_dragOffset.Count} 件");
                 }
             }
-            else if (to.HasValue)
+            else
             {
                 LastDropReason = _map.LastReason;   // 容器类型不匹配／魔法物品只能进魔法口袋…… 照规则飘字
                 if (!string.IsNullOrEmpty(LastDropReason)) Debug.Log("[柜台] " + LastDropReason);
@@ -837,10 +1006,9 @@ namespace Game.UI
                 ? UiSkin.ThemeColor("btn_bg", new Color(0.25f, 0.23f, 0.2f))
                 : UiSkin.ThemeColor("btn_dead_bg", new Color(0.81f, 0.75f, 0.63f));
 
-            if (_bagModal != null) _bagModal.gameObject.SetActive(_bagOpen);
-            if (_panel != null) _panel.gameObject.SetActive(PanelOpen);
-            if (_tpOpenBtn != null) _tpOpenBtn.gameObject.SetActive(!PanelOpen);
-            if (_bagModal != null) _bagModal.gameObject.SetActive(_bagOpen);
+            foreach (var w in _wins)
+                if (w.Title != null)
+                    w.Title.text = $"{w.Container.Name}（{ContainerKindCn(w.Container.Def)}） {CountIn(w.Container)}/{w.Cols * w.Rows}";
             if (_panel != null) _panel.gameObject.SetActive(PanelOpen);
             if (_tpOpenBtn != null) _tpOpenBtn.gameObject.SetActive(!PanelOpen);
             if (_cardMoney != null) _cardMoney.text = _state.Cash.ToString("N0") + " μ";
@@ -949,11 +1117,20 @@ namespace Game.UI
 
         void DrawItem(ItemInstance it)
         {
-            if (!_zones.TryGetValue(it.Zone, out var zoneRt)) return;
+            RectTransform zoneRt;
             float cp, gap;
-            if (it.Zone == Zone.Bag) { cp = _bagCell; gap = _bagGap; }        // 背包内网格按弹窗尺寸
-            else if (Tables.Layout.TryGetValue(ZoneKey(it.Zone), out var row)) { cp = row.Cell; gap = row.Gap; }
-            else return;
+            if (it.Zone == Zone.Bag)
+            {
+                var w = _wins.Find(x => x.Id == it.Parent);          // 窗口没开＝看不见（东西还在那件容器里）
+                if (w == null || w.Grid == null) return;
+                zoneRt = w.Grid; cp = w.Cell; gap = w.Gap;
+            }
+            else
+            {
+                if (!_zones.TryGetValue(it.Zone, out zoneRt)) return;
+                if (!Tables.Layout.TryGetValue(ZoneKey(it.Zone), out var row)) return;
+                cp = row.Cell; gap = row.Gap;
+            }
             var size = new Vector2(it.W * cp + (it.W - 1) * gap, it.H * cp + (it.H - 1) * gap);
             var pos = new Vector2(it.Col * (cp + gap), it.Row * (cp + gap));
             var icon = UiSkin.ItemIcon(it.Def);
@@ -1110,11 +1287,19 @@ namespace Game.UI
         {
             if (!_zones.TryGetValue(z, out var rt)) return Vector2.zero;
             float cp, gap;
-            if (z == Zone.Bag) { cp = _bagCell; gap = _bagGap; }
-            else if (_zoneRows.TryGetValue(z, out var r)) { cp = r.Cell; gap = r.Gap; }
+            if (_zoneRows.TryGetValue(z, out var r)) { cp = r.Cell; gap = r.Gap; }
             else return Vector2.zero;
             var local = new Vector3(col * (cp + gap) + cp * 0.5f, -(row * (cp + gap) + cp * 0.5f), 0f);
             return RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(local));
+        }
+
+        /// <summary>某件容器内第 (col,row) 格中心的屏幕坐标（自测用）。</summary>
+        public Vector2 CellScreenPointInBox(ItemInstance container, int col, int row)
+        {
+            var w = _wins.Find(x => x.Container == container);
+            if (w?.Grid == null) return Vector2.zero;
+            var local = new Vector3(col * (w.Cell + w.Gap) + w.Cell * 0.5f, -(row * (w.Cell + w.Gap) + w.Cell * 0.5f), 0f);
+            return RectTransformUtility.WorldToScreenPoint(null, w.Grid.TransformPoint(local));
         }
 
         /// <summary>某区域中心的屏幕坐标（给自测模拟拖动用）。</summary>
@@ -1513,22 +1698,34 @@ namespace Game.UI
             list.Add((Tables.T("menu_discard", "丢弃"), () => Discard(it)));
             ShowMenu(screen, list);
             _menuZone = null;
+            _menuBox = null;
         }
 
-        /// <summary>区域菜单：整理物品 / 全选（起步两项）。</summary>
-        public void ShowAreaMenu(Zone zone, Vector2 screen)
+        /// <summary>区域菜单：整理物品 / 全选（起步两项）。**挂在容器窗口上时作用于那件容器的内部。**</summary>
+        public void ShowAreaMenu(Zone zone, Vector2 screen, ItemInstance container = null)
         {
             var list = new List<(string, System.Action)>
             {
-                (Tables.T("menu_tidy", "整理物品"), () => { TidyZone(zone); ShowToast(Tables.T("toast_tidy", "整理好了")); }),
-                (Tables.T("menu_select_all", "全选"), () => { SelectAllIn(zone); ShowToast(Tables.T("toast_select_all", "已全选")); }),
+                (Tables.T("menu_tidy", "整理物品"), () =>
+                {
+                    if (container != null) TidyBox(container); else TidyZone(zone);
+                    ShowToast(Tables.T("toast_tidy", "整理好了"));
+                }),
+                (Tables.T("menu_select_all", "全选"), () =>
+                {
+                    if (container != null) SelectAllInBox(container); else SelectAllIn(zone);
+                    ShowToast(Tables.T("toast_select_all", "已全选"));
+                }),
             };
             ShowMenu(screen, list);
             _menuZone = zone;
+            _menuBox = container;
         }
 
+        ItemInstance _menuBox;
         Zone? _menuZone;
         public Zone? MenuZone => _menuZone;
+        public ItemInstance MenuBox => _menuBox;
 
         // ---------- 主交互（双击）／物品间交互 ----------
 

@@ -52,6 +52,13 @@ public class AppBootstrap : MonoBehaviour
 #endif
             yield break;
         }
+        // 出"容器窗口"的示意图用：-stageBag 把两个容器窗口都打开（验多开与位置记忆）
+        if (System.Array.IndexOf(args, "-stageBag") >= 0)
+        {
+            foreach (var it in state.Items)
+                if (it.Def != null && (it.Def.Id == 30007 || it.Def.Id == 30011)) screen.OpenContainer(it);
+            yield return null;
+        }
         // 出"有货"的示意图用：-stageDemo 先把两件货摆上台面（这样截图里能看见面板清单）
         if (System.Array.IndexOf(args, "-stageDemo") >= 0)
         {
@@ -196,28 +203,52 @@ public class AppBootstrap : MonoBehaviour
         scr.BeginDrag(p1); scr.DropAt(scr.CellScreenPoint(Zone.Floor, 1, 5));   // 落到已知空格
         Check(p1.Zone == Zone.Floor && p2.Zone == Zone.Floor, "整组拖动：两件一起拿回主物品栏");
 
-        // ⑧ 容器：单击/双击都打开内网格（02 篇：单击＝打开，关掉走 ✕／Esc）→ 往里装一件 → 拿出来
+        // ⑧ 容器窗口（02 篇）：单击＝打开（双击也打开）、关掉走 ✕／Esc；**可多开、可拖动、位置记忆**
         var bag = st.Items.Find(i => i.Def != null && i.Def.Id == 30007);
         Check(bag != null, "主物品栏里有容器物品（旅行背包）");
         Check(scr.OpenContainer(bag) && scr.BagOpen, "单击容器：打开内网格");
         Check(scr.BagCells == 9, $"内网格格数 = {scr.BagCells}（按这件容器自己的 3×3）");
         var into = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("银锭"));
         scr.BeginDrag(into);
-        scr.DropAt(scr.ZoneCenterScreen(Zone.Bag));
-        Check(into.Zone == Zone.Bag, "物品能装进背包");
-        // 从背包拿出来
+        scr.DropAt(scr.BoxCenterScreen(bag));
+        Check(into.Zone == Zone.Bag && into.Parent == bag.Id, $"物品装进背包：Zone={into.Zone} · Parent={into.Parent}（记着在哪件容器里）");
         scr.BeginDrag(into);
         scr.DropAt(scr.ZoneCenterScreen(Zone.Floor));
-        Check(into.Zone == Zone.Floor, "物品能从背包拿出来");
-        // 换一件容器打开：内网格大小按它自己
+        Check(into.Zone == Zone.Floor && into.Parent == 0, "物品拿出来：Parent 清 0");
+
+        // 多开：同时开第二个容器（储藏区 8×8）
         var bay = st.Items.Find(i => i.Def != null && i.Def.Id == 30011);
         if (bay != null)
         {
-            scr.OpenContainer(bay);
-            Check(scr.BagCells == 64, $"换成储藏区：内网格 {scr.BagCells} 格（8×8＝按它自己的 inner_grid）");
+            Check(scr.OpenContainer(bay) && scr.WindowCount == 2, $"多开：同时开着 {scr.WindowCount} 个容器窗口");
+            Check(scr.BagCells == 64, $"新窗口按它自己的 inner_grid：{scr.BagCells} 格（8×8）");
+            Check(scr.IsWindowOpen(bag) && scr.IsWindowOpen(bay), "两个窗口都还在（不是替换）");
+            // 各装各的：往储藏区放一件
+            var gem2 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30006);
+            if (gem2 != null)
+            {
+                scr.BeginDrag(gem2);
+                scr.DropAt(scr.BoxCenterScreen(bay));
+                Check(gem2.Zone == Zone.Bag && gem2.Parent == bay.Id, $"放进储藏区：Parent={gem2.Parent}（≠ 背包 {bag.Id}）");
+                Check(scr.CountIn(bay) == 1 && scr.CountIn(bag) == 0, $"两件容器各自记数：储藏区 {scr.CountIn(bay)} · 背包 {scr.CountIn(bag)}");
+                scr.BeginDrag(gem2);
+                scr.DropAt(scr.ZoneCenterScreen(Zone.Floor));
+            }
+            // 拖动窗口 + 位置记忆
+            var winP0 = scr.WinPosOf(bag);
+            var titlePt = scr.WindowTitleCanvasPoint(bag);
+            Check(scr.StartWindowDragAtCanvas(titlePt), "按住标题栏：进入拖窗口");
+            scr.DragWindowBy(new Vector2(60f, 40f));
+            scr.EndWindowDrag();
+            var winP1 = scr.WinPosOf(bag);
+            Check(winP1 != winP0, $"拖动窗口：位置变了（{winP0} → {winP1}）");
+            scr.CloseContainer(bag);                                        // ✕ 关背包那个窗口
+            Check(!scr.IsWindowOpen(bag) && scr.WindowCount == 1, "关掉其中一个窗口，另一个还在");
+            scr.OpenContainer(bag);
+            Check(scr.WinPosOf(bag) == winP1, $"位置记忆：重开回到上次位置（{scr.WinPosOf(bag)}）");
+            scr.CloseAllContainer();
+            Check(!scr.BagOpen, "全部关掉：容器窗口都收了");
         }
-        scr.CloseContainer();
-        Check(!scr.BagOpen, "✕／Esc 关掉容器窗口");
 
         // ⑧b 02 篇（第六版）：形状挖空 · 容器三条收容 · 容量与空壳 · 整理 · 全选 · Ctrl 快捷移动
         var charm = st.Items.Find(i => i.Def != null && i.Def.Id == 30012);      // 鱼形护符：外接 3×2、掏空第 2 行第 2、3 列
@@ -257,7 +288,7 @@ public class AppBootstrap : MonoBehaviour
         {
             scr.OpenContainer(bag);
             scr.BeginDrag(crystal);
-            scr.DropAt(scr.ZoneCenterScreen(Zone.Bag));
+            scr.DropAt(scr.BoxCenterScreen(bag));
             Check(crystal.Zone == Zone.Floor, "拖魔法水晶进背包：被拒、弹回原处");
             Check(scr.LastDropReason == "魔法物品只能放进魔法口袋", $"拒绝原因能飘出来：{scr.LastDropReason}");
             scr.CloseContainer();

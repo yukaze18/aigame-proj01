@@ -16,6 +16,8 @@ namespace Game.Core
         public bool Rotated;
         public Zone? Origin;          // 从哪个区上的台面（拿回时回原处）
         public string Tag;            // 他刚买走的记 "买走"（不能再反手上台面）
+        /// <summary>在哪件容器里面（`Zone == Bag` 时用它分容器；0 = 不在容器里）。</summary>
+        public int Parent;
         /// <summary>当前朝向下的真实形状（外接矩形挖掉 shape_holes）——占位判定与绘制都按它。</summary>
         public ItemShape Shape;
         /// <summary>运行时剩余容量（有 charge_max 的道具；扣到 0 = 空壳，物品不消失）。</summary>
