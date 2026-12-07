@@ -51,9 +51,10 @@ namespace Game.UI
                 return;
             }
 
-            // ---- 右键：物品菜单 / 区域菜单（02 篇《右键菜单规则》）----
+            // ---- 右键：有选中/装备时先"取消"（不弹菜单）；否则才弹物品/区域菜单 ----
             if (Input.GetMouseButtonDown(1))
             {
+                if (_screen.HasActiveSelection) { _screen.CancelSelection(); return; }   // 本人 2026-12-07
                 var hitR = _screen.ItemAt(screen);
                 if (hitR != null) _screen.ShowItemMenu(hitR, screen);
                 else if (_screen.TargetAt(screen, out var tz, out var tpid))
@@ -77,13 +78,11 @@ namespace Game.UI
                 var hit = _screen.ItemAt(screen);
                 if (_screen.MenuOpen) _screen.HideMenu();          // 点别处就关菜单
 
-                // **双击＝主交互**（02 篇：使用／装备／打开；容器双击也打开）
+                // **双击＝主交互**（02 篇：使用／装备／开容器；容器双击＝一次开关，靠去抖保证只算一次）
                 if (hit != null && hit == _lastClicked && Time.unscaledTime - _lastClickAt <= DoubleClickSeconds)
                 {
                     _doubleHandled = true;
                     _lastClicked = null;
-                    // 容器的开/关由**单击**管（开关式，本人 2026-12-07）：双击不重复触发，否则会开了又关
-                    if (hit.Def != null && !string.IsNullOrEmpty(hit.Def.InnerGrid)) return;
                     _screen.UsePrimary(hit);
                     _pressed = null; _holding = false;
                     return;

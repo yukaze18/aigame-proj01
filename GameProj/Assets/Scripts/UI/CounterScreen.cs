@@ -349,15 +349,41 @@ namespace Game.UI
 
         /// <summary>
         /// **开关容器窗口**（本人 2026-12-07）：**已经开着就关掉**，没开就打开。返回"现在是否开着"。
-        /// ✕ 按钮与 Esc 也走同一条关窗路径。
+        /// **连点只算一次**（`ToggleDebounce`，默认 0.35 秒）——双击＝一次开关，不会开了又关。
         /// </summary>
         public bool ToggleContainer(ItemInstance it)
         {
             if (it == null || it.Def == null || string.IsNullOrEmpty(it.Def.InnerGrid)) return false;
+            if (ToggleDebounce > 0f && _lastToggleAt.TryGetValue(it.Id, out var t)
+                && Time.unscaledTime - t < ToggleDebounce)
+                return IsWindowOpen(it);                         // 连点的第二下被吃掉
+            _lastToggleAt[it.Id] = Time.unscaledTime;
             var w = _wins.Find(x => x.Container == it);
             if (w != null) { CloseWindow(w); return false; }
             OpenContainer(it);
             return true;
+        }
+
+        /// <summary>连点去抖窗口（秒）；自测里设 0 便于连续断言。</summary>
+        public float ToggleDebounce = 0.35f;
+        readonly Dictionary<int, float> _lastToggleAt = new Dictionary<int, float>();
+
+        /// <summary>清掉连点历史（自测／场景切换用，否则同一个容器的第一次也会被吃掉）。</summary>
+        public void ResetToggleHistory() => _lastToggleAt.Clear();
+
+        /// <summary>现在有没有"在场的东西"：选中／施加源／装备态（右键取消它的判据）。</summary>
+        public bool HasActiveSelection => _source != null || Selected.Count > 0 || EquippedCount > 0;
+
+        /// <summary>
+        /// **取消选中／取消装备**（本人 2026-12-07）：右键任意位置、或再点自己时走这条。
+        /// 装备态一并解除（装备位＝1，解除哪个都是解除）。
+        /// </summary>
+        public void CancelSelection()
+        {
+            foreach (var it in _state.Items) if (it.Equipped) it.Equipped = false;
+            _source = null;
+            Selected.Clear();
+            Refresh();
         }
 
         /// <summary>**打开容器窗口**：已经开着就提到最上层（多开）；否则新建一个（按它自己的 `inner_grid`）。</summary>
@@ -949,6 +975,9 @@ namespace Game.UI
                 if (!string.IsNullOrEmpty(LastDropReason)) Debug.Log("[柜台] " + LastDropReason);
             }
             _dragOffset.Clear();
+            // **拖动放下后退出选中状态**（本人 2026-12-07）；装备态的东西仍留着当施加源
+            Selected.Clear();
+            if (_source != null && !_source.Equipped) _source = null;
             Refresh();
         }
 
@@ -1797,9 +1826,12 @@ namespace Game.UI
             // **主交互按 use_kind 顺序取第一个：use → enchant → open → equip**（02 篇《单击与双击规则》）
             var use = ItemRules.EffectOf(it.Def.Id, "use");
             if (use != null) { ApplyUse(it, use); return true; }
-            if (Tables.HasUse(it.Def.Id, "enchant")) { ArmSource(it); return true; }
-            if (Tables.HasUse(it.Def.Id, "open") && OpenContainer(it))
-            { ShowToast(ContainerKindCn(it.Def) + " 打开了"); return true; }
+            if (Tables.HasUse(it.Def.Id, "enchant"))
+            {
+                if (it.Equipped) { ToggleEquip(it); return true; }   // **双击装备中的自己＝取消装备**
+                ArmSource(it); return true;
+            }
+            if (Tables.HasUse(it.Def.Id, "open")) return ToggleContainer(it);   // 双击容器＝一次开关（带去抖）
             if (Tables.HasUse(it.Def.Id, "equip")) { ToggleEquip(it); return true; }
             return false;
         }
@@ -1894,8 +1926,9 @@ namespace Game.UI
             if (_source == null) { SelectSource(it); return true; }
             if (_source == it)
             {
-                if (it.Equipped) return true;                 // 装备态：再点自己不动
-                _source = null; SetSelected(new List<ItemInstance>()); HideTip();
+                // **点自己＝取消**：装备态就取消装备，普通选中就取消选中（本人 2026-12-07）
+                if (it.Equipped) ToggleEquip(it);
+                else { _source = null; SetSelected(new List<ItemInstance>()); HideTip(); }
                 return true;
             }
             var src = _source;

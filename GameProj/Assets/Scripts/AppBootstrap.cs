@@ -124,6 +124,7 @@ public class AppBootstrap : MonoBehaviour
     static void SelfTest(CounterScreen scr, DemoState st)
     {
         int pass = 0, fail = 0;
+        scr.ToggleDebounce = 0f;        // 自测里连续调用要都能生效（真实游戏里靠它把双击吃成一次）
         void Check(bool ok, string what)
         {
             if (ok) { pass++; Debug.Log("[自测] PASS " + what); }
@@ -224,7 +225,10 @@ public class AppBootstrap : MonoBehaviour
         Check(scr.DragOffsets == 2, $"整组拖动：带着 {scr.DragOffsets} 件的相对位置");
         scr.DropAt(scr.ZoneCenterScreen(Zone.Counter));
         Check(p1.Zone == Zone.Counter && p2.Zone == Zone.Counter, "整组拖动：两件一起落到台面");
-        // 整组拿回
+        // 整组拿回：**拖完会退出选中**（本人 2026-12-07），所以先重新框选同一组
+        var ga = scr.ItemScreenPoint(p1);
+        var gb = scr.ItemScreenPoint(p2);
+        scr.SelectInRect(new Vector2(ga.x - 8, ga.y - 8), new Vector2(gb.x + 8, gb.y + 8));
         scr.BeginDrag(p1); scr.DropAt(scr.CellScreenPoint(Zone.Floor, 1, 5));   // 落到已知空格
         Check(p1.Zone == Zone.Floor && p2.Zone == Zone.Floor, "整组拖动：两件一起拿回主物品栏");
 
@@ -345,6 +349,50 @@ public class AppBootstrap : MonoBehaviour
             Check(scr.WouldHighlightAsTarget(armor8), "拖着附魔石：皮甲（armor）也会被描绿边");
             Check(!scr.WouldHighlightAsTarget(stone8), "附魔石自己不算目标");
             scr.DropAt(scr.ZoneCenterScreen(Zone.Floor));
+        }
+
+        // ⑧e 02 篇第十版：拖完取消选中 · 点自己取消（含取消装备）· 双击容器＝一次开关 · 右键任意位置取消
+        var sw10 = st.Items.Find(i => i.Def != null && i.Def.Id == 30008);
+        var st10 = st.Items.Find(i => i.Def != null && i.Def.Id == 30009);
+        if (sw10 != null)
+        {
+            scr.ClearSource();
+            scr.BeginDrag(sw10);
+            scr.DropAt(scr.ZoneCenterScreen(Zone.Floor));
+            Check(scr.SelectedCount == 0 && scr.SourceOf == null, "拖动放下后：退出选中状态");
+
+            scr.ClickItem(sw10);
+            Check(scr.SourceOf == sw10 && scr.HasActiveSelection, "单击＝选中（在场）");
+            scr.ClickItem(sw10);
+            Check(scr.SourceOf == null && scr.SelectedCount == 0, "再点自己＝取消选中");
+        }
+        if (st10 != null)
+        {
+            scr.ClearSource();
+            scr.ToggleEquip(st10);
+            Check(st10.Equipped, "（前置）附魔石处于装备态");
+            scr.ClickItem(st10);
+            Check(!st10.Equipped && scr.SourceOf == null, "单击装备中的自己＝取消装备");
+            scr.ToggleEquip(st10);
+            Check(st10.Equipped, "（前置）再装备一次");
+            scr.UsePrimary(st10);
+            Check(!st10.Equipped && scr.SourceOf == null, "双击装备中的自己＝取消装备");
+            scr.ToggleEquip(st10);
+            scr.CancelSelection();
+            Check(!st10.Equipped && !scr.HasActiveSelection, "右键任意位置走 CancelSelection：装备态一起解除");
+        }
+        if (bag != null)
+        {
+            scr.CloseAllContainer();
+            scr.ToggleDebounce = 0.35f;                       // 开去抖，模拟"双击/连点"
+            scr.ResetToggleHistory();                         // 清掉前一段的连点历史，否则第一下也会被吃掉
+            var o1 = scr.ToggleContainer(bag);
+            var o2 = scr.ToggleContainer(bag);                // 连点第二下被吃掉
+            Check(o1 && o2 && scr.IsWindowOpen(bag), "双击容器＝一次开关（第二下被去抖吃掉）");
+            scr.ToggleDebounce = 0f;                          // 隔开去抖：下一次真的生效
+            scr.ToggleContainer(bag);
+            Check(!scr.IsWindowOpen(bag), "再点（隔开去抖后）＝关掉");
+            scr.CloseAllContainer();
         }
 
         // ⑧b2 02 篇（第六版）：形状挖空 · 容器三条收容 · 容量与空壳 · 整理 · 全选 · Ctrl 快捷移动
