@@ -230,7 +230,7 @@
       <div class="grid" id="g-counter"></div>
     </div>
     <div class="zone" id="zone-floor">
-      <div class="zone-label">店铺主物品栏 <span class="zone-sub">24 × 10 · 大格子 · 双击背包打开</span></div>
+      <div class="zone-label">店铺主物品栏 <span class="zone-sub">24 × 10 · 大格子 · 单击打开背包（双击同样打开）</span></div>
       <div class="grid" id="g-floor"></div>
     </div>
 
@@ -255,7 +255,7 @@
     <div id="marquee"></div>
 
     <div id="bag-modal">
-      <div class="title">背包（容器 · 内网格 3 × 3）</div>
+      <div class="title">背包（容器 · 内网格 3 × 3 · 单击打开）</div>
       <div class="close" id="bag-close">✕</div>
       <div class="inner" id="bag-inner"></div>
     </div>
@@ -719,6 +719,7 @@
     if(g && dropGroup(g)) log("放置 " + drag.group.length + " 件 → " + zoneName(g.key));
     else log("无法放置，物品回到原处");
     drag.ghosts.forEach(function(el){el.remove();});
+    dragEnd = {x:e.clientX, y:e.clientY};   // 拖完不算单击（浏览器在 mouseup 之后还会补一个 click）
     drag = null; pressedItem = null;
     render();
   });
@@ -770,17 +771,27 @@
     render();
   }
 
-  /* ===== 双击背包 ===== */
+  /* ===== 单击＝打开或选中；双击＝主交互（02 篇《物品交互框架》）：容器单击就开，双击同样开 ===== */
+  var dragEnd = null;            /* 刚拖完那一下浏览器会补一个 click：只掐掉与放开点重合的那个 */
+  document.addEventListener("click", function(e){
+    if(dragEnd){
+      var same = Math.abs(e.clientX - dragEnd.x) <= 6 && Math.abs(e.clientY - dragEnd.y) <= 6;
+      dragEnd = null;
+      if(same) return;
+    }
+    var it = itemFromEvent(e);
+    if(it && it.container){ openBag(it, "单击"); }
+  });
   document.addEventListener("dblclick", function(e){
     var it = itemFromEvent(e);
     if(it && it.container){
-      openBag(it);
+      openBag(it, "双击");
     }
   });
-  function openBag(it){
+  function openBag(it, how){
     var m = document.getElementById("bag-modal");
     m.style.display = "block";
-    log("双击打开背包：" + it.name);
+    log((how || "单击") + "打开背包：" + it.name + "（内网格 3 × 3；双击与单击等价）");
   }
   document.getElementById("bag-close").onclick = function(){
     document.getElementById("bag-modal").style.display = "none";
@@ -908,7 +919,7 @@
   render();
   fit();
   log("原型已加载：三块网格 18×4 / 18×4 / 24×10，物品按形状占格。");
-  log("提示：点右上角【开业】开始营业；Alt+左键快捷上架；框选后长按整体拖动；Q/E 旋转；双击背包。");
+  log("提示：点右上角【开业】开始营业；Alt+左键快捷上架；框选后长按整体拖动；Q/E 旋转；单击背包打开内网格（双击同样打开）。");
 })();
 </script>
 </body>

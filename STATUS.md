@@ -243,25 +243,27 @@
 
 ## 二·五、**下一个对话从这里接**（2026-12-04 收尾）
 
-### ★ 2026-12-07 进行中：**02 篇设计第六版 ＋ 第一批已实现（`-selftest` 88 PASS · 0 FAIL）**
+### ★ 2026-12-07 进行中：**02 篇设计第六版 · 引擎侧三批已落地（`-selftest` 129 PASS · 0 FAIL）**
 
 > 这段是**中途记录**（收工记录在下面的"这一轮…"）；换对话时**这一段优先**。
 
-**本轮已落地（能跑、能量）**：
+**已落地（能跑、能量、已提交）**——每批都：命令行出包 → `-selftest` 全过 → 截图确认 → checkin 提交：
 
-- **表格已配好并导出**（`python Tools/export-tables.py` 全过）：
-  - `GameProj/DataTables/item.xlsx`：**15 件物品**（原 7 件 ＋ 测试样板 8 件：长剑／附魔石／魔法口袋／储藏区／鱼形护符／魔法水晶／空瓶／皮甲）；
-    新增列 **`tags`／`price_base`／`shape_holes`／`container_kind`／`accept_kind`／`charge_max`**。
-  - `GameProj/DataTables/item_effect.xlsx`（**新建，8 条**）：`use_kind`／`target_kind`／`effect_type`／`effect_params`（含 `cost`）。
-  - `目录.xlsx` 补了 `item_effect` 一行；生成物 `Assets/Resources/Data/item.json`、`item_effect.json` ＋ `Scripts/Data/Generated/item.cs`、`item_effect.cs`。
-- **引擎侧第一批**（新文件 `Core/ItemShape.cs`、`Core/ItemRules.cs`＋改 `ZoneMap`／`Tables`／`DemoState`／`CounterScreen`／`CounterInput`）：
-  1. **形状＝外接矩形挖掉 `shape_holes`**：占位判定改成**逐格**（挖空真生效）、**旋转时形状一起转**、**掏空格子在界面里画回底色**（截图已验证：鱼形护符是凹形）；
-  2. **容器三条收容**：魔法物品只能进魔法口袋（两个方向各有飘字）／`slot_kinds` 含 `container` 才装得进／`accept_kind` 白名单；**不匹配就弹回并给出原因**；
-  3. **单击＝打开容器**（双击也打开），**✕／Esc 关闭**；**内网格按每件容器自己的 `inner_grid`**（修掉原来"全场取第一个容器"的 bug）；
-  4. **容量与消耗**：`charge_max` ＋ `effect_params.cost`，扣到 0 留**空壳**；
-  5. **区域整理**（`TidyInto`：面积从大到小、从左上角落位、挖空形状也判）＋**全选**（API 已通，右键菜单 UI 未接）；
-  6. **Ctrl＋左键快捷移动**（店铺场景分派表）、`Alt＋左键` 保持固定去处。
-- **验证**：命令行出包成功（`Tuanjie.exe -batchmode … -executeMethod …GenerateSceneAndBuild`，log 在 `_linkcheck/build.log`）；`-selftest` **88 PASS · 0 FAIL**（`_linkcheck/selftest.log`）；截图 `_linkcheck/02-shape.png`（放大图 `02-shape-zoom.png`）。
+| 批 | 内容 | 提交信息 |
+|---|---|---|
+| 一 | 表格配齐（`item` 15 件含 8 件测试样板、新建 `item_effect` 8 条、`目录.xlsx`）＋导出；**飘字 UI**／**悬停详情卡 0.4s**（不写形状行）／**两种右键菜单**（物品＝使用·装备·取消装备·丢弃；区域空白＝整理物品·全选）／**双击＝主交互**（使用／装备／打开）＋**物品间交互**（选中态→施加、装备态连做、框选批量、容量扣减与空壳）／**垃圾桶**（Delete·拖入·过夜清空·可拖回）／**满仓修正**（买入不因主物品栏满失败、货留台面；NPC 柜台满才卖不出） | `-selftest 114 PASS` |
+| 二 | **容器窗口按容器分开**（`ItemInstance.Parent` ＋ `ZoneMap` 按容器判占位）＋**多开**（24px 层叠、点谁谁在上）＋**拖动标题栏**＋**位置按容器记忆**；落点统一走 `TargetAt` | `-selftest 120 PASS` |
+| 三 | **区域由场景声明**（`ui_layout` 加 `scene` 列 ＋ `Tables.SceneOf/LayoutOf`）＋**携带区规则**（`ItemRules.CarryArea/CanBringBack/CarryList`：装备中的容器内部是携带区，**带回店铺的唯一途径**）＋**装备态视觉**（3px 描边＋「已装备」角标） | `-selftest 129 PASS` |
+
+**这批的可测口径/数字**：容器窗口宽＝列×32＋24、高＝40＋行×34＋20；新窗口偏移 24px；标题栏高 36、右侧 44px 是 ✕；垃圾桶 6×2 在左 200·下 68；装备位＝1（装新的先卸旧的）。
+
+**还在做**：**02 的 HTML 原型＋`check-prototype.cjs` 断言**（含把 01 原型的"双击才开内网格"改成"单击也开"）——**已派子代理 proto02 串行做**，我做验收。
+
+**明确还没做（别当成有）**：
+1. **外出场景本身**（黑市/野外的区域与流程）——归**夜晚／外出篇（SY-19）**；本篇只把"携带区＝装备中容器的内部""带回唯一途径"两条规则实现了，**外出那张 Ctrl 分派表也还没补**；
+2. **存档**（SY-03 未开）：容器窗口位置现在只存在**运行时状态**里，存档接上后才"进存档"；
+3. **堆叠**：现在"一件＝一个实例"，消耗品用掉就是移除那一件（`item.stack` 还没用起来）；
+4. **01 原型与旧断言的交互口径**——随原型那一步一起改。
 
 - **02 篇已出草案**：[`策划/功能文档/02-物品系统与背包·储藏区.md`](策划/功能文档/02-物品系统与背包·储藏区.md)——
   **基础规则**含《物品交互框架》（**双击＝主交互**＋`use_kind` 八种使用类型分派表）＋《区域与格子配置》（**容器类型 ＋ 容器嵌套**）；
@@ -288,13 +290,9 @@
   19. **详情卡不写形状行（12-07 本人）**：形状由物品图标／轮廓表达。
 - **已回写的文件**：`GameProj/DataTables/表结构.md`（`item` 加 `shape_holes`／`container_kind`／`accept_kind`／`charge_max`／`price_base`，**删 `ability`／`craft_ref`**，`slot_kinds` 加 `container` 值；`item_effect` 改 `use_kind`／`target_kind`／`effect_params` 并重排字典）、
   `策划/功能文档/01-店铺与交易.md`（① 层改名＋容器单击＋Ctrl 声明＋**容器可嵌套**＋12-05 版本行）、`GameProj/DataTables/怎么改配置.md`、`策划/功能文档/README.md`（操作词表恢复双击、02 篇状态）。
-- **明确欠账（别当成已做）**：
-  1. **02 的 HTML 原型＋断言**（六步第 2 步，未开工）；**01 原型与那 70 项断言**还是旧交互（单击/双击分派要跟着改）；
-  2. **还没落地的功能**：**双击＝主交互**（使用／装备，含"选中态＋装备态＋框选批量附魔"整套）、**垃圾桶**（`Zone.Trash`／过夜清空／Delete，**`ui_layout` 里也还没有 `trash` 那行**）、
-     **区域右键菜单的 UI**（整理／全选的 API 已通，**右键还没接**）、**悬停物品详情卡**、**容器窗口多开＋拖动＋位置记忆**、**满仓规则修正**（买入留台面、NPC 柜台满卖不出）、**背包装备与外出携带区**、**场景化区域表**；
-  3. **表管道已跟上**（本轮已改 xlsx ＋ 重跑导出器）：`item.xlsx`／`item_effect.xlsx` → `item.json`／`item_effect.json` → `item.cs`／`item_effect.cs` 都是新字段。
-- **环境**：`danger-full-access` 已生效——**本轮命令行出包成功、`-selftest` 88 PASS 都是真的跑过的**；
-  `Tools\checkin.ps1`（提交＋推送＋资源自检）**还没跑**，等这一批告一段落再跑。
+- **明确欠账**：见上面那张表下面的「**明确还没做**」四条（已经随三批落地更新过，别再看老清单）。
+- **环境**：`danger-full-access` 已生效——**命令行出包、`-selftest`、截图都是真跑过的**；
+  `Tools\checkin.ps1` 每批都跑（提交＋推送＋资源自检），三批都推送成功。
 
 ---
 

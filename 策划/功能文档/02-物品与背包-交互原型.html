@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 物品与背包 · 交互原型</title>
+<style>
+  /* ==========================================================================
+     02 物品系统与背包·储藏区 · 交互原型（店铺场景上的叠加层，2026-12-07）
+
+     设计基准 1920 × 1080；JS 按视口等比缩放，**命中检测一律除以 stageScale()**。
+     规则唯一源：策划/功能文档/02-物品系统与背包·储藏区.md；文案取 GameProj/DataTables/ui_text.xlsx 的原文。
+
+     坐标表（一条中心线 x = 960；宽 = 列数 × 格边长 + 间隙 × (列数-1)）：
+       NPC 物品柜台 18×4  格26 间隙2  宽 502   709 – 1211   上 418
+       交易柜台     18×4  格26 间隙2  宽 502   709 – 1211   上 550
+       店铺主物品栏 24×10 格32 间隙2  宽 814   553 – 1367   上 730
+       展示柜       10×6  格26 间隙2  宽 278   200 –  478   上 238
+       垃圾桶        6×2  格26 间隙0  桶身 176×72（格 156 ＋ 边距 10）· 左 200 · 下 68
+       容器窗口   宽 = 列数 × 32 + 24；高 = 36(标题) + 行数 × 32 + 24 + 40(操作条)
+       右键菜单   宽 160；行高 32；高 = 项数 × 32 + 8（区域菜单 2 项 → 72）
+       物品详情卡 宽 300；跟随鼠标右下 16px；贴边翻到另一侧；7 行封顶 240
+     改任何一块，先改这张表，再改下面的规则。
+     ========================================================================== */
+  :root{
+    --slot-bg:#29322e; --slot-line:#475147;
+    --gold:#ba9234; --txt:#ebe4d6;
+    --green:#568454; --red:#964e48;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:#141210; font-family:"Microsoft YaHei",sans-serif; color:var(--txt); }
+
+  /* ---------- 画布：16:9 视口 + 固定 1920×1080 舞台 ---------- */
+  #viewport{ position:relative; overflow:hidden; aspect-ratio:16/9; max-width:1920px; margin:auto; }
+  #stage{ position:absolute; left:0; top:0; width:1920px; height:1080px; display:block;
+          background:#343a37; transform-origin:top left; text-align:left; overflow:hidden; user-select:none; }
+
+  /* ---------- 场景三层：墙 / 台面（梯形）/ 台前柜体 ---------- */
+  #scene-wall{ position:absolute; inset:0 0 548px;
+               background:repeating-linear-gradient(90deg,transparent 0 238px,#27312d 239px 242px),#414a44; }
+  #scene-counter{ position:absolute; left:380px; right:380px; top:528px; height:164px; border:0;
+                  background:#777b6b; clip-path:polygon(10% 0,90% 0,100% 100%,0 100%); }
+  #scene-front{ position:absolute; left:380px; right:380px; top:692px; bottom:0; background:#252925;
+                border-top:12px solid #52584e; box-shadow:inset 0 6px #171d19; }
+
+  /* ---------- 左上状态卡（沿用 01 篇的主界面） ---------- */
+  #stat{ position:absolute; left:24px; top:38px; width:290px; height:132px; }
+  #stat .money{ position:absolute; left:0; top:76px; padding:3px 10px; font-size:26px; font-weight:bold;
+                color:#233f36; background:#a3b2a0; border:3px solid #373d37; }
+  #stat .date{ position:absolute; left:96px; right:0; top:0; padding:16px 12px 0; min-height:44px; font-size:18px;
+               color:#383628; background:#d3c49c; border:3px solid #736551; border-bottom:0; }
+  #stat .rent{ position:absolute; left:96px; right:0; top:44px; padding:0 12px 12px; font-size:15px; font-weight:bold;
+               color:#383628; background:#d3c49c; border:3px solid #736551; border-top:0; }
+
+  /* ---------- 场景声明（区域由场景声明，物品系统只提供规则） ---------- */
+  #scene-decl{ position:absolute; left:1420px; top:36px; width:464px; padding:12px 14px 14px;
+               background:#1f2724; border:3px solid #5d6b5c; border-radius:6px; font-size:14px; line-height:1.5; }
+  #scene-decl .sc-title{ font-size:18px; font-weight:bold; color:#f3ead5; margin-bottom:4px; }
+  #scene-decl .sc-note{ color:#a9b4a2; font-size:13px; }
+  #scene-decl ul{ margin:8px 0 8px; padding-left:18px; }
+  #scene-decl li{ margin:2px 0; color:#d8d1bf; }
+  #scene-decl b{ color:#e9c877; }
+  #scene-decl li.not-built{ color:#8d968a; }
+
+  /* ---------- 左墙展示柜 ---------- */
+  #display-prop{ position:absolute; left:200px; top:238px; width:324px; height:212px; padding:13px; font-size:17px;
+                 color:#c4c7ae; background:#252f2d; border:10px solid #665c50; box-shadow:inset 0 0 0 4px #3c4841; }
+  #display-prop .zone-label{ position:absolute; left:13px; top:8px; }
+  #g-display .cell{ background:#2f3a34; outline-color:#4a5648; }
+
+  /* ---------- 垃圾桶（固定物件，不占物品栏）：桶身 176×72 ＝ 格 156 ＋ 边距 10 ---------- */
+  #trash-zone{ position:absolute; left:200px; bottom:68px; width:176px; height:72px; padding:10px;
+               background:#241f1c; border:3px solid #6b5a48; border-radius:5px; }
+  #trash-zone .zone-label{ position:absolute; left:0; bottom:100%; padding-bottom:4px; font-size:15px;
+                           font-weight:bold; color:#f3ead5; white-space:nowrap; }
+  #trash-zone .dot{ position:absolute; right:-7px; top:-7px; width:16px; height:16px; border-radius:50%;
+                    background:#d3463c; border:2px solid #2a211c; display:none; }
+  #trash-zone.has-things .dot{ display:block; }
+  #trash-zone.hover{ border-color:#b98a5e; }
+  #trash-zone .hint{ display:none; position:absolute; left:0; bottom:calc(100% + 22px); padding:3px 8px;
+                     font-size:13px; white-space:nowrap; color:#20180f; background:#e8d9ad;
+                     border:2px solid #8c7a54; border-radius:4px; }
+  #trash-zone.hover .hint{ display:block; }
+  #g-trash .cell{ background:#2a2723; outline-color:#3f3a33; }
+
+  /* ---------- 睡袋：过夜 → 新的一天（桶清空） ---------- */
+  #sleep{ position:absolute; left:400px; bottom:68px; width:212px; height:72px; font-size:17px; font-weight:bold;
+          line-height:1.25; padding-top:14px; text-align:center; cursor:pointer;
+          background:#524838; border:3px solid #75664e; border-radius:10px; }
+  #sleep small{ display:block; font-size:12px; font-weight:normal; color:#cfc3a8; }
+  #sleep:hover{ background:#6a564a; }
+
+  /* ---------- 物品区（.grid 尺寸由 JS 按格数算，这里只定位） ---------- */
+  .zone{ position:absolute; padding:0; border:0; background:none; }
+  .zone-label{ position:absolute; bottom:100%; left:0; padding-bottom:4px; font-size:15px; font-weight:bold;
+               color:#f3ead5; white-space:nowrap; }
+  .zone-sub{ font-weight:normal; color:#b9c0ae; font-size:13px; }
+  #zone-npc{ left:709px; top:418px; }
+  #zone-counter{ left:709px; top:550px; }
+  #zone-floor{ left:553px; top:730px; }
+  .grid{ position:absolute; left:0; top:0; background:var(--slot-bg); border:0; border-radius:0;
+         box-shadow:0 0 0 2px #53574a; }
+  .grid .cell{ position:absolute; background:var(--slot-bg); outline:1px solid var(--slot-line); border-radius:1px; }
+  #g-npc .cell{ background:#39443c; }
+  #g-counter .cell{ background:#555e50; outline-color:#727b69; }
+  #g-floor{ box-shadow:0 0 0 3px #8b6954,0 0 0 7px #202521; }
+
+  /* ---------- 物品：外接矩形挖掉 shape_holes 之后的点阵 ---------- */
+  .item{ position:absolute; z-index:5; pointer-events:none; }
+  .item .cellblk{ position:absolute; pointer-events:auto; cursor:grab;
+                  background:#8a7a5a; border:1px solid #aa9164; border-radius:2px; }
+  .item .lbl{ position:absolute; left:0; right:0; top:50%; transform:translateY(-50%); z-index:2;
+              font-size:12px; font-weight:bold; line-height:1.1; text-align:center; color:#161a17; pointer-events:none; }
+  .item.sel .cellblk{ border-color:#ffd479; box-shadow:inset 0 0 0 1px var(--gold); }
+  .item.equipped .cellblk{ border-color:#ffe6a4; box-shadow:inset 0 0 0 2px #e8b84a; }
+  .item.shell .cellblk{ background:#4c4942; border-color:#6d675c; }
+  .item.bad .cellblk{ border-color:#e05c4a; box-shadow:inset 0 0 0 1px #e05c4a; }
+  .item .badge{ position:absolute; right:-2px; top:-15px; z-index:3; padding:0 3px; font-size:10px;
+                font-weight:bold; line-height:14px; color:#141210; background:#e8b84a; border-radius:2px; }
+  .item .badge.tag{ left:-2px; right:auto; background:#7fa8d0; }
+  .item .badge.tag.sell{ background:#7fb56e; }
+  .item.dragging{ opacity:.5; }
+
+  /* ---------- 拖影 / 落点框 / 框选 ---------- */
+  .drag-ghost{ position:absolute; z-index:130; pointer-events:none; opacity:.6; }
+  #dropbox{ position:absolute; display:none; z-index:125; pointer-events:none; }
+  #dropbox .dropcell{ position:absolute; border:2px solid var(--green); border-radius:2px; }
+  #dropbox.bad .dropcell{ border-color:#e05c4a; }
+  #marquee{ position:absolute; display:none; z-index:120; pointer-events:none;
+            border:1px dashed var(--gold); background:rgba(186,146,52,.12); }
+
+  /* ---------- 容器窗口：宽 = 列数×32+24；高 = 36 + 行数×32 + 24 + 40 ---------- */
+  .win{ position:absolute; background:#2b2620; border:2px solid var(--gold); border-radius:6px;
+        box-shadow:0 8px 22px rgba(0,0,0,.5); }
+  .win .win-title{ position:absolute; left:0; top:0; height:36px; line-height:32px; padding:0 40px 0 12px;
+                   font-size:16px; font-weight:bold; color:var(--gold); cursor:move; overflow:hidden;
+                   white-space:nowrap; text-overflow:ellipsis; }
+  .win .win-x{ position:absolute; right:8px; top:5px; width:26px; height:26px; line-height:24px; text-align:center;
+               font-size:14px; font-weight:bold; color:#faf0e6; background:#964e48; border-radius:4px; cursor:pointer; }
+  .win .win-grid{ position:absolute; left:12px; background:#1e1a18; }
+  .win .win-grid .cell{ background:#26221d; outline:1px solid #413a31; }
+  .win .win-ops{ position:absolute; left:12px; right:12px; bottom:8px; height:32px; display:flex; gap:8px; }
+  .win .win-ops .op{ flex:1; height:32px; line-height:30px; text-align:center; font-size:14px; cursor:pointer;
+                     background:#5a5142; border:1px solid #7d7059; border-radius:4px; }
+  .win .win-ops .op:hover{ background:#6d6250; }
+  .win.warn .win-title{ color:#ff8a7a; }
+
+  /* ---------- 右键菜单：宽 160、行高 32、高 = 项数×32+8 ---------- */
+  #menu{ position:absolute; width:160px; padding:4px 0; z-index:200;
+         background:#26221d; border:2px solid #7d7059; border-radius:4px; box-shadow:0 6px 18px rgba(0,0,0,.5); }
+  #menu .menu-item{ height:32px; line-height:32px; padding:0 12px; font-size:15px; cursor:pointer; }
+  #menu .menu-item:hover{ background:#3c362c; }
+  #menu .menu-item.dim{ color:#7d766a; }
+  #menu .menu-item.danger{ color:#e79b90; }
+  #menu .menu-sep{ position:absolute; left:8px; right:8px; height:1px; background:#544b3d; }
+  #menu.hidden{ display:none; }
+
+  /* ---------- 物品详情卡：宽 300；右下 16px；7 行封顶 240（超出可滚，保证一行不裁） ---------- */
+  #card{ position:absolute; width:300px; max-height:240px; overflow-y:auto; z-index:210; display:none;
+         padding:9px 12px 11px; background:#232a2a; border:2px solid #7d7059; border-radius:6px;
+         box-shadow:0 8px 20px rgba(0,0,0,.55); font-size:14px; line-height:1.5; }
+  #card .card-name{ display:flex; justify-content:space-between; align-items:baseline; font-size:17px; font-weight:bold; }
+  #card .card-name em{ font-style:normal; font-size:13px; color:#c8bfa6; }
+  #card .card-tags{ margin:2px 0 4px; color:#e0c489; }
+  #card .card-tags i{ font-style:normal; margin-right:5px; }
+  #card .card-line{ color:#d6cfbd; }
+  #card .card-line .k{ color:#9fb09b; }
+  #card .card-line.dim{ color:#7d766a; }
+  #card .card-line.cap{ color:#ffd479; }
+  #card .card-line.warn{ color:#ff8a7a; }
+
+  /* ---------- 飘字 ---------- */
+  #toasts{ position:absolute; inset:0; z-index:230; pointer-events:none; }
+  #toasts .toast{ position:absolute; padding:5px 10px; font-size:15px; font-weight:bold; white-space:nowrap;
+                  color:#20180f; background:#e8d9ad; border:2px solid #8c7a54; border-radius:4px;
+                  box-shadow:0 4px 12px rgba(0,0,0,.45); }
+
+  /* ---------- 控制台（默认打开）＋ 逐条演示按钮 ---------- */
+  #console-wrap{ max-width:1300px; margin:14px auto; padding:0 16px; text-align:left; }
+  #demo{ margin-bottom:8px; font-size:14px; }
+  #demo .demo-grp{ margin:0 6px 0 14px; color:#b9b09a; }
+  #demo .demo-grp:first-child{ margin-left:0; }
+  #demo button{ margin:3px 4px 3px 0; padding:5px 10px; font-size:14px; font-family:inherit; cursor:pointer;
+                color:#201b14; background:#cfc0a2; border:2px solid #8f8062; border-radius:4px; }
+  #demo button.dim{ color:#7d766a; background:#a89c85; }
+  #console{ min-height:120px; max-height:240px; overflow:auto; padding:10px 14px;
+            font-family:Consolas,monospace; font-size:14px; color:#c9bfae;
+            background:#16130f; border:1px solid #4a4034; border-radius:8px; }
+  #console .line{ margin:2px 0; }
+  noscript{ display:block; margin:20px; text-align:center; font-size:18px; color:#f0c060; }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <div id="scene-wall"></div><div id="scene-counter"></div><div id="scene-front"></div>
+
+    <div id="stat">
+      <div class="money">1,240 μ</div>
+      <div class="date">星期三 · 12月3日</div>
+      <div class="rent">距交租还有 4 天</div>
+    </div>
+
+    <!-- 区域由场景声明：这一块就是"店铺场景声明的区域清单" -->
+    <div id="scene-decl">
+      <div class="sc-title">场景声明 · 店铺场景</div>
+      <div class="sc-note">区域由场景声明，物品系统只提供规则（形状、拖动、旋转、连片判定、效果触发不分场景重写）。</div>
+      <ul>
+        <li data-region="floor">店铺主物品栏 <b>floor</b> · 24 × 10 · 格 32</li>
+        <li data-region="counter">交易柜台 <b>counter</b> · 18 × 4 · 格 26（待结算，归 01 篇）</li>
+        <li data-region="npc_counter">NPC 物品柜台 <b>npc_counter</b> · 18 × 4 · 格 26（归 01 篇）</li>
+        <li data-region="display">展示柜 <b>display</b> · 10 × 6 · 格 26（归招牌篇 SY-04）</li>
+        <li data-region="trash">垃圾桶 <b>trash</b> · 6 × 2 · 格 26 · 左 200 · 下 68</li>
+        <li data-region="signboard" class="not-built">招牌位 <b>signboard</b> · 由招牌篇定（本原型不铺）</li>
+        <li data-region="station" class="not-built">功能台 <b>station</b> · 由物品自己的 size 决定（本原型不铺）</li>
+      </ul>
+      <div class="sc-note">容器内网格 <b>inner_grid</b> 由物品自己的 <b>inner_grid</b> 声明；外出场景的<b>携带区 carry</b> 由那个场景自己声明。</div>
+    </div>
+
+    <div id="display-prop">
+      <div class="zone-label">展示柜 <span class="zone-sub">display · 10 × 6</span></div>
+      <div class="grid" id="g-display" data-scene="shop" data-region="display" data-cols="10" data-rows="6"></div>
+    </div>
+
+    <div class="zone" id="zone-npc">
+      <div class="zone-label">NPC 物品柜台 <span class="zone-sub">npc_counter · 18 × 4</span></div>
+      <div class="grid" id="g-npc" data-scene="shop" data-region="npc_counter" data-cols="18" data-rows="4"></div>
+    </div>
+    <div class="zone" id="zone-counter">
+      <div class="zone-label">交易柜台 <span class="zone-sub">counter · 18 × 4 · 待结算</span></div>
+      <div class="grid" id="g-counter" data-scene="shop" data-region="counter" data-cols="18" data-rows="4"></div>
+    </div>
+    <div class="zone" id="zone-floor">
+      <div class="zone-label">店铺主物品栏 <span class="zone-sub">floor · 24 × 10 · 格 32</span></div>
+      <div class="grid" id="g-floor" data-scene="shop" data-region="floor" data-cols="24" data-rows="10"></div>
+    </div>
+
+    <div id="trash-zone" data-scene="shop" data-region="trash">
+      <div class="zone-label">垃圾桶 <span class="zone-sub">trash · 6 × 2 · 过夜清空</span></div>
+      <div class="grid" id="g-trash" data-scene="shop" data-region="trash" data-cols="6" data-rows="2"></div>
+      <div class="dot"></div>
+      <div class="hint">清空前可以取回来</div>
+    </div>
+
+    <div id="sleep">睡袋 · 结束一天<small>过夜 → 新的一天（桶清空）</small></div>
+
+    <div id="wins"></div>
+    <div id="dropbox"></div>
+    <div id="marquee"></div>
+    <div id="menu" class="hidden"></div>
+    <div id="card"></div>
+    <div id="toasts"></div>
+  </div>
+</div>
+
+<div id="console-wrap">
+  <div id="demo">
+    <span class="demo-grp">满仓三档（本人口径）：</span>
+    <button data-demo="fill-counter">填满交易柜台</button>
+    <button data-demo="fill-floor">填满主物品栏</button>
+    <button data-demo="fill-npc">填满 NPC 物品柜台</button>
+    <button data-demo="fill-trash">填满垃圾桶</button>
+    <button data-demo="clear-filler">清掉填充物</button>
+    <button data-demo="buy">买入一批（客人的货）</button>
+    <button data-demo="sell">卖出一批（玩家的货）</button>
+    <span class="demo-grp">规则演示：</span>
+    <button data-demo="tidy-left">整理留原处示例</button>
+    <button data-demo="reset">重置原型</button>
+  </div>
+  <div id="console"></div>
+</div>
+<noscript>当前环境拦截了脚本，交互原型无法运行——请用浏览器直接打开本文件。</noscript>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ======================================================================
+     一、常量：文案取 GameProj/DataTables/ui_text.xlsx 的原文
+     ====================================================================== */
+  const T = {
+    menu_use:"使用", menu_equip:"装备", menu_unequip:"取消装备", menu_discard:"丢弃",
+    menu_tidy:"整理物品", menu_select_all:"全选",
+    lbl_price_base:"基础价格", lbl_charge:"剩余", lbl_container_in:"里面", lbl_pieces:"件",
+    lbl_equipped:"已装备",
+    toast_magic_pouch_only:"魔法口袋只装魔法物品",
+    toast_magic_need_pouch:"魔法物品只能放进魔法口袋",
+    toast_not_container:"这个东西进不了容器",
+    toast_container_reject:"这个容器装不下它",
+    toast_charge_empty:"这块附魔石不够了",
+    toast_shell:"空壳（要先充能才能再附魔）",
+    toast_enchant_ok:"附魔完成",
+    toast_enchant_bad:"这个只能附在武器或护甲上",
+    toast_pick_target:"再点一件要作用的对象",
+    toast_floor_full_kept:"主物品栏满了，货先留在台面",
+    toast_npc_full:"他那边放不下了",
+    toast_counter_full:"交易柜台没有地方放这个",
+    toast_discard:"已丢进垃圾桶",
+    toast_trash_cleared:"垃圾桶已清空",
+    toast_trash_full:"垃圾桶满了",
+    toast_trash_clear_hint:"明天会被清空",
+    toast_tidy:"整理好了",
+    toast_select_all:"已全选",
+    /* 入格规则四条飘字（02 篇《入格规则》原文口径） */
+    toast_wrong_region:"这里放不下这个东西",
+    toast_no_contiguous:"这里没有连片的地方放它",
+    toast_too_big:"这里放不下这么大的东西"
+  };
+
+  /* ======================================================================
+     二、区域（区域由场景声明）与物品定义（读 item.xlsx / item_effect.xlsx）
+     ====================================================================== */
+  const REGIONS = {
+    /* NPC 物品柜台谁能进由 01 篇《归属矩阵》定（玩家的货只能「买」下来），不走 slot_kinds */
+    npc:     { region:"npc_counter", name:"NPC 物品柜台", cols:18, rows:4,  cell:26, gap:2, el:"g-npc",     slot:null },
+    counter: { region:"counter",     name:"交易柜台",     cols:18, rows:4,  cell:26, gap:2, el:"g-counter", slot:"counter" },
+    floor:   { region:"floor",       name:"店铺主物品栏", cols:24, rows:10, cell:32, gap:2, el:"g-floor",   slot:"floor" },
+    display: { region:"display",     name:"展示柜",       cols:10, rows:6,  cell:26, gap:2, el:"g-display", slot:"display" },
+    trash:   { region:"trash",       name:"垃圾桶",       cols:6,  rows:2,  cell:26, gap:0, el:"g-trash",   slot:null }
+  };
+  const KIND_LABEL = { backpack:"背包", storage:"储藏区", magic_pouch:"魔法口袋" };
+  const INNER_CELL = 32;          /* 容器内网格：格 32、无间隙（窗口宽 = 列数×32+24） */
+
+  /* 一件物品：size = 外接矩形（宽×高）；holes = shape_holes，坐标 (列,行) 从 1 起 */
+  const DEFS = [
+    { defId:30001, name:"醒神药水", size:"1x1", holes:"", tags:["medicine"], labels:["药品"], kindLabel:"产品", priceBase:180,
+      slot:["floor","counter","display","container"], stack:5, color:"#5f9a5f",
+      effects:[{id:31008, useKind:"use", targetKind:"none", effectType:"grant_money", raw:"value=30", params:{value:30}}] },
+    { defId:30002, name:"旧匕首", size:"1x2", holes:"", tags:["weapon","tool"], labels:["武器","工具"], kindLabel:"工具", priceBase:80,
+      slot:["floor","counter","display","container"], stack:1, color:"#91877a", effects:[] },
+    { defId:30003, name:"长明灯", size:"2x2", holes:"", tags:["magic"], labels:["魔法物品","古董"], kindLabel:"宝物", priceBase:160,
+      slot:["floor","counter","display","container"], stack:1, color:"#b69852", effects:[] },
+    { defId:30004, name:"兽皮", size:"2x1", holes:"", tags:["material"], labels:["材料"], kindLabel:"材料", priceBase:80,
+      slot:["floor","counter","display","container"], stack:3, color:"#966e46", effects:[] },
+    { defId:30005, name:"银锭", size:"2x1", holes:"", tags:["material","metal"], labels:["材料","金属"], kindLabel:"材料", priceBase:80,
+      slot:["floor","counter","display","container"], stack:3, color:"#acb2bc", effects:[] },
+    { defId:30006, name:"宝石", size:"2x2", holes:"", tags:["treasure","luxury"], labels:["宝物","奢侈品"], kindLabel:"宝物", priceBase:360,
+      slot:["floor","counter","display","container"], stack:1, color:"#ac5c5c", effects:[] },
+    { defId:30007, name:"旅行背包", size:"3x3", holes:"", tags:["container"], labels:["容器"], kindLabel:"容器", priceBase:240,
+      slot:["floor","container"], stack:1, color:"#5c7088", containerKind:"backpack", acceptKind:"*",
+      inner:{cols:6,rows:6},
+      effects:[{id:31001, useKind:"open", targetKind:"", effectType:"open_screen", raw:"screen=container", params:{screen:"container"}},
+               {id:31004, useKind:"equip", targetKind:"self", effectType:"", raw:"", params:{}}] },
+    { defId:30008, name:"长剑", size:"1x4", holes:"", tags:["weapon"], labels:["武器"], kindLabel:"产品", priceBase:460,
+      slot:["floor","counter","display","container"], stack:1, color:"#b9c1c8", effects:[] },
+    { defId:30009, name:"附魔石", size:"1x1", holes:"", tags:["magic"], labels:["魔法物品"], kindLabel:"材料", priceBase:260,
+      slot:["floor","counter","display","container"], stack:1, color:"#8f6fbf", chargeMax:5,
+      effects:[{id:31006, useKind:"enchant", targetKind:"weapon", effectType:"add_attr", raw:"attr=atk;value=5;cost=2", params:{attr:"atk",value:5,cost:2}},
+               {id:31007, useKind:"enchant", targetKind:"armor",  effectType:"add_attr", raw:"attr=def;value=3;cost=1", params:{attr:"def",value:3,cost:1}}] },
+    { defId:30010, name:"魔法口袋", size:"2x2", holes:"", tags:["magic","container"], labels:["魔法物品","容器"], kindLabel:"容器", priceBase:360,
+      slot:["floor","container"], stack:1, color:"#7a5ea8", containerKind:"magic_pouch", acceptKind:"magic",
+      inner:{cols:4,rows:4},
+      effects:[{id:31002, useKind:"open", targetKind:"", effectType:"open_screen", raw:"screen=container", params:{screen:"container"}},
+               {id:31005, useKind:"equip", targetKind:"self", effectType:"", raw:"", params:{}}] },
+    { defId:30011, name:"储藏区", size:"3x3", holes:"", tags:["container"], labels:["容器"], kindLabel:"容器", priceBase:300,
+      slot:["floor"], stack:1, color:"#6d7a6a", containerKind:"storage", acceptKind:"*",
+      inner:{cols:10,rows:10},
+      effects:[{id:31003, useKind:"open", targetKind:"", effectType:"open_screen", raw:"screen=container", params:{screen:"container"}}] },
+    /* 非矩形样板：外接 3×2，掏空第 2 行第 2、3 列 → shape_holes = 2,2;3,2 */
+    { defId:30012, name:"鱼形护符", size:"3x2", holes:"2,2;3,2", tags:["treasure","relic"], labels:["宝物","遗物"], kindLabel:"宝物", priceBase:180,
+      slot:["floor","counter","display","container"], stack:1, color:"#c2a45e", effects:[] },
+    { defId:30013, name:"魔法水晶", size:"1x2", holes:"", tags:["magic","treasure"], labels:["魔法物品","宝物"], kindLabel:"宝物", priceBase:400,
+      slot:["floor","counter","display","container"], stack:1, color:"#66c2d6", effects:[] },
+    { defId:30014, name:"空瓶", size:"1x1", holes:"", tags:["material"], labels:["材料"], kindLabel:"材料", priceBase:15,
+      slot:["floor","counter","display","container"], stack:9, color:"#9aa7a4", effects:[] },
+    { defId:30015, name:"皮甲", size:"2x2", holes:"", tags:["armor"], labels:["护甲"], kindLabel:"产品", priceBase:330,
+      slot:["floor","counter","display","container"], stack:1, color:"#8a6b4a", effects:[] }
+  ];
+  const DEF_BY_ID = {}; DEFS.forEach(d => DEF_BY_ID[d.defId] = d);
+
+  function parseSize(s){ const p = String(s).split("x"); return { w:+p[0], h:+p[1] }; }
+  function parseHoles(s){
+    if(!s) return [];
+    return String(s).split(";").filter(Boolean).map(function(t){ const p = t.split(","); return [+p[0], +p[1]]; });
+  }
+
+  /* ======================================================================
+     三、运行时状态
+     ====================================================================== */
+  let seq = 0;
+  let ITEMS = [];
+  const OCC = {};                       /* regionKey → { cols, rows, mat } */
+  const state = {
+    cash: 1240, day: 3, selected: [], equippedId: null,
+    wins: [], winPos: {}, z: 100, lastContainerId: null,
+    hoverId: null, dragMoved: false, nextWinOffset: 0
+  };
+  const gridEls = {};
+
+  /* ======================================================================
+     四、形状（外接矩形挖掉 shape_holes）、占格、落点判定
+     ====================================================================== */
+  /* 外接矩形按朝向转置；掏空的格子按 Q 逆时针／E 顺时针同步换算（列与行随之外调） */
+  function footprint(it){
+    const cw = ((it.rot % 4) + 4) % 4;
+    const W = (cw % 2) ? it.h : it.w, H = (cw % 2) ? it.w : it.h;
+    let cells = [];
+    for(let r = 0; r < H; r++) for(let c = 0; c < W; c++) cells.push([c, r]);
+    it.holes.forEach(function(h){
+      let hc = h[0] - 1, hr = h[1] - 1, W0 = it.w, H0 = it.h;
+      for(let k = 0; k < cw; k++){
+        const nc = H0 - 1 - hr, nr = hc;
+        hc = nc; hr = nr;
+        const t = W0; W0 = H0; H0 = t;
+      }
+      cells = cells.filter(function(p){ return !(p[0] === hc && p[1] === hr); });
+    });
+    return { W:W, H:H, cells:cells };
+  }
+  function cellsOf(it){
+    return footprint(it).cells.map(function(p){ return (it.col + p[0]) + "," + (it.row + p[1]); }).join(";");
+  }
+  function area(it){ return it.w * it.h; }          /* 外接矩形面积（整理排序用它） */
+
+  function isInner(key){ return /^c\d+$/.test(key); }
+  function containerByKey(key){ const id = +String(key).slice(1); return ITEMS.find(function(i){ return i.id === id; }) || null; }
+  function regionOf(key){
+    if(REGIONS[key]) return REGIONS[key];
+    const c = containerByKey(key);
+    return { region:key, name:(c ? c.name : key), cols:c.inner.cols, rows:c.inner.rows, cell:INNER_CELL, gap:0 };
+  }
+  function gridOf(key){
+    if(REGIONS[key]) return gridEls[key];
+    const w = state.wins.find(function(x){ return x.key === key; });
+    return w ? w.grid : null;
+  }
+  function occOf(key){
+    if(!OCC[key]){
+      const r = regionOf(key);
+      const mat = [];
+      for(let i = 0; i < r.rows; i++){ const row = []; for(let j = 0; j < r.cols; j++) row.push(0); mat.push(row); }
+      OCC[key] = { cols:r.cols, rows:r.rows, mat:mat };
+    }
+    return OCC[key];
+  }
+  function markAt(key, it, col, row, v){
+    const o = occOf(key), fp = footprint(it);
+    fp.cells.forEach(function(p){
+      const c = col + p[0], r = row + p[1];
+      if(c >= 0 && r >= 0 && c < o.cols && r < o.rows) o.mat[r][c] = v ? 1 : 0;
+    });
+  }
+  function canPlaceAt(key, it, col, row){
+    const o = occOf(key), fp = footprint(it);
+    const own = {};
+    if(it.region === key) footprint(it).cells.forEach(function(p){ own[(it.col + p[0]) + "," + (it.row + p[1])] = 1; });
+    for(let i = 0; i < fp.cells.length; i++){
+      const c = col + fp.cells[i][0], r = row + fp.cells[i][1];
+      if(c < 0 || r < 0 || c >= o.cols || r >= o.rows) return false;
+      if(o.mat[r][c] && !own[c + "," + r]) return false;
+    }
+    return true;
+  }
+  function moveTo(it, key, col, row, newRot){
+    const oldRot = it.rot, oldKey = it.region, oldCol = it.col, oldRow = it.row;
+    if(newRot !== null && newRot !== undefined) it.rot = newRot;
+    if(!canPlaceAt(key, it, col, row)){ it.rot = oldRot; return false; }
+    it.rot = oldRot;
+    markAt(oldKey, it, oldCol, oldRow, 0);
+    it.rot = (newRot === null || newRot === undefined) ? oldRot : newRot;
+    it.region = key; it.col = col; it.row = row;
+    markAt(key, it, col, row, 1);
+    return true;
+  }
+  function firstFit(key, it){
+    const o = occOf(key);
+    for(let r = 0; r < o.rows; r++) for(let c = 0; c < o.cols; c++) if(canPlaceAt(key, it, c, r)) return { col:c, row:r };
+    return null;
+  }
+  function itemsIn(key){ return ITEMS.filter(function(i){ return i.region === key; }); }
+
+  /* 归属矩阵（01 篇《能放在哪》＋ 02 篇《搬动与旋转规则》补的四条） */
+  function allowedMove(it, to){
+    const from = it.region;
+    if(from === to) return true;
+    if(to === "trash") return true;                         /* 任意区域 → 垃圾桶（丢弃） */
+    if(from === "trash") return true;                       /* 垃圾桶 → 任意区域（取回） */
+    if(isInner(to)) return from === "floor" || isInner(from);
+    if(isInner(from)) return to === "floor" || isInner(to);
+    if(to === "counter"){
+      if(from === "floor" || from === "npc" || from === "display"){
+        if(it.containerKind && itemsIn("c" + it.id).length) return false;   /* 装了东西的容器 → 台面 */
+        return true;
+      }
+      return false;
+    }
+    if(from === "counter") return to === it.origin || to === "display";
+    if(to === "display") return from === "floor" || from === "counter";
+    if(from === "display") return to === "floor" || to === "counter";
+    return false;
+  }
+  /* 入格判定四件事：区域对不对（slot_kinds）／容器类型合不合法（accept_kind）／有没有连片空格／形状塞不塞得进 */
+  function judgeDrop(it, to, col, row, rot, skipGeometry){
+    if(!allowedMove(it, to)){
+      return { ok:false, msg:(to === "counter" ? T.toast_counter_full : T.toast_wrong_region) };
+    }
+    if(isInner(to)){
+      if(it.slot.indexOf("container") < 0) return { ok:false, msg:T.toast_not_container };
+      const c = containerByKey(to), magic = it.tags.indexOf("magic") >= 0;   /* 魔法物品＝带 magic 标签 */
+      if(c.containerKind === "magic_pouch" && !magic) return { ok:false, msg:T.toast_magic_pouch_only };
+      if(c.containerKind !== "magic_pouch" && magic)  return { ok:false, msg:T.toast_magic_need_pouch };
+      if(c.acceptKind !== "*" && c.acceptKind !== "magic" && it.tags.indexOf(c.acceptKind) < 0){
+        return { ok:false, msg:T.toast_container_reject };
+      }
+    } else if(!isInner(to) && to !== "trash"){
+      const r = REGIONS[to];
+      if(r && r.slot && it.slot.indexOf(r.slot) < 0) return { ok:false, msg:T.toast_wrong_region };
+    }
+    if(skipGeometry) return { ok:true };
+    const oldRot = it.rot, oldKey = it.region, oldCol = it.col, oldRow = it.row;
+    if(rot !== null && rot !== undefined) it.rot = rot;
+    const fits = canPlaceAt(to, it, col, row);
+    it.rot = oldRot;
+    if(!fits){
+      if(to === "trash") return { ok:false, msg:T.toast_trash_full };     /* 桶里没有连片空格／大件丢不进小桶 */
+      if(to === "counter") return { ok:false, msg:T.toast_counter_full }; /* 交易柜台满＝摆不上货 */
+      const o = occOf(to), fp = footprint(it);
+      /* 只剩自己这一件（或本来就空）还是放不下 → 形状太大；否则是连不成片 */
+      const others = itemsIn(to).filter(function(x){ return x !== it; }).length;
+      let tooBig = true;
+      if(others){
+        const probe = { w:it.w, h:it.h, holes:it.holes, rot:(rot === null || rot === undefined) ? it.rot : rot };
+        for(let r = 0; r < o.rows && tooBig; r++) for(let c = 0; c < o.cols; c++){
+          let free = true;
+          footprint(probe).cells.forEach(function(p){
+            const cc = c + p[0], rr = r + p[1];
+            if(cc < 0 || rr < 0 || cc >= o.cols || rr >= o.rows || o.mat[rr][cc]) free = false;
+          });
+          if(free){ tooBig = false; break; }
+        }
+      }
+      if(!fp.cells.length) return { ok:false, msg:T.toast_too_big };
+      return { ok:false, msg: tooBig ? T.toast_too_big : T.toast_no_contiguous };
+    }
+    return { ok:true };
+  }
+  function itemsOverlap(key){
+    const seen = {};
+    let bad = 0;
+    itemsIn(key).forEach(function(it){
+      footprint(it).cells.forEach(function(p){
+        const k = (it.col + p[0]) + "," + (it.row + p[1]);
+        if(seen[k]) bad++; 
+        seen[k] = 1;
+      });
+    });
+    return bad;
+  }
+
+  /* ======================================================================
+     五、物品实例与初始场面
+     ====================================================================== */
+  function spawn(defId, region, col, row, opts){
+    const d = DEF_BY_ID[defId], sz = parseSize(d.size);
+    const it = {
+      id:++seq, defId:d.defId, name:d.name, w:sz.w, h:sz.h, holes:parseHoles(d.holes), rot:0,
+      tags:d.tags.slice(), labels:(d.labels||[]).slice(), kindLabel:d.kindLabel, priceBase:d.priceBase, slot:d.slot.slice(),
+      stack:d.stack || 1, count:1, color:d.color,
+      containerKind:d.containerKind || null, acceptKind:d.acceptKind || null,
+      inner:d.inner ? { cols:d.inner.cols, rows:d.inner.rows } : null,
+      chargeMax:d.chargeMax || 0, charge:d.chargeMax || 0,
+      effects:(d.effects || []).map(function(e){ return Object.assign({}, e); }),
+      region:region, col:col, row:row, origin:region, equipped:false, attrs:{}, filler:false
+    };
+    if(opts) Object.assign(it, opts);
+    ITEMS.push(it);
+    occOf(region);
+    markAt(region, it, col, row, 1);
+    return it;
+  }
+  function removeItem(it){
+    markAt(it.region, it, it.col, it.row, 0);
+    ITEMS = ITEMS.filter(function(x){ return x !== it; });
+    state.selected = state.selected.filter(function(x){ return x !== it.id; });
+    if(state.equippedId === it.id) state.equippedId = null;
+  }
+  function byId(id){ return ITEMS.find(function(i){ return i.id === id; }) || null; }
+  function byName(name, nth){ const l = ITEMS.filter(function(i){ return i.name === name; }); return l[nth || 0] || null; }
+
+  function layout(){
+    /* 主物品栏：演示 1（形状）／4（单击双击）／5（附魔）／2（容器三种类型）用的货 */
+    spawn(30012, "floor", 1, 1);                 /* 鱼形护符：外接 3×2、掏空 2,2;3,2 */
+    spawn(30008, "floor", 6, 1);                 /* 长剑：1×4，附魔对象（武器） */
+    spawn(30015, "floor", 8, 1);                 /* 皮甲：2×2，附魔对象（护甲） */
+    spawn(30014, "floor", 10, 1);                /* 空瓶 ×3：给掏空演示、批量施加与丢弃用 */
+    spawn(30009, "floor", 11, 1);                /* 附魔石①：容量 5 */
+    spawn(30009, "floor", 12, 1);                /* 附魔石②：容量 5（给"整批不动"用） */
+    spawn(30013, "floor", 13, 1);                /* 魔法水晶：魔法物品 */
+    spawn(30014, "floor", 14, 1);
+    spawn(30014, "floor", 15, 1);
+    spawn(30001, "floor", 17, 1);                /* 醒神药水：消耗品 */
+    spawn(30007, "floor", 1, 4);                 /* 旅行背包：容器 · 背包（6×6） */
+    spawn(30010, "floor", 9, 4);                 /* 魔法口袋：容器 · 魔法口袋（4×4） */
+    spawn(30011, "floor", 12, 4);                /* 储藏区：容器 · 储藏区（10×10） */
+    spawn(30003, "floor", 16, 4);                /* 长明灯：魔法物品 */
+    spawn(30006, "floor", 18, 4);
+    spawn(30004, "floor", 21, 4);
+    spawn(30005, "floor", 21, 6);
+    /* 交易柜台：一件客人的货 ＋ 一件玩家的货（满仓三档与整理用） */
+    spawn(30002, "counter", 0, 0, { owner:"npc",    origin:"npc",   tag:"买" });
+    spawn(30001, "counter", 4, 0, { owner:"player", origin:"floor", tag:"卖" });
+    spawn(30004, "counter", 7, 0, { owner:"player", origin:"floor" });
+    spawn(30012, "counter", 10, 0, { owner:"player", origin:"floor" });
+    spawn(30008, "counter", 14, 0, { owner:"player", origin:"floor" });
+    /* NPC 物品柜台：他带来的货 */
+    spawn(30003, "npc", 0, 0, { owner:"npc" });
+    spawn(30004, "npc", 3, 0, { owner:"npc" });
+    spawn(30001, "npc", 6, 0, { owner:"npc" });
+    /* 展示柜 */
+    spawn(30006, "display", 0, 0, { owner:"player" });
+    spawn(30001, "display", 3, 0, { owner:"player" });
+  }
+
+  /* ======================================================================
+     六、渲染
+     ====================================================================== */
+  function buildGrid(key, el, cols, rows, cell, gap){
+    el.innerHTML = "";
+    el.dataset.cell = String(cell);
+    el.dataset.gap = String(gap);
+    el.style.width = (cols * cell + (cols - 1) * gap) + "px";
+    el.style.height = (rows * cell + (rows - 1) * gap) + "px";
+    for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++){
+      const d = document.createElement("div");
+      d.className = "cell";
+      d.style.left = (c * (cell + gap)) + "px";
+      d.style.top = (r * (cell + gap)) + "px";
+      d.style.width = cell + "px";
+      d.style.height = cell + "px";
+      el.appendChild(d);
+    }
+  }
+  function buildStaticGrids(){
+    Object.keys(REGIONS).forEach(function(k){
+      const r = REGIONS[k];
+      gridEls[k] = document.getElementById(r.el);
+      buildGrid(k, gridEls[k], r.cols, r.rows, r.cell, r.gap);
+    });
+  }
+  function buildItemEl(it){
+    const r = regionOf(it.region), fp = footprint(it);
+    const cs = r.cell, gp = (r.gap === undefined ? 2 : r.gap);
+    const d = document.createElement("div");
+    d.className = "item" + (isSel(it) ? " sel" : "") + (it.equipped ? " equipped" : "")
+                + (it.shell ? " shell" : "") + (state.badIds.indexOf(it.id) >= 0 ? " bad" : "");
+    d.dataset.id = String(it.id);
+    d.dataset.name = it.name;
+    d.dataset.region = it.region;
+    d.dataset.col = String(it.col);
+    d.dataset.row = String(it.row);
+    d.dataset.rot = String(it.rot);
+    d.dataset.cells = cellsOf(it);
+    d.dataset.charge = String(it.charge);
+    d.style.left = (it.col * (cs + gp)) + "px";
+    d.style.top = (it.row * (cs + gp)) + "px";
+    d.style.width = (fp.W * cs + (fp.W - 1) * gp) + "px";
+    d.style.height = (fp.H * cs + (fp.H - 1) * gp) + "px";
+    fp.cells.forEach(function(p){
+      const b = document.createElement("div");
+      b.className = "cellblk";
+      b.dataset.cell = p[0] + "," + p[1];
+      b.style.left = (p[0] * (cs + gp)) + "px";
+      b.style.top = (p[1] * (cs + gp)) + "px";
+      b.style.width = cs + "px";
+      b.style.height = cs + "px";
+      b.style.background = it.color;
+      d.appendChild(b);
+    });
+    const lbl = document.createElement("div");
+    lbl.className = "lbl";
+    lbl.textContent = it.name;
+    d.appendChild(lbl);
+    if(it.tag){
+      const t = document.createElement("span");
+      t.className = "badge tag" + (it.tag === "卖" ? " sell" : "");
+      t.textContent = it.tag;
+      d.appendChild(t);
+    }
+    if(it.equipped){
+      const e = document.createElement("span");
+      e.className = "badge";
+      e.textContent = T.lbl_equipped;
+      d.appendChild(e);
+    }
+    if(it.shell){
+      const e = document.createElement("span");
+      e.className = "badge";
+      e.textContent = "空壳";
+      d.appendChild(e);
+    }
+    return d;
+  }
+  function isSel(it){ return state.selected.indexOf(it.id) >= 0; }
+  state.badIds = [];
+
+  function render(){
+    Object.keys(REGIONS).forEach(function(k){
+      const host = gridEls[k];
+      host.querySelectorAll(".item").forEach(function(e){ e.remove(); });
+    });
+    state.wins.forEach(function(w){ w.grid.querySelectorAll(".item").forEach(function(e){ e.remove(); }); });
+    ITEMS.forEach(function(it){
+      const host = gridOf(it.region);
+      if(!host) return;                         /* 容器关着 → 里面的东西不画 */
+      host.appendChild(buildItemEl(it));
+    });
+    state.wins.forEach(function(w){
+      const host = containerByKey(w.key);
+      if(!host) return;
+      const used = itemsIn(w.key).length, total = host.inner.cols * host.inner.rows;
+      const warn = used >= host.inner.cols * host.inner.rows * 0.8;
+      w.el.classList.toggle("warn", warn);
+      w.el.querySelector(".win-title").textContent =
+        host.name + "（" + KIND_LABEL[host.containerKind] + "） " + used + "/" + total;
+    });
+    document.getElementById("trash-zone").classList.toggle("has-things", itemsIn("trash").length > 0);
+    document.querySelector("#stat .money").textContent = state.cash.toLocaleString("zh-CN") + " μ";
+    paintDemoButtons();
+  }
+  function paintDemoButtons(){
+    const noFloor = !firstFit("floor", { w:1, h:1, holes:[], rot:0, region:"__probe" });
+    const noNpc = !firstFit("npc", { w:1, h:1, holes:[], rot:0, region:"__probe" });
+    const b = document.querySelector('[data-demo="buy"]');
+    const s = document.querySelector('[data-demo="sell"]');
+    b.classList.toggle("dim", noFloor);
+    s.classList.toggle("dim", noNpc);
+  }
+
+  /* ======================================================================
+     七、飘字与控制台
+     ====================================================================== */
+  function toast(msg, x, y){
+    const host = document.getElementById("toasts");
+    const d = document.createElement("div");
+    d.className = "toast";
+    d.textContent = msg;
+    let left = 820, top = 300;
+    if(x !== undefined && y !== undefined){                 /* 传进来的是 client 坐标 → 换算回舞台坐标 */
+      const s = stageScale(), st = document.getElementById("stage").getBoundingClientRect();
+      left = (x - st.left) / s - 70;
+      top = (y - st.top) / s - 46;
+    }
+    d.style.left = Math.max(0, Math.min(1920 - 220, left)) + "px";
+    d.style.top = Math.max(0, Math.min(1080 - 40, top)) + "px";
+    host.appendChild(d);
+    state.lastToast = msg;
+    setTimeout(function(){ d.remove(); }, 1800);
+    while(host.children.length > 4) host.removeChild(host.firstChild);
+  }
+  function log(msg){
+    const c = document.getElementById("console");
+    const line = document.createElement("div");
+    line.className = "line";
+    line.textContent = "> " + msg;
+    c.appendChild(line);
+    c.scrollTop = c.scrollHeight;
+  }
+
+  /* ======================================================================
+     八、物品详情卡（延迟悬停 0.4 秒；跟随鼠标右下 16px；贴边翻面；不写形状行）
+     ====================================================================== */
+  let hoverTimer = null, cardFor = null;
+  function scheduleCard(it, x, y){
+    if(cardFor === it.id) return;                 /* 同一件只弹一次 */
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(function(){
+      if(state.dragging) return;
+      showCard(it, x, y);
+    }, 400);
+  }
+  function showCard(it, cx, cy){
+    const card = document.getElementById("card");
+    cardFor = it.id;
+    /* 事件坐标是 client 坐标；卡片在缩放的舞台里 → 先换算回舞台坐标 */
+    const sc = stageScale(), st = document.getElementById("stage").getBoundingClientRect();
+    const x = (cx - st.left) / sc, y = (cy - st.top) / sc;
+    const tags = [it.kindLabel].concat(it.labels.filter(function(t){ return t !== it.kindLabel; }))
+      .map(function(t){ return "<i>[" + t + "]</i>"; }).join("");
+    let html = '<div class="card-name"><span>' + it.name + '</span><em>' + it.w + "×" + it.h + "</em></div>";
+    html += '<div class="card-tags">' + tags + "</div>";
+    html += '<div class="card-line"><span class="k">' + T.lbl_price_base + "</span> " + it.priceBase + "</div>";
+    const eff = it.effects.filter(function(e){ return e.useKind !== "open"; });
+    if(eff.length){
+      const rows = eff.map(function(e){
+        const cost = e.params && e.params.cost ? e.params.cost : 0;
+        const short = cost && it.charge < cost;
+        return { dim:short, txt:"<span class=\"k\">使用配置</span> " + e.useKind + " ／ " + (e.targetKind || "—") + " ／ " + (e.raw || "—") };
+      }).sort(function(a, b){ return (a.dim ? 1 : 0) - (b.dim ? 1 : 0); });
+      rows.forEach(function(r){ html += '<div class="card-line' + (r.dim ? " dim" : "") + '">' + r.txt + "</div>"; });
+    }
+    if(it.chargeMax){
+      html += '<div class="card-line cap">' + (it.charge === 0 ? ("空壳 · 0/" + it.chargeMax)
+        : (T.lbl_charge + " " + it.charge + "/" + it.chargeMax)) + "</div>";
+    }
+    if(it.containerKind){
+      html += '<div class="card-line"><span class="k">' + T.lbl_container_in + "</span> " +
+        it.name + "（" + KIND_LABEL[it.containerKind] + "） · " + T.lbl_container_in + " " + itemsIn("c" + it.id).length + " " + T.lbl_pieces + "</div>";
+    }
+    if(it.region === "trash"){
+      html += '<div class="card-line warn">' + T.toast_trash_clear_hint + "</div>";
+    }
+    card.innerHTML = html;
+    card.style.display = "block";
+    const h = card.offsetHeight, w = card.offsetWidth;
+    let left = x + 16, top = y + 16;
+    if(left + w > 1920) left = x - 16 - w;          /* 贴边翻到光标另一侧 */
+    if(top + h > 1080) top = y - 16 - h;
+    card.style.left = Math.max(0, left) + "px";
+    card.style.top = Math.max(0, top) + "px";
+  }
+  function hideCard(){ clearTimeout(hoverTimer); cardFor = null; document.getElementById("card").style.display = "none"; }
+
+  /* ======================================================================
+     九、容器窗口（单击打开；多开；拖标题栏；位置按容器记忆；✕／Esc 关最上面那个）
+     ====================================================================== */
+  function winOf(key){ return state.wins.find(function(w){ return w.key === key; }) || null; }
+  function openContainer(it){
+    state.lastContainerId = it.id;                 /* 最近一次打开的容器 */
+    const key = "c" + it.id;
+    const w = winOf(key);
+    if(w){ focusWin(w); log("再点同一件容器：窗口保持打开，不关闭"); return w; }
+    const cols = it.inner.cols, rows = it.inner.rows;
+    const W = cols * INNER_CELL + 24, H = 36 + rows * INNER_CELL + 24 + 40;
+    let left, top;
+    if(state.winPos[it.id]){ left = state.winPos[it.id].left; top = state.winPos[it.id].top; }
+    else if(state.wins.length){
+      const last = state.wins[state.wins.length - 1];
+      left = last.left + 24; top = last.top + 24;         /* 新开的偏移 24px */
+    } else { left = (1920 - W) / 2; top = (1080 - H) / 2; }  /* 首次打开居中 */
+    const el = document.createElement("div");
+    el.className = "win";
+    el.dataset.itemId = String(it.id);
+    el.dataset.key = key;
+    el.style.left = left + "px"; el.style.top = top + "px";
+    el.style.width = W + "px"; el.style.height = H + "px";
+    el.innerHTML = '<div class="win-title"></div><div class="win-x">✕</div>' +
+                   '<div class="win-grid"></div>' +
+                   '<div class="win-ops"><div class="op" data-op="take-all">全部取出</div><div class="op" data-op="tidy">整理</div></div>';
+    document.getElementById("wins").appendChild(el);
+    const grid = el.querySelector(".win-grid");
+    grid.style.top = "48px";
+    buildGrid(key, grid, cols, rows, INNER_CELL, 0);
+    occOf(key);
+    const win = { key:key, itemId:it.id, el:el, grid:grid, left:left, top:top, z:0 };
+    state.wins.push(win);
+    focusWin(win);
+    render();
+    log("单击打开容器：" + it.name + "（" + KIND_LABEL[it.containerKind] + "） " +
+        itemsIn(key).length + "/" + (cols * rows) + "（宽 " + W + " ＝ " + cols + "×32＋24；高 " + H + " ＝ 36＋" + rows + "×32＋24＋40）");
+    return win;
+  }
+  function focusWin(w){
+    state.z++; w.z = state.z; w.el.style.zIndex = String(state.z);
+    state.wins.sort(function(a, b){ return a.z - b.z; });
+    paintTop();
+  }
+  function paintTop(){
+    state.wins.forEach(function(w){ w.el.dataset.top = (w === state.wins[state.wins.length - 1]) ? "1" : "0"; });
+  }
+  function closeWin(w){
+    w.el.remove();
+    state.wins = state.wins.filter(function(x){ return x !== w; });
+    state.winPos[w.itemId] = { left:w.left, top:w.top };   /* 位置按容器分别记 */
+    paintTop();
+    render();
+    log("关闭容器窗口：" + (containerByKey(w.key) ? containerByKey(w.key).name : w.key) + "（位置已按这件容器记下）");
+  }
+  function topWin(){ return state.wins.length ? state.wins[state.wins.length - 1] : null; }
+  let winDrag = null;
+  function winFromEvent(e){
+    let t = e.target;
+    while(t && t !== document.body){
+      if(t.classList && t.classList.contains("win")) return state.wins.find(function(w){ return w.el === t; }) || null;
+      t = t.parentNode;
+    }
+    return null;
+  }
+
+  /* ======================================================================
+     十、选中态 / 装备态 / 物品间交互（附魔石 → 长剑）
+     ====================================================================== */
+  function useKinds(it){ return it.effects.map(function(e){ return e.useKind; }); }
+  function effectFor(src, tgt){
+    return src.effects.find(function(e){
+      return e.useKind === "enchant" && tgt.tags.indexOf(e.targetKind) >= 0;
+    }) || null;
+  }
+  function canEnchant(src, tgt){
+    const e = effectFor(src, tgt);
+    return !!e && src.charge >= (e.params.cost || 0);
+  }
+  function applyEnchant(src, tgt){
+    const e = effectFor(src, tgt);
+    if(!e) return { ok:false, msg:T.toast_enchant_bad };
+    const cost = e.params.cost || 0;
+    if(src.charge < cost) return { ok:false, msg:T.toast_charge_empty };
+    src.charge -= cost;
+    tgt.attrs[e.params.attr] = (tgt.attrs[e.params.attr] || 0) + e.params.value;
+    log("附魔完成：" + src.name + " → " + tgt.name + "（" + e.params.attr + " +" + e.params.value +
+        "，消耗 " + cost + "，剩余 " + src.charge + "/" + src.chargeMax + "）");
+    toast(T.toast_enchant_ok);
+    if(src.charge === 0){ src.shell = true; log("附魔石扣到 0：留成空壳（物品不消失、照常占格可搬可丢）"); }
+    return { ok:true };
+  }
+  function canPair(a, b){
+    if(!a || !b) return false;
+    return !!effectFor(a, b) || !!effectFor(b, a);
+  }
+  function pairOrder(a, b){
+    if(effectFor(a, b)) return { src:a, tgt:b };
+    if(effectFor(b, a)) return { src:b, tgt:a };
+    return null;
+  }
+  function executeCombination(){
+    const a = byId(state.selected[0]), b = byId(state.selected[1]);
+    const p = pairOrder(a, b);
+    if(!p){ toast(T.toast_enchant_bad); state.selected = []; render(); return; }
+    const r = applyEnchant(p.src, p.tgt);
+    if(!r.ok) toast(r.msg);
+    state.selected = [];                       /* 执行完立刻解除这两件的选中态 */
+    render();
+  }
+  function activeSource(){
+    if(state.equippedId) return byId(state.equippedId);
+    if(state.selected.length === 1){
+      const it = byId(state.selected[0]);
+      if(it && it.effects.some(function(e){ return e.useKind === "enchant"; })) return it;
+    }
+    return null;
+  }
+  function batchApply(src, targets){
+    const bad = targets.filter(function(t){ return !canEnchant(src, t); });
+    const total = targets.reduce(function(s, t){ const e = effectFor(src, t); return s + (e ? (e.params.cost || 0) : 0); }, 0);
+    if(bad.length || src.charge < total){
+      state.badIds = bad.map(function(t){ return t.id; });
+      const msg = bad.length ? (effectFor(src, bad[0]) ? T.toast_charge_empty : T.toast_enchant_bad) : T.toast_charge_empty;
+      toast(msg);
+      log("框选批量施加：有 " + bad.length + " 件不合法（或容量不足）→ 整批不动");
+      render();
+      return false;
+    }
+    state.badIds = [];
+    targets.forEach(function(t){ applyEnchant(src, t); });
+    log("框选批量施加：" + src.name + " 逐件施加到 " + targets.length + " 件（每件按配置各扣一次）");
+    state.selected = [];
+    render();
+    return true;
+  }
+
+  /* ======================================================================
+     十一、单击 / 双击 / 右键分派
+     ====================================================================== */
+  function onClickItem(it){
+    const kinds = useKinds(it);
+    if(kinds.indexOf("open") >= 0){ openContainer(it); return; }        /* 单击＝打开界面 */
+    if(state.equippedId && state.equippedId !== it.id){                 /* 装备态 → 连续单击逐件施加 */
+      const src = byId(state.equippedId);
+      if(src){ const r = applyEnchant(src, it); if(!r.ok) toast(r.msg); render(); return; }
+    }
+    const sel = state.selected;
+    if(sel.indexOf(it.id) >= 0){
+      if(sel.length === 2) executeCombination();
+      else { state.selected = sel.filter(function(x){ return x !== it.id; }); render(); }
+      return;
+    }
+    if(sel.length === 0){ state.selected = [it.id]; render(); return; }
+    if(sel.length === 1){
+      const other = byId(sel[0]);
+      if(canPair(other, it)){ state.selected = [sel[0], it.id]; log("选中「施加源＋对象」：再点其中任一件即执行施加"); }
+      else toast(T.toast_enchant_bad);
+      render(); return;
+    }
+    state.selected = [it.id];                  /* 全选／框选之后单击某件＝重新只选它 */
+    render();
+  }
+  function onDblClickItem(it){
+    const kinds = useKinds(it);
+    /* 双击＝主交互，顺序写死：use → enchant → open → equip
+       （容器／机械双击＝打开界面；容器的装备走右键菜单「装备／取消装备」） */
+    if(kinds.indexOf("use") >= 0){ useConsumable(it); return; }
+    if(kinds.indexOf("enchant") >= 0){
+      const on = state.equippedId !== it.id;
+      state.equippedId = on ? it.id : null;
+      it.equipped = on;
+      state.selected = [];
+      log("双击" + (on ? "进入装备态：" : "退出装备态：") + it.name + (on ? "（之后连续单击可逐件施加）" : ""));
+      render(); return;
+    }
+    if(kinds.indexOf("open") >= 0){ openContainer(it); return; }
+    if(kinds.indexOf("equip") >= 0){
+      it.equipped = !it.equipped;
+      if(it.equipped) state.equippedId = it.id; else if(state.equippedId === it.id) state.equippedId = null;
+      log("双击装备：" + it.name + (it.equipped ? "（已装备）" : "（已卸下）"));
+      render(); return;
+    }
+    log(it.name + "：没有配置主交互（use_kind 里既没有 use／enchant／open，也没有 equip）");
+  }
+  function useConsumable(it){
+    const e = it.effects.find(function(x){ return x.useKind === "use"; });
+    if(e && e.effectType === "grant_money"){ state.cash += e.params.value; log("双击使用：" + it.name + " → " + e.raw); }
+    it.count = (it.count || 1) - 1;
+    if(it.count <= 0){ log(it.name + "：数量归 0，物品被移除"); removeItem(it); }
+    else log(it.name + "：数量 -1（剩 " + it.count + "）");
+    render();
+  }
+
+  /* ======================================================================
+     十二、右键菜单（物品菜单 / 区域菜单）
+     ====================================================================== */
+  function openMenu(kind, it, x, y, regionKey){
+    const menu = document.getElementById("menu");
+    menu.dataset.kind = kind;
+    menu.dataset.region = regionKey || (it ? it.region : "");
+    menu.innerHTML = "";
+    let items;
+    if(kind === "item"){
+      const kinds = useKinds(it);
+      items = [];
+      if(kinds.indexOf("use") >= 0 || kinds.indexOf("enchant") >= 0 || kinds.indexOf("upgrade") >= 0){
+        items.push({ act:"use", label:T.menu_use, dim: !canUseNow(it) });
+      }
+      if(kinds.indexOf("enchant") >= 0 || kinds.indexOf("equip") >= 0){
+        items.push(it.equipped ? { act:"unequip", label:T.menu_unequip } : { act:"equip", label:T.menu_equip });
+      }
+      items.push({ act:"discard", label:T.menu_discard, danger:true });
+    } else {
+      items = [{ act:"tidy", label:T.menu_tidy }, { act:"select-all", label:T.menu_select_all }];
+    }
+    const h = items.length * 32 + 8;
+    items.forEach(function(m, i){
+      const d = document.createElement("div");
+      d.className = "menu-item" + (m.dim ? " dim" : "") + (m.danger ? " danger" : "");
+      d.dataset.act = m.act;
+      d.textContent = m.label;
+      menu.appendChild(d);
+      if(m.danger && i > 0){
+        const sep = document.createElement("div");
+        sep.className = "menu-sep";
+        sep.style.top = (4 + i * 32 - 1) + "px";
+        menu.appendChild(sep);
+      }
+    });
+    menu.classList.remove("hidden");
+    menu.dataset.itemId = it ? String(it.id) : "";
+    menu.style.height = h + "px";
+    let left = x + 4, top = y + 4;
+    if(left + 160 > 1920) left = x - 4 - 160;
+    if(top + h > 1080) top = y - 4 - h;
+    menu.style.left = Math.max(0, left) + "px";
+    menu.style.top = Math.max(0, top) + "px";
+    menu.style.zIndex = String(++state.z + 100);
+    log("右键" + (kind === "item" ? "物品「" + it.name + "」" : "区域空白处") +
+        "：菜单 " + items.map(function(m){ return m.label; }).join(" / ") + "（高 " + h + "）");
+  }
+  function canUseNow(it){
+    if(useKinds(it).indexOf("enchant") >= 0){
+      if(it.charge <= 0) return false;
+      const tgt = state.selected.length === 2 ? state.selected.map(byId).find(function(x){ return x && x.id !== it.id; }) : null;
+      if(!tgt) return false;
+      return canEnchant(it, tgt);
+    }
+    return true;
+  }
+  function closeMenu(){ document.getElementById("menu").classList.add("hidden"); }
+  function menuOpen(){ return !document.getElementById("menu").classList.contains("hidden"); }
+  function onMenuPick(act){
+    const menu = document.getElementById("menu");
+    const it = byId(+menu.dataset.itemId);
+    const regionKey = menu.dataset.region;
+    closeMenu();
+    if(act === "use"){
+      if(!it) return;
+      const isSource = useKinds(it).indexOf("enchant") >= 0;
+      if(!isSource){                                   /* 消耗品：菜单「使用」＝双击的那一次使用 */
+        if(useKinds(it).indexOf("use") >= 0) useConsumable(it);
+        else toast(T.toast_pick_target);
+        return;
+      }
+      if(it.charge <= 0){ toast(T.toast_charge_empty); return; }              /* 空壳：置灰仍可点 → 飘字 */
+      const tgt = state.selected.length === 2 ? state.selected.map(byId).find(function(x){ return x && x.id !== it.id; }) : null;
+      if(!tgt){ toast(T.toast_pick_target); return; }
+      const r = applyEnchant(it, tgt);
+      if(!r.ok) toast(r.msg);
+      state.selected = [];
+      render(); return;
+    }
+    if(act === "equip"){
+      state.equippedId = it.id; it.equipped = true; state.selected = []; render(); return;
+    }
+    if(act === "unequip"){
+      if(state.equippedId === it.id) state.equippedId = null;
+      it.equipped = false; render(); return;
+    }
+    if(act === "discard"){ discard(it); return; }
+    if(act === "tidy"){ tidy(regionKey); return; }
+    if(act === "select-all"){
+      state.selected = itemsIn(regionKey).map(function(i){ return i.id; });
+      log("全选：选中 " + regionKey + " 里的 " + state.selected.length + " 件");
+      toast(T.toast_select_all);
+      render(); return;
+    }
+  }
+
+  /* ======================================================================
+     十三、整理物品（按外接矩形面积从大到小、从左上角落格）
+     ====================================================================== */
+  function tidy(key){
+    const list = itemsIn(key).slice().sort(function(a, b){
+      return (area(b) - area(a)) || (a.defId - b.defId) || (a.id - b.id);
+    });
+    const orig = {};
+    list.forEach(function(i){ orig[i.id] = { col:i.col, row:i.row }; });
+    list.forEach(function(i){ markAt(key, i, i.col, i.row, 0); });
+    const placed = [], leftover = [];
+    list.forEach(function(i){
+      i.col = -999; i.row = -999;                  /* 先把自己挪开：不然 canPlaceAt 会把旧格当成"自己的"放行 */
+      const spot = firstFit(key, i);
+      if(spot){ i.col = spot.col; i.row = spot.row; markAt(key, i, i.col, i.row, 1); placed.push(i); }
+      else { i.col = orig[i.id].col; i.row = orig[i.id].row; leftover.push(i); }
+    });
+    if(leftover.length){                       /* 排不下的留在原处：先把它按原锚点占住，再让别的重排 */
+      placed.forEach(function(i){ markAt(key, i, i.col, i.row, 0); });
+      leftover.forEach(function(i){ i.col = orig[i.id].col; i.row = orig[i.id].row; markAt(key, i, i.col, i.row, 1); });
+      list.forEach(function(i){
+        if(leftover.indexOf(i) >= 0) return;
+        i.col = -999; i.row = -999;
+        const spot = firstFit(key, i);
+        if(spot){ i.col = spot.col; i.row = spot.row; markAt(key, i, i.col, i.row, 1); }
+        else { i.col = orig[i.id].col; i.row = orig[i.id].row; markAt(key, i, i.col, i.row, 1); }
+      });
+      log("整理物品：" + regionOf(key).name + " —— " + placed.length + " 件重排，排不下的 " + leftover.length + " 件留在原处（" +
+          leftover.map(function(i){ return i.name; }).join("、") + "）");
+    } else {
+      log("整理物品：" + regionOf(key).name + " —— " + list.length + " 件按外接矩形面积从大到小、从左上角落格");
+    }
+    toast(T.toast_tidy);
+    render();
+    return { placed:placed.length, leftover:leftover.length };
+  }
+
+  /* ======================================================================
+     十四、丢弃 / 垃圾桶 / 过夜清空
+     ====================================================================== */
+  function discard(it){
+    if(!it) return false;
+    const spot = firstFit("trash", it);
+    if(!spot){
+      toast(T.toast_trash_full);
+      log("丢弃失败：垃圾桶满了（或形状放不下），" + it.name + " 留在原处");
+      return false;
+    }
+    moveTo(it, "trash", spot.col, spot.row);
+    log("丢弃：" + it.name + " → 垃圾桶（桶满前可拖回）");
+    toast(T.toast_discard);
+    render();
+    return true;
+  }
+  function newDay(){
+    const n = itemsIn("trash").length;
+    itemsIn("trash").slice().forEach(removeItem);
+    state.day++;
+    log("新的一天：" + T.toast_trash_cleared + "（过夜清空 " + n + " 件，不可恢复、不折算钱）——桶角红点消失");
+    toast(T.toast_trash_cleared);
+    render();
+  }
+
+  /* ======================================================================
+     十五、鼠标：拖动（含旋转）/ 单击 / 双击 / 右键 / 框选
+     ====================================================================== */
+  function stageScale(){ return document.getElementById("stage").getBoundingClientRect().width / 1920 || 1; }
+  function itemFromEvent(e){
+    let t = e.target;
+    while(t && t !== document.body && !(t.classList && t.classList.contains("item"))) t = t.parentNode;
+    if(!t || t === document.body || !(t.classList && t.classList.contains("item"))) return null;
+    return byId(+t.dataset.id);
+  }
+  function targetFromEvent(e){
+    const scale = stageScale();
+    const list = [];
+    state.wins.slice().sort(function(a, b){ return b.z - a.z; }).forEach(function(w){
+      list.push({ key:w.key, el:w.grid, r:REGIONS, cell:INNER_CELL, gap:0 });
+    });
+    Object.keys(REGIONS).forEach(function(k){
+      list.push({ key:k, el:gridEls[k], cell:REGIONS[k].cell, gap:REGIONS[k].gap });
+    });
+    for(let i = 0; i < list.length; i++){
+      const t = list[i], b = t.el.getBoundingClientRect();
+      if(!b.width || !b.height || e.clientX < b.left || e.clientY < b.top || e.clientX >= b.right || e.clientY >= b.bottom) continue;
+      const x = (e.clientX - b.left) / scale, y = (e.clientY - b.top) / scale;
+      const col = Math.floor(x / (t.cell + t.gap)), row = Math.floor(y / (t.cell + t.gap));
+      const r = regionOf(t.key);
+      if(col >= 0 && row >= 0 && col < r.cols && row < r.rows) return { key:t.key, col:col, row:row };
+    }
+    return null;
+  }
+  function cellCenter(key, col, row){
+    const el = gridOf(key); if(!el) return null;
+    const r = regionOf(key), b = el.getBoundingClientRect(), s = stageScale();
+    return [b.left + (col * (r.cell + r.gap) + r.cell / 2) * s, b.top + (row * (r.cell + r.gap) + r.cell / 2) * s];
+  }
+
+  let press = null, drag = null;
+  document.addEventListener("mousedown", function(e){
+    if(e.button === 2) return;
+    const menu = document.getElementById("menu");
+    if(e.target.closest && e.target.closest("#menu")) return;
+    const w = winFromEvent(e);
+    if(w && e.target.closest && e.target.closest(".win-x")){ closeWin(w); return; }
+    if(w){
+      focusWin(w);
+      if(e.target.closest && e.target.closest(".win-title")){
+        winDrag = { w:w, dx:e.clientX, dy:e.clientY, left:w.left, top:w.top };
+        e.preventDefault();
+      }
+      if(e.target.closest && e.target.closest(".op")){
+        const op = e.target.closest(".op").dataset.op;
+        if(op === "tidy") tidy(w.key);
+        if(op === "take-all"){
+          const list = itemsIn(w.key).slice();
+          let n = 0;
+          list.forEach(function(it){ const spot = firstFit("floor", it); if(spot && moveTo(it, "floor", spot.col, spot.row)) n++; });
+          log("全部取出：" + n + " 件从容器回到店铺主物品栏");
+          render();
+        }
+        e.preventDefault();
+        return;
+      }
+      if(itemFromEvent(e)){ /* 窗口里的物品继续走下面的通用流程 */ }
+      else return;
+    }
+    if(menuOpen() && !(e.target.closest && e.target.closest("#menu"))) closeMenu();
+    const it = itemFromEvent(e);
+    if(!it){
+      const t = targetFromEvent(e);
+      if(t && !e.altKey && !e.ctrlKey) startMarquee(t, e);
+      else { state.selected = []; render(); }      /* 单击空白处＝取消选中 */
+      return;
+    }
+    if(e.altKey){ quickMove(it, "alt"); return; }
+    if(e.ctrlKey){ quickMove(it, "ctrl"); return; }
+    press = { it:it, x:e.clientX, y:e.clientY, t:Date.now() };
+  });
+  document.addEventListener("mousemove", function(e){
+    if(winDrag){
+      winDrag.w.left = winDrag.left + (e.clientX - winDrag.dx) / stageScale();
+      winDrag.w.top = winDrag.top + (e.clientY - winDrag.dy) / stageScale();
+      winDrag.w.el.style.left = Math.round(winDrag.w.left) + "px";
+      winDrag.w.el.style.top = Math.round(winDrag.w.top) + "px";
+      return;
+    }
+    if(marquee.active){ updateMarquee(e); return; }
+    if(drag){ dragTo(e); return; }
+    if(press){
+      const dx = e.clientX - press.x, dy = e.clientY - press.y;
+      if(Math.abs(dx) > 4 || Math.abs(dy) > 4 || Date.now() - press.t >= 300) beginDrag(press.it, press.x, press.y);
+      if(drag){ dragTo(e); return; }
+    }
+    const it = itemFromEvent(e);
+    state.hoverId = it ? it.id : null;
+    const t = e.target.closest && e.target.closest("#trash-zone");
+    document.getElementById("trash-zone").classList.toggle("hover", !!t);
+    if(!it){ hideCard(); return; }
+    if(cardFor === it.id) return;
+    scheduleCard(it, e.clientX, e.clientY);
+  });
+  document.addEventListener("mouseup", function(e){
+    if(winDrag){
+      state.winPos[winDrag.w.itemId] = { left:winDrag.w.left, top:winDrag.w.top };
+      log("拖动容器窗口：放开即按这件容器记下位置（左 " + Math.round(winDrag.w.left) + " · 上 " + Math.round(winDrag.w.top) + "）");
+      winDrag = null; return;
+    }
+    if(marquee.active){ endMarquee(e); press = null; return; }
+    if(!drag){ press = null; return; }
+    const t = targetFromEvent(e);
+    const it = drag.it, rot = drag.rot;
+    if(t){
+      const j = judgeDrop(it, t.key, t.col - drag.grab.c, t.row - drag.grab.r, rot);
+      if(j.ok){
+        moveTo(it, t.key, t.col - drag.grab.c, t.row - drag.grab.r, rot);
+        log("放置 " + it.name + " → " + regionOf(t.key).name + "（第 " + (t.row - drag.grab.r + 1) + " 行第 " + (t.col - drag.grab.c + 1) + " 列）");
+        if(rot !== it.rot) log("旋转落格：外接矩形按新朝向转置，掏空同步换算");
+      } else {
+        toast(j.msg, e.clientX, e.clientY);
+        log("落点不合法：" + j.msg + " → " + it.name + " 弹回原处");
+      }
+    } else {
+      log("落点不在任何区域：" + it.name + " 弹回原处");
+    }
+    drag.ghosts.forEach(function(g){ g.remove(); });
+    document.getElementById("dropbox").style.display = "none";
+    state.dragging = false;
+    state.dragEnd = { x:e.clientX, y:e.clientY };   /* 刚拖完那一下浏览器会补一个 click：只掐掉与放开点重合的 */
+    drag = null; press = null;
+    render();
+  });
+  function beginDrag(it, x, y){
+    const menu = document.getElementById("menu"); if(menuOpen()) closeMenu();
+    hideCard();
+    const el = gridOf(it.region).querySelector('.item[data-id="' + it.id + '"]');
+    const fp = footprint(it);
+    const b = gridOf(it.region).getBoundingClientRect(), s = stageScale();
+    const cs = regionOf(it.region).cell, gp = regionOf(it.region).gap;
+    const lx = (x - b.left) / s, ly = (y - b.top) / s;
+    const gc = Math.max(0, Math.min(fp.W - 1, Math.floor(lx / (cs + gp)) - it.col));
+    const gr = Math.max(0, Math.min(fp.H - 1, Math.floor(ly / (cs + gp)) - it.row));
+    const ghost = el.cloneNode(true);
+    ghost.classList.add("drag-ghost");
+    document.getElementById("stage").appendChild(ghost);
+    drag = { it:it, rot:it.rot, grab:{ c:gc, r:gr }, ghosts:[ghost] };
+    el.classList.add("dragging");
+    state.dragging = true;
+    dragTo({ clientX:x, clientY:y });
+  }
+  function paintGhost(){
+    if(!drag) return;
+    const it = drag.it, s = stageScale(), st = document.getElementById("stage").getBoundingClientRect();
+    const cs = regionOf(it.region).cell, gp = regionOf(it.region).gap;
+    const probe = Object.assign({}, it, { rot:drag.rot });
+    const fp = footprint(probe);
+    const g = drag.ghosts[0];
+    g.innerHTML = "";
+    g.style.width = (fp.W * cs + (fp.W - 1) * gp) + "px";
+    g.style.height = (fp.H * cs + (fp.H - 1) * gp) + "px";
+    fp.cells.forEach(function(p){
+      const b = document.createElement("div");
+      b.className = "cellblk";
+      b.style.left = (p[0] * (cs + gp)) + "px"; b.style.top = (p[1] * (cs + gp)) + "px";
+      b.style.width = cs + "px"; b.style.height = cs + "px";
+      b.style.background = it.color;
+      g.appendChild(b);
+    });
+    const lbl = document.createElement("div");
+    lbl.className = "lbl"; lbl.textContent = it.name;
+    g.appendChild(lbl);
+    drag.ghostLeft = drag.x - (drag.grab.c * (cs + gp) + cs / 2);
+    drag.ghostTop = drag.y - (drag.grab.r * (cs + gp) + cs / 2);
+    g.style.left = drag.ghostLeft + "px";
+    g.style.top = drag.ghostTop + "px";
+  }
+  function dragTo(e){
+    if(!drag) return;
+    const s = stageScale(), st = document.getElementById("stage").getBoundingClientRect();
+    drag.x = (e.clientX - st.left) / s;
+    drag.y = (e.clientY - st.top) / s;
+    drag.grab = drag.grab || { c:0, r:0 };
+    paintGhost();
+    const t = targetFromEvent(e);
+    const box = document.getElementById("dropbox");
+    if(!t){ box.style.display = "none"; return; }
+    const it = drag.it;
+    const col = t.col - drag.grab.c, row = t.row - drag.grab.r;
+    const j = judgeDrop(it, t.key, col, row, drag.rot);
+    const el = gridOf(t.key), b = el.getBoundingClientRect(), st2 = document.getElementById("stage").getBoundingClientRect();
+    const cs = regionOf(t.key).cell, gp = regionOf(t.key).gap;
+    const probe = Object.assign({}, it, { rot:drag.rot });
+    const fp = footprint(probe);
+    box.style.display = "block";
+    box.classList.toggle("bad", !j.ok);
+    box.style.left = ((b.left - st2.left) / s + col * (cs + gp)) + "px";
+    box.style.top = ((b.top - st2.top) / s + row * (cs + gp)) + "px";
+    box.style.width = (fp.W * cs + (fp.W - 1) * gp) + "px";
+    box.style.height = (fp.H * cs + (fp.H - 1) * gp) + "px";
+    box.innerHTML = "";
+    fp.cells.forEach(function(p){
+      const d = document.createElement("div");
+      d.className = "dropcell";
+      d.style.left = (p[0] * (cs + gp)) + "px"; d.style.top = (p[1] * (cs + gp)) + "px";
+      d.style.width = cs + "px"; d.style.height = cs + "px";
+      box.appendChild(d);
+    });
+  }
+  document.addEventListener("keydown", function(e){
+    const k = e.key.toUpperCase();
+    if((k === "Q" || k === "E") && drag){
+      drag.rot = k === "Q" ? (drag.rot + 3) % 4 : (drag.rot + 1) % 4;
+      const probe = Object.assign({}, drag.it, { rot:drag.rot });
+      const fp = footprint(probe);
+      drag.grab = { c:(fp.W - 1) >> 1, r:(fp.H - 1) >> 1 };
+      log("拖动中按 " + k + " 换向：外接矩形 " + fp.W + "×" + fp.H + "，掏空同步换算");
+      e.preventDefault();
+      return;
+    }
+    if(e.key === "Escape"){
+      if(menuOpen()){ closeMenu(); log("Esc：关掉右键菜单"); return; }
+      if(state.wins.length){ closeWin(topWin()); log("Esc：关掉最上面那个容器窗口"); return; }
+      return;
+    }
+    if(e.key === "Delete" && state.hoverId){
+      const it = byId(state.hoverId);
+      if(it){ discard(it); e.preventDefault(); }
+    }
+  });
+
+  /* 快捷移动：Alt＝01 篇《上架操作规则》定的固定去处；Ctrl＝02 篇《快捷移动规则》按当前位置流转 */
+  function quickMove(it, mode){
+    let to = null, why = "";
+    if(mode === "alt"){
+      to = (it.region === "counter") ? it.origin : "counter";
+      why = "Alt＋左键：固定去处";
+    } else {
+      if(it.region === "npc") to = "counter";
+      else if(it.region === "counter") to = (it.owner === "npc") ? "npc" : "floor";
+      else if(isInner(it.region)) to = "floor";
+      else if(it.region === "trash") to = "floor";
+      else if(it.region === "display") to = "floor";
+      else if(it.region === "floor"){
+        const last = state.lastContainerId ? byId(state.lastContainerId) : null;
+        to = last ? "c" + last.id : "counter";     /* 最近一次打开的容器；一个容器都没有 → 交易柜台 */
+      }
+      why = "Ctrl＋左键：按它现在在哪分派";
+    }
+    if(to === null){ log(why + "：这条边不搬"); return; }
+    const j = judgeDrop(it, to, 0, 0, null, true);
+    if(!j.ok){ toast(j.msg); return; }
+    const spot = firstFit(to, it);
+    if(!spot){ toast(T.toast_no_contiguous); return; }
+    moveTo(it, to, spot.col, spot.row);
+    log(why + "：" + it.name + " → " + regionOf(to).name);
+    render();
+  }
+
+  /* ======================================================================
+     十六、框选（批量施加 / 整体选中）
+     ====================================================================== */
+  const marquee = { active:false, key:null, sx:0, sy:0, rect:null, b:null, s:1 };
+  function startMarquee(t, e){
+    const el = gridOf(t.key);
+    const b = el.getBoundingClientRect(), s = stageScale();
+    const st = document.getElementById("stage").getBoundingClientRect();
+    marquee.active = true; marquee.key = t.key; marquee.b = b; marquee.s = s;
+    marquee.sx = (e.clientX - b.left) / s; marquee.sy = (e.clientY - b.top) / s;
+    marquee.ox = (b.left - st.left) / s; marquee.oy = (b.top - st.top) / s;
+    marquee.rect = document.getElementById("marquee");
+    marquee.rect.style.display = "block";
+    marquee.rect.style.left = (marquee.ox + marquee.sx) + "px";
+    marquee.rect.style.top = (marquee.oy + marquee.sy) + "px";
+    marquee.rect.style.width = "0px"; marquee.rect.style.height = "0px";
+  }
+  function updateMarquee(e){
+    const b = marquee.b, s = marquee.s;
+    const px = (e.clientX - b.left) / s, py = (e.clientY - b.top) / s;
+    const x = Math.min(marquee.sx, px), y = Math.min(marquee.sy, py);
+    marquee.rect.style.left = (marquee.ox + x) + "px";
+    marquee.rect.style.top = (marquee.oy + y) + "px";
+    marquee.rect.style.width = Math.abs(px - marquee.sx) + "px";
+    marquee.rect.style.height = Math.abs(py - marquee.sy) + "px";
+  }
+  function endMarquee(e){
+    const key = marquee.key, b = marquee.b, s = marquee.s;
+    const px = (e.clientX - b.left) / s, py = (e.clientY - b.top) / s;
+    const x1 = Math.min(marquee.sx, px), y1 = Math.min(marquee.sy, py);
+    const x2 = Math.max(marquee.sx, px), y2 = Math.max(marquee.sy, py);
+    const r = regionOf(key), cs = r.cell, gp = r.gap;
+    const hits = itemsIn(key).filter(function(it){
+      const fp = footprint(it);
+      return fp.cells.every(function(p){
+        const lx = (it.col + p[0]) * (cs + gp), ly = (it.row + p[1]) * (cs + gp);
+        return lx >= x1 - 1 && lx + cs <= x2 + 1 && ly >= y1 - 1 && ly + cs <= y2 + 1;
+      });
+    });
+    marquee.rect.style.display = "none";
+    marquee.active = false;
+    const src = activeSource();
+    const targets = hits.filter(function(t){ return !src || t.id !== src.id; });
+    if(src && targets.length){ batchApply(src, targets); return; }
+    if(src && hits.length){ log("框选：只框住了施加源本身，不施加"); render(); return; }
+    state.selected = hits.map(function(i){ return i.id; });
+    log("框选：在 " + regionOf(key).name + " 选中 " + hits.length + " 件（可整体拖动）");
+    render();
+  }
+
+  /* ======================================================================
+     十七、右键
+     ====================================================================== */
+  document.addEventListener("contextmenu", function(e){
+    e.preventDefault();
+    const it = itemFromEvent(e);
+    if(it){ openMenu("item", it, e.clientX, e.clientY); return; }
+    const t = targetFromEvent(e);
+    if(t && t.key !== "trash"){ openMenu("region", null, e.clientX, e.clientY, t.key); return; }
+    closeMenu();
+    log("右键世界背景：无事发生（已有选中不取消）");
+  });
+  document.addEventListener("click", function(e){
+    if(e.target.closest && e.target.closest("#menu")){ onMenuPick(e.target.closest(".menu-item").dataset.act); return; }
+    if(e.target.closest && e.target.closest(".win")) return;
+    if(e.target.closest && (e.target.closest("#demo") || e.target.closest("#sleep"))) return;
+    if(state.dragEnd){
+      const same = Math.abs(e.clientX - state.dragEnd.x) <= 6 && Math.abs(e.clientY - state.dragEnd.y) <= 6;
+      state.dragEnd = null;
+      if(same) return;                                          /* 拖完不当作单击 */
+    }
+    const it = itemFromEvent(e);
+    if(it){ onClickItem(it); return; }
+    const t = targetFromEvent(e);
+    if(t || !e.target.closest || !e.target.closest("#stage")){ state.selected = []; render(); }
+  });
+  document.addEventListener("dblclick", function(e){
+    if(e.target.closest && e.target.closest("#menu")) return;
+    const it = itemFromEvent(e);
+    if(it) onDblClickItem(it);
+  });
+
+  /* ======================================================================
+     十八、满仓三档（本人口径）与控制台演示
+     ====================================================================== */
+  function fillRegion(key){
+    let n = 0;
+    while(true){
+      const probe = { w:1, h:1, holes:[], rot:0, region:"__probe" };
+      const spot = firstFit(key, probe);
+      if(!spot) break;
+      const it = spawn(30014, key, spot.col, spot.row, { owner:"player", filler:true });
+      markAt(key, it, spot.col, spot.row, 1);
+      n++;
+      if(n > 400) break;
+    }
+    log("演示：用空瓶把「" + regionOf(key).name + "」填到没有 1×1 空位（新增 " + n + " 件填充物）");
+    render();
+  }
+  function clearFillers(){
+    ITEMS.filter(function(i){ return i.filler; }).forEach(removeItem);
+    log("演示：清掉填充物");
+    render();
+  }
+  function buyBatch(){
+    const batch = itemsIn("counter").filter(function(i){ return i.owner === "npc"; });
+    if(!batch.length){ log("买入：台面上没有客人的货"); return 0; }
+    let moved = 0, kept = 0, total = 0;
+    batch.forEach(function(it){
+      total += it.priceBase;
+      const spot = firstFit("floor", it);
+      if(spot){ moveTo(it, "floor", spot.col, spot.row); it.origin = "floor"; it.owner = "player"; it.tag = null; moved++; }
+      else { it.owner = "player"; it.origin = "floor"; it.tag = null; kept++; }   /* 主物品栏满：货留在台面 */
+    });
+    state.cash -= total;
+    if(kept){
+      toast(T.toast_floor_full_kept);
+      log("买入：主物品栏没有连片空位 → 照常成交（扣 " + total + " μ），" + kept + " 件货留在交易柜台原处");
+    } else {
+      log("买入：成交 " + moved + " 件，扣 " + total + " μ，货落进店铺主物品栏");
+    }
+    render();
+    return batch.length;
+  }
+  function sellBatch(){
+    const batch = itemsIn("counter").filter(function(i){ return i.owner !== "npc"; });
+    if(!batch.length){ log("卖出：台面上没有玩家的货"); return 0; }
+    const spots = [], blocked = [];
+    batch.forEach(function(it){
+      const spot = firstFit("npc", it);
+      if(spot) spots.push({ it:it, spot:spot }); else blocked.push(it);
+      if(spot) markAt("npc", it, spot.col, spot.row, 1);            /* 试占，成功与否一起判 */
+    });
+    spots.forEach(function(x){ markAt("npc", x.it, x.spot.col, x.spot.row, 0); });
+    if(blocked.length){
+      toast(T.toast_npc_full);
+      log("卖出：NPC 物品柜台没有地方 → 这一笔卖不成（" + blocked.length + " 件移不进他那边），货留在台面、钱不变");
+      return 0;
+    }
+    let total = 0;
+    spots.forEach(function(x){ x.it.owner = "npc"; x.it.origin = "npc"; moveTo(x.it, "npc", x.spot.col, x.spot.row); total += x.it.priceBase; });
+    state.cash += total;
+    log("卖出：成交 " + spots.length + " 件，进账 " + total + " μ，货移到 NPC 物品柜台");
+    render();
+    return spots.length;
+  }
+  function tidyLeftDemo(){
+    /* 构造一个"排不下"的区域：展示柜里先放一件 1×4 长剑，再用 2×2 把它周围的空位占满 */
+    itemsIn("display").slice().forEach(removeItem);
+    spawn(30008, "display", 8, 2, { owner:"player" });                 /* 长剑 1×4 → 第 8 列 2~5 行 */
+    [[0,0],[2,0],[4,0],[6,0],[8,0],[0,2],[2,2],[4,2],[6,2],[0,4],[2,4],[4,4],[6,4]]
+      .forEach(function(p){ spawn(30003, "display", p[0], p[1], { owner:"player" }); });
+    log("演示：展示柜摆成「整理时排不下」的局面（1 件长剑 ＋ 13 件长明灯），右键展示柜空白处 → 整理物品");
+    render();
+  }
+  function resetAll(){
+    ITEMS.slice().forEach(removeItem);
+    Object.keys(OCC).forEach(function(k){ delete OCC[k]; });
+    state.wins.slice().forEach(closeWin);
+    state.winPos = {}; state.selected = []; state.equippedId = null; state.cash = 1240; state.day = 3;
+    state.lastContainerId = null; state.badIds = [];
+    layout();
+    log("重置原型：回到初始场面");
+    render();
+  }
+
+  /* ======================================================================
+     十九、缩放适配与初始化
+     ====================================================================== */
+  function fit(){
+    const viewport = document.getElementById("viewport"), stage = document.getElementById("stage");
+    const vw = viewport.clientWidth || document.documentElement.clientWidth || 1920;
+    const vh = window.innerHeight || 1080;
+    if(vw < 320 || vh < 240) return;                 /* 无头截图会把视口瞬时改小，守卫 */
+    const s = Math.min(vw / 1920, vh / 1080, 1);
+    stage.style.left = ((vw - 1920 * s) / 2) + "px";
+    stage.style.transform = "scale(" + s + ")";
+    viewport.style.height = (1080 * s) + "px";
+  }
+  window.addEventListener("resize", fit);
+  window.addEventListener("load", fit);
+  document.getElementById("sleep").addEventListener("click", newDay);
+  document.getElementById("demo").addEventListener("click", function(e){
+    const b = e.target.closest("button[data-demo]");
+    if(!b) return;
+    const k = b.dataset.demo;
+    if(k === "fill-counter") fillRegion("counter");
+    if(k === "fill-floor") fillRegion("floor");
+    if(k === "fill-npc") fillRegion("npc");
+    if(k === "fill-trash") fillRegion("trash");
+    if(k === "clear-filler") clearFillers();
+    if(k === "buy") buyBatch();
+    if(k === "sell") sellBatch();
+    if(k === "tidy-left") tidyLeftDemo();
+    if(k === "reset") resetAll();
+  });
+
+  buildStaticGrids();
+  Object.keys(REGIONS).forEach(function(k){ occOf(k); });
+  layout();
+  render();
+  fit();
+
+  /* 给验收脚本与调试用（断言读它，界面行为仍走真实事件） */
+  window.PROTO = {
+    version:"02", REGIONS:REGIONS, DEFS:DEFS, KIND_LABEL:KIND_LABEL, T:T, state:state, OCC:OCC,
+    api:{
+      items:function(){ return ITEMS; },
+      byName:byName, byId:byId, itemsIn:itemsIn, footprint:footprint, cellsOf:cellsOf,
+      regionOf:regionOf, firstFit:firstFit, tidy:tidy,
+      openContainer:function(it){ const w = openContainer(it); return w ? w.el : null; },
+      discard:discard, newDay:newDay, buyBatch:buyBatch, sellBatch:sellBatch,
+      fillRegion:fillRegion, clearFillers:clearFillers, tidyLeftDemo:tidyLeftDemo, reset:resetAll,
+      itemsOverlap:itemsOverlap, kindLabel:function(k){ return KIND_LABEL[k]; },
+      /* 试渲染某件物品的详情卡并量高（验收用：证明 7 行封顶 240 之下没有一件被裁） */
+      probeCard:function(it){
+        showCard(it, 200, 200);
+        const card = document.getElementById("card");
+        const out = { rows:card.children.length, h:card.offsetHeight, scroll:card.scrollHeight,
+                      client:card.clientHeight, overflow:getComputedStyle(card).overflowY };
+        card.style.display = "none";
+        cardFor = null;
+        return out;
+      }
+    }
+  };
+  log("原型已加载：区域由店铺场景声明（floor 24×10 / counter 18×4 / npc_counter 18×4 / display 10×6 / trash 6×2）。");
+  log("交互：单击＝打开容器或选中；双击＝主交互（使用／装备／装备态）；右键＝菜单；拖动＝搬动（Q／E 换向）；悬停 0.4 秒＝详情卡。");
+  log("物品形状＝外接矩形挖掉 shape_holes（鱼形护符 3×2 掏空 2,2;3,2 ＝ 上排 3 格 ＋ 下排最左 1 格）。");
+  log("提示：附魔石双击进入装备态后可连续单击逐件施加；容量 5、附长剑扣 2、附皮甲扣 1，扣到 0 留成空壳。");
+})();
+</script>
+</body>
+</html>

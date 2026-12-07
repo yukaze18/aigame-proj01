@@ -1750,14 +1750,13 @@ namespace Game.UI
         public bool UsePrimary(ItemInstance it)
         {
             if (it?.Def == null) return false;
-            if (Tables.HasUse(it.Def.Id, "open"))
-            {
-                if (OpenContainer(it)) { ShowToast(ContainerKindCn(it.Def) + " 打开了"); return true; }
-            }
-            if (Tables.HasUse(it.Def.Id, "enchant")) { ArmSource(it); return true; }
-            if (Tables.HasUse(it.Def.Id, "equip")) { ToggleEquip(it); return true; }
+            // **主交互按 use_kind 顺序取第一个：use → enchant → open → equip**（02 篇《单击与双击规则》）
             var use = ItemRules.EffectOf(it.Def.Id, "use");
             if (use != null) { ApplyUse(it, use); return true; }
+            if (Tables.HasUse(it.Def.Id, "enchant")) { ArmSource(it); return true; }
+            if (Tables.HasUse(it.Def.Id, "open") && OpenContainer(it))
+            { ShowToast(ContainerKindCn(it.Def) + " 打开了"); return true; }
+            if (Tables.HasUse(it.Def.Id, "equip")) { ToggleEquip(it); return true; }
             return false;
         }
 
