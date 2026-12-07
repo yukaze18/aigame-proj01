@@ -62,7 +62,7 @@
         {
           "col": 7,
           "field": "size",
-          "cn": "外轮廓占格：宽x高（如 1x1 / 3x4），可旋转 Q/E",
+          "cn": "外接矩形：宽x高（如 3x2；2 行 3 列要写 3x2），可旋转 Q/E；实际形状再看 shape_holes",
           "type": "string",
           "elem": null,
           "key": 0
@@ -70,7 +70,7 @@
         {
           "col": 8,
           "field": "inner_grid",
-          "cn": "容器内网格：宽x高（背包/储藏区用），非容器留空",
+          "cn": "容器内网格：宽x高（容器用），非容器留空",
           "type": "string",
           "elem": null,
           "key": 0
@@ -78,7 +78,7 @@
         {
           "col": 9,
           "field": "slot_kinds",
-          "cn": "能放哪些区域：floor/display/signboard/station/counter",
+          "cn": "能放哪些区域：floor/container/display/signboard/station/counter（不含 container = 进不了任何容器）",
           "type": "array",
           "elem": null,
           "key": 0
@@ -154,9 +154,143 @@
           "type": "string",
           "elem": null,
           "key": 0
+        },
+        {
+          "col": 19,
+          "field": "tags",
+          "cn": "方括号标签（可重叠多类，例 magic/weapon/armor；魔法物品=magic）",
+          "type": "array",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 20,
+          "field": "price_base",
+          "cn": "基础价格（比较与鉴定的基准；不参与报价）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 21,
+          "field": "shape_holes",
+          "cn": "掏空格子：(列,行) 从 1 起、分号分隔（例 2,2;3,2）；留空=实心矩形",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 22,
+          "field": "container_kind",
+          "cn": "容器自己的类型：backpack/storage/magic_pouch（非容器留空）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 23,
+          "field": "accept_kind",
+          "cn": "能装哪类物品（标签白名单，* = 除魔法物品外都收；非容器留空）",
+          "type": "array",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 24,
+          "field": "charge_max",
+          "cn": "容量上限（附魔石/电池这类有次数的道具；一次扣多少看 item_effect 的 cost）",
+          "type": "int",
+          "elem": null,
+          "key": 0
         }
       ],
-      "rows": 7
+      "rows": 15
+    },
+    "item_effect": {
+      "cn": "使用配置与效果",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "效果编号（号段 31）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "item_id",
+          "cn": "属于哪件物品 item.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "use_kind",
+          "cn": "使用类型：open/use/equip/enchant/place/hold/settle/night",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "target_kind",
+          "cn": "对象物品类型（标签或 kind；留空=不需要对象）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "effect_type",
+          "cn": "干什么（见效果字典）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "effect_params",
+          "cn": "效果参数 k=v 分号分隔",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "cond_kind",
+          "cn": "条件枚举（可空）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "cond_subject",
+          "cn": "条件对象",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "cond_value",
+          "cn": "条件的值",
+          "type": "float",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 9,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 8
     },
     "npc": {
       "cn": "人物表",

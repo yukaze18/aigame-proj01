@@ -7,7 +7,7 @@
 产出：
   GameProj/Assets/Resources/Data/<表名>.json          运行时要吃的（形状 {"rows":[…]}
   GameProj/Assets/Scripts/Data/Generated/<表名>.cs     强类型 POCO（**自动生成，勿手改**）
-  策划/数据表/_列元数据.json                   所有表的列（字段名／中文名／类型／主键）——给工具与排查用
+  GameProj/DataTables/_列元数据.json                   所有表的列（字段名／中文名／类型／主键）——给工具与排查用
 
 格式错了就**报错退出**（写清 sheet / 行 / 列），不许静默跳过。
 用法：python Tools/export-tables.py

@@ -21,11 +21,11 @@ namespace Game.Data
         [JsonProperty("craft_id")] public int CraftId;
         /// <summary>1–4 级</summary>
         [JsonProperty("level")] public int Level;
-        /// <summary>外轮廓占格：宽x高（如 1x1 / 3x4），可旋转 Q/E</summary>
+        /// <summary>外接矩形：宽x高（如 3x2；2 行 3 列要写 3x2），可旋转 Q/E；实际形状再看 shape_holes</summary>
         [JsonProperty("size")] public string Size;
-        /// <summary>容器内网格：宽x高（背包/储藏区用），非容器留空</summary>
+        /// <summary>容器内网格：宽x高（容器用），非容器留空</summary>
         [JsonProperty("inner_grid")] public string InnerGrid;
-        /// <summary>能放哪些区域：floor/display/signboard/station/counter</summary>
+        /// <summary>能放哪些区域：floor/container/display/signboard/station/counter（不含 container = 进不了任何容器）</summary>
         [JsonProperty("slot_kinds")] public List<string> SlotKinds;
         /// <summary>卖出价（四层价的①）</summary>
         [JsonProperty("price_sell")] public int PriceSell;
@@ -45,6 +45,18 @@ namespace Game.Data
         [JsonProperty("art")] public string Art;
         /// <summary>说明</summary>
         [JsonProperty("desc")] public string Desc;
+        /// <summary>方括号标签（可重叠多类，例 magic/weapon/armor；魔法物品=magic）</summary>
+        [JsonProperty("tags")] public List<string> Tags;
+        /// <summary>基础价格（比较与鉴定的基准；不参与报价）</summary>
+        [JsonProperty("price_base")] public int PriceBase;
+        /// <summary>掏空格子：(列,行) 从 1 起、分号分隔（例 2,2;3,2）；留空=实心矩形</summary>
+        [JsonProperty("shape_holes")] public string ShapeHoles;
+        /// <summary>容器自己的类型：backpack/storage/magic_pouch（非容器留空）</summary>
+        [JsonProperty("container_kind")] public string ContainerKind;
+        /// <summary>能装哪类物品（标签白名单，* = 除魔法物品外都收；非容器留空）</summary>
+        [JsonProperty("accept_kind")] public List<string> AcceptKind;
+        /// <summary>容量上限（附魔石/电池这类有次数的道具；一次扣多少看 item_effect 的 cost）</summary>
+        [JsonProperty("charge_max")] public int ChargeMax;
     }
 
     public class ItemTable { public List<Item> rows; }

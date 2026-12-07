@@ -13,7 +13,8 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display"
+        "display",
+        "container"
       ],
       "price_sell": 180,
       "price_buy": 160,
@@ -23,7 +24,15 @@
       "unlock_proficiency_id": 0,
       "stack": 5,
       "art": "",
-      "desc": "柜台上的常备货；药剂商要的就是它这一类"
+      "desc": "柜台上的常备货；药剂商要的就是它这一类",
+      "tags": [
+        "medicine"
+      ],
+      "price_base": 180,
+      "shape_holes": "",
+      "container_kind": "",
+      "accept_kind": [],
+      "charge_max": 0
     },
     {
       "id": 30002,
@@ -38,7 +47,8 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display"
+        "display",
+        "container"
       ],
       "price_sell": 80,
       "price_buy": 70,
@@ -48,7 +58,16 @@
       "unlock_proficiency_id": 0,
       "stack": 1,
       "art": "",
-      "desc": "占 1×2 格，用来演示长条形状"
+      "desc": "占 1×2 格，用来演示长条形状",
+      "tags": [
+        "weapon",
+        "tool"
+      ],
+      "price_base": 80,
+      "shape_holes": "",
+      "container_kind": "",
+      "accept_kind": [],
+      "charge_max": 0
     },
     {
       "id": 30003,
@@ -63,7 +82,8 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display"
+        "display",
+        "container"
       ],
       "price_sell": 160,
       "price_buy": 140,
@@ -75,7 +95,15 @@
       "unlock_proficiency_id": 0,
       "stack": 1,
       "art": "",
-      "desc": "宝物：会被点名的货"
+      "desc": "宝物：会被点名的货",
+      "tags": [
+        "magic"
+      ],
+      "price_base": 160,
+      "shape_holes": "",
+      "container_kind": "",
+      "accept_kind": [],
+      "charge_max": 0
     },
     {
       "id": 30004,
@@ -90,7 +118,8 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display"
+        "display",
+        "container"
       ],
       "price_sell": 80,
       "price_buy": 70,
@@ -100,7 +129,13 @@
       "unlock_proficiency_id": 0,
       "stack": 3,
       "art": "",
-      "desc": ""
+      "desc": "",
+      "tags": [],
+      "price_base": 80,
+      "shape_holes": "",
+      "container_kind": "",
+      "accept_kind": [],
+      "charge_max": 0
     },
     {
       "id": 30005,
@@ -115,7 +150,8 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display"
+        "display",
+        "container"
       ],
       "price_sell": 80,
       "price_buy": 70,
@@ -125,7 +161,13 @@
       "unlock_proficiency_id": 0,
       "stack": 3,
       "art": "",
-      "desc": ""
+      "desc": "",
+      "tags": [],
+      "price_base": 80,
+      "shape_holes": "",
+      "container_kind": "",
+      "accept_kind": [],
+      "charge_max": 0
     },
     {
       "id": 30006,
@@ -140,7 +182,8 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display"
+        "display",
+        "container"
       ],
       "price_sell": 360,
       "price_buy": 320,
@@ -152,7 +195,13 @@
       "unlock_proficiency_id": 0,
       "stack": 1,
       "art": "",
-      "desc": ""
+      "desc": "",
+      "tags": [],
+      "price_base": 360,
+      "shape_holes": "",
+      "container_kind": "",
+      "accept_kind": [],
+      "charge_max": 0
     },
     {
       "id": 30007,
@@ -166,7 +215,7 @@
       "inner_grid": "3x3",
       "slot_kinds": [
         "floor",
-        "display"
+        "container"
       ],
       "price_sell": 240,
       "price_buy": 240,
@@ -176,7 +225,280 @@
       "unlock_proficiency_id": 0,
       "stack": 1,
       "art": "",
-      "desc": "容器：双击打开内网格"
+      "desc": "容器：双击打开内网格",
+      "tags": [],
+      "price_base": 240,
+      "shape_holes": "",
+      "container_kind": "backpack",
+      "accept_kind": [
+        "*"
+      ],
+      "charge_max": 0
+    },
+    {
+      "id": 30008,
+      "name": "长剑",
+      "en_name": "sword",
+      "kind": "product",
+      "sub_kind": "weapon",
+      "craft_id": 0,
+      "level": 1,
+      "size": "1x4",
+      "inner_grid": "",
+      "slot_kinds": [
+        "floor",
+        "counter",
+        "display",
+        "container"
+      ],
+      "price_sell": 520,
+      "price_buy": 480,
+      "price_fake": 0,
+      "quality_id": 33003,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 1,
+      "art": "",
+      "desc": "附魔对象：带 weapon 标签",
+      "tags": [
+        "weapon"
+      ],
+      "price_base": 460,
+      "shape_holes": "",
+      "container_kind": "",
+      "accept_kind": [],
+      "charge_max": 0
+    },
+    {
+      "id": 30009,
+      "name": "附魔石",
+      "en_name": "enchant_stone",
+      "kind": "material",
+      "sub_kind": "magic",
+      "craft_id": 0,
+      "level": 1,
+      "size": "1x1",
+      "inner_grid": "",
+      "slot_kinds": [
+        "floor",
+        "counter",
+        "display",
+        "container"
+      ],
+      "price_sell": 300,
+      "price_buy": 280,
+      "price_fake": 0,
+      "quality_id": 33002,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 1,
+      "art": "",
+      "desc": "有容量：附一次按 item_effect 的 cost 扣；扣到 0 留空壳",
+      "tags": [
+        "magic"
+      ],
+      "price_base": 260,
+      "shape_holes": "",
+      "container_kind": "",
+      "accept_kind": [],
+      "charge_max": 5
+    },
+    {
+      "id": 30010,
+      "name": "魔法口袋",
+      "en_name": "magic_pouch",
+      "kind": "bag",
+      "sub_kind": "",
+      "craft_id": 0,
+      "level": 1,
+      "size": "2x2",
+      "inner_grid": "4x4",
+      "slot_kinds": [
+        "floor",
+        "container"
+      ],
+      "price_sell": 400,
+      "price_buy": 380,
+      "price_fake": 0,
+      "quality_id": 33002,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 1,
+      "art": "",
+      "desc": "容器：只收带 magic 标签的物品",
+      "tags": [
+        "magic"
+      ],
+      "price_base": 360,
+      "shape_holes": "",
+      "container_kind": "magic_pouch",
+      "accept_kind": [
+        "magic"
+      ],
+      "charge_max": 0
+    },
+    {
+      "id": 30011,
+      "name": "储藏区",
+      "en_name": "storage_bay",
+      "kind": "storage",
+      "sub_kind": "",
+      "craft_id": 0,
+      "level": 1,
+      "size": "3x3",
+      "inner_grid": "8x8",
+      "slot_kinds": [
+        "floor"
+      ],
+      "price_sell": 350,
+      "price_buy": 350,
+      "price_fake": 0,
+      "quality_id": 33001,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 1,
+      "art": "",
+      "desc": "容器：slot_kinds 不含 container，所以只能放主物品栏",
+      "tags": [],
+      "price_base": 300,
+      "shape_holes": "",
+      "container_kind": "storage",
+      "accept_kind": [
+        "*"
+      ],
+      "charge_max": 0
+    },
+    {
+      "id": 30012,
+      "name": "鱼形护符",
+      "en_name": "fish_charm",
+      "kind": "treasure",
+      "sub_kind": "relic",
+      "craft_id": 0,
+      "level": 3,
+      "size": "3x2",
+      "inner_grid": "",
+      "slot_kinds": [
+        "floor",
+        "counter",
+        "display",
+        "container"
+      ],
+      "price_sell": 220,
+      "price_buy": 200,
+      "price_fake": 60,
+      "quality_id": 33002,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 1,
+      "art": "",
+      "desc": "非矩形样板：外接 3x2，掏空第 2 行第 2、3 列",
+      "tags": [],
+      "price_base": 180,
+      "shape_holes": "2,2;3,2",
+      "container_kind": "",
+      "accept_kind": [],
+      "charge_max": 0
+    },
+    {
+      "id": 30013,
+      "name": "魔法水晶",
+      "en_name": "magic_crystal",
+      "kind": "treasure",
+      "sub_kind": "relic",
+      "craft_id": 0,
+      "level": 4,
+      "size": "1x2",
+      "inner_grid": "",
+      "slot_kinds": [
+        "floor",
+        "counter",
+        "display",
+        "container"
+      ],
+      "price_sell": 450,
+      "price_buy": 420,
+      "price_fake": 120,
+      "quality_id": 33003,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 1,
+      "art": "",
+      "desc": "魔法物品：只能进魔法口袋",
+      "tags": [
+        "magic"
+      ],
+      "price_base": 400,
+      "shape_holes": "",
+      "container_kind": "",
+      "accept_kind": [],
+      "charge_max": 0
+    },
+    {
+      "id": 30014,
+      "name": "空瓶",
+      "en_name": "empty_bottle",
+      "kind": "material",
+      "sub_kind": "",
+      "craft_id": 0,
+      "level": 1,
+      "size": "1x1",
+      "inner_grid": "",
+      "slot_kinds": [
+        "floor",
+        "counter",
+        "display",
+        "container"
+      ],
+      "price_sell": 20,
+      "price_buy": 18,
+      "price_fake": 0,
+      "quality_id": 33001,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 9,
+      "art": "",
+      "desc": "堆叠样板",
+      "tags": [],
+      "price_base": 15,
+      "shape_holes": "",
+      "container_kind": "",
+      "accept_kind": [],
+      "charge_max": 0
+    },
+    {
+      "id": 30015,
+      "name": "皮甲",
+      "en_name": "leather_armor",
+      "kind": "product",
+      "sub_kind": "armor",
+      "craft_id": 0,
+      "level": 1,
+      "size": "2x2",
+      "inner_grid": "",
+      "slot_kinds": [
+        "floor",
+        "counter",
+        "display",
+        "container"
+      ],
+      "price_sell": 380,
+      "price_buy": 350,
+      "price_fake": 0,
+      "quality_id": 33002,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 1,
+      "art": "",
+      "desc": "附魔对象：带 armor 标签",
+      "tags": [
+        "armor"
+      ],
+      "price_base": 330,
+      "shape_holes": "",
+      "container_kind": "",
+      "accept_kind": [],
+      "charge_max": 0
     }
   ]
 }

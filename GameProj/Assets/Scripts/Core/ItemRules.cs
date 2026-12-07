@@ -1,0 +1,161 @@
+using System.Collections.Generic;
+using Game.Data;
+
+namespace Game.Core
+{
+    /// <summary>
+    /// **物品与容器的规则**（本人 2026-12-07 六版口径）：容器收容判定、容量与消耗、使用配置查询、
+    /// 区域整理排序、Ctrl 快捷移动分派。纯逻辑、不碰界面。
+    /// 规则唯一源：[02 篇](../../../../策划/功能文档/02-物品系统与背包·储藏区.md)。
+    /// </summary>
+    public static class ItemRules
+    {
+        public const string TagMagic = "magic";
+        public const string ContainerSlot = "container";      // slot_kinds 里"能被装进容器"这个值
+        public const string MagicPouch = "magic_pouch";
+
+        // ---------- 容器与收容 ----------
+
+        public static bool HasTag(Item def, string tag)
+            => def?.Tags != null && def.Tags.Contains(tag);
+
+        /// <summary>是不是容器（有 inner_grid）。</summary>
+        public static bool IsContainer(Item def)
+            => def != null && !string.IsNullOrEmpty(def.InnerGrid);
+
+        /// <summary>能不能被放进容器：`slot_kinds` 含 `container`（默认不含 = 进不了任何容器）。</summary>
+        public static bool CanEnterAnyContainer(Item def)
+            => def != null && def.SlotKinds != null && def.SlotKinds.Contains(ContainerSlot);
+
+        /// <summary>容器的 `accept_kind` 白名单：`*` = 除魔法物品外都收；否则命中标签 / kind / sub_kind 才收。</summary>
+        public static bool Accepts(Item container, Item item)
+        {
+            if (container?.AcceptKind == null || container.AcceptKind.Count == 0) return false;
+            foreach (var k in container.AcceptKind)
+            {
+                if (k == "*") return true;
+                if (item == null) continue;
+                if (k == item.Kind || k == item.SubKind) return true;
+                if (HasTag(item, k)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// 把 <paramref name="item"/> 放进容器 <paramref name="container"/> 行不行。
+        /// 三条按顺序判：**魔法物品只能进魔法口袋** → **能不能被装进容器** → **容器收不收它**。
+        /// 不行时 <paramref name="reason"/> 就是要飘的那句话。
+        /// </summary>
+        public static bool TryEnter(Item container, Item item, out string reason)
+        {
+            reason = null;
+            if (!IsContainer(container) || item == null) { reason = "这里放不下这个东西"; return false; }
+
+            var isMagic = HasTag(item, TagMagic);
+            var isPouch = container.ContainerKind == MagicPouch;
+            if (isMagic && !isPouch) { reason = "魔法物品只能放进魔法口袋"; return false; }
+            if (!isMagic && isPouch) { reason = "魔法口袋只装魔法物品"; return false; }
+
+            if (!CanEnterAnyContainer(item)) { reason = "这个东西进不了容器"; return false; }
+            if (!Accepts(container, item)) { reason = "这个容器装不下它"; return false; }
+            return true;
+        }
+
+        // ---------- 使用配置与容量 ----------
+
+        public static List<ItemEffect> EffectsOf(int itemId) => Tables.EffectsOf(itemId);
+
+        public static ItemEffect EffectOf(int itemId, string useKind)
+        {
+            foreach (var e in Tables.EffectsOf(itemId))
+                if (e.UseKind == useKind) return e;
+            return null;
+        }
+
+        /// <summary>`effect_params`（`k=v; k=v`）→ 字典。</summary>
+        public static Dictionary<string, string> ParseParams(string p)
+        {
+            var d = new Dictionary<string, string>();
+            if (string.IsNullOrEmpty(p)) return d;
+            foreach (var token in p.Split(';', '；'))
+            {
+                var t = token.Trim();
+                if (t.Length == 0) continue;
+                var i = t.IndexOf('=');
+                if (i <= 0) continue;
+                d[t.Substring(0, i).Trim().ToLowerInvariant()] = t.Substring(i + 1).Trim();
+            }
+            return d;
+        }
+
+        public static int ParamInt(string p, string key, int fallback = 0)
+            => ParseParams(p).TryGetValue(key, out var v) && int.TryParse(v, out var n) ? n : fallback;
+
+        /// <summary>一次施加消耗多少容量（按物品配：同源对不同目标可以不一样）。</summary>
+        public static int CostOf(ItemEffect e) => e == null ? 0 : ParamInt(e.EffectParams, "cost", 0);
+
+        /// <summary>施加源够不够扣（不够就飘字）。</summary>
+        public static bool HasChargeFor(ItemInstance src, ItemEffect e)
+            => src != null && src.Charge >= CostOf(e);
+
+        /// <summary>扣容量；扣到 0 留成"空壳"（物品不消失，本人 2026-12-07）。</summary>
+        public static bool SpendCharge(ItemInstance src, ItemEffect e)
+        {
+            if (!HasChargeFor(src, e)) return false;
+            src.Charge -= CostOf(e);
+            if (src.Charge < 0) src.Charge = 0;
+            return true;
+        }
+
+        public static bool IsShell(ItemInstance it) => it != null && it.Def != null
+            && it.Def.ChargeMax > 0 && it.Charge <= 0;
+
+        // ---------- 区域整理 ----------
+
+        /// <summary>
+        /// 「整理物品」的**排序**（本人 2026-12-07）：按**外接矩形面积从大到小**，同面积按 `item.id` 升序。
+        /// 落位由 `ZoneMap.TidyInto` 从左上角逐格找连片空位。
+        /// </summary>
+        public static List<ItemInstance> TidyOrder(List<ItemInstance> items)
+        {
+            var list = new List<ItemInstance>(items);
+            list.Sort((a, b) =>
+            {
+                var areaA = a.Shape.BoxArea;
+                var areaB = b.Shape.BoxArea;
+                if (areaA != areaB) return areaB.CompareTo(areaA);
+                var idA = a.Def != null ? a.Def.Id : 0;
+                var idB = b.Def != null ? b.Def.Id : 0;
+                return idA.CompareTo(idB);
+            });
+            return list;
+        }
+
+        // ---------- Ctrl 快捷移动（店铺场景） ----------
+
+        /// <summary>
+        /// **Ctrl＋左键**的去处（02 篇《快捷移动规则》，分派表属于**店铺场景**；新场景各自补表）。
+        /// </summary>
+        public static Zone CtrlDestination(Zone from, bool isNpcGoods, Zone? lastOpenedContainer,
+                                           out string blocked)
+        {
+            blocked = null;
+            switch (from)
+            {
+                case Zone.Npc:
+                    return Zone.Counter;                                  // 客人的货 → 摆上台面
+                case Zone.Counter:
+                    return isNpcGoods ? Zone.Npc : Zone.Floor;             // 台面：客人的回他那、自己的回主物品栏
+                case Zone.Bag:
+                    return Zone.Floor;                                     // 容器里 → 取出来
+                case Zone.Display:
+                    return Zone.Floor;                                     // 展示柜 → 玩家的货归位
+                case Zone.Floor:
+                    return lastOpenedContainer ?? Zone.Counter;            // 主物品栏 → 最近打开的容器，没有就上台面
+                default:
+                    blocked = "这里不支持快捷移动";
+                    return from;
+            }
+        }
+    }
+}

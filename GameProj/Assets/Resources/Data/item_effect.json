@@ -1,0 +1,100 @@
+{
+  "rows": [
+    {
+      "id": 31001,
+      "item_id": 30007,
+      "use_kind": "open",
+      "target_kind": "",
+      "effect_type": "open_screen",
+      "effect_params": "screen=container",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "旅行背包：单击/双击打开内网格"
+    },
+    {
+      "id": 31002,
+      "item_id": 30010,
+      "use_kind": "open",
+      "target_kind": "",
+      "effect_type": "open_screen",
+      "effect_params": "screen=container",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "魔法口袋：打开内网格"
+    },
+    {
+      "id": 31003,
+      "item_id": 30011,
+      "use_kind": "open",
+      "target_kind": "",
+      "effect_type": "open_screen",
+      "effect_params": "screen=container",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "储藏区：打开内网格"
+    },
+    {
+      "id": 31004,
+      "item_id": 30007,
+      "use_kind": "equip",
+      "target_kind": "self",
+      "effect_type": "",
+      "effect_params": "",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "旅行背包可装备（外出自动携带）"
+    },
+    {
+      "id": 31005,
+      "item_id": 30010,
+      "use_kind": "equip",
+      "target_kind": "self",
+      "effect_type": "",
+      "effect_params": "",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "魔法口袋可装备"
+    },
+    {
+      "id": 31006,
+      "item_id": 30009,
+      "use_kind": "enchant",
+      "target_kind": "weapon",
+      "effect_type": "add_attr",
+      "effect_params": "attr=atk;value=5;cost=2",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "附魔石→武器：攻击 +5，扣 2 点容量"
+    },
+    {
+      "id": 31007,
+      "item_id": 30009,
+      "use_kind": "enchant",
+      "target_kind": "armor",
+      "effect_type": "add_attr",
+      "effect_params": "attr=def;value=3;cost=1",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "同源对不同目标、不同消耗：护甲 +3，扣 1 点容量"
+    },
+    {
+      "id": 31008,
+      "item_id": 30001,
+      "use_kind": "use",
+      "target_kind": "none",
+      "effect_type": "grant_money",
+      "effect_params": "value=30",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "试用消耗品：用掉一件、+30 钱（只为验证使用流程）"
+    }
+  ]
+}

@@ -12,10 +12,14 @@ namespace Game.Core
         public Item Def;              // 表里的定义（名称／形状／价格／图标都在这）
         public Zone Zone;
         public int Col, Row;
-        public int W, H;              // 当前朝向下的占格（Q/E 换向）
+        public int W, H;              // 当前朝向下的外接矩形（Q/E 换向）
         public bool Rotated;
         public Zone? Origin;          // 从哪个区上的台面（拿回时回原处）
         public string Tag;            // 他刚买走的记 "买走"（不能再反手上台面）
+        /// <summary>当前朝向下的真实形状（外接矩形挖掉 shape_holes）——占位判定与绘制都按它。</summary>
+        public ItemShape Shape;
+        /// <summary>运行时剩余容量（有 charge_max 的道具；扣到 0 = 空壳，物品不消失）。</summary>
+        public int Charge;
 
         public string Name => Def != null ? Def.Name : ("#" + Id);
     }
@@ -50,7 +54,7 @@ namespace Game.Core
         public List<string> WantTags = new List<string>();
         public List<int> WantItemIds = new List<int>();
 
-        public const string WantTagMedicine = "药品";
+        public const string WantTagMedicine = "medicine";   // 标签列里的值（本人 2026-12-07：偏好按标签判）
 
         public static DemoState CreateDemo()
         {
@@ -77,16 +81,28 @@ namespace Game.Core
             s.Place(Zone.Floor, 9, 2, 30005);
             s.Place(Zone.Floor, 13, 1, 30004);
             s.Place(Zone.Floor, 17, 4, 30007);
+
+            // 02 篇的测试件（本人 2026-12-07：配一组能在界面上直接试的样板）
+            s.Place(Zone.Floor, 1, 4, 30008);    // 长剑 1×4（附魔对象：weapon）
+            s.Place(Zone.Floor, 3, 3, 30009);    // 附魔石 1×1（容量 5，附一次扣 2）
+            s.Place(Zone.Floor, 21, 1, 30010);   // 魔法口袋 2×2（只收 magic）
+            s.Place(Zone.Floor, 21, 5, 30011);   // 储藏区 3×3（slot_kinds 不含 container → 进不了容器）
+            s.Place(Zone.Floor, 5, 5, 30012);    // 鱼形护符 3×2 挖空 2 格（占格样板）
+            s.Place(Zone.Floor, 9, 5, 30013);    // 魔法水晶 1×2（magic → 只能进魔法口袋）
+            s.Place(Zone.Floor, 3, 5, 30014);    // 空瓶 1×1
+            s.Place(Zone.Floor, 12, 5, 30015);   // 皮甲 2×2（附魔对象：armor）
             return s;
         }
 
         public ItemInstance Place(Zone zone, int col, int row, int itemId)
         {
             var def = Tables.Item(itemId);
-            Tables.ParseSize(def != null ? def.Size : "1x1", out var w, out var h);
+            var shape = ItemShape.Of(def);
             var it = new ItemInstance
             {
-                Id = ++Seq, Def = def, Zone = zone, Col = col, Row = row, W = w, H = h,
+                Id = ++Seq, Def = def, Zone = zone, Col = col, Row = row,
+                W = shape.W, H = shape.H, Shape = shape,
+                Charge = def != null ? def.ChargeMax : 0,
             };
             Items.Add(it);
             return it;
@@ -96,11 +112,9 @@ namespace Game.Core
         {
             if (it?.Def == null) return false;
             if (WantItemIds.Contains(it.Def.Id)) return true;
-            // 标签：demo 里按 kind/sub_kind 粗对（真实实现读 item 的标签列）
+            // 标签命中（`item.tags` 可重叠多类）——本人 2026-12-07：偏好按标签判，不再按 kind 粗对
             foreach (var tag in WantTags)
-            {
-                if (tag == WantTagMedicine && it.Def.Kind == "product") return true;
-            }
+                if (ItemRules.HasTag(it.Def, tag)) return true;
             return false;
         }
 

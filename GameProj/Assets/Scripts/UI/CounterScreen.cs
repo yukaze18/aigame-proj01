@@ -293,26 +293,13 @@ namespace Game.UI
             if (Tables.Layout.TryGetValue("bag_modal", out var m)) { x = m.X; y = m.Y; w = m.W; h = m.H; }
             _bagModal = UiKit.Panel(_root, "bag-modal", new Vector2(x, y), new Vector2(w, h), "panel_bg", new Color(0.91f, 0.86f, 0.76f), "panel_bg_sprite");
             var fg = UiSkin.ThemeColor("panel_fg", new Color(0.18f, 0.16f, 0.14f));
-            UiKit.Label(_bagModal.transform, "bag-title", Tables.T("bag_title", "背包（容器 · 内网格）"), UiSkin.ThemePx("font_size_small", 15), fg,
+            _bagTitle = UiKit.Label(_bagModal.transform, "bag-title", Tables.T("bag_title", "容器 · 内网格"), UiSkin.ThemePx("font_size_small", 15), fg,
                         new Vector2(14f, 12f), new Vector2(w - 60f, 22f));
             UiKit.Btn(_bagModal.transform, "bag-close", Tables.T("panel_close", "×"), 18, new Vector2(w - 44f, 8f), new Vector2(34f, 34f),
                       () => { _bagOpen = false; Refresh(); }, "mode_bar_bg", new Color(0.25f, 0.23f, 0.2f));
             var grid = UiKit.Rect(_bagModal.transform, "bag-grid", new Vector2(14f, 46f), new Vector2(w - 28f, h - 60f), new Vector2(0f, 1f));
             _bagGrid = grid;
-            float cell = 34f, gap = 2f;
-            int cols = 3, rows = 3;
-            foreach (var it in _state.Items)
-                if (it.Def != null && !string.IsNullOrEmpty(it.Def.InnerGrid))
-                {
-                    Tables.ParseSize(it.Def.InnerGrid, out cols, out rows);
-                    break;
-                }
-            if (_map != null) _map.SetSize(Zone.Bag, cols, rows);
-            _bagCols = cols; _bagRows = rows; _bagCell = cell; _bagGap = gap;
-            for (var r = 0; r < rows; r++)
-                for (var c = 0; c < cols; c++)
-                    UiKit.Panel(grid, "bag-cell", new Vector2(c * (cell + gap), r * (cell + gap)), new Vector2(cell, cell),
-                                "slot_bg", new Color(0.17f, 0.20f, 0.17f));
+            _bagModalWidth = w;
             _zones[Zone.Bag] = grid;
             _bagModal.gameObject.SetActive(false);
 
@@ -324,16 +311,125 @@ namespace Game.UI
             _marquee.gameObject.SetActive(false);
         }
 
+        /// <summary>按**当前打开的那件容器**重建内网格（02 篇：容器各自有自己的 `inner_grid`，不是"全场取第一个"。）</summary>
+        void RebuildBagCells(ItemInstance container)
+        {
+            foreach (var go in _bagCells) if (go != null) Object.Destroy(go);
+            _bagCells.Clear();
+            int cols = 3, rows = 3;
+            if (container?.Def != null) Tables.ParseSize(container.Def.InnerGrid, out cols, out rows);
+            _bagCols = cols; _bagRows = rows;
+            _bagCell = 34f; _bagGap = 2f;
+            if (_map != null)
+            {
+                _map.SetSize(Zone.Bag, cols, rows);
+                _map.OpenContainer = container?.Def;                 // 收容判定要用容器的类型
+            }
+            if (_bagGrid != null)
+                _bagGrid.sizeDelta = new Vector2(Mathf.Max(_bagModalWidth - 28f, cols * (_bagCell + _bagGap) - _bagGap),
+                                                 Mathf.Max(160f, rows * (_bagCell + _bagGap) - _bagGap));
+            for (var r = 0; r < rows; r++)
+                for (var c = 0; c < cols; c++)
+                {
+                    var go = UiKit.Panel(_bagGrid, "bag-cell", new Vector2(c * (_bagCell + _bagGap), r * (_bagCell + _bagGap)),
+                                         new Vector2(_bagCell, _bagCell), "slot_bg", new Color(0.17f, 0.20f, 0.17f));
+                    _bagCells.Add(go.gameObject);
+                }
+        }
+
         int _bagCols = 3, _bagRows = 3; float _bagCell = 34f, _bagGap = 2f;
+        Text _bagTitle;
+        float _bagModalWidth = 300f;
+        readonly List<GameObject> _bagCells = new List<GameObject>();
+        ItemInstance _bagItem;
+        /// <summary>**最近一次打开过的容器**（关掉窗口也留着；Ctrl 快捷移动的"主物品栏 → 最近打开的容器"用它）。</summary>
+        ItemInstance _lastContainer;
         public bool BagOpen => _bagOpen;
         public int BagCells => _bagRows * _bagCols;
         public int BagItemCount => _state.Items.FindAll(i => i.Zone == Zone.Bag).Count;
+        /// <summary>当前打开的是哪件容器（没开就 null）。</summary>
+        public ItemInstance OpenBagItem => _bagOpen ? _bagItem : null;
+        /// <summary>上一次落点被拒的原因（飘字用；空 = 没被拒）。</summary>
+        public string LastDropReason { get; private set; }
 
-        /// <summary>双击容器物品：开／关背包内网格（照原型"双击背包打开内网格"）。</summary>
-        public bool ToggleBagFor(ItemInstance it)
+        /// <summary>
+        /// **打开容器的内网格**（02 篇：容器与机械**单击就打开**，双击也一样打开 → 所以它是"确保打开"，
+        /// 不是"再点一次就关"）。点另一件容器 = 换成它；**要关掉走 ✕ 或 Esc**。
+        /// 内网格大小按**这件容器自己的 `inner_grid`**。
+        /// </summary>
+        public bool OpenContainer(ItemInstance it)
         {
             if (it == null || it.Def == null || string.IsNullOrEmpty(it.Def.InnerGrid)) return false;
-            _bagOpen = !_bagOpen;
+            _lastContainer = it;
+            if (_bagOpen && _bagItem == it) return true;      // 已经开着它 → 保持打开
+            _bagItem = it;
+            _bagOpen = true;
+            RebuildBagCells(it);
+            if (_bagTitle != null)
+                _bagTitle.text = $"{it.Name}（{ContainerKindCn(it.Def)}） {BagItemCount}/{BagCells}";
+            Refresh();
+            return true;
+        }
+
+        /// <summary>关掉容器窗口（✕ 或 Esc）。</summary>
+        public void CloseContainer()
+        {
+            if (!_bagOpen) return;
+            _bagOpen = false;
+            Refresh();
+        }
+
+        /// <summary>容器类型的中文名（标题栏与飘字用）。</summary>
+        public static string ContainerKindCn(Item def)
+        {
+            switch (def != null ? def.ContainerKind : null)
+            {
+                case "backpack": return "背包";
+                case "storage": return "储藏区";
+                case "magic_pouch": return "魔法口袋";
+                default: return "容器";
+            }
+        }
+
+        /// <summary>区域右键菜单之一：**整理物品**（面积从大到小、从左上角落位）。返回动了几件。</summary>
+        public int TidyZone(Zone z)
+        {
+            var moved = _map.TidyInto(z);
+            Refresh();
+            Debug.Log($"[柜台] 整理 {Zones.Key(z)}：重排 {moved} 件");
+            return moved;
+        }
+
+        /// <summary>区域右键菜单之二：**全选**（选中该区全部物品）。返回选中件数。</summary>
+        public int SelectAllIn(Zone z)
+        {
+            Selected.Clear();
+            foreach (var it in _state.Items) if (it.Zone == z) Selected.Add(it);
+            Refresh();
+            return Selected.Count;
+        }
+
+        /// <summary>
+        /// **Ctrl＋左键：智能快捷移动**（02 篇《快捷移动规则》，分派表属于店铺场景）。
+        /// 去处看"它现在在哪"；**只走合法的边**，放不下就弹回并给原因（不自动换下一站）。
+        /// </summary>
+        public bool CtrlMove(ItemInstance it)
+        {
+            if (it == null) return false;
+            var isNpcGoods = it.Zone == Zone.Counter && (it.Origin == Zone.Npc || it.Tag == "买走");
+            var to = ItemRules.CtrlDestination(it.Zone, isNpcGoods, _lastContainer != null ? Zone.Bag : (Zone?)null, out var why);
+            if (to == it.Zone) { LastDropReason = why; return false; }
+
+            if (!_map.Allowed(it, to)) { LastDropReason = _map.LastReason ?? why; Debug.Log("[柜台] " + LastDropReason); Refresh(); return false; }
+            if (!_map.FindSpot(to, it.Col, it.Row, it.Shape.W, it.Shape.H, it, out var c, out var r))
+            {
+                LastDropReason = "那边没有连片空格放它";
+                Debug.Log("[柜台] " + LastDropReason);
+                Refresh();
+                return false;
+            }
+            MoveItem(it, to, c, r);
+            LastDropReason = null;
             Refresh();
             return true;
         }
@@ -486,11 +582,21 @@ namespace Game.UI
             Refresh();
         }
 
-        /// <summary>没拖动时按 Q／E：旋转所有选中的货（照原型）。</summary>
+        /// <summary>没拖动时按 Q／E：旋转所有选中的货（照原型）。形状（挖空）跟着一起转。</summary>
         public void RotateSelected()
         {
-            foreach (var g in Selected) { var w0 = g.W; g.W = g.H; g.H = w0; }
+            foreach (var g in Selected) Rotate(g);
             if (Selected.Count > 0) Refresh();
+        }
+
+        /// <summary>顺时针转向：外接矩形与掏空形状一起转（02 篇《入格规则》）。</summary>
+        public static void Rotate(ItemInstance it)
+        {
+            if (it == null) return;
+            it.Shape = it.Shape.Rotated();
+            it.W = it.Shape.W;
+            it.H = it.Shape.H;
+            it.Rotated = !it.Rotated;
         }
 
         public void BeginDrag(ItemInstance it)
@@ -550,16 +656,13 @@ namespace Game.UI
         {
             if (Dragging == null) return;
             var group = (Selected.Count > 1 && Selected.Contains(Dragging)) ? Selected : new List<ItemInstance> { Dragging };
-            foreach (var g in group) { var w0 = g.W; g.W = g.H; g.H = w0; }
-            var w = Dragging.W;
-            Dragging.W = Dragging.H;
-            Dragging.H = w;
+            foreach (var g in group) Rotate(g);              // 外接矩形与掏空形状一起转（原来这里把 Dragging 转了两次）
             if (_itemViews.TryGetValue(Dragging.Id, out var rt))
             {
                 var cp = _zoneRows.ContainsKey(Dragging.Zone) ? _zoneRows[Dragging.Zone].Cell : 26f;
                 var gap = _zoneRows.ContainsKey(Dragging.Zone) ? _zoneRows[Dragging.Zone].Gap : 2f;
-                rt.sizeDelta = new Vector2(Dragging.W * cp + (Dragging.W - 1) * gap,
-                                           Dragging.H * cp + (Dragging.H - 1) * gap);
+                rt.sizeDelta = new Vector2(Dragging.Shape.W * cp + (Dragging.Shape.W - 1) * gap,
+                                           Dragging.Shape.H * cp + (Dragging.Shape.H - 1) * gap);
             }
         }
 
@@ -580,10 +683,10 @@ namespace Game.UI
                 var off = _dragOffset[m.Id];
                 var tc = anchorC + (off.x - bOff.x);
                 var tr = anchorR + (off.y - bOff.y);
-                if (!_map.CanPlaceIgnoring(to, tc, tr, m.W, m.H, groupIds))
+                if (!_map.CanPlaceIgnoring(to, tc, tr, m, groupIds))
                 { _planWhy = m.Name + " 落点被别的货占了"; return false; }
                 foreach (var q in _lastPlan)
-                    if (tc < q.col + q.it.W && q.col < tc + m.W && tr < q.row + q.it.H && q.row < tr + m.H)
+                    if (m.Shape.Hits(q.it.Shape, q.col - tc, q.row - tr))
                     { _planWhy = m.Name + " 与组内 " + q.it.Name + " 重叠"; return false; }
                 _lastPlan.Add((m, tc, tr));
             }
@@ -596,6 +699,7 @@ namespace Game.UI
             Dragging = null;
             if (it == null) return;
             var to = ZoneAt(screen);
+            LastDropReason = null;
             if (to.HasValue && _map.Allowed(it, to.Value))
             {
                 if (!CellAt(to.Value, screen, out var c, out var r))
@@ -632,7 +736,15 @@ namespace Game.UI
                 if (plan != null)
                     foreach (var p in plan) MoveItem(p.it, to.Value, p.col, p.row);
                 else
+                {
+                    LastDropReason = _planWhy;      // 整组没放下 → 把原因留给界面飘字
                     Debug.Log($"[柜台] 这组放不下（{_planWhy}）→ 整组弹回。落点 {c},{r} · 组内 {_dragOffset.Count} 件");
+                }
+            }
+            else if (to.HasValue)
+            {
+                LastDropReason = _map.LastReason;   // 容器类型不匹配／魔法物品只能进魔法口袋…… 照规则飘字
+                if (!string.IsNullOrEmpty(LastDropReason)) Debug.Log("[柜台] " + LastDropReason);
             }
             _dragOffset.Clear();
             Refresh();
@@ -862,6 +974,17 @@ namespace Game.UI
             _itemViews[it.Id] = (RectTransform)img.transform;
             _dynamic.Add(img.gameObject);
             _dynamic.Add(t.gameObject);
+
+            // 掏空的格子：把底色画回来，形状一眼能看出来（02 篇《入格规则》）
+            for (var r = 0; r < it.Shape.H; r++)
+                for (var c = 0; c < it.Shape.W; c++)
+                {
+                    if (it.Shape.IsSolid(c, r)) continue;
+                    var hole = UiKit.Panel(img.transform, "hole", new Vector2(c * (cp + gap), r * (cp + gap)),
+                                           new Vector2(cp, cp), "slot_bg", new Color(0.17f, 0.20f, 0.17f));
+                    hole.raycastTarget = false;
+                    _dynamic.Add(hole.gameObject);
+                }
         }
 
         string NeedsText()

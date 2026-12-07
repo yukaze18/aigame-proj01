@@ -196,11 +196,11 @@ public class AppBootstrap : MonoBehaviour
         scr.BeginDrag(p1); scr.DropAt(scr.CellScreenPoint(Zone.Floor, 1, 5));   // 落到已知空格
         Check(p1.Zone == Zone.Floor && p2.Zone == Zone.Floor, "整组拖动：两件一起拿回主物品栏");
 
-        // ⑧ 背包（容器）：双击开内网格 → 往里装一件 → 关掉
-        var bag = st.Items.Find(i => i.Def != null && !string.IsNullOrEmpty(i.Def.InnerGrid));
+        // ⑧ 容器：单击/双击都打开内网格（02 篇：单击＝打开，关掉走 ✕／Esc）→ 往里装一件 → 拿出来
+        var bag = st.Items.Find(i => i.Def != null && i.Def.Id == 30007);
         Check(bag != null, "主物品栏里有容器物品（旅行背包）");
-        Check(scr.ToggleBagFor(bag) && scr.BagOpen, "双击背包：打开内网格");
-        Check(scr.BagCells == 9, $"内网格格数 = {scr.BagCells}（3×3）");
+        Check(scr.OpenContainer(bag) && scr.BagOpen, "单击容器：打开内网格");
+        Check(scr.BagCells == 9, $"内网格格数 = {scr.BagCells}（按这件容器自己的 3×3）");
         var into = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("银锭"));
         scr.BeginDrag(into);
         scr.DropAt(scr.ZoneCenterScreen(Zone.Bag));
@@ -209,8 +209,102 @@ public class AppBootstrap : MonoBehaviour
         scr.BeginDrag(into);
         scr.DropAt(scr.ZoneCenterScreen(Zone.Floor));
         Check(into.Zone == Zone.Floor, "物品能从背包拿出来");
-        scr.ToggleBagFor(bag);
-        Check(!scr.BagOpen, "再双击：背包内网格关掉");
+        // 换一件容器打开：内网格大小按它自己
+        var bay = st.Items.Find(i => i.Def != null && i.Def.Id == 30011);
+        if (bay != null)
+        {
+            scr.OpenContainer(bay);
+            Check(scr.BagCells == 64, $"换成储藏区：内网格 {scr.BagCells} 格（8×8＝按它自己的 inner_grid）");
+        }
+        scr.CloseContainer();
+        Check(!scr.BagOpen, "✕／Esc 关掉容器窗口");
+
+        // ⑧b 02 篇（第六版）：形状挖空 · 容器三条收容 · 容量与空壳 · 整理 · 全选 · Ctrl 快捷移动
+        var charm = st.Items.Find(i => i.Def != null && i.Def.Id == 30012);      // 鱼形护符：外接 3×2、掏空第 2 行第 2、3 列
+        Check(charm != null, "配表里有非矩形样板（鱼形护符）");
+        if (charm != null)
+        {
+            Check(charm.Shape.W == 3 && charm.Shape.H == 2, $"外接矩形 = {charm.Shape.W}×{charm.Shape.H}（表里写 3x2）");
+            Check(charm.Shape.CellCount == 4, $"实占格数 = {charm.Shape.CellCount}（6 格掏空 2 格）");
+            Check(!charm.Shape.IsSolid(1, 1) && !charm.Shape.IsSolid(2, 1), "第 2 行第 2、3 列掏空（坐标是 (列,行)）");
+            Check(charm.Shape.IsSolid(0, 1), "第 2 行第 1 列是实心（下排只留最左 1 格）");
+            var rt2 = charm.Shape.Rotated();
+            Check(rt2.W == 2 && rt2.H == 3 && rt2.CellCount == 4, $"旋转后：{rt2.W}×{rt2.H}、实占 {rt2.CellCount} 格（挖空跟着转）");
+        }
+
+        var packDef = Tables.Item(30007);        // 旅行背包（accept_kind = *）
+        var pouchDef = Tables.Item(30010);       // 魔法口袋（accept_kind = magic）
+        var bayDef = Tables.Item(30011);         // 储藏区（slot_kinds = floor，进不了容器）
+        var crystalDef = Tables.Item(30013);     // 魔法水晶（magic）
+        var gemDef = Tables.Item(30006);         // 宝石（普通）
+        Check(packDef != null && pouchDef != null && bayDef != null && crystalDef != null && gemDef != null,
+              "配表里有背包／魔法口袋／储藏区／魔法水晶／宝石");
+        if (packDef != null && pouchDef != null && bayDef != null && crystalDef != null && gemDef != null)
+        {
+            Check(!ItemRules.TryEnter(packDef, crystalDef, out var why1) && why1 == "魔法物品只能放进魔法口袋",
+                  $"魔法水晶 ✗ 背包：{why1}");
+            Check(ItemRules.TryEnter(pouchDef, crystalDef, out _), "魔法水晶 ✓ 魔法口袋");
+            Check(!ItemRules.TryEnter(pouchDef, gemDef, out var why2) && why2 == "魔法口袋只装魔法物品",
+                  $"普通物品 ✗ 魔法口袋：{why2}");
+            Check(ItemRules.TryEnter(packDef, gemDef, out _), "普通物品 ✓ 背包");
+            Check(!ItemRules.TryEnter(packDef, bayDef, out var why3) && why3 == "这个东西进不了容器",
+                  $"储藏区 ✗ 进背包：{why3}（它的 slot_kinds 只有 floor）");
+        }
+
+        // 真拖一次：魔法水晶 → 背包，被拒且原因能飘出来
+        var crystal = st.Items.Find(i => i.Def != null && i.Def.Id == 30013);
+        if (bag != null && crystal != null)
+        {
+            scr.OpenContainer(bag);
+            scr.BeginDrag(crystal);
+            scr.DropAt(scr.ZoneCenterScreen(Zone.Bag));
+            Check(crystal.Zone == Zone.Floor, "拖魔法水晶进背包：被拒、弹回原处");
+            Check(scr.LastDropReason == "魔法物品只能放进魔法口袋", $"拒绝原因能飘出来：{scr.LastDropReason}");
+            scr.CloseContainer();
+        }
+
+        // 容量：附魔石 5 点、附武器一次扣 2（消耗量来自 effect_params 的 cost）
+        var stone = st.Items.Find(i => i.Def != null && i.Def.Id == 30009);
+        var enchantWeapon = ItemRules.EffectOf(30009, "enchant");
+        Check(enchantWeapon != null && ItemRules.CostOf(enchantWeapon) == 2, $"附魔石→武器 的消耗 = {ItemRules.CostOf(enchantWeapon)}");
+        if (stone != null && enchantWeapon != null)
+        {
+            Check(stone.Charge == 5, $"初始容量 = {stone.Charge}（charge_max）");
+            Check(ItemRules.SpendCharge(stone, enchantWeapon) && stone.Charge == 3, $"附一次：5 → {stone.Charge}");
+            Check(ItemRules.SpendCharge(stone, enchantWeapon) && stone.Charge == 1, $"再附一次：→ {stone.Charge}");
+            Check(!ItemRules.HasChargeFor(stone, enchantWeapon), "剩 1 点、要扣 2：这次不能附");
+            stone.Charge = 0;
+            Check(ItemRules.IsShell(stone), "扣到 0 = 空壳（物品还在，区=" + stone.Zone + "）");
+        }
+
+        // 区域菜单：整理物品（面积从大到小、从左上角落位）
+        var beforeTidy = st.Items.FindAll(i => i.Zone == Zone.Floor).Count;
+        scr.TidyZone(Zone.Floor);
+        var floorItems = st.Items.FindAll(i => i.Zone == Zone.Floor);
+        Check(floorItems.Count == beforeTidy, $"整理后主物品栏仍是 {floorItems.Count} 件（一件没丢）");
+        var bad = false;
+        foreach (var a in floorItems)
+            foreach (var b in floorItems)
+                if (a.Id < b.Id && a.Shape.Hits(b.Shape, b.Col - a.Col, b.Row - a.Row)) bad = true;
+        Check(!bad, "整理后没有两件重叠（挖空形状也按逐格判）");
+        Check(scr.SelectAllIn(Zone.Floor) == floorItems.Count, $"全选：选中 {scr.SelectedCount} 件 = 该区全部 {floorItems.Count} 件");
+
+        // Ctrl 快捷移动（店铺场景分派表）
+        var gem = st.Items.Find(i => i.Def != null && i.Def.Id == 30006);
+        if (gem != null && bag != null)
+        {
+            scr.OpenContainer(bag);                                  // "最近打开的容器" = 旅行背包
+            Check(scr.CtrlMove(gem) && gem.Zone == Zone.Bag, $"Ctrl（主物品栏 → 最近打开的容器）：→ {gem.Zone}");
+            Check(scr.CtrlMove(gem) && gem.Zone == Zone.Floor, $"Ctrl（容器里 → 主物品栏）：→ {gem.Zone}");
+            scr.CloseContainer();
+        }
+        var npcGoods = st.Items.Find(i => i.Zone == Zone.Npc);
+        if (npcGoods != null)
+        {
+            Check(scr.CtrlMove(npcGoods) && npcGoods.Zone == Zone.Counter, $"Ctrl（NPC 柜台 → 交易柜台）：→ {npcGoods.Zone}");
+            Check(scr.CtrlMove(npcGoods) && npcGoods.Zone == Zone.Npc, $"Ctrl（台面·客人的货 → 回他那边）：→ {npcGoods.Zone}");
+        }
+        else Check(true, "（此刻 NPC 柜台上没有货，Ctrl 的那两条跳过）");
 
         // ⑨ 旋转：Q／E 换朝向
         var rot = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("匕首"));

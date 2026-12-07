@@ -5,13 +5,17 @@ namespace Game.Data
 {
     /// <summary>
     /// 表门面：加载所有表、建索引、给上层提供只读查询。**规则数字一律从这里来，不写死在代码里。**
-    /// 表清单与字段以 <c>策划/数据表/表结构.md</c> 为准；改表后跑 <c>Tools/export-tables.py</c>。
+    /// 表清单与字段以 <c>GameProj/DataTables/表结构.md</c> 为准；改表后跑 <c>Tools/export-tables.py</c>。
     /// </summary>
     public static class Tables
     {
         public static readonly Dictionary<int, Item> Items = new Dictionary<int, Item>();
         public static readonly Dictionary<int, Quality> Qualities = new Dictionary<int, Quality>();
         public static readonly Dictionary<int, Npc> Npcs = new Dictionary<int, Npc>();
+        /// <summary>item_effect：效果 id → 行（使用类型 / 对象类型 / 效果参数）</summary>
+        public static readonly Dictionary<int, ItemEffect> ItemEffects = new Dictionary<int, ItemEffect>();
+        /// <summary>item_effect 按物品分组：item_id → 它的使用配置（**按 id 升序，界面按这个顺序生效**）</summary>
+        static readonly Dictionary<int, List<ItemEffect>> _effectsByItem = new Dictionary<int, List<ItemEffect>>();
         /// <summary>ui_theme：key → 行（颜色／字号／底图名）</summary>
         public static readonly Dictionary<string, UiTheme> Theme = new Dictionary<string, UiTheme>();
         /// <summary>ui_layout：区域 key → 行（坐标与格子）</summary>
@@ -27,6 +31,17 @@ namespace Game.Data
             _loaded = true;
 
             foreach (var r in TableLoader.Load<ItemTable>("item").rows) Items[r.Id] = r;
+            foreach (var r in TableLoader.Load<ItemEffectTable>("item_effect").rows)
+            {
+                ItemEffects[r.Id] = r;
+                if (!_effectsByItem.TryGetValue(r.ItemId, out var list))
+                {
+                    list = new List<ItemEffect>();
+                    _effectsByItem[r.ItemId] = list;
+                }
+                list.Add(r);
+            }
+            foreach (var kv in _effectsByItem) kv.Value.Sort((a, b) => a.Id.CompareTo(b.Id));
             foreach (var r in TableLoader.Load<QualityTable>("quality").rows) Qualities[r.Id] = r;
             foreach (var r in TableLoader.Load<NpcTable>("npc").rows) Npcs[r.Id] = r;
             foreach (var r in TableLoader.Load<UiThemeTable>("ui_theme").rows) Theme[r.Key] = r;
@@ -34,13 +49,26 @@ namespace Game.Data
             foreach (var r in TableLoader.Load<UiTextTable>("ui_text").rows) Text[r.Key] = r.Text;
 
             UnityEngine.Debug.Log($"[Tables] 载入完成：物品 {Items.Count} · 品质 {Qualities.Count} · 人物 {Npcs.Count} · " +
-                                  $"主题 {Theme.Count} · 版式 {Layout.Count} · 文案 {Text.Count}");
+                                  $"使用配置 {ItemEffects.Count} · 主题 {Theme.Count} · 版式 {Layout.Count} · 文案 {Text.Count}");
         }
 
         public static string T(string key, string fallback = "")
             => Text.TryGetValue(key, out var v) ? v : fallback;
 
         public static Item Item(int id) => Items.TryGetValue(id, out var v) ? v : null;
+
+        /// <summary>这件物品的全部使用配置（按 id 升序；没有就返回空表）。</summary>
+        public static List<ItemEffect> EffectsOf(int itemId)
+            => _effectsByItem.TryGetValue(itemId, out var v) ? v : EmptyEffects;
+
+        static readonly List<ItemEffect> EmptyEffects = new List<ItemEffect>();
+
+        /// <summary>这件物品有没有某种使用类型（例：`open` / `enchant` / `equip`）。</summary>
+        public static bool HasUse(int itemId, string useKind)
+        {
+            foreach (var e in EffectsOf(itemId)) if (e.UseKind == useKind) return true;
+            return false;
+        }
 
         public static Quality Quality(int id) => Qualities.TryGetValue(id, out var v) ? v : null;
 

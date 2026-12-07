@@ -44,18 +44,17 @@ namespace Game.UI
             {
                 var hit = _screen.ItemAt(screen);
 
-                // 双击容器物品 → 开／关内网格（背包）
-                if (hit != null && hit == _lastClicked && Time.unscaledTime - _lastClickAt <= DoubleClickSeconds)
-                {
-                    if (_screen.ToggleBagFor(hit)) { _lastClicked = null; return; }
-                }
-                _lastClicked = hit;
-                _lastClickAt = Time.unscaledTime;
-
                 var alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
                 if (hit != null && alt)
                 {
-                    _screen.QuickMove(hit);                 // Alt＋左键
+                    _screen.QuickMove(hit);                 // Alt＋左键：去固定去处
+                    _pressed = null; _holding = false;
+                    return;
+                }
+                var ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+                if (hit != null && ctrl)
+                {
+                    _screen.CtrlMove(hit);                  // Ctrl＋左键：按"它现在在哪"智能流转（02 篇）
                     _pressed = null; _holding = false;
                     return;
                 }
@@ -89,7 +88,17 @@ namespace Game.UI
                 else if (Input.GetMouseButtonUp(0))
                 {
                     _screen.SetPressed(_pressed, false);
-                    _screen.SetSelected(new List<ItemInstance> { _pressed });   // 短按 = 只选它
+                    // **单击＝打开或选中**（02 篇）：容器与机械单击就打开界面；其余物品进入选中态
+                    if (_pressed.Def != null && !string.IsNullOrEmpty(_pressed.Def.InnerGrid))
+                    {
+                        _screen.OpenContainer(_pressed);
+                        _lastClicked = _pressed; _lastClickAt = Time.unscaledTime;
+                    }
+                    else
+                    {
+                        _screen.SetSelected(new List<ItemInstance> { _pressed });   // 短按 = 只选它
+                        _lastClicked = _pressed; _lastClickAt = Time.unscaledTime;
+                    }
                     _holding = false; _pressed = null;
                 }
             }
@@ -109,6 +118,9 @@ namespace Game.UI
             // ---- 滚轮：面板清单滚动 ----
             var wheel = Input.mouseScrollDelta.y;
             if (Mathf.Abs(wheel) > 0.01f && _screen.PointerOverList(screen)) _screen.ScrollList(wheel);
+
+            // ---- Esc：关掉最上面那层（容器窗口）----
+            if (Input.GetKeyDown(KeyCode.Escape)) _screen.CloseContainer();
 
             // ---- 拖动中 ----
             if (_screen.Dragging != null)
