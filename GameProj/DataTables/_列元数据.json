@@ -202,6 +202,22 @@
           "type": "int",
           "elem": null,
           "key": 0
+        },
+        {
+          "col": 25,
+          "field": "is_container",
+          "cn": "是否为容器（0/1）：**只看它**——不再看 inner_grid 非空，也不再看 slot_kinds 有没有 container",
+          "type": "bool",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 26,
+          "field": "reject_kind",
+          "cn": "容器拒收清单：命中即拒（**优先于 accept_kind**）；可写 kind/sub_kind/tags/container_kind",
+          "type": "array",
+          "elem": null,
+          "key": 1
         }
       ],
       "rows": 15

@@ -11,7 +11,6 @@ namespace Game.Core
     public static class ItemRules
     {
         public const string TagMagic = "magic";
-        public const string ContainerSlot = "container";      // slot_kinds 里"能被装进容器"这个值
         public const string MagicPouch = "magic_pouch";
 
         // ---------- 容器与收容 ----------
@@ -33,46 +32,41 @@ namespace Game.Core
             return sb.ToString().TrimEnd();
         }
 
-        /// <summary>是不是容器（有 inner_grid）。</summary>
-        public static bool IsContainer(Item def)
-            => def != null && !string.IsNullOrEmpty(def.InnerGrid);
+        /// <summary>**是不是容器只看 `is_container`**（本人 2026-12-08：不再看 `inner_grid` 非空、也不再看 `slot_kinds`）。</summary>
+        public static bool IsContainer(Item def) => def != null && def.IsContainer;
 
-        /// <summary>能不能被放进容器：`slot_kinds` 含 `container`（默认不含 = 进不了任何容器）。</summary>
-        public static bool CanEnterAnyContainer(Item def)
-            => def != null && def.SlotKinds != null && def.SlotKinds.Contains(ContainerSlot);
-
-        /// <summary>容器的 `accept_kind` 白名单：`*` = 除魔法物品外都收；否则命中标签 / kind / sub_kind 才收。</summary>
-        public static bool Accepts(Item container, Item item)
+        /// <summary>
+        /// 清单命中判定（`accept_kind` / `reject_kind` 共用）：`*` 通配；
+        /// 否则按 **kind / sub_kind / tags / container_kind** 比。
+        /// </summary>
+        public static bool ListHits(List<string> list, Item item)
         {
-            if (container?.AcceptKind == null || container.AcceptKind.Count == 0) return false;
-            foreach (var k in container.AcceptKind)
+            if (list == null || list.Count == 0 || item == null) return false;
+            foreach (var k in list)
             {
+                if (string.IsNullOrWhiteSpace(k)) continue;
                 if (k == "*") return true;
-                if (item == null) continue;
                 if (k == item.Kind || k == item.SubKind) return true;
+                if (!string.IsNullOrEmpty(item.ContainerKind) && k == item.ContainerKind) return true;
                 if (HasTag(item, k)) return true;
             }
             return false;
         }
 
         /// <summary>
-        /// 把 <paramref name="item"/> 放进容器 <paramref name="container"/> 行不行。
-        /// 三条按顺序判：**魔法物品只能进魔法口袋** → **能不能被装进容器** → **容器收不收它**。
-        /// 不行时 <paramref name="reason"/> 就是要飘的那句话。
+        /// **能不能放进这件容器**（本人 2026-12-08 定的三步）：
+        /// ① 目标不是容器 → 拒；② 命中 `reject_kind` → 拒（**优先**）；③ `accept_kind` 空 或 命中 `*`/具体项 → 收，否则拒。
+        /// 魔法物品不再有代码级特例，**收不收全看配置**。
         /// </summary>
         public static bool TryEnter(Item container, Item item, out string reason)
         {
             reason = null;
             if (!IsContainer(container) || item == null) { reason = "这里放不下这个东西"; return false; }
-
-            var isMagic = HasTag(item, TagMagic);
-            var isPouch = container.ContainerKind == MagicPouch;
-            if (isMagic && !isPouch) { reason = "魔法物品只能放进魔法口袋"; return false; }
-            if (!isMagic && isPouch) { reason = "魔法口袋只装魔法物品"; return false; }
-
-            if (!CanEnterAnyContainer(item)) { reason = "这个东西进不了容器"; return false; }
-            if (!Accepts(container, item)) { reason = "这个容器装不下它"; return false; }
-            return true;
+            if (ListHits(container.RejectKind, item)) { reason = "「" + item.Name + "」不能放进" + container.Name; return false; }
+            if (container.AcceptKind == null || container.AcceptKind.Count == 0) return true;      // 留空 = 全收
+            if (ListHits(container.AcceptKind, item)) return true;
+            reason = container.Name + "装不了这类东西";
+            return false;
         }
 
         // ---------- 使用配置与容量 ----------

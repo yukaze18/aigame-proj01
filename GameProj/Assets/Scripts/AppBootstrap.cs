@@ -578,34 +578,51 @@ public class AppBootstrap : MonoBehaviour
             Check(rt2.W == 2 && rt2.H == 3 && rt2.CellCount == 4, $"旋转后：{rt2.W}×{rt2.H}、实占 {rt2.CellCount} 格（挖空跟着转）");
         }
 
-        var packDef = Tables.Item(30007);        // 旅行背包（accept_kind = *）
-        var pouchDef = Tables.Item(30010);       // 魔法口袋（accept_kind = magic）
-        var bayDef = Tables.Item(30011);         // 储藏区（slot_kinds = floor，进不了容器）
-        var crystalDef = Tables.Item(30013);     // 魔法水晶（magic）
+        var packDef = Tables.Item(30007);        // 旅行背包：is_container=1、accept_kind=*、reject_kind=storage
+        var pouchDef = Tables.Item(30010);       // 魔法口袋：同上
+        var bayDef = Tables.Item(30011);          // 储藏区：is_container=1、accept_kind=*、reject_kind 空
+        var crystalDef = Tables.Item(30013);     // 魔法水晶（tag = magic）
         var gemDef = Tables.Item(30006);         // 宝石（普通）
-        Check(packDef != null && pouchDef != null && bayDef != null && crystalDef != null && gemDef != null,
-              "配表里有背包／魔法口袋／储藏区／魔法水晶／宝石");
-        if (packDef != null && pouchDef != null && bayDef != null && crystalDef != null && gemDef != null)
+        var potionDef = Tables.Item(30001);      // 药水（不是容器）
+        Check(packDef != null && pouchDef != null && bayDef != null && crystalDef != null && gemDef != null
+              && potionDef != null, "配表里有背包／魔法口袋／储藏区／魔法水晶／宝石／药水");
+
+        // **是不是容器只看 is_container**（本人 2026-12-08）
+        Check(ItemRules.IsContainer(packDef) && ItemRules.IsContainer(bayDef) && !ItemRules.IsContainer(potionDef),
+              "是不是容器只看 is_container：背包/储藏区是、药水不是");
+        Check(potionDef.SlotKinds != null && !potionDef.SlotKinds.Contains("container"),
+              "slot_kinds 里已经没有 container 这个值了（只留区域）");
+
+        if (packDef != null && pouchDef != null && bayDef != null && crystalDef != null && gemDef != null && potionDef != null)
         {
-            Check(!ItemRules.TryEnter(packDef, crystalDef, out var why1) && why1 == "魔法物品只能放进魔法口袋",
-                  $"魔法水晶 ✗ 背包：{why1}");
+            // 魔法物品不再写死：**背包也收**（本人要的），收不收全看 accept_kind / reject_kind
+            Check(ItemRules.TryEnter(packDef, crystalDef, out _), "魔法水晶 ✓ 背包（accept_kind = *，魔法规则已进配置）");
             Check(ItemRules.TryEnter(pouchDef, crystalDef, out _), "魔法水晶 ✓ 魔法口袋");
-            Check(!ItemRules.TryEnter(pouchDef, gemDef, out var why2) && why2 == "魔法口袋只装魔法物品",
-                  $"普通物品 ✗ 魔法口袋：{why2}");
+            Check(ItemRules.TryEnter(pouchDef, gemDef, out _), "普通物品 ✓ 魔法口袋（不再写死「只装魔法物品」）");
             Check(ItemRules.TryEnter(packDef, gemDef, out _), "普通物品 ✓ 背包");
-            Check(!ItemRules.TryEnter(packDef, bayDef, out var why3) && why3 == "这个东西进不了容器",
-                  $"储藏区 ✗ 进背包：{why3}（它的 slot_kinds 只有 floor）");
+            // **reject 优先**：背包与魔法口袋都把 storage 列进拒收清单
+            Check(!ItemRules.TryEnter(packDef, bayDef, out var why3) && why3 != null,
+                  $"储藏区 ✗ 进背包：{why3}（reject_kind = storage）");
+            Check(ItemRules.TryEnter(bayDef, packDef, out _), "反过来：背包 ✓ 进储藏区（储藏区不拒）");
+            // 不是容器就放不进
+            Check(!ItemRules.TryEnter(potionDef, gemDef, out var why4) && why4 == "这里放不下这个东西",
+                  $"药水不是容器：{why4}");
+            // accept 为空 = 全收
+            var emptyAccept = new Game.Data.Item { Id = 1, Name = "测试箱", IsContainer = true, AcceptKind = null };
+            Check(ItemRules.TryEnter(emptyAccept, gemDef, out _), "accept_kind 留空 = 全收");
+            var onlyTool = new Game.Data.Item { Id = 2, Name = "工具盒", IsContainer = true, AcceptKind = new List<string> { "tool" } };
+            Check(ItemRules.TryEnter(onlyTool, Tables.Item(30002), out _) && !ItemRules.TryEnter(onlyTool, gemDef, out _),
+                  "accept_kind 写具体项：只收 tool（旧匕首可、宝石不行）");
         }
 
-        // 真拖一次：魔法水晶 → 背包，被拒且原因能飘出来
+        // 真拖一次：魔法水晶 → 背包，现在**能进**（以前被代码里的魔法规则挡着）
         var crystal = st.Items.Find(i => i.Def != null && i.Def.Id == 30013);
-        if (bag != null && crystal != null)
+        if (bag != null && crystal != null && crystal.Parent == 0)
         {
             scr.OpenContainer(bag);
             scr.BeginDrag(crystal);
             scr.DropAt(scr.BoxCenterScreen(bag));
-            Check(crystal.Zone == Zone.Floor, "拖魔法水晶进背包：被拒、弹回原处");
-            Check(scr.LastDropReason == "魔法物品只能放进魔法口袋", $"拒绝原因能飘出来：{scr.LastDropReason}");
+            Check(crystal.Parent == bag.Id, $"拖魔法水晶进背包：进得去了（Parent={crystal.Parent}）");
             scr.CloseContainer();
         }
 

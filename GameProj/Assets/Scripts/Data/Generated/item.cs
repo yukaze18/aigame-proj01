@@ -57,6 +57,10 @@ namespace Game.Data
         [JsonProperty("accept_kind")] public List<string> AcceptKind;
         /// <summary>容量上限（附魔石/电池这类有次数的道具；一次扣多少看 item_effect 的 cost）</summary>
         [JsonProperty("charge_max")] public int ChargeMax;
+        /// <summary>是否为容器（0/1）：**只看它**——不再看 inner_grid 非空，也不再看 slot_kinds 有没有 container</summary>
+        [JsonProperty("is_container")] public bool IsContainer;
+        /// <summary>容器拒收清单：命中即拒（**优先于 accept_kind**）；可写 kind/sub_kind/tags/container_kind</summary>
+        [JsonProperty("reject_kind")] public List<string> RejectKind;
     }
 
     public class ItemTable { public List<Item> rows; }

@@ -13,8 +13,7 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display",
-        "container"
+        "display"
       ],
       "price_sell": 180,
       "price_buy": 160,
@@ -32,7 +31,9 @@
       "shape_holes": "",
       "container_kind": "",
       "accept_kind": [],
-      "charge_max": 0
+      "charge_max": 0,
+      "is_container": false,
+      "reject_kind": []
     },
     {
       "id": 30002,
@@ -47,8 +48,7 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display",
-        "container"
+        "display"
       ],
       "price_sell": 80,
       "price_buy": 70,
@@ -67,7 +67,9 @@
       "shape_holes": "",
       "container_kind": "",
       "accept_kind": [],
-      "charge_max": 0
+      "charge_max": 0,
+      "is_container": false,
+      "reject_kind": []
     },
     {
       "id": 30003,
@@ -82,8 +84,7 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display",
-        "container"
+        "display"
       ],
       "price_sell": 160,
       "price_buy": 140,
@@ -103,7 +104,9 @@
       "shape_holes": "",
       "container_kind": "",
       "accept_kind": [],
-      "charge_max": 0
+      "charge_max": 0,
+      "is_container": false,
+      "reject_kind": []
     },
     {
       "id": 30004,
@@ -118,8 +121,7 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display",
-        "container"
+        "display"
       ],
       "price_sell": 80,
       "price_buy": 70,
@@ -135,7 +137,9 @@
       "shape_holes": "",
       "container_kind": "",
       "accept_kind": [],
-      "charge_max": 0
+      "charge_max": 0,
+      "is_container": false,
+      "reject_kind": []
     },
     {
       "id": 30005,
@@ -150,8 +154,7 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display",
-        "container"
+        "display"
       ],
       "price_sell": 80,
       "price_buy": 70,
@@ -167,7 +170,9 @@
       "shape_holes": "",
       "container_kind": "",
       "accept_kind": [],
-      "charge_max": 0
+      "charge_max": 0,
+      "is_container": false,
+      "reject_kind": []
     },
     {
       "id": 30006,
@@ -182,8 +187,7 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display",
-        "container"
+        "display"
       ],
       "price_sell": 360,
       "price_buy": 320,
@@ -201,7 +205,9 @@
       "shape_holes": "",
       "container_kind": "",
       "accept_kind": [],
-      "charge_max": 0
+      "charge_max": 0,
+      "is_container": false,
+      "reject_kind": []
     },
     {
       "id": 30007,
@@ -214,8 +220,7 @@
       "size": "3x3",
       "inner_grid": "3x3",
       "slot_kinds": [
-        "floor",
-        "container"
+        "floor"
       ],
       "price_sell": 240,
       "price_buy": 240,
@@ -233,7 +238,11 @@
       "accept_kind": [
         "*"
       ],
-      "charge_max": 0
+      "charge_max": 0,
+      "is_container": true,
+      "reject_kind": [
+        "storage"
+      ]
     },
     {
       "id": 30008,
@@ -248,8 +257,7 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display",
-        "container"
+        "display"
       ],
       "price_sell": 520,
       "price_buy": 480,
@@ -267,7 +275,9 @@
       "shape_holes": "",
       "container_kind": "",
       "accept_kind": [],
-      "charge_max": 0
+      "charge_max": 0,
+      "is_container": false,
+      "reject_kind": []
     },
     {
       "id": 30009,
@@ -282,8 +292,7 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display",
-        "container"
+        "display"
       ],
       "price_sell": 300,
       "price_buy": 280,
@@ -301,7 +310,9 @@
       "shape_holes": "",
       "container_kind": "",
       "accept_kind": [],
-      "charge_max": 5
+      "charge_max": 5,
+      "is_container": false,
+      "reject_kind": []
     },
     {
       "id": 30010,
@@ -314,8 +325,7 @@
       "size": "2x2",
       "inner_grid": "4x4",
       "slot_kinds": [
-        "floor",
-        "container"
+        "floor"
       ],
       "price_sell": 400,
       "price_buy": 380,
@@ -333,9 +343,13 @@
       "shape_holes": "",
       "container_kind": "magic_pouch",
       "accept_kind": [
-        "magic"
+        "*"
       ],
-      "charge_max": 0
+      "charge_max": 0,
+      "is_container": true,
+      "reject_kind": [
+        "storage"
+      ]
     },
     {
       "id": 30011,
@@ -366,7 +380,9 @@
       "accept_kind": [
         "*"
       ],
-      "charge_max": 0
+      "charge_max": 0,
+      "is_container": true,
+      "reject_kind": []
     },
     {
       "id": 30012,
@@ -381,8 +397,7 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display",
-        "container"
+        "display"
       ],
       "price_sell": 220,
       "price_buy": 200,
@@ -398,7 +413,9 @@
       "shape_holes": "2,2;3,2",
       "container_kind": "",
       "accept_kind": [],
-      "charge_max": 0
+      "charge_max": 0,
+      "is_container": false,
+      "reject_kind": []
     },
     {
       "id": 30013,
@@ -413,8 +430,7 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display",
-        "container"
+        "display"
       ],
       "price_sell": 450,
       "price_buy": 420,
@@ -432,7 +448,9 @@
       "shape_holes": "",
       "container_kind": "",
       "accept_kind": [],
-      "charge_max": 0
+      "charge_max": 0,
+      "is_container": false,
+      "reject_kind": []
     },
     {
       "id": 30014,
@@ -447,8 +465,7 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display",
-        "container"
+        "display"
       ],
       "price_sell": 20,
       "price_buy": 18,
@@ -464,7 +481,9 @@
       "shape_holes": "",
       "container_kind": "",
       "accept_kind": [],
-      "charge_max": 0
+      "charge_max": 0,
+      "is_container": false,
+      "reject_kind": []
     },
     {
       "id": 30015,
@@ -479,8 +498,7 @@
       "slot_kinds": [
         "floor",
         "counter",
-        "display",
-        "container"
+        "display"
       ],
       "price_sell": 380,
       "price_buy": 350,
@@ -498,7 +516,9 @@
       "shape_holes": "",
       "container_kind": "",
       "accept_kind": [],
-      "charge_max": 0
+      "charge_max": 0,
+      "is_container": false,
+      "reject_kind": []
     }
   ]
 }
