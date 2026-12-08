@@ -248,7 +248,7 @@ public class AppBootstrap : MonoBehaviour
         var ga = scr.ItemScreenPoint(p1);
         var gb = scr.ItemScreenPoint(p2);
         scr.SelectInRect(new Vector2(ga.x - 8, ga.y - 8), new Vector2(gb.x + 8, gb.y + 8));
-        scr.BeginDrag(p1); scr.DropAt(scr.CellScreenPoint(Zone.Floor, 1, 5));   // 落到已知空格
+        scr.BeginDrag(p1); scr.DropAt(scr.CellScreenPoint(Zone.Floor, 18, 8));   // 落到**确定是空**的格子
         Check(p1.Zone == Zone.Floor && p2.Zone == Zone.Floor, "整组拖动：两件一起拿回主物品栏");
 
         // ⑧ 容器窗口（02 篇）：单击＝打开（双击也打开）、关掉走 ✕／Esc；**可多开、可拖动、位置记忆**
@@ -494,7 +494,7 @@ public class AppBootstrap : MonoBehaviour
         // ⑧h 落到物品上但作用不了／放不进 → **回原位**（本人 2026-12-08）
         var bottle8 = st.Items.Find(i => i.Def != null && i.Def.Id == 30014);      // 空瓶
         var hide8 = st.Items.Find(i => i.Def != null && i.Def.Id == 30004);        // 兽皮
-        if (bottle8 != null && hide8 != null && bottle8.Zone == Zone.Floor && hide8.Zone == Zone.Floor)
+        if (bottle8 != null && hide8 != null)
         {
             var z0 = bottle8.Zone; var c0 = bottle8.Col; var r0 = bottle8.Row;
             scr.ClearSource();
