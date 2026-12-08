@@ -368,7 +368,7 @@
       "key": "npc_sprite_prefix",
       "cn": "客人立绘前缀",
       "kind": "sprite",
-      "value": "Art/Npc",
+      "value": "Art/Npc_Draw",
       "desc": "立绘按 <前缀>/<npc.art> 找图；留空则用占位色块"
     }
   ]

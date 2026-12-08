@@ -491,6 +491,34 @@ public class AppBootstrap : MonoBehaviour
             }
         }
 
+        // ⑧h 落到物品上但作用不了／放不进 → **回原位**（本人 2026-12-08）
+        var bottle8 = st.Items.Find(i => i.Def != null && i.Def.Id == 30014);      // 空瓶
+        var hide8 = st.Items.Find(i => i.Def != null && i.Def.Id == 30004);        // 兽皮
+        if (bottle8 != null && hide8 != null && bottle8.Zone == Zone.Floor && hide8.Zone == Zone.Floor)
+        {
+            var z0 = bottle8.Zone; var c0 = bottle8.Col; var r0 = bottle8.Row;
+            scr.ClearSource();
+            scr.BeginDrag(bottle8);
+            scr.DragTo(scr.ItemScreenPoint(hide8));
+            scr.DropAt(scr.ItemScreenPoint(hide8));                                // 互相作用不了
+            Check(bottle8.Zone == z0 && bottle8.Col == c0 && bottle8.Row == r0,
+                  $"拖到作用不了的物品上＝回原位（{bottle8.Col},{bottle8.Row} 没变）");
+        }
+        var sw8 = st.Items.Find(i => i.Def != null && i.Def.Id == 30008);
+        var st8 = st.Items.Find(i => i.Def != null && i.Def.Id == 30009);
+        if (sw8 != null && st8 != null)
+        {
+            sw8.Enchanted = true;                       // 已经附过魔的剑：拖上去不该生效
+            var z1 = st8.Zone; var c1 = st8.Col; var r1 = st8.Row;
+            scr.ClearSource();
+            scr.BeginDrag(st8);
+            scr.DragTo(scr.ItemScreenPoint(sw8));
+            scr.DropAt(scr.ItemScreenPoint(sw8));
+            Check(st8.Zone == z1 && st8.Col == c1 && st8.Row == r1,
+                  "拖到已附魔的物品上：施加被拒、**吸附不成立就回原位**");
+            sw8.Enchanted = false;
+        }
+
         // ⑧b2 02 篇（第六版）：形状挖空 · 容器三条收容 · 容量与空壳 · 整理 · 全选 · Ctrl 快捷移动
         var charm = st.Items.Find(i => i.Def != null && i.Def.Id == 30012);      // 鱼形护符：外接 3×2、掏空第 2 行第 2、3 列
         Check(charm != null, "配表里有非矩形样板（鱼形护符）");

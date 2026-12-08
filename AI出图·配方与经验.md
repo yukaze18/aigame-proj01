@@ -244,7 +244,14 @@ python gen_variants.py --en-name mira --n 3 --size 1024x1536 --zh "<内容zh>" -
 | **角色资源名** | **`npc.en_name`** → `mira` / `scavenger` | 数据表字段注释："英文名（资源与日志用）" |
 | 变体名 | `<en_name>-v1` / `-v2` / `-v3` | 本链路约定 |
 | **入选后回填** | **资源名填进 `npc.art`** | 该字段注释："立绘／模型名（现在空 = 用占位立绘）" |
-| 暂存 | `_linkcheck/comfy-out/`（gitignore） | **正式入库目录待定**（见 §8） |
+| **★ 正式入库路径** | **`GameProj/Assets/Resources/Art/<类型>/<en_name>.png`**，**目录名必须带类型后缀** | **2026-12-08 用户定**：立绘目录叫 **`Npc_Draw`**，不叫 `Npc` |
+| **★ 表里怎么填** | `npc.art = <en_name>`（**裸名**，不带路径）＋ `ui_theme.npc_sprite_prefix = Art/Npc_Draw`（只配一次） | 与 `item.art` 同一套"前缀在主题表、art 存裸名"约定 |
+| **改完必做** | `python Tools/export-tables.py` | 生成 JSON ＋ 强类型 POCO |
+| 暂存 | `_linkcheck/comfy-out/`（gitignore） | 出图暂存区，不是正式资产 |
+
+> **命名铁律（2026-12-08）**：**目录名 = `<类型>_<用途>`，必须带类型后缀。**
+> 已确认：**立绘 → `Npc_Draw`**。以后新增类型（如物品图标、场景图）照同一规则起名。
+> 最终解析：`Resources.Load<Sprite>("Art/Npc_Draw/mira")`。
 
 **人物设定从哪来**：`GameProj/DataTables/数据表.xlsx` 的 **`npc` sheet**——
 `name`（名字／身份）、`en_name`、`desc`（说明）**就是出图依据，别自己编外貌**。

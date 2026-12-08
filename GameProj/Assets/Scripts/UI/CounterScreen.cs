@@ -1076,7 +1076,16 @@ namespace Game.UI
                     applied = ApplyBatch(target, dragMembers);
                 else if (ItemRules.EnchantFor(dragMembers[0].Def, target.Def) != null) // 被拖的是施加源
                     applied = ApplyBatch(dragMembers[0], new List<ItemInstance> { target });
+
                 if (applied > 0) { FinishDrop(); return; }
+
+                // **落在另一件物品上但作用不了／放不进 → 回原位**（本人 2026-12-08）
+                // 拖动期间不动 Zone/Col/Row，所以 FinishDrop 的重画就是"弹回原处"
+                if (string.IsNullOrEmpty(LastDropReason))
+                    LastDropReason = Tables.T("toast_no_effect", "落在这里没有作用");
+                ShowToast(LastDropReason);
+                FinishDrop();
+                return;
             }
 
             if (!TargetAt(screen, out var to, out var pid)) { FinishDrop(); return; }
