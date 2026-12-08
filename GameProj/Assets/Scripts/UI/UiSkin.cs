@@ -70,6 +70,15 @@ namespace Game.UI
             return SpriteAt(dir + item.Art);
         }
 
+        /// <summary>客人立绘：走 `npc.art`；前缀在 `ui_theme.npc_sprite_prefix`。没填返回 null（用占位剪影）。</summary>
+        public static Sprite NpcPortrait(Game.Data.Npc npc)
+        {
+            if (npc == null || string.IsNullOrWhiteSpace(npc.Art)) return null;
+            var prefix = Row("npc_sprite_prefix");
+            var dir = (prefix != null && !string.IsNullOrWhiteSpace(prefix.Value)) ? prefix.Value.Trim().TrimEnd('/') + "/" : "";
+            return SpriteAt(dir + npc.Art);
+        }
+
         static readonly Dictionary<string, Sprite> AtCache = new Dictionary<string, Sprite>();
         static Sprite SpriteAt(string path)
         {

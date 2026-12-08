@@ -363,6 +363,13 @@
       "kind": "color",
       "value": "#F2C43D",
       "desc": "02 篇：框住（即将被选中）的物品"
+    },
+    {
+      "key": "npc_sprite_prefix",
+      "cn": "客人立绘前缀",
+      "kind": "sprite",
+      "value": "Art/Npc",
+      "desc": "立绘按 <前缀>/<npc.art> 找图；留空则用占位色块"
     }
   ]
 }

@@ -900,37 +900,64 @@ namespace Game.UI
             if (_source == null && it.Def != null && Tables.HasUse(it.Def.Id, "enchant")) _source = it;
             Refresh();                     // 重画一次让绿边出现（视图要在下面重新取，所以放这里安全）
             _dragOffset.Clear();
+            ClearGhosts();
+            _dragStartCanvasTl.Clear();
+            _dragStartMouse = ScreenToTopLeft(Input.mousePosition);
+
+            var members = new List<ItemInstance>();
             if (Selected.Count > 1 && Selected.Contains(it))
             {
-                foreach (var s in Selected) _dragOffset[s.Id] = new Vector2Int(s.Col - it.Col, s.Row - it.Row);
+                foreach (var s in Selected) { _dragOffset[s.Id] = new Vector2Int(s.Col - it.Col, s.Row - it.Row); members.Add(s); }
             }
-            else
+            else { _dragOffset[it.Id] = Vector2Int.zero; members.Add(it); }
+
+            // **整组跟手**：每一件都拎起来；**原位留一个半透明剪影**（本人 2026-12-08）
+            foreach (var m in members)
             {
-                _dragOffset[it.Id] = Vector2Int.zero;
-            }
-            if (_itemViews.TryGetValue(it.Id, out var rt))
-            {
-                var tlNow = new Vector2(rt.anchoredPosition.x, -rt.anchoredPosition.y);
-                var cursorInZone = ScreenToTopLeft(Input.mousePosition);
-                // 区域内的相对位置 = 画布左上坐标 − 区域左上坐标；抓到哪就抓哪
-                if (_zones.TryGetValue(it.Zone, out var zoneRt))
+                if (!_itemViews.TryGetValue(m.Id, out var rt) || rt == null) continue;
+                var rel = new Vector2(rt.anchoredPosition.x, -rt.anchoredPosition.y);   // 相对所在区域左上
+                Vector2 canvasTl = rel;
+                if (_zones.TryGetValue(m.Zone, out var zrt))
                 {
-                    var zoneTl = ScreenToTopLeft(RectTransformUtility.WorldToScreenPoint(null, zoneRt.position));
-                    _grabOffset = cursorInZone - (zoneTl + tlNow);
+                    var zoneTl = ScreenToTopLeft(RectTransformUtility.WorldToScreenPoint(null, zrt.position));
+                    canvasTl = zoneTl + rel;
+                    MakeGhost(m, rt, zrt);                                              // 剪影留在原区原位
                 }
-                else _grabOffset = new Vector2(rt.sizeDelta.x * 0.5f, rt.sizeDelta.y * 0.5f);
-                _grabOffset.x = Mathf.Clamp(_grabOffset.x, 0f, rt.sizeDelta.x);
-                _grabOffset.y = Mathf.Clamp(_grabOffset.y, 0f, rt.sizeDelta.y);
+                _dragStartCanvasTl[m.Id] = canvasTl;
                 rt.SetParent(_root, false);
                 rt.SetAsLastSibling();
-                var tl = ScreenToTopLeft(Input.mousePosition) - _grabOffset;
-                rt.anchoredPosition = new Vector2(tl.x, -tl.y);
+                rt.anchoredPosition = new Vector2(canvasTl.x, -canvasTl.y);
                 var img = rt.GetComponent<Image>();
                 if (img != null) img.color = new Color(img.color.r, img.color.g, img.color.b, 0.8f);
             }
         }
 
+        /// <summary>拖动的"原位置剪影"：同形状同色的半透明块，不挡鼠标。</summary>
+        void MakeGhost(ItemInstance m, RectTransform srcRt, RectTransform zoneRt)
+        {
+            var img = UiKit.Panel(zoneRt, "ghost-" + m.Id, new Vector2(srcRt.anchoredPosition.x, -srcRt.anchoredPosition.y),
+                                  srcRt.sizeDelta, "item_bg", ItemTint(m.Def));
+            var c = img.color; c.a = 0.22f; img.color = c;
+            img.raycastTarget = false;
+            _ghosts.Add(img.gameObject);
+        }
+
+        void ClearGhosts()
+        {
+            foreach (var go in _ghosts) if (go != null) Object.Destroy(go);
+            _ghosts.Clear();
+        }
+
+        /// <summary>这次拖动带了几件（自测用）。</summary>
+        public int DragMemberCount => _dragOffset.Count;
+        /// <summary>剪影数量（自测用）。</summary>
+        public int GhostCount => _ghosts.Count;
+
         Vector2 _grabOffset;      // 抓取点相对物品左上角的偏移（跟手的关键）
+
+        readonly List<GameObject> _ghosts = new List<GameObject>();
+        readonly Dictionary<int, Vector2> _dragStartCanvasTl = new Dictionary<int, Vector2>();
+        Vector2 _dragStartMouse;
 
         /// <summary>屏幕坐标 → 画布左上角坐标系（x 右、y 下）。</summary>
         Vector2 ScreenToTopLeft(Vector2 screen)
@@ -943,9 +970,19 @@ namespace Game.UI
         public void DragTo(Vector2 screen)
         {
             if (Dragging == null) return;
-            if (!_itemViews.TryGetValue(Dragging.Id, out var rt)) return;
-            var tl = ScreenToTopLeft(screen) - _grabOffset;              // 保持抓取点不动
-            rt.anchoredPosition = new Vector2(tl.x, -tl.y);
+            DragByCanvas(ScreenToTopLeft(screen) - _dragStartMouse);
+        }
+
+        /// <summary>按**画布位移**整组移动（真实输入走 DragTo；截图与自测走这条，不受真实鼠标位置影响）。</summary>
+        public void DragByCanvas(Vector2 delta)
+        {
+            if (Dragging == null) return;
+            foreach (var kv in _dragOffset)                       // **整组一起跟手**（本人 2026-12-08）
+            {
+                if (!_dragStartCanvasTl.TryGetValue(kv.Key, out var start)) continue;
+                if (!_itemViews.TryGetValue(kv.Key, out var rt) || rt == null) continue;
+                rt.anchoredPosition = new Vector2(start.x + delta.x, -(start.y + delta.y));
+            }
         }
 
         public void RotateDragged()
@@ -1001,33 +1038,48 @@ namespace Game.UI
             if (it == null) return;
             LastDropReason = null;
 
-            // **拖到容器上松手＝放进那件容器**（本人 2026-12-08）：容器满了／不收 → 弹回原处
-            if (_dragOffset.Count <= 1)
+            // 本次带着的那一组（注意别和下面整组落位用的 members 重名）
+            var dragMembers = new List<ItemInstance>();
+            foreach (var kv in _dragOffset)
             {
-                var box = ContainerUnder(screen, it);
-                if (box != null)
+                var dm = _state.Items.Find(x => x.Id == kv.Key);
+                if (dm != null) dragMembers.Add(dm);
+            }
+            if (dragMembers.Count == 0) dragMembers.Add(it);
+            var target = ItemUnder(screen, dragMembers);      // 光标下压着的那一件（排除被拖的）
+
+            // ① **拖到容器上松手＝放进那件容器**（本人 2026-12-08；支持批量，放不下的留在原处）
+            if (target != null && ItemRules.IsContainer(target.Def))
+            {
+                EnsureBoxSize(target);
+                var okN = 0; string firstWhy = null;
+                foreach (var m in dragMembers)
                 {
-                    if (!ItemRules.TryEnter(box.Def, it.Def, out var why))
-                    {
-                        LastDropReason = why; ShowToast(why);
-                        _dragOffset.Clear(); Selected.Clear(); Refresh(); return;
-                    }
-                    EnsureBoxSize(box);
-                    if (!_map.FindSpotInBox(box.Id, it, out var bc, out var br))
-                    {
-                        LastDropReason = Tables.T("toast_container_full", "这件容器已经放满了");
-                        ShowToast(LastDropReason);
-                        _dragOffset.Clear(); Selected.Clear(); Refresh(); return;
-                    }
-                    MoveItem(it, Zone.Bag, bc, br, box.Id);
-                    ShowToast(Tables.T("toast_put_in", "放进了") + " " + box.Name);
-                    if (_source != null && !_source.Equipped) _source = null;
-                    Selected.Clear();
-                    _dragOffset.Clear(); Refresh(); return;
+                    if (!ItemRules.TryEnter(target.Def, m.Def, out var why)) { if (firstWhy == null) firstWhy = why; continue; }
+                    if (!_map.FindSpotInBox(target.Id, m, out var bc, out var br))
+                    { if (firstWhy == null) firstWhy = Tables.T("toast_container_full", "这件容器已经放满了"); continue; }
+                    MoveItem(m, Zone.Bag, bc, br, target.Id);
+                    okN++;
                 }
+                if (okN > 0)
+                    ShowToast(Tables.T("toast_put_in", "放进了") + " " + target.Name + (okN > 1 ? " ×" + okN : ""));
+                else if (firstWhy != null) ShowToast(LastDropReason = firstWhy);
+                FinishDrop();
+                return;
             }
 
-            if (!TargetAt(screen, out var to, out var pid)) { _dragOffset.Clear(); Refresh(); return; }
+            // ② **物品间交互：拖 A 到 B 与拖 B 到 A 都算**（本人 2026-12-08；整组可以一次施加）
+            if (target != null)
+            {
+                var applied = 0;
+                if (ItemRules.EnchantFor(target.Def, dragMembers[0].Def) != null)      // 目标是施加源
+                    applied = ApplyBatch(target, dragMembers);
+                else if (ItemRules.EnchantFor(dragMembers[0].Def, target.Def) != null) // 被拖的是施加源
+                    applied = ApplyBatch(dragMembers[0], new List<ItemInstance> { target });
+                if (applied > 0) { FinishDrop(); return; }
+            }
+
+            if (!TargetAt(screen, out var to, out var pid)) { FinishDrop(); return; }
             if (_map.Allowed(it, to, pid))
             {
                 int c, r;
@@ -1076,11 +1128,53 @@ namespace Game.UI
                 LastDropReason = _map.LastReason;   // 容器类型不匹配／魔法物品只能进魔法口袋…… 照规则飘字
                 if (!string.IsNullOrEmpty(LastDropReason)) Debug.Log("[柜台] " + LastDropReason);
             }
+            FinishDrop();
+        }
+
+        /// <summary>一次拖动落定后的收尾：清剪影、清拖动、退出选中、重画（本人 2026-12-08）。</summary>
+        void FinishDrop()
+        {
+            ClearGhosts();
             _dragOffset.Clear();
-            // **拖动放下后退出选中状态**（本人 2026-12-07）；装备态的东西仍留着当施加源
             Selected.Clear();
             if (_source != null && !_source.Equipped) _source = null;
             Refresh();
+        }
+
+        /// <summary>光标下压着的那一件（排除正在拖的这一组）。</summary>
+        public ItemInstance ItemUnder(Vector2 screen, List<ItemInstance> exclude)
+        {
+            foreach (var it in _state.Items)
+            {
+                if (exclude != null && exclude.Contains(it)) continue;
+                if (!_itemViews.TryGetValue(it.Id, out var rt) || rt == null) continue;
+                if (RectTransformUtility.RectangleContainsScreenPoint(rt, screen, null)) return it;
+            }
+            return null;
+        }
+
+        /// <summary>把 <paramref name="src"/> 批量施加到一组对象上（一次拖动/一次框选里用）。</summary>
+        int ApplyBatch(ItemInstance src, List<ItemInstance> targets)
+        {
+            if (src?.Def == null || targets == null) return 0;
+            var n = 0; string firstWhy = null; string detail = null;
+            foreach (var t in targets)
+            {
+                if (t == null || t == src) continue;
+                var e = ItemRules.EnchantFor(src.Def, t.Def);
+                if (e == null) { if (firstWhy == null) firstWhy = Tables.T("toast_enchant_bad", "这个只能附在武器或护甲上"); continue; }
+                if (t.Enchanted) { if (firstWhy == null) firstWhy = Tables.T("toast_enchant_dup", "这件已经附过魔了"); continue; }
+                if (!ItemRules.HasChargeFor(src, e)) { if (firstWhy == null) firstWhy = Tables.T("toast_shell", "空壳（要先充能才能再附魔）"); break; }
+                ItemRules.SpendCharge(src, e);
+                var what = ItemRules.ApplyEffect(e, t);
+                t.Enchanted = true;
+                if (detail == null) detail = $"{src.Name} → {t.Name}：{what}";
+                n++;
+            }
+            if (n == 1) ShowToast(detail);
+            else if (n > 1) ShowToast($"{src.Name} → {n} 件（各按配置扣容量）");
+            else if (firstWhy != null) ShowToast(LastDropReason = firstWhy);
+            return n;
         }
 
         static Color Ink() => UiSkin.ThemeColor("panel_fg", new Color(0.18f, 0.16f, 0.14f));
@@ -1579,6 +1673,16 @@ namespace Game.UI
             foreach (var (itemId, col, row) in _state.NpcStock) _state.Place(Zone.Npc, col, row, itemId);
             if (_portraitShape != null) _portraitShape.gameObject.SetActive(true);
             foreach (var go in _portraitParts) if (go != null) go.SetActive(true);
+            // 正式立绘：npc.art 有值就用图（前缀见 ui_theme.npc_sprite_prefix），并把剪影占位藏起来
+            var portraitArt = UiSkin.NpcPortrait(_state.CurrentNpc);
+            if (portraitArt != null && _portraitShape != null)
+            {
+                _portraitShape.sprite = portraitArt;
+                _portraitShape.type = Image.Type.Simple;
+                _portraitShape.preserveAspect = true;
+                _portraitShape.color = Color.white;
+                foreach (var go in _portraitParts) if (go != null) go.SetActive(false);
+            }
             if (_npcName != null && _state.CurrentNpc != null) _npcName.text = _state.CurrentNpc.Name;
             if (_bubble != null) _bubble.text = Tables.T("bubble_open", "「我看到了橱窗里的三瓶醒神药水。」");
             Debug.Log("[柜台] 下一位客人上场；他带来 " + _state.NpcStock.Count + " 件货");

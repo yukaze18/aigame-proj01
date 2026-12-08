@@ -55,7 +55,7 @@ public class AppBootstrap : MonoBehaviour
         // 截图用：-stageUi 摆出深色详情卡 ＋ 深色右键菜单；-stageDrag 摆出"拖附魔石＋目标绿边"
         if (System.Array.IndexOf(args, "-stageUi") >= 0 || System.Array.IndexOf(args, "-stageDrag") >= 0
             || System.Array.IndexOf(args, "-stageTip") >= 0 || System.Array.IndexOf(args, "-stageSelect") >= 0
-            || System.Array.IndexOf(args, "-stageMarquee") >= 0)
+            || System.Array.IndexOf(args, "-stageMarquee") >= 0 || System.Array.IndexOf(args, "-stageGroupDrag") >= 0)
         {
             input.enabled = false;          // 截图阶段：停掉输入层，画面才定得住（否则悬停逻辑会把详情卡收掉）
             var stoneI = state.Items.Find(i => i.Def != null && i.Def.Id == 30009);
@@ -71,6 +71,18 @@ public class AppBootstrap : MonoBehaviour
             // 拍"单击选中附魔石 → 目标描绿边"（不拖动）
             if (System.Array.IndexOf(args, "-stageSelect") >= 0 && stoneI != null)
                 screen.ClickItem(stoneI);
+            // 拍"整组拖动：全员跟手 ＋ 原位半透明剪影"
+            if (System.Array.IndexOf(args, "-stageGroupDrag") >= 0 && stoneI != null)
+            {
+                var swordG = state.Items.Find(x => x.Def != null && x.Def.Id == 30008);
+                var armorG = state.Items.Find(x => x.Def != null && x.Def.Id == 30015);
+                if (swordG != null && armorG != null)
+                {
+                    screen.SetSelected(new List<ItemInstance> { swordG, armorG });   // 只选这两件，截图干净
+                    screen.BeginDrag(swordG);
+                    screen.DragByCanvas(new Vector2(130f, -80f));      // 画布位移，截图才可复现
+                }
+            }
             // 拍"框选预览：框住一片，被框中的物品描黄色虚线"
             if (System.Array.IndexOf(args, "-stageMarquee") >= 0 && stoneI != null)
             {
@@ -439,6 +451,46 @@ public class AppBootstrap : MonoBehaviour
             Check(scr.MarqueeMarkCount == 0, "取消框选：虚线消失");
         }
 
+        // ⑧g 02 篇第十二版：拖动双向可交互（A→B / B→A）· 框选一堆拖过去批量施加 · 整组跟手＋原位剪影
+        var sw12 = st.Items.Find(i => i.Def != null && i.Def.Id == 30008);
+        var st12 = st.Items.Find(i => i.Def != null && i.Def.Id == 30009);
+        var ar12 = st.Items.Find(i => i.Def != null && i.Def.Id == 30015);
+        if (sw12 != null && st12 != null)
+        {
+            sw12.Enchanted = false; sw12.Attrs.Clear();
+            st12.Charge = 5; st12.Equipped = false;
+            scr.ClearSource();
+            // 反向：把**剑**拖到**附魔石**上松手 → 也该生效（A/B 互拖都算）
+            scr.BeginDrag(sw12);
+            Check(scr.GhostCount >= 1, $"整组跟手：原位置留了 {scr.GhostCount} 个半透明剪影");
+            scr.DragTo(scr.ItemScreenPoint(st12));
+            scr.DropAt(scr.ItemScreenPoint(st12));
+            Check(sw12.Enchanted && sw12.Attrs.TryGetValue("atk", out var a12) && a12 == 5,
+                  $"反向拖动也生效：剑拖到附魔石上 → atk {(sw12.Attrs.TryGetValue("atk", out var aa) ? aa : 0)}");
+            Check(st12.Charge == 3, $"扣的是石的容量：→ {st12.Charge}");
+            Check(scr.GhostCount == 0, "松手后剪影清掉");
+
+            // 正向批量：框选「剑＋皮甲」→ 拖到附魔石 → 一次施加（剑已附过，会被跳过）
+            if (ar12 != null)
+            {
+                ar12.Enchanted = false; ar12.Attrs.Clear();
+                sw12.Enchanted = false; sw12.Attrs.Clear();
+                st12.Charge = 5;
+                scr.ClearSource();
+                var sa = scr.ItemScreenPoint(sw12);
+                var sb = scr.ItemScreenPoint(ar12);
+                scr.SelectInRect(new Vector2(Mathf.Min(sa.x, sb.x) - 10f, Mathf.Min(sa.y, sb.y) - 10f),
+                                 new Vector2(Mathf.Max(sa.x, sb.x) + 40f, Mathf.Max(sa.y, sb.y) + 40f));
+                Check(scr.SelectedCount >= 2, $"框选：选中 {scr.SelectedCount} 件（要 ≥2）");
+                scr.BeginDrag(sw12);
+                Check(scr.DragMemberCount >= 2 && scr.GhostCount >= 2, $"整组跟手：{scr.DragMemberCount} 件一起拖、{scr.GhostCount} 个剪影");
+                scr.DragTo(scr.ItemScreenPoint(st12));
+                scr.DropAt(scr.ItemScreenPoint(st12));
+                Check(sw12.Enchanted && ar12.Enchanted, "框选一批拖到附魔石：两件都被施加（批量）");
+                Check(st12.Charge == 2, $"批量按各自 cost 扣：2+1 → 剩 {st12.Charge}");
+            }
+        }
+
         // ⑧b2 02 篇（第六版）：形状挖空 · 容器三条收容 · 容量与空壳 · 整理 · 全选 · Ctrl 快捷移动
         var charm = st.Items.Find(i => i.Def != null && i.Def.Id == 30012);      // 鱼形护符：外接 3×2、掏空第 2 行第 2、3 列
         Check(charm != null, "配表里有非矩形样板（鱼形护符）");
@@ -489,6 +541,7 @@ public class AppBootstrap : MonoBehaviour
         Check(enchantWeapon != null && ItemRules.CostOf(enchantWeapon) == 2, $"附魔石→武器 的消耗 = {ItemRules.CostOf(enchantWeapon)}");
         if (stone != null && enchantWeapon != null)
         {
+            stone.Charge = 5;                                   // 前面的测试用过容量，这里重置到满
             Check(stone.Charge == 5, $"初始容量 = {stone.Charge}（charge_max）");
             Check(ItemRules.SpendCharge(stone, enchantWeapon) && stone.Charge == 3, $"附一次：5 → {stone.Charge}");
             Check(ItemRules.SpendCharge(stone, enchantWeapon) && stone.Charge == 1, $"再附一次：→ {stone.Charge}");
