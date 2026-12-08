@@ -55,7 +55,8 @@ public class AppBootstrap : MonoBehaviour
         // 截图用：-stageUi 摆出深色详情卡 ＋ 深色右键菜单；-stageDrag 摆出"拖附魔石＋目标绿边"
         if (System.Array.IndexOf(args, "-stageUi") >= 0 || System.Array.IndexOf(args, "-stageDrag") >= 0
             || System.Array.IndexOf(args, "-stageTip") >= 0 || System.Array.IndexOf(args, "-stageSelect") >= 0
-            || System.Array.IndexOf(args, "-stageMarquee") >= 0 || System.Array.IndexOf(args, "-stageGroupDrag") >= 0)
+            || System.Array.IndexOf(args, "-stageMarquee") >= 0 || System.Array.IndexOf(args, "-stageGroupDrag") >= 0
+            || System.Array.IndexOf(args, "-stageBoxHover") >= 0)
         {
             input.enabled = false;          // 截图阶段：停掉输入层，画面才定得住（否则悬停逻辑会把详情卡收掉）
             var stoneI = state.Items.Find(i => i.Def != null && i.Def.Id == 30009);
@@ -93,6 +94,17 @@ public class AppBootstrap : MonoBehaviour
             {
                 screen.BeginDrag(stoneI);
                 screen.DragTo(screen.ItemScreenPoint(swordI));
+            }
+            // 拍"拖到容器上方：容器边缘绿框提示"
+            if (System.Array.IndexOf(args, "-stageBoxHover") >= 0)
+            {
+                var bayS = state.Items.Find(x => x.Def != null && x.Def.Id == 30011);
+                var looseS = state.Items.Find(x => x.Def != null && x.Def.Id == 30014 && x.Parent == 0);
+                if (bayS != null && looseS != null)
+                {
+                    screen.BeginDrag(looseS);
+                    screen.DragTo(screen.ItemScreenPoint(bayS));
+                }
             }
             yield return null;
         }
@@ -517,6 +529,40 @@ public class AppBootstrap : MonoBehaviour
             Check(st8.Zone == z1 && st8.Col == c1 && st8.Row == r1,
                   "拖到已附魔的物品上：施加被拒、**吸附不成立就回原位**");
             sw8.Enchanted = false;
+        }
+
+        // ⑧i 从容器窗口里拖起不许瞬移 ＋ 拖到容器上方容器绿框提示（本人 2026-12-08）
+        var bay9 = st.Items.Find(i => i.Def != null && i.Def.Id == 30011);        // 储藏区
+        if (bay9 != null)
+        {
+            // 先确保容器里有一件（⑧f 末尾已经把它拖出来了）
+            var leather9 = st.Items.Find(i => i.Def != null && i.Def.Id == 30015);
+            if (leather9 != null && leather9.Parent == 0)
+            {
+                scr.BeginDrag(leather9);
+                scr.DropAt(scr.ItemScreenPoint(bay9));
+            }
+            scr.OpenContainer(bay9);
+            var inside = st.Items.Find(i => i.Parent == bay9.Id);
+            if (inside != null)
+            {
+                var q0 = scr.ItemScreenPoint(inside);
+                scr.BeginDrag(inside);
+                var q1 = scr.ItemScreenPoint(inside);
+                Check((q0 - q1).magnitude < 3f, $"从容器窗口里拖起：不瞬移（位移 {(q0 - q1).magnitude:0.0}px）");
+                scr.DropAt(q1);
+            }
+
+            var loose = st.Items.Find(i => i.Def != null && i.Def.Id == 30014 && i.Parent == 0 && i.Zone == Zone.Floor);
+            if (loose != null)
+            {
+                scr.BeginDrag(loose);
+                scr.DragTo(scr.ItemScreenPoint(bay9));
+                Check(scr.ContainerHighlightOn, "拖到放得进去的容器上：容器边缘绿框提示");
+                scr.DropAt(scr.ItemScreenPoint(bay9));
+                Check(!scr.ContainerHighlightOn, "放下后绿框消失");
+            }
+            scr.CloseAllContainer();
         }
 
         // ⑧b2 02 篇（第六版）：形状挖空 · 容器三条收容 · 容量与空壳 · 整理 · 全选 · Ctrl 快捷移动

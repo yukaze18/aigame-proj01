@@ -915,14 +915,10 @@ namespace Game.UI
             foreach (var m in members)
             {
                 if (!_itemViews.TryGetValue(m.Id, out var rt) || rt == null) continue;
-                var rel = new Vector2(rt.anchoredPosition.x, -rt.anchoredPosition.y);   // 相对所在区域左上
-                Vector2 canvasTl = rel;
-                if (_zones.TryGetValue(m.Zone, out var zrt))
-                {
-                    var zoneTl = ScreenToTopLeft(RectTransformUtility.WorldToScreenPoint(null, zrt.position));
-                    canvasTl = zoneTl + rel;
-                    MakeGhost(m, rt, zrt);                                              // 剪影留在原区原位
-                }
+                // 位置一律**按它当前实际挂在哪**算（区域 or 容器窗口）——
+                // 以前用 `_zones[Zone.Bag]`（主物品栏）算，容器窗口里的东西会被算到主物品栏，一拖就飞到左上角
+                var canvasTl = RootTopLeftOf(WorldTopLeftOf(rt));
+                MakeGhost(m, rt);
                 _dragStartCanvasTl[m.Id] = canvasTl;
                 rt.SetParent(_root, false);
                 rt.SetAsLastSibling();
@@ -932,10 +928,28 @@ namespace Game.UI
             }
         }
 
-        /// <summary>拖动的"原位置剪影"：同形状同色的半透明块，不挡鼠标。</summary>
-        void MakeGhost(ItemInstance m, RectTransform srcRt, RectTransform zoneRt)
+        /// <summary>控件左上角的世界/屏幕坐标（屏幕 y 向上）。</summary>
+        static Vector2 WorldTopLeftOf(RectTransform rt)
         {
-            var img = UiKit.Panel(zoneRt, "ghost-" + m.Id, new Vector2(srcRt.anchoredPosition.x, -srcRt.anchoredPosition.y),
+            var corners = new Vector3[4];
+            rt.GetWorldCorners(corners);
+            var minX = float.MaxValue; var maxY = float.MinValue;
+            foreach (var c in corners)
+            {
+                var sp = RectTransformUtility.WorldToScreenPoint(null, c);
+                if (sp.x < minX) minX = sp.x;
+                if (sp.y > maxY) maxY = sp.y;
+            }
+            return new Vector2(minX, maxY);
+        }
+
+        /// <summary>拖动的"原位置剪影"：留在**它现在这个父节点**（区域或容器窗口）的原位，半透明、不挡鼠标。</summary>
+        void MakeGhost(ItemInstance m, RectTransform srcRt)
+        {
+            var parent = srcRt.parent as RectTransform;
+            if (parent == null) return;
+            var img = UiKit.Panel(parent, "ghost-" + m.Id,
+                                  new Vector2(srcRt.anchoredPosition.x, -srcRt.anchoredPosition.y),
                                   srcRt.sizeDelta, "item_bg", ItemTint(m.Def));
             var c = img.color; c.a = 0.22f; img.color = c;
             img.raycastTarget = false;
@@ -970,7 +984,58 @@ namespace Game.UI
         public void DragTo(Vector2 screen)
         {
             if (Dragging == null) return;
+            UpdateContainerHighlight(screen);
             DragByCanvas(ScreenToTopLeft(screen) - _dragStartMouse);
+        }
+
+        // ---------- 拖到容器上方：容器边缘绿框提示（本人 2026-12-08）----------
+
+        ItemInstance _hlBox;
+        Outline _hlOutline;
+
+        /// <summary>现在有没有"会放进这个容器"的绿框提示（自测用）。</summary>
+        public bool ContainerHighlightOn => _hlOutline != null;
+        /// <summary>某件物品这次拖动记录的画布起点（自测用来验证"从容器窗口里拖出来不会飞到左上角"）。</summary>
+        public Vector2 DragStartCanvasTlOf(int id)
+            => _dragStartCanvasTl.TryGetValue(id, out var v) ? v : new Vector2(-1f, -1f);
+
+        /// <summary>光标压在容器上、且这件东西放得进去 → 容器边缘描绿框。</summary>
+        void UpdateContainerHighlight(Vector2 screen)
+        {
+            var members = new List<ItemInstance>();
+            foreach (var kv in _dragOffset)
+            {
+                var m = _state.Items.Find(x => x.Id == kv.Key);
+                if (m != null) members.Add(m);
+            }
+            var box = ContainerUnder(screen, members.Count > 0 ? members[0] : null);
+            var ok = box != null && members.Count > 0 && CanDropIntoContainer(box, members[0]);
+            if (box == _hlBox && ok == (_hlOutline != null)) return;
+
+            if (_hlOutline != null) { Object.Destroy(_hlOutline); _hlOutline = null; }
+            _hlBox = box;
+            if (!ok) return;
+            if (_itemViews.TryGetValue(box.Id, out var rt) && rt != null)
+            {
+                _hlOutline = rt.gameObject.AddComponent<Outline>();
+                _hlOutline.effectColor = UiSkin.ThemeColor("target_ok", new Color(0.49f, 0.85f, 0.34f));
+                _hlOutline.effectDistance = new Vector2(4f, 4f);
+            }
+        }
+
+        /// <summary>这件东西现在放得进这个容器吗（类型 ＋ 有没有空格）。</summary>
+        public bool CanDropIntoContainer(ItemInstance box, ItemInstance item)
+        {
+            if (box?.Def == null || item?.Def == null) return false;
+            if (!ItemRules.TryEnter(box.Def, item.Def, out _)) return false;
+            EnsureBoxSize(box);
+            return _map.FindSpotInBox(box.Id, item, out _, out _);
+        }
+
+        void ClearContainerHighlight()
+        {
+            if (_hlOutline != null) { Object.Destroy(_hlOutline); _hlOutline = null; }
+            _hlBox = null;
         }
 
         /// <summary>按**画布位移**整组移动（真实输入走 DragTo；截图与自测走这条，不受真实鼠标位置影响）。</summary>
@@ -1143,6 +1208,7 @@ namespace Game.UI
         /// <summary>一次拖动落定后的收尾：清剪影、清拖动、退出选中、重画（本人 2026-12-08）。</summary>
         void FinishDrop()
         {
+            ClearContainerHighlight();
             ClearGhosts();
             _dragOffset.Clear();
             Selected.Clear();
