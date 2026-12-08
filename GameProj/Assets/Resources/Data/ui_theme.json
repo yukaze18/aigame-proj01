@@ -356,6 +356,13 @@
       "kind": "color",
       "value": "#6E7F8F",
       "desc": ""
+    },
+    {
+      "key": "marquee_ok",
+      "cn": "框选预览的黄色虚线",
+      "kind": "color",
+      "value": "#F2C43D",
+      "desc": "02 篇：框住（即将被选中）的物品"
     }
   ]
 }

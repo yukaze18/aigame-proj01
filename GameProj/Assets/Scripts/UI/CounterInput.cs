@@ -76,7 +76,12 @@ namespace Game.UI
                 if (_screen.StartWindowDrag(screen)) { _winDrag = true; _pressPos = screen; return; }
 
                 var hit = _screen.ItemAt(screen);
-                if (_screen.MenuOpen) _screen.HideMenu();          // 点别处就关菜单
+                // **压在菜单上的左键要交给按钮**（按钮在"松开"时才 onClick；一按下就藏菜单 = 永远点不到，本人 2026-12-08）
+                if (_screen.MenuOpen)
+                {
+                    if (_screen.PointerOverMenu(screen)) { _pressed = null; _holding = false; return; }
+                    _screen.HideMenu();
+                }
 
                 // **双击＝主交互**（02 篇：使用／装备／开容器；容器双击＝一次开关，靠去抖保证只算一次）
                 if (hit != null && hit == _lastClicked && Time.unscaledTime - _lastClickAt <= DoubleClickSeconds)

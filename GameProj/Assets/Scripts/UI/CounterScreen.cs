@@ -656,34 +656,50 @@ namespace Game.UI
         /// <summary>框选：给一个屏幕矩形，选中所有与它相交的物品；点一下（没框到）就是清空。</summary>
         public int SelectInRect(Vector2 a, Vector2 b)
         {
-            var rect = new Rect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Abs(a.x - b.x), Mathf.Abs(a.y - b.y));
             Selected.Clear();
-            foreach (var it in _state.Items)
-            {
-                if (!_itemViews.TryGetValue(it.Id, out var rt)) continue;
-                var corners = new Vector3[4];
-                rt.GetWorldCorners(corners);
-                var minX = float.MaxValue; var minY = float.MaxValue;
-                var maxX = float.MinValue; var maxY = float.MinValue;
-                foreach (var c in corners)
-                {
-                    var sp = RectTransformUtility.WorldToScreenPoint(null, c);
-                    if (sp.x < minX) minX = sp.x;
-                    if (sp.y < minY) minY = sp.y;
-                    if (sp.x > maxX) maxX = sp.x;
-                    if (sp.y > maxY) maxY = sp.y;
-                }
-                if (rect.Overlaps(new Rect(minX, minY, maxX - minX, maxY - minY))) Selected.Add(it);   // 相交即选中
-            }
+            foreach (var it in MarqueeHits(a, b)) Selected.Add(it);
             Refresh();
             return Selected.Count;
+        }
+
+        /// <summary>框选命中判定（**框选预览与"松手真选中"共用同一份判据**，08 篇规矩：一个说法）。</summary>
+        List<ItemInstance> MarqueeHits(Vector2 a, Vector2 b)
+        {
+            var rect = new Rect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Abs(a.x - b.x), Mathf.Abs(a.y - b.y));
+            var hits = new List<ItemInstance>();
+            foreach (var it in _state.Items)
+            {
+                var r = ScreenRectOf(it);
+                if (r.width <= 0f || r.height <= 0f) continue;
+                if (rect.Overlaps(r)) hits.Add(it);          // 相交即算
+            }
+            return hits;
+        }
+
+        /// <summary>物品在屏幕上的外接矩形（没画出来就返回 0 尺寸）。</summary>
+        Rect ScreenRectOf(ItemInstance it)
+        {
+            if (!_itemViews.TryGetValue(it.Id, out var rt) || rt == null) return new Rect();
+            var corners = new Vector3[4];
+            rt.GetWorldCorners(corners);
+            var minX = float.MaxValue; var minY = float.MaxValue;
+            var maxX = float.MinValue; var maxY = float.MinValue;
+            foreach (var c in corners)
+            {
+                var sp = RectTransformUtility.WorldToScreenPoint(null, c);
+                if (sp.x < minX) minX = sp.x;
+                if (sp.y < minY) minY = sp.y;
+                if (sp.x > maxX) maxX = sp.x;
+                if (sp.y > maxY) maxY = sp.y;
+            }
+            return new Rect(minX, minY, maxX - minX, maxY - minY);
         }
 
         public void MarqueeShow(Vector2 a, Vector2 b, bool show)
         {
             if (_marquee == null) return;
             _marquee.gameObject.SetActive(show);
-            if (!show) return;
+            if (!show) { ClearMarqueeMarks(); return; }
             var rt = (RectTransform)_root;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, a, null, out var la)) return;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, b, null, out var lb)) return;
@@ -693,6 +709,65 @@ namespace Game.UI
             var pos = new Vector2(Mathf.Min(p1.x, p2.x), Mathf.Min(p1.y, p2.y));
             _marquee.anchoredPosition = new Vector2(pos.x, -pos.y);
             _marquee.sizeDelta = new Vector2(Mathf.Abs(p1.x - p2.x), Mathf.Abs(p1.y - p2.y));
+            UpdateMarqueeMarks(MarqueeHits(a, b));      // 框中的物品描黄色虚线 = "即将被选中"
+        }
+
+        // ---------- 框选预览的黄色虚线 ----------
+
+        readonly List<GameObject> _marqueeMarks = new List<GameObject>();
+        readonly List<int> _marqueeMarkIds = new List<int>();
+        public int MarqueeMarkCount => _marqueeMarks.Count;
+
+        void UpdateMarqueeMarks(List<ItemInstance> hits)
+        {
+            var same = hits.Count == _marqueeMarkIds.Count;
+            if (same)
+                for (var i = 0; i < hits.Count; i++)
+                    if (hits[i].Id != _marqueeMarkIds[i]) { same = false; break; }
+            if (same) return;                       // 集合没变就不重建（鼠标每动一下都重建会卡）
+
+            ClearMarqueeMarks();
+            foreach (var it in hits)
+            {
+                var r = ScreenRectOf(it);
+                if (r.width <= 0f) continue;
+                _marqueeMarkIds.Add(it.Id);
+                var tl = RootTopLeftOf(new Vector2(r.xMin, r.yMax));      // 屏幕 y 向上 → 左上角
+                var br = RootTopLeftOf(new Vector2(r.xMax, r.yMin));
+                DrawDashedBorder(new Rect(tl.x, tl.y, br.x - tl.x, br.y - tl.y));
+            }
+        }
+
+        void ClearMarqueeMarks()
+        {
+            foreach (var go in _marqueeMarks) if (go != null) Object.Destroy(go);
+            _marqueeMarks.Clear();
+            _marqueeMarkIds.Clear();
+        }
+
+        void DrawDashedBorder(Rect r)
+        {
+            const float dash = 6f, gap = 4f, th = 2f;
+            var col = UiSkin.ThemeColor("marquee_ok", new Color(0.95f, 0.77f, 0.24f));
+            for (var x = r.x; x < r.x + r.width; x += dash + gap)
+            {
+                var w = Mathf.Min(dash, r.x + r.width - x);
+                AddMark(new Vector2(x, r.y), new Vector2(w, th), col);
+                AddMark(new Vector2(x, r.y + r.height - th), new Vector2(w, th), col);
+            }
+            for (var y = r.y + dash + gap; y < r.y + r.height - (dash + gap); y += dash + gap)
+            {
+                var h = Mathf.Min(dash, r.y + r.height - y);
+                AddMark(new Vector2(r.x, y), new Vector2(th, h), col);
+                AddMark(new Vector2(r.x + r.width - th, y), new Vector2(th, h), col);
+            }
+        }
+
+        void AddMark(Vector2 pos, Vector2 size, Color col)
+        {
+            var img = UiKit.Panel(_root, "mq-mark", pos, size, "marquee_ok", col);
+            img.raycastTarget = false;
+            _marqueeMarks.Add(img.gameObject);
         }
 
         /// <summary>屏幕点落在哪个**顶层**格子区（容器内部不算；它走窗口）。</summary>
@@ -925,6 +1000,33 @@ namespace Game.UI
             Dragging = null;
             if (it == null) return;
             LastDropReason = null;
+
+            // **拖到容器上松手＝放进那件容器**（本人 2026-12-08）：容器满了／不收 → 弹回原处
+            if (_dragOffset.Count <= 1)
+            {
+                var box = ContainerUnder(screen, it);
+                if (box != null)
+                {
+                    if (!ItemRules.TryEnter(box.Def, it.Def, out var why))
+                    {
+                        LastDropReason = why; ShowToast(why);
+                        _dragOffset.Clear(); Selected.Clear(); Refresh(); return;
+                    }
+                    EnsureBoxSize(box);
+                    if (!_map.FindSpotInBox(box.Id, it, out var bc, out var br))
+                    {
+                        LastDropReason = Tables.T("toast_container_full", "这件容器已经放满了");
+                        ShowToast(LastDropReason);
+                        _dragOffset.Clear(); Selected.Clear(); Refresh(); return;
+                    }
+                    MoveItem(it, Zone.Bag, bc, br, box.Id);
+                    ShowToast(Tables.T("toast_put_in", "放进了") + " " + box.Name);
+                    if (_source != null && !_source.Equipped) _source = null;
+                    Selected.Clear();
+                    _dragOffset.Clear(); Refresh(); return;
+                }
+            }
+
             if (!TargetAt(screen, out var to, out var pid)) { _dragOffset.Clear(); Refresh(); return; }
             if (_map.Allowed(it, to, pid))
             {
@@ -1765,6 +1867,34 @@ namespace Game.UI
         }
 
         public void HideMenu() { if (_menuRt != null) _menuRt.gameObject.SetActive(false); }
+
+        /// <summary>光标下的**容器物品**（排除正在拖的那件）——拖到它上面松手就放进去。</summary>
+        public ItemInstance ContainerUnder(Vector2 screen, ItemInstance exclude)
+        {
+            foreach (var it in _state.Items)
+            {
+                if (it == exclude || it.Def == null || !ItemRules.IsContainer(it.Def)) continue;
+                if (!_itemViews.TryGetValue(it.Id, out var rt) || rt == null) continue;
+                if (RectTransformUtility.RectangleContainsScreenPoint(rt, screen, null)) return it;
+            }
+            return null;
+        }
+
+        /// <summary>把这件容器的内网格规格登记进占位表（窗口没开也要能判"放不放得下"）。</summary>
+        void EnsureBoxSize(ItemInstance container)
+        {
+            if (container?.Def == null || string.IsNullOrEmpty(container.Def.InnerGrid)) return;
+            Tables.ParseSize(container.Def.InnerGrid, out var c, out var r);
+            if (c > 0 && r > 0) _map.SetBoxSize(container.Id, c, r);
+        }
+
+        /// <summary>光标是不是压在菜单上（压在菜单上时左键要交给按钮，不许先把菜单藏了）。</summary>
+        public bool PointerOverMenu(Vector2 screen)
+            => _menuRt != null && _menuRt.gameObject.activeSelf
+               && RectTransformUtility.RectangleContainsScreenPoint(_menuRt, screen, null);
+
+        /// <summary>点菜单第 i 项（自测用；等于用户点那一下）。</summary>
+        public void ClickMenuItem(int i) => OnMenuIndex(i);
 
         void OnMenuIndex(int i)
         {

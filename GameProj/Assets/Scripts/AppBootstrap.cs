@@ -54,7 +54,8 @@ public class AppBootstrap : MonoBehaviour
         }
         // 截图用：-stageUi 摆出深色详情卡 ＋ 深色右键菜单；-stageDrag 摆出"拖附魔石＋目标绿边"
         if (System.Array.IndexOf(args, "-stageUi") >= 0 || System.Array.IndexOf(args, "-stageDrag") >= 0
-            || System.Array.IndexOf(args, "-stageTip") >= 0 || System.Array.IndexOf(args, "-stageSelect") >= 0)
+            || System.Array.IndexOf(args, "-stageTip") >= 0 || System.Array.IndexOf(args, "-stageSelect") >= 0
+            || System.Array.IndexOf(args, "-stageMarquee") >= 0)
         {
             input.enabled = false;          // 截图阶段：停掉输入层，画面才定得住（否则悬停逻辑会把详情卡收掉）
             var stoneI = state.Items.Find(i => i.Def != null && i.Def.Id == 30009);
@@ -70,6 +71,12 @@ public class AppBootstrap : MonoBehaviour
             // 拍"单击选中附魔石 → 目标描绿边"（不拖动）
             if (System.Array.IndexOf(args, "-stageSelect") >= 0 && stoneI != null)
                 screen.ClickItem(stoneI);
+            // 拍"框选预览：框住一片，被框中的物品描黄色虚线"
+            if (System.Array.IndexOf(args, "-stageMarquee") >= 0 && stoneI != null)
+            {
+                var a = screen.ItemScreenPoint(stoneI);
+                screen.MarqueeShow(new Vector2(a.x - 30f, a.y - 30f), new Vector2(a.x + 330f, a.y + 150f), true);
+            }
             if (System.Array.IndexOf(args, "-stageDrag") >= 0 && stoneI != null && swordI != null)
             {
                 screen.BeginDrag(stoneI);
@@ -393,6 +400,43 @@ public class AppBootstrap : MonoBehaviour
             scr.ToggleContainer(bag);
             Check(!scr.IsWindowOpen(bag), "再点（隔开去抖后）＝关掉");
             scr.CloseAllContainer();
+        }
+
+        // ⑧f 02 篇第十一版：菜单项真的能点动 · 拖到容器上放进去 · 框选预览黄虚线
+        scr.CloseAllContainer();
+        var floorN = st.Items.FindAll(i => i.Zone == Zone.Floor).Count;
+        scr.ShowAreaMenu(Zone.Floor, new Vector2(600f, 700f));
+        Check(scr.MenuOpen, "（前置）区域菜单开着");
+        scr.ClickMenuItem(1);                                   // 全选
+        Check(!scr.MenuOpen, "点菜单项后菜单会关");
+        Check(scr.SelectedCount == floorN, $"全选真的生效：选中 {scr.SelectedCount} = 该区 {floorN} 件");
+        scr.ClearSource();
+        scr.ShowAreaMenu(Zone.Floor, new Vector2(600f, 700f));
+        scr.ClickMenuItem(0);                                   // 整理物品
+        Check(!scr.MenuOpen && st.Items.FindAll(i => i.Zone == Zone.Floor).Count == floorN,
+              "整理物品也点得动（且不丢件）");
+
+        var bayBox = st.Items.Find(i => i.Def != null && i.Def.Id == 30011);      // 储藏区（accept_kind = *）
+        var leather2 = st.Items.Find(i => i.Def != null && i.Def.Id == 30015);    // 皮甲
+        if (bayBox != null && leather2 != null && leather2.Zone == Zone.Floor)
+        {
+            scr.BeginDrag(leather2);
+            scr.DropAt(scr.ItemScreenPoint(bayBox));                              // 松手落点在容器上
+            Check(leather2.Zone == Zone.Bag && leather2.Parent == bayBox.Id,
+                  $"拖到容器上松手＝放进去（Parent={leather2.Parent}）");
+            scr.BeginDrag(leather2);
+            scr.DropAt(scr.ZoneCenterScreen(Zone.Floor));
+            Check(leather2.Zone == Zone.Floor, "再从容器里拖回主物品栏");
+        }
+
+        var mrk = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null);
+        if (mrk != null)
+        {
+            var mp = scr.ItemScreenPoint(mrk);
+            scr.MarqueeShow(new Vector2(mp.x - 20f, mp.y - 20f), new Vector2(mp.x + 40f, mp.y + 40f), true);
+            Check(scr.MarqueeMarkCount > 0, $"框选预览：框中物品描黄色虚线（{scr.MarqueeMarkCount} 段）");
+            scr.MarqueeShow(new Vector2(mp.x - 20f, mp.y - 20f), new Vector2(mp.x + 40f, mp.y + 40f), false);
+            Check(scr.MarqueeMarkCount == 0, "取消框选：虚线消失");
         }
 
         // ⑧b2 02 篇（第六版）：形状挖空 · 容器三条收容 · 容量与空壳 · 整理 · 全选 · Ctrl 快捷移动
