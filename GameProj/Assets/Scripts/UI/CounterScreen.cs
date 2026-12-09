@@ -1343,8 +1343,8 @@ namespace Game.UI
             RebuildPanelList(mode);
 
             _shopBtnLabel.text = _state.Opened ? Tables.T("close_shop", "结束营业") : Tables.T("open_shop", "开业");
-            // 还有客人没走完 → 【结束营业】置灰（仍可点，点了给飘字）——01 篇《结束营业规则》
-            var closeBlocked = _state.Opened && LeftCount() > 0;
+            // 结业门控（本人 2026-12-09）：客人没全部接待过 → 【结束营业】**置灰且不可点击**（原来是"仍可点＋飘字"）
+            var closeBlocked = _state.Opened && !CanCloseNow;
             _shopBtn.GetComponent<Image>().color = closeBlocked
                 ? new Color(0.42f, 0.30f, 0.28f)
                 : UiSkin.ThemeColor(_state.Opened ? "btn_close_bg" : "btn_open_bg",
@@ -1358,7 +1358,8 @@ namespace Game.UI
                     ? UiSkin.ThemeColor("list_bg", new Color(0.81f, 0.75f, 0.63f))
                     : new Color(0.55f, 0.51f, 0.45f);
             }
-            _leftCount.text = LeftCount() + "\n" + Tables.T("left_count_cap", "客人");
+            // 今日客人数量（03 篇《界面规则》）：**开业那一刻才有数**——开业前不显示（事件还没抽，本人 2026-12-09）
+            _leftCount.text = _state.Opened ? LeftCount() + "\n" + Tables.T("left_count_cap", "客人") : "";
         }
 
         /// <summary>
@@ -1570,6 +1571,13 @@ namespace Game.UI
 
         int LeftCount() => _state.RemainingToday();
 
+        /// <summary>
+        /// **结业是否解锁**（03 篇《结业收口规则》／01 篇《结束营业规则》，本人 2026-12-09）：
+        /// **今天抽到的客人全部都上场接待过、并且都已离场**才算解锁；
+        /// **结业必须玩家手动点**——解锁只是把按钮点亮，不会自动结业。
+        /// </summary>
+        public bool CanCloseNow => _state.CustomersDone >= _state.CustomersToday && !_state.CustomerPresent;
+
         // ------------------------------------------------------------------ 交互（先接三个，证明"代码生成的界面点得动"）
         // ---- 价格来源（照 HTML 的 priceBreakdown 逐条搬过来）----
         /// <summary>基础价格（不含加价的原始价）。</summary>
@@ -1598,6 +1606,8 @@ namespace Game.UI
         public Mode ModeNow => CurrentMode();
         public int TotalNow => Total(CurrentMode());
         public int LeftCountNow => LeftCount();
+        /// <summary>右上角那行字（自测用）：**开业前是空串**——开业那一刻才有数。</summary>
+        public string LeftTextNow => _leftCount != null ? _leftCount.text : "";
         public int SettleableNow => Settleable(CurrentMode()).Count;
         public void ClickShop() => OnShopButton();
         public void ClickNext() => OnNextCustomerClick();
@@ -1690,9 +1700,10 @@ namespace Game.UI
             }
             else
             {
-                if (LeftCount() > 0) { Debug.Log("[柜台] " + Tables.T("still_customers", "还有客人没走完")); return; }
+                // 结业门控（本人 2026-12-09）：**没解锁就不响应点击**——原来"点了飘字「还有客人没走完」"已删
+                if (!CanCloseNow) { Debug.Log("[柜台] 结束营业：未解锁（客人没全部接待过），点击不生效"); return; }
                 _state.Opened = false;
-                Debug.Log("[柜台] 结束营业：进入夜间行动");
+                Debug.Log("[柜台] 结束营业：进入夜间行动（手动结业）");
             }
             Refresh();
         }
