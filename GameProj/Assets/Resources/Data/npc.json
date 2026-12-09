@@ -17,6 +17,15 @@
       "sub_kind": "random",
       "art": "",
       "desc": "只卖货给玩家、不买东西的客人"
+    },
+    {
+      "id": 21003,
+      "name": "小刃",
+      "en_name": "scamp",
+      "kind": "customer",
+      "sub_kind": "random",
+      "art": "scamp",
+      "desc": "商店街打零工的流浪儿；梦想当剑士，腰间别一把短削木剑"
     }
   ]
 }
