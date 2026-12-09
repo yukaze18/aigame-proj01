@@ -31,8 +31,8 @@ namespace Game.Data
         [JsonProperty("fixed_days")] public List<int> FixedDays;
         /// <summary>谁演这件事（必填、只有一个）npc.id</summary>
         [JsonProperty("npc_id")] public int NpcId;
-        /// <summary>这次带来的货 item.id</summary>
-        [JsonProperty("item_id")] public int ItemId;
+        /// <summary>这次带来的货（可多件）item.id</summary>
+        [JsonProperty("item_ids")] public List<int> ItemIds;
         /// <summary>这次到访的起步预算（动态值）</summary>
         [JsonProperty("budget")] public int Budget;
         /// <summary>期望购买的物品类型（可多项）</summary>

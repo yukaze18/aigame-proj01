@@ -1353,7 +1353,7 @@ namespace Game.UI
             if (_nextBtn != null)
             {
                 _nextBtn.gameObject.SetActive(_state.Opened);
-                var canNext = _state.Opened && !_state.CustomerPresent && _state.NpcStock.Count > 0;
+                var canNext = _state.Opened && !_state.CustomerPresent && _state.RemainingToday() > 0;
                 _nextBtn.GetComponent<Image>().color = canNext
                     ? UiSkin.ThemeColor("list_bg", new Color(0.81f, 0.75f, 0.63f))
                     : new Color(0.55f, 0.51f, 0.45f);
@@ -1755,10 +1755,9 @@ namespace Game.UI
             // **03 篇《演出顺序规则》：取下一件事，由它的 `npc_id` 带出演员**；预算与期望都从事件读
             var ev = _state.TakeNext();
             if (ev == null) { Debug.Log("[柜台] " + Tables.T("no_more_customers", "今天没有客人了。")); return; }
-            // 他带来的货（`event.item_id`）——⚠️ 权宜：现在只带一件，等赠送流程那一批收口
-            if (_state.NpcStock.Count == 0 && ev.ItemId > 0) _state.NpcStock.Add((ev.ItemId, 2, 0));
             _state.CustomerPresent = true;
-            foreach (var (itemId, col, row) in _state.NpcStock) _state.Place(Zone.Npc, col, row, itemId);
+            // **他带来的货读事件**（`event.item_ids`，**可多件**；本人 2026-12-09 定"多人多件、不写死"）
+            var placed = _state.StockUp(_map, ev.ItemIds);
             if (_portraitShape != null) _portraitShape.gameObject.SetActive(true);
             foreach (var go in _portraitParts) if (go != null) go.SetActive(true);
             // 正式立绘：npc.art 有值就用图（前缀见 ui_theme.npc_sprite_prefix），并把剪影占位藏起来
@@ -1773,7 +1772,7 @@ namespace Game.UI
             }
             if (_npcName != null && _state.CurrentNpc != null) _npcName.text = _state.CurrentNpc.Name;
             if (_bubble != null) _bubble.text = Tables.T("bubble_open", "「我看到了橱窗里的三瓶醒神药水。」");
-            Debug.Log("[柜台] 下一位客人上场；他带来 " + _state.NpcStock.Count + " 件货");
+            Debug.Log($"[柜台] 下一位上场：{(_state.CurrentNpc != null ? _state.CurrentNpc.Name : "?")} · 事件 {ev.Id}（{ev.TradeKind}）· 带来 {placed} 件货");
             Refresh();
         }
 
@@ -1788,7 +1787,6 @@ namespace Game.UI
             HideCustomer();                       // 立绘隐藏 ＋ 名字回「柜台空闲」＋ 离场台词
             // **他把自己货架上剩下的、以及他买走的，全部带走**（01 篇《客人离开规则》）
             foreach (var it in _state.Items.FindAll(i => i.Zone == Zone.Npc)) _state.Items.Remove(it);
-            _state.NpcStock.Clear();   // 他带走了自己的货——今天不再上场
             _state.CustomersDone++;    // 这位已经结束交易（右上角的数字减一）
             Debug.Log("[柜台] 客人离场");
             Refresh();

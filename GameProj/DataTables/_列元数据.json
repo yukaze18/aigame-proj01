@@ -179,10 +179,10 @@
         },
         {
           "col": 12,
-          "field": "item_id",
-          "cn": "这次带来的货 item.id",
-          "type": "int",
-          "elem": null,
+          "field": "item_ids",
+          "cn": "这次带来的货（可多件）item.id",
+          "type": "array",
+          "elem": "int",
           "key": 0
         },
         {

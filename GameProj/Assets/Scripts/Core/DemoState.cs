@@ -75,8 +75,6 @@ namespace Game.Core
         public readonly HashSet<string> Flags = new HashSet<string>();
         /// <summary>每件事整局演了几次（`event.cap` 按它判）</summary>
         public readonly Dictionary<int, int> EventPlays = new Dictionary<int, int>();
-        /// <summary>客人这一趟带来的货（id, 列, 行）——**上场时才摆到 NPC 物品柜台，离场时他全部带走**。</summary>
-        public readonly List<(int itemId, int col, int row)> NpcStock = new List<(int, int, int)>();
         /// <summary>这次到访的偏好：标签 ＋ 点名物品（可多项，命中任一即算）——真实来源是 `event` 表</summary>
         public List<string> WantTags = new List<string>();
         public List<int> WantItemIds = new List<int>();
@@ -91,12 +89,7 @@ namespace Game.Core
             // 谁上场、他要什么、他带多少钱 **都在事件上**（03 篇）——**开业那一刻抽、上场那一刻才定**
             // 见 BeginDay() / TakeNext()；这里只铺玩家的初始货
 
-            // 他带来的货先记成"他带来的"，**开业后点【下一位】才摆到台面上**（本人 2026-12-04）
-            // ⚠️ 权宜：真出处是 `event.item_id`（03 篇），等赠送流程那一批一起收口
-            s.NpcStock.Add((30002, 1, 0));
-            s.NpcStock.Add((30003, 4, 0));
-            s.NpcStock.Add((30004, 9, 1));
-            s.NpcStock.Add((30001, 14, 0));
+            // 他带来的货 **由 `event.item_ids` 决定**（可多件）——**上场那一刻才摆上去**，见 StockUp()
             s.Place(Zone.Floor, 1, 1, 30001);
             s.Place(Zone.Floor, 3, 1, 30001);
             s.Place(Zone.Floor, 6, 0, 30002);
@@ -205,6 +198,28 @@ namespace Game.Core
             return e;
         }
 
+        /// <summary>
+        /// **把他这次带来的货摆上 NPC 物品柜台**——来源＝`event.item_ids`，**可多件**（本人 2026-12-09 定："多人多件、不写死"）。
+        /// 用 `map` 找连片空格；**放不下就少摆几件**（03 篇《今日事件抽取规则》：抽不满不补）。返回实际摆上的件数。
+        /// </summary>
+        public int StockUp(ZoneMap map, List<int> itemIds)
+        {
+            var placed = 0;
+            if (itemIds == null) return placed;
+            foreach (var itemId in itemIds)
+            {
+                var def = Tables.Item(itemId);
+                if (def == null) continue;
+                var shape = ItemShape.Of(def);
+                // ⚠️ `ignore` 不能传 null：`ZoneMap.Hits` 会读它的 Shape（踩过：NRE）
+                var probe = new ItemInstance { Id = 0, Zone = Zone.Npc, Shape = shape, W = shape.W, H = shape.H };
+                if (!map.FindSpot(Zone.Npc, 2, 0, shape.W, shape.H, probe, out var c, out var r)) break;
+                Place(Zone.Npc, c, r, itemId);
+                placed++;
+            }
+            return placed;
+        }
+
         /// <summary>过夜：清掉今天的计划（**次日【开业】再抽**）。</summary>
         public void ResetDay()
         {
@@ -215,7 +230,6 @@ namespace Game.Core
             CustomerPresent = false;
             CustomersDone = 0;
             CustomersToday = 0;
-            NpcStock.Clear();
         }
     }
 }

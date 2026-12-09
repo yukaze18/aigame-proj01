@@ -13,7 +13,12 @@
       "cond_flag": "",
       "fixed_days": [],
       "npc_id": 21001,
-      "item_id": 30001,
+      "item_ids": [
+        30002,
+        30003,
+        30004,
+        30001
+      ],
       "budget": 400,
       "want_tags": [
         "medicine"
@@ -43,7 +48,7 @@
       "cond_flag": "",
       "fixed_days": [],
       "npc_id": 21002,
-      "item_id": 0,
+      "item_ids": [],
       "budget": 260,
       "want_tags": [
         "medicine"
@@ -71,7 +76,9 @@
       "cond_flag": "",
       "fixed_days": [],
       "npc_id": 21002,
-      "item_id": 30004,
+      "item_ids": [
+        30004
+      ],
       "budget": 260,
       "want_tags": [
         "medicine"
@@ -99,7 +106,9 @@
       "cond_flag": "",
       "fixed_days": [],
       "npc_id": 21001,
-      "item_id": 30014,
+      "item_ids": [
+        30014
+      ],
       "budget": 0,
       "want_tags": [],
       "want_item_ids": [],
