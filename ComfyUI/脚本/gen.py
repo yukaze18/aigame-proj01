@@ -51,7 +51,27 @@ LORA_STRENGTH = 1.0
 # 改动历史：
 #   2026-12-05  冻结为零 LoRA（风格基准＝纯提示词）
 #   2026-12-08  改为 dotmatrix@1.0 ＋ 像素段 ＋ 剪影留白（用户认可的立绘标准；**立绘不做后处理**）
+# ★ 装配改动历史（提示词怎么拼，也会改变画风，所以同样记在这里）
+#   2026-12-09  新增 `--no-style`：**立绘档不追加风格尾缀**。
+#     起因：立绘被判"没有像素感"。根因＝STYLE_EN 里的 painterly / muted gouache palette /
+#     hand-painted texture 与像素段**对打**，而像素段排在最后一名，压不住。
+#     依据：上一个正式立绘（Npc_Draw/mira.png 的母图 20261207-1923_matrix-s1.0-raw.png）
+#     的装配是 `CONTENT + PIXEL`（见 _linkcheck/matrix_sweep.py 第 57 行），**本来就没有尾缀**。
+#     默认行为不变 → 背景 / 宝物照旧追加尾缀。
 # ============================================================================
+
+
+def assemble(zh, en, no_style=False):
+    """把「内容段」拼成最终正向词。内容段＝唯一变量，其余段一律由本函数追加。
+
+    no_style=True → 立绘标准档：**不追加风格尾缀**（与上一个正式立绘母图一致）。
+    默认 False → 背景 / 宝物：追加风格尾缀（保持全项目原来的行为）。
+    """
+    if no_style:
+        return (en.rstrip(" ,") + MARGIN_EN + PIXEL_EN,
+                zh.rstrip("，, ") + MARGIN_ZH + PIXEL_ZH)
+    return (en.rstrip(" ,") + MARGIN_EN + ", " + STYLE_EN + PIXEL_EN,
+            zh.rstrip("，, ") + MARGIN_ZH + "，" + STYLE_ZH + PIXEL_ZH)
 
 def j(p, t=180):
     with urllib.request.urlopen(BASE + p, timeout=t) as r:
@@ -96,11 +116,12 @@ def main():
     ap.add_argument("--size", default="1024x1536")
     ap.add_argument("--seed", type=int, default=20261203)
     ap.add_argument("--tag", required=True, help="产出文件名后缀，如 customer01")
+    ap.add_argument("--no-style", action="store_true",
+                    help="立绘标准档：不追加风格尾缀（与上一个正式立绘母图同装配）；背景/宝物不要加这个开关")
     a = ap.parse_args()
 
     w, h = (int(x) for x in a.size.lower().split("x"))
-    pos_en = a.en.rstrip(" ,") + MARGIN_EN + ", " + STYLE_EN + PIXEL_EN
-    pos_zh = a.zh.rstrip("，, ") + MARGIN_ZH + "，" + STYLE_ZH + PIXEL_ZH
+    pos_en, pos_zh = assemble(a.zh, a.en, no_style=a.no_style)
 
     print("=" * 64, flush=True)
     print("中文正向：%s" % pos_zh, flush=True)
@@ -110,6 +131,8 @@ def main():
     print("模型 %s | %s | %s | %d 步 / CFG %.1f / %s+%s / shift %.1f | %dx%d | seed %d"
           % (MODEL, CLIP, VAE, STEPS, CFG, SAMPLER, SCHED, SHIFT, w, h, a.seed), flush=True)
     print("LoRA  ：%s" % (LORA or "（冻结为零 —— 风格基准不使用 LoRA）"), flush=True)
+    print("装配  ：%s" % ("立绘档 —— **不追加风格尾缀**（--no-style）"
+                          if a.no_style else "默认 —— 追加风格尾缀"), flush=True)
 
     t0 = time.time()
     res = post("/prompt", {"prompt": build(w, h, a.seed, pos_en, NEG_EN), "client_id": "dsh-gen"})
@@ -150,6 +173,9 @@ def main():
         "lora": LORA, "lora_strength": LORA_STRENGTH,
         "seed": a.seed, "steps": STEPS, "cfg": CFG, "sampler": "%s/%s" % (SAMPLER, SCHED), "shift": SHIFT,
         "size": "%dx%d" % (w, h),
+        "style_suffix_applied": (not a.no_style),
+        "assembled_as": ("CONTENT + MARGIN + PIXEL" if a.no_style
+                         else "CONTENT + MARGIN + STYLE + PIXEL"),
         "style_suffix_en": STYLE_EN, "style_suffix_zh": STYLE_ZH,
         "content_en": a.en, "content_zh": a.zh,
         "positive_en": pos_en, "positive_zh": pos_zh,
