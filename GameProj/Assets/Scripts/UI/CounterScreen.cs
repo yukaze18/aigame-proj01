@@ -106,7 +106,7 @@ namespace Game.UI
                 _zoneRows[zone] = row;
             }
 
-            // 右上：开业／结束营业 ＋ 剩余客人
+            // 右上：开业／结束营业 ＋ 当前客人
             if (Tables.Layout.TryGetValue("shop_btn", out var sb))
             {
                 _shopBtn = UiKit.Btn(_root, "shop-btn", Tables.T("open_shop", "开业"), UiSkin.ThemePx("font_size_base", 17),
@@ -1358,7 +1358,7 @@ namespace Game.UI
                     ? UiSkin.ThemeColor("list_bg", new Color(0.81f, 0.75f, 0.63f))
                     : new Color(0.55f, 0.51f, 0.45f);
             }
-            // 今日客人数量（03 篇《界面规则》）：**开业那一刻才有数**——开业前不显示（事件还没抽，本人 2026-12-09）
+            // **当前客人**（03 篇《界面规则》）：开业那一刻才有数（＝**今日客人**＝抽到的事件数），开业前不显示，之后随离场递减
             _leftCount.text = _state.Opened ? LeftCount() + "\n" + Tables.T("left_count_cap", "客人") : "";
         }
 

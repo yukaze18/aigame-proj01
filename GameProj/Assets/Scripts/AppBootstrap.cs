@@ -164,19 +164,19 @@ public class AppBootstrap : MonoBehaviour
 
         // ① 开业／结束营业两道闸门
         Check(scr.ModeNow == CounterScreen.Mode.Closed, "开门前：面板「未开业」");
-        Check(scr.LeftTextNow == "", "开门前：今日客人数量**不显示**（事件还没开抽，本人 2026-12-09）");
+        Check(scr.LeftTextNow == "", "开门前：当前客人**不显示**（事件还没开抽，本人 2026-12-09）");
         Check(!scr.PortraitVisible, "开业前：客人不在场（立绘不显示）");
         Check(scr.NpcShelfCount == 0, "开业前：NPC 物品柜台是空的");
         scr.ClickShop();
         Check(scr.ModeNow == CounterScreen.Mode.None, "开业后：台面空 →「无可交易」");
-        Check(scr.LeftTextNow.Contains("1"), "开业那一刻：今日客人数量才有数（现在＝1 位；03 篇抽取接上后＝事件数）");
+        Check(scr.LeftTextNow.Contains("1"), "开业那一刻：当前客人才有数（现在＝1 位；03 篇抽取接上后＝事件数）");
         Check(st.Today.Count == 1 && st.Today[0].Id == 61001, "开业抽取（03 篇）：第 1 天抽到点名的那件事 61001——**事件＝一次到访**");
         Check(!scr.PortraitVisible, "开业只开门：客人还没来（要手动点【下一位】）");
-        Check(scr.LeftCountNow == 1, "开业后客人还没来：剩余客人**仍是 1**（他还没结束交易）");
+        Check(scr.LeftCountNow == 1, "开业后客人还没来：当前客人**仍是 1**（他还没结束交易）");
         Check(scr.NpcShelfCount == 0, "客人没来时：NPC 柜台仍然空着");
         scr.ClickNext();
         Check(scr.PortraitVisible, "点【下一位】：客人上场，立绘出现");
-        Check(scr.LeftCountNow == 1, "点【下一位】后：剩余客人 = 1（人在场上，也算在里面）");
+        Check(scr.LeftCountNow == 1, "点【下一位】后：当前客人 = 1（人在场上，也算在里面）");
         Check(scr.NpcShelfCount == 4, "客人上场：他的货摆上了 NPC 物品柜台（4 件）");
         Check(st.CurrentEvent != null && st.CurrentEvent.Id == 61001, "上场（03 篇《演出顺序规则》）：**由事件的 `npc_id` 带出演员**，台上是抽到的那件事");
         Check(st.Budget == 400, $"预算读事件（`event.budget` 400，现在 {st.Budget}）——**不在人身上**");
@@ -789,7 +789,7 @@ public class AppBootstrap : MonoBehaviour
 
         // ⑦ 赶走 → 台面清空 → 可以结束营业
         scr.ClickLeave();
-        Check(scr.LeftCountNow == 0, "赶走后：剩余客人归 0（这位已结束交易）");
+        Check(scr.LeftCountNow == 0, "赶走后：当前客人归 0（这位已结束交易）");
         Check(hide.Zone == hide.Origin || hide.Zone == Zone.Floor, "离场：台面上的货退回原处");
         Check(scr.CanCloseNow, "客人全部接待过（已离场）：【结束营业】解锁（本人 2026-12-09）");
         scr.ClickShop();
