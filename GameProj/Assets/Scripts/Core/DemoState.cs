@@ -28,6 +28,9 @@ namespace Game.Core
         public Dictionary<string, int> Attrs = new Dictionary<string, int>();
         /// <summary>**已附魔**：附过一次就置真，**不可再附**（本人 2026-12-07）。</summary>
         public bool Enchanted;
+        /// <summary>**待交付的赠品**（03 篇《赠送事件规则》）：先摆在他的柜台上，交付那一刻移到交易柜台；
+        /// **台面放不下就先挂着**，玩家腾出连片空格后立刻挪。</summary>
+        public bool GiftPending;
 
         public string Name => Def != null ? Def.Name : ("#" + Id);
 
@@ -200,11 +203,11 @@ namespace Game.Core
 
         /// <summary>
         /// **把他这次带来的货摆上 NPC 物品柜台**——来源＝`event.item_ids`，**可多件**（本人 2026-12-09 定："多人多件、不写死"）。
-        /// 用 `map` 找连片空格；**放不下就少摆几件**（03 篇《今日事件抽取规则》：抽不满不补）。返回实际摆上的件数。
+        /// 用 `map` 找连片空格；**放不下就少摆几件**（03 篇《今日事件抽取规则》：抽不满不补）。**返回实际摆上的那几件**。
         /// </summary>
-        public int StockUp(ZoneMap map, List<int> itemIds)
+        public List<ItemInstance> StockUp(ZoneMap map, List<int> itemIds)
         {
-            var placed = 0;
+            var placed = new List<ItemInstance>();
             if (itemIds == null) return placed;
             foreach (var itemId in itemIds)
             {
@@ -214,8 +217,7 @@ namespace Game.Core
                 // ⚠️ `ignore` 不能传 null：`ZoneMap.Hits` 会读它的 Shape（踩过：NRE）
                 var probe = new ItemInstance { Id = 0, Zone = Zone.Npc, Shape = shape, W = shape.W, H = shape.H };
                 if (!map.FindSpot(Zone.Npc, 2, 0, shape.W, shape.H, probe, out var c, out var r)) break;
-                Place(Zone.Npc, c, r, itemId);
-                placed++;
+                placed.Add(Place(Zone.Npc, c, r, itemId));
             }
             return placed;
         }

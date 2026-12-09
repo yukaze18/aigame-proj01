@@ -1286,8 +1286,41 @@ namespace Game.UI
         }
 
         // ------------------------------------------------------------------ 动态刷新
+        /// <summary>
+        /// **赠送交付**（03 篇《赠送事件规则》）：把"待交付"的赠品从**他的柜台**移到**交易柜台**，
+        /// 并飘字「收到了〈人名〉赠送的〈物品名〉」；**台面放不下就先挂着**（飘字说明），
+        /// 玩家腾出连片空格后由**下一次 Refresh 立刻挪**——所以它挂在 Refresh 的最前面。
+        /// ⚠️ 现在没有对话系统：**到来即交付**；对话篇落地后改成"台词播完那一刻"。
+        /// </summary>
+        void TryDeliverGifts()
+        {
+            if (_deliveringGift) return;                     // 防重入：MoveItem → Refresh → 这里
+            var pending = _state.Items.FindAll(i => i.GiftPending && i.Zone == Zone.Npc);
+            if (pending.Count == 0) return;
+            _deliveringGift = true;
+            try
+            {
+                var who = _state.CurrentNpc != null ? _state.CurrentNpc.Name : "?";
+                foreach (var it in pending)
+                {
+                    if (_map.FindSpot(Zone.Counter, it.Col, it.Row, it.W, it.H, it, out var c, out var r))
+                    {
+                        MoveItem(it, Zone.Counter, c, r);
+                        it.GiftPending = false;
+                        ShowToast($"收到了{who}赠送的{it.Name}");      // 03 篇给的原文口径
+                        Debug.Log($"[柜台] 赠送交付：{who} → {it.Name}");
+                    }
+                    else ShowToast(Tables.T("toast_counter_full_gift", "台面放不下"));
+                }
+            }
+            finally { _deliveringGift = false; }
+        }
+
+        bool _deliveringGift;
+
         public void Refresh()
         {
+            TryDeliverGifts();                        // 赠品交付（放不下就先挂着，下次 Refresh 重试）
             // 面板自动开合：**只看台面上有没有货**，客人来去不触发（01 篇《交易面板模式规则》）
             var stagedNow = 0;
             foreach (var it in _state.Items) if (it.Zone == Zone.Counter) stagedNow++;
@@ -1758,6 +1791,10 @@ namespace Game.UI
             _state.CustomerPresent = true;
             // **他带来的货读事件**（`event.item_ids`，**可多件**；本人 2026-12-09 定"多人多件、不写死"）
             var placed = _state.StockUp(_map, ev.ItemIds);
+            // **赠送**（03 篇《赠送事件规则》）：货先摆他的柜台、标成"待交付"，交付那一刻才移到交易柜台
+            // ⚠️ 现在没有对话系统，所以**到来即交付**（Refresh 里立刻挪）；对话篇落地后改成"台词播完那一刻"
+            if (ev.TradeKind == "gift")
+                foreach (var it in placed) it.GiftPending = true;
             if (_portraitShape != null) _portraitShape.gameObject.SetActive(true);
             foreach (var go in _portraitParts) if (go != null) go.SetActive(true);
             // 正式立绘：npc.art 有值就用图（前缀见 ui_theme.npc_sprite_prefix），并把剪影占位藏起来
@@ -1772,7 +1809,7 @@ namespace Game.UI
             }
             if (_npcName != null && _state.CurrentNpc != null) _npcName.text = _state.CurrentNpc.Name;
             if (_bubble != null) _bubble.text = Tables.T("bubble_open", "「我看到了橱窗里的三瓶醒神药水。」");
-            Debug.Log($"[柜台] 下一位上场：{(_state.CurrentNpc != null ? _state.CurrentNpc.Name : "?")} · 事件 {ev.Id}（{ev.TradeKind}）· 带来 {placed} 件货");
+            Debug.Log($"[柜台] 下一位上场：{(_state.CurrentNpc != null ? _state.CurrentNpc.Name : "?")} · 事件 {ev.Id}（{ev.TradeKind}）· 带来 {placed.Count} 件货");
             Refresh();
         }
 
@@ -1929,6 +1966,9 @@ namespace Game.UI
             _toastRt.gameObject.SetActive(true);
             _toastUntil = Time.unscaledTime + 2.4f;
         }
+
+        /// <summary>飘字当前显示的原文（自测用：验「收到了〈人名〉赠送的〈物品名〉」）。</summary>
+        public string ToastNow => _toastText != null ? _toastText.text : "";
 
         /// <summary>每帧由输入层调用：飘字到期就收（**界面上真的能看见飘字**）。</summary>
         public void TickOverlays()

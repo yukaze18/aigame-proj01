@@ -30,15 +30,14 @@
     {
       "id": 62003,
       "day_no": 3,
-      "random_min": 1,
-      "random_max": 2,
+      "random_min": 0,
+      "random_max": 0,
       "attract_min": 0,
       "attract_max": 1,
-      "force_event_ids": [],
-      "event_pool_ids": [
-        61002,
-        61003
+      "force_event_ids": [
+        61004
       ],
+      "event_pool_ids": [],
       "rent_id": 0
     },
     {

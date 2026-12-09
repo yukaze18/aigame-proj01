@@ -828,6 +828,17 @@ public class AppBootstrap : MonoBehaviour
         Check(scr.TrashCount == 0, $"过夜：垃圾桶清空（现在 {scr.TrashCount} 件）");
         if (doomed != null) Check(!st.Items.Contains(doomed), "过夜清空＝那件真的从状态里移除（不可取回）");
 
+        // ⑭ 赠送流程（03 篇《赠送事件规则》，本人 2026-12-09）：第 3 天点名 61004「米拉送空瓶」（gift）
+        scr.ClickShop();                                     // 开业（第 3 天）
+        Check(st.Today.Count == 1 && st.Today[0].Id == 61004, "赠送日：第 3 天抽到的是那件赠送（61004）");
+        scr.ClickNext();
+        Check(st.CurrentEvent != null && st.CurrentEvent.TradeKind == "gift", "赠送：台上这件事的形态是 gift");
+        Check(st.Items.Find(i => i.Def != null && i.Def.Id == 30014 && i.Zone == Zone.Counter) != null,
+              "赠送交付：货从「他的柜台」直接移到「交易柜台」");
+        Check(scr.NpcShelfCount == 0, "赠送交付：他那边已经不留货了");
+        Check(scr.ToastNow.Contains("收到了") && scr.ToastNow.Contains("赠送的"),
+              "赠送交付：飘字「收到了〈人名〉赠送的〈物品名〉」（现在=" + scr.ToastNow + "）");
+
         Debug.Log($"[自测] 结果：PASS {pass} · FAIL {fail}");
     }
 

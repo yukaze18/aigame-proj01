@@ -169,14 +169,14 @@ SEED_EVENT = [
      0, 0, 0, 0, "赠送：流程在下一批接"),
 ]
 
-# 20 天各一行：首日只有必出（两个池子的条数都是 0），第 2 天起开池
+# 20 天各一行：第 1 天只有必出（两个池子的条数都是 0）；第 2 天开池；**第 3 天点名那件赠送**（测赠送流程）
 SEED_DAY = [
     (62000 + d, d,
-     0 if d == 1 else 1, 0 if d == 1 else 2,      # random_min / random_max
-     0 if d == 1 else 0, 0 if d == 1 else 1,      # attract_min / attract_max
-     "61001" if d == 1 else "",                   # force_event_ids（点名必出）
-     "" if d == 1 else "61002,61003",             # event_pool_ids
-     "")                                          # rent_id
+     0 if d in (1, 3) else 1, 0 if d in (1, 3) else 2,     # random_min / random_max
+     0, 0,                                                 # attract_min / attract_max（先不开吸引池）
+     "61001" if d == 1 else ("61004" if d == 3 else ""),    # force_event_ids（点名必出）
+     "" if d in (1, 3) else "61002,61003",                  # event_pool_ids
+     "")                                                    # rent_id
     for d in range(1, 21)
 ]
 
