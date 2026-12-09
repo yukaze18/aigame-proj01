@@ -65,6 +65,16 @@ namespace Game.Core
         public int Seq;
 
         public Npc CurrentNpc;
+        /// <summary>**今天抽到的事件**（开业那一刻定；顺序＝上场顺序）——03 篇《演出顺序规则》</summary>
+        public List<Event> Today = new List<Event>();
+        /// <summary>今天演到第几件（＝【下一位】要取的下标）</summary>
+        public int TodayIndex;
+        /// <summary>**台上这件事**：谁演、形态、起步预算、期望都在它身上（NPC 只是演员）</summary>
+        public Event CurrentEvent;
+        /// <summary>状态字典的旗子（`event.cond_flag` 按它判；谁置旗以后接）</summary>
+        public readonly HashSet<string> Flags = new HashSet<string>();
+        /// <summary>每件事整局演了几次（`event.cap` 按它判）</summary>
+        public readonly Dictionary<int, int> EventPlays = new Dictionary<int, int>();
         /// <summary>客人这一趟带来的货（id, 列, 行）——**上场时才摆到 NPC 物品柜台，离场时他全部带走**。</summary>
         public readonly List<(int itemId, int col, int row)> NpcStock = new List<(int, int, int)>();
         /// <summary>这次到访的偏好：标签 ＋ 点名物品（可多项，命中任一即算）——真实来源是 `event` 表</summary>
@@ -78,16 +88,11 @@ namespace Game.Core
             Tables.LoadAll();
             var s = new DemoState();
 
-            // 客人：今天来的第一位（表里第一行 customer）
-            foreach (var n in Tables.Npcs.Values)
-            {
-                if (n.Kind == "customer") { s.CurrentNpc = n; break; }
-            }
-            if (s.CurrentNpc != null) s.Budget = s.CurrentNpc.Budget;
-            s.WantTags.Add(WantTagMedicine);      // 米拉要「药品」
-            s.WantItemIds.Add(30003);             // 并且点名「长明灯」
+            // 谁上场、他要什么、他带多少钱 **都在事件上**（03 篇）——**开业那一刻抽、上场那一刻才定**
+            // 见 BeginDay() / TakeNext()；这里只铺玩家的初始货
 
-            // 客人的货先记成"他带来的"，**开业后点【下一位】才摆到台面上**（本人 2026-12-04）
+            // 他带来的货先记成"他带来的"，**开业后点【下一位】才摆到台面上**（本人 2026-12-04）
+            // ⚠️ 权宜：真出处是 `event.item_id`（03 篇），等赠送流程那一批一起收口
             s.NpcStock.Add((30002, 1, 0));
             s.NpcStock.Add((30003, 4, 0));
             s.NpcStock.Add((30004, 9, 1));
@@ -152,17 +157,65 @@ namespace Game.Core
             => it?.Def == null ? 0 : it.Def.PriceBuy;
 
         /// <summary>按当前面板方向取价：sell=true 表示"卖出方向"。
-        /// **客人本单定价覆盖**（01 篇《价格规则》）：`deal_price_buy`／`deal_price_sell` 配了就直接用，
-        /// **可为负 —— 负价就是反向付款**（玩家收钱拿货）；没配（0）才走四层价。</summary>
+        /// **③ 层需求倍率来自这次到访的事件**（`event.want_rate`，01 篇《价格规则》）：**命中期望才乘**，
+        /// **倍率可以为负——负值就是反向付款**（买入方向为负＝玩家收钱拿货）。</summary>
         public int Price(ItemInstance it, bool sell)
         {
-            var npc = CurrentNpc;
-            if (npc != null && it != null && it.Def != null)
-            {
-                var deal = sell ? npc.DealPriceSell : npc.DealPriceBuy;
-                if (deal != 0) return deal;
-            }
-            return sell ? PriceSellOf(it) : PriceBuyOf(it);
+            var basePrice = sell ? PriceSellOf(it) : PriceBuyOf(it);
+            if (it == null || it.Def == null) return basePrice;
+            var e = CurrentEvent;
+            if (e == null) return basePrice;
+            var rate = e.WantRate;
+            if (rate == 0f || rate == 1f) return basePrice;   // 没配（0）或默认 1 → 不加修正
+            if (!IsWanted(it)) return basePrice;               // ③ 层只作用于他想要的货
+            return UnityEngine.Mathf.RoundToInt(basePrice * rate);
+        }
+
+        /// <summary>
+        /// **开业那一刻抽今天的事件**（03 篇《开业抽取规则》）：抽完按优先级排序，
+        /// **今天要接待几位 ＝ 事件数**。返回事件数。**抽取只发生这一次**，营业期间不再新抽。
+        /// </summary>
+        public int BeginDay()
+        {
+            Today = Scheduler.DrawToday(this);
+            TodayIndex = 0;
+            CurrentEvent = null;
+            CurrentNpc = null;
+            CustomerPresent = false;
+            CustomersDone = 0;
+            CustomersToday = Today.Count;
+            return Today.Count;
+        }
+
+        /// <summary>
+        /// **取下一件事上场**（03 篇《演出顺序规则》）：由它的 `npc_id` 带出演员；
+        /// 起步预算、期望、带来的货**都从事件读**；演一次记进 `EventPlays`（`cap` 用）。
+        /// 返回 null ＝ 今天的事件演完了。
+        /// </summary>
+        public Event TakeNext()
+        {
+            if (TodayIndex >= Today.Count) { CurrentEvent = null; CurrentNpc = null; return null; }
+            var e = Today[TodayIndex++];
+            CurrentEvent = e;
+            CurrentNpc = Tables.Npcs.TryGetValue(e.NpcId, out var n) ? n : null;
+            Budget = e.Budget;
+            WantTags = new List<string>(e.WantTags);
+            WantItemIds = new List<int>(e.WantItemIds);
+            EventPlays[e.Id] = (EventPlays.TryGetValue(e.Id, out var c) ? c : 0) + 1;
+            return e;
+        }
+
+        /// <summary>过夜：清掉今天的计划（**次日【开业】再抽**）。</summary>
+        public void ResetDay()
+        {
+            Today.Clear();
+            TodayIndex = 0;
+            CurrentEvent = null;
+            CurrentNpc = null;
+            CustomerPresent = false;
+            CustomersDone = 0;
+            CustomersToday = 0;
+            NpcStock.Clear();
         }
     }
 }

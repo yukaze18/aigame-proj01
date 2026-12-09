@@ -17,20 +17,6 @@ namespace Game.Data
         [JsonProperty("kind")] public string Kind;
         /// <summary>mentor/landlord/inspector/regular…</summary>
         [JsonProperty("sub_kind")] public string SubKind;
-        /// <summary>允许玩家买入（0/1）</summary>
-        [JsonProperty("can_buy")] public int CanBuy;
-        /// <summary>允许玩家卖出（0/1）</summary>
-        [JsonProperty("can_sell")] public int CanSell;
-        /// <summary>允许对话（0/1）</summary>
-        [JsonProperty("can_talk")] public int CanTalk;
-        /// <summary>递来的货／持有物 item.id</summary>
-        [JsonProperty("item_id")] public int ItemId;
-        /// <summary>本单定价·买入方向，可空、可为负（负＝玩家收钱拿货）</summary>
-        [JsonProperty("deal_price_buy")] public int DealPriceBuy;
-        /// <summary>本单定价·卖出方向，可空、可为负</summary>
-        [JsonProperty("deal_price_sell")] public int DealPriceSell;
-        /// <summary>本次访问的剩余预算</summary>
-        [JsonProperty("budget")] public int Budget;
         /// <summary>立绘／模型名（现在空 = 用占位立绘）</summary>
         [JsonProperty("art")] public string Art;
         /// <summary>说明</summary>

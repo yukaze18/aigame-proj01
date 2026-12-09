@@ -1691,6 +1691,9 @@ namespace Game.UI
             if (!_state.Opened)
             {
                 _state.Opened = true;
+                // **03 篇《开业抽取规则》：开业那一刻抽今天的事件（只抽这一次）**——今天接待几位 ＝ 事件数
+                var drew = _state.BeginDay();
+                Debug.Log($"[柜台] 开业：抽到今天 {drew} 件事（第 {_state.Day} 天）");
                 // **开业只"开门"**：客人不会自己来（要玩家点【下一位】请他上场）——本人 2026-12-04
                 _state.CustomerPresent = false;
                 // 开业只"开门"：**客人不会自己来**，要玩家点【下一位】请他上场（本人 2026-12-04）
@@ -1720,16 +1723,10 @@ namespace Game.UI
         void OnSleepClick()
         {
             if (_state.Opened) { Debug.Log("[柜台] 睡袋：先【结束营业】再睡。"); return; }
-            // 新的一天：把今天的名单重新装上——**调度篇没接之前的权宜**（谁上场归调度）
+            // 新的一天：**清掉今天的计划**——今天演哪几件事，**次日【开业】那一刻再抽**（03 篇）
             _state.Day++;
-            _state.CustomersDone = 0;                 // 新的一天：名单重新开始算
-            _state.CustomersToday = 1;
-            _state.NpcStock.Clear();
-            _state.NpcStock.Add((30002, 1, 0));
-            _state.NpcStock.Add((30003, 4, 0));
-            _state.NpcStock.Add((30004, 9, 1));
-            _state.NpcStock.Add((30001, 14, 0));
-            if (_bubble != null) _bubble.text = $"第 {_state.Day} 天。（谁上场归调度篇，现在先用同一份名单）";
+            _state.ResetDay();
+            if (_bubble != null) _bubble.text = $"第 {_state.Day} 天。点【开业】看今天要来几位。";
             // **过夜：垃圾桶清空**（02 篇《丢弃规则》——进新的一天那一刻永久移除）
             var cleared = _state.ClearTrash();
             if (_source != null && !_state.Items.Contains(_source)) _source = null;
@@ -1754,7 +1751,12 @@ namespace Game.UI
         {
             if (!_state.Opened) { Debug.Log("[柜台] 先【开业】。"); return; }
             if (_state.CustomerPresent) { Debug.Log("[柜台] 先把台上这位送走，再叫下一位。"); return; }
-            if (_state.RemainingToday() == 0 || _state.NpcStock.Count == 0) { Debug.Log("[柜台] " + Tables.T("no_more_customers", "今天没有客人了。")); return; }
+            if (_state.RemainingToday() == 0) { Debug.Log("[柜台] " + Tables.T("no_more_customers", "今天没有客人了。")); return; }
+            // **03 篇《演出顺序规则》：取下一件事，由它的 `npc_id` 带出演员**；预算与期望都从事件读
+            var ev = _state.TakeNext();
+            if (ev == null) { Debug.Log("[柜台] " + Tables.T("no_more_customers", "今天没有客人了。")); return; }
+            // 他带来的货（`event.item_id`）——⚠️ 权宜：现在只带一件，等赠送流程那一批收口
+            if (_state.NpcStock.Count == 0 && ev.ItemId > 0) _state.NpcStock.Add((ev.ItemId, 2, 0));
             _state.CustomerPresent = true;
             foreach (var (itemId, col, row) in _state.NpcStock) _state.Place(Zone.Npc, col, row, itemId);
             if (_portraitShape != null) _portraitShape.gameObject.SetActive(true);
@@ -1808,6 +1810,8 @@ namespace Game.UI
             {
                 if (_state.Cash < total) { ShowToast(Tables.T("cant_afford", "钱不够，买不下这件货")); return; }
                 _state.Cash -= total;
+                // **预算是动态的**（03 篇《到访事件配置规则》）：玩家买走他的货 → **他的预算按成交额增加**
+                _state.Budget += total;
                 var kept = false;
                 foreach (var it in batch)
                 {

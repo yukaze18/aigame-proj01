@@ -6,13 +6,6 @@
       "en_name": "mira",
       "kind": "customer",
       "sub_kind": "regular",
-      "can_buy": 1,
-      "can_sell": 1,
-      "can_talk": 1,
-      "item_id": 30001,
-      "deal_price_buy": 0,
-      "deal_price_sell": 0,
-      "budget": 400,
       "art": "mira",
       "desc": "首日第一位客人；要「药品」这一类"
     },
@@ -22,13 +15,6 @@
       "en_name": "scavenger",
       "kind": "customer",
       "sub_kind": "random",
-      "can_buy": 1,
-      "can_sell": 0,
-      "can_talk": 1,
-      "item_id": 30004,
-      "deal_price_buy": 0,
-      "deal_price_sell": 0,
-      "budget": 260,
       "art": "",
       "desc": "只卖货给玩家、不买东西的客人"
     }

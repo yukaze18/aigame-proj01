@@ -1,5 +1,281 @@
 {
   "tables": {
+    "day": {
+      "cn": "每日构成表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "编号（号段 62）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "day_no",
+          "cn": "第几天（含第 1 天）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "random_min",
+          "cn": "随机池抽几件",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "random_max",
+          "cn": "随机池抽几件（上限）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "attract_min",
+          "cn": "吸引池抽几件",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "attract_max",
+          "cn": "吸引池抽几件（上限）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "force_event_ids",
+          "cn": "今天点名必出的事件 event.id",
+          "type": "array",
+          "elem": "int",
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "event_pool_ids",
+          "cn": "可抽的事件池 event.id（留空＝表里全部）",
+          "type": "array",
+          "elem": "int",
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "rent_id",
+          "cn": "对应房租 rent.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 20
+    },
+    "event": {
+      "cn": "事件表（一次到访）",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "事件编号（号段 61）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "kind",
+          "cn": "story/tutorial",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "trade_kind",
+          "cn": "buy 仅购买 / sell 仅出售 / both 购买+出售 / gift 赠送",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "source",
+          "cn": "story/feature/random（决定进哪个池）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "name",
+          "cn": "名称",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "priority",
+          "cn": "演出与判定的先后：默认 0、数字越大越靠前、可为负",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "weight",
+          "cn": "随机占比",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "cond_day_min",
+          "cn": "出现天数区间·起",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "cond_day_max",
+          "cn": "出现天数区间·止",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 9,
+          "field": "cond_flag",
+          "cn": "前置条件（状态字典里的一条；留空＝满足）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 10,
+          "field": "fixed_days",
+          "cn": "固定天数出现（cond_flag 满足时这些天固定出现）",
+          "type": "array",
+          "elem": "int",
+          "key": 0
+        },
+        {
+          "col": 11,
+          "field": "npc_id",
+          "cn": "谁演这件事（必填、只有一个）npc.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 12,
+          "field": "item_id",
+          "cn": "这次带来的货 item.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 13,
+          "field": "budget",
+          "cn": "这次到访的起步预算（动态值）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 14,
+          "field": "want_tags",
+          "cn": "期望购买的物品类型（可多项）",
+          "type": "array",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 15,
+          "field": "want_item_ids",
+          "cn": "点名的物品 item.id（可多项）",
+          "type": "array",
+          "elem": "int",
+          "key": 0
+        },
+        {
+          "col": 16,
+          "field": "want_rate",
+          "cn": "需求倍率（价格 ③ 层，可以为负）",
+          "type": "float",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 17,
+          "field": "leave_on_broke",
+          "cn": "预算归零时是否立刻离开（0/1）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 18,
+          "field": "cap",
+          "cn": "整局里最多演几次（留空＝不限）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 19,
+          "field": "dialogue_arrive",
+          "cn": "到来对话 dialogue.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 20,
+          "field": "dialogue_dealt",
+          "cn": "完成 1 次交易后对话 dialogue.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 21,
+          "field": "dialogue_broke",
+          "cn": "预算用完后对话 dialogue.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 22,
+          "field": "dialogue_leave",
+          "cn": "离开时对话 dialogue.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 23,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 4
+    },
     "item": {
       "cn": "物品表",
       "columns": [
@@ -353,62 +629,6 @@
         },
         {
           "col": 5,
-          "field": "can_buy",
-          "cn": "允许玩家买入（0/1）",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 6,
-          "field": "can_sell",
-          "cn": "允许玩家卖出（0/1）",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 7,
-          "field": "can_talk",
-          "cn": "允许对话（0/1）",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 8,
-          "field": "item_id",
-          "cn": "递来的货／持有物 item.id",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 9,
-          "field": "deal_price_buy",
-          "cn": "本单定价·买入方向，可空、可为负（负＝玩家收钱拿货）",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 10,
-          "field": "deal_price_sell",
-          "cn": "本单定价·卖出方向，可空、可为负",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 11,
-          "field": "budget",
-          "cn": "本次访问的剩余预算",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 12,
           "field": "art",
           "cn": "立绘／模型名（现在空 = 用占位立绘）",
           "type": "string",
@@ -416,7 +636,7 @@
           "key": 0
         },
         {
-          "col": 13,
+          "col": 6,
           "field": "desc",
           "cn": "说明",
           "type": "string",
@@ -626,7 +846,7 @@
           "key": 0
         }
       ],
-      "rows": 77
+      "rows": 76
     },
     "ui_theme": {
       "cn": "界面主题表",

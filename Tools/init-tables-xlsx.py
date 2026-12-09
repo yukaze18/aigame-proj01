@@ -61,15 +61,46 @@ TABLES = [
         ("en_name", "string", "英文名（资源与日志用）", ""),
         ("kind", "string", "customer/service/other", ""),
         ("sub_kind", "string", "mentor/landlord/inspector/regular…", ""),
-        ("can_buy", "int", "允许玩家买入（0/1）", ""),
-        ("can_sell", "int", "允许玩家卖出（0/1）", ""),
-        ("can_talk", "int", "允许对话（0/1）", ""),
-        ("item_id", "int", "递来的货／持有物 item.id", ""),
-        ("deal_price_buy", "int", "本单定价·买入方向，可空、可为负（负＝玩家收钱拿货）", ""),
-        ("deal_price_sell", "int", "本单定价·卖出方向，可空、可为负", ""),
-        ("budget", "int", "本次访问的剩余预算", ""),
         ("art", "string", "立绘／模型名（现在空 = 用占位立绘）", ""),
         ("desc", "string", "说明", ""),
+    ]),
+    # 03 篇：**事件是"一次到访"的单位，NPC 只是演员**（本人 2026-12-09）
+    ("event", "事件表（一次到访）", [
+        ("id", "int", "事件编号（号段 61）", "*"),
+        ("kind", "string", "story/tutorial", ""),
+        ("trade_kind", "string", "buy 仅购买 / sell 仅出售 / both 购买+出售 / gift 赠送", ""),
+        ("source", "string", "story/feature/random（决定进哪个池）", ""),
+        ("name", "string", "名称", ""),
+        ("priority", "int", "演出与判定的先后：默认 0、数字越大越靠前、可为负", ""),
+        ("weight", "int", "随机占比", ""),
+        ("cond_day_min", "int", "出现天数区间·起", ""),
+        ("cond_day_max", "int", "出现天数区间·止", ""),
+        ("cond_flag", "string", "前置条件（状态字典里的一条；留空＝满足）", ""),
+        ("fixed_days", "array<int>", "固定天数出现（cond_flag 满足时这些天固定出现）", ""),
+        ("npc_id", "int", "谁演这件事（必填、只有一个）npc.id", ""),
+        ("item_id", "int", "这次带来的货 item.id", ""),
+        ("budget", "int", "这次到访的起步预算（动态值）", ""),
+        ("want_tags", "array", "期望购买的物品类型（可多项）", ""),
+        ("want_item_ids", "array<int>", "点名的物品 item.id（可多项）", ""),
+        ("want_rate", "float", "需求倍率（价格 ③ 层，可以为负）", ""),
+        ("leave_on_broke", "int", "预算归零时是否立刻离开（0/1）", ""),
+        ("cap", "int", "整局里最多演几次（留空＝不限）", ""),
+        ("dialogue_arrive", "int", "到来对话 dialogue.id", ""),
+        ("dialogue_dealt", "int", "完成 1 次交易后对话 dialogue.id", ""),
+        ("dialogue_broke", "int", "预算用完后对话 dialogue.id", ""),
+        ("dialogue_leave", "int", "离开时对话 dialogue.id", ""),
+        ("desc", "string", "说明", ""),
+    ]),
+    ("day", "每日构成表", [
+        ("id", "int", "编号（号段 62）", "*"),
+        ("day_no", "int", "第几天（含第 1 天）——字段名不能叫 day：与生成的类名 Day 同名", ""),
+        ("random_min", "int", "随机池抽几件", ""),
+        ("random_max", "int", "随机池抽几件（上限）", ""),
+        ("attract_min", "int", "吸引池抽几件", ""),
+        ("attract_max", "int", "吸引池抽几件（上限）", ""),
+        ("force_event_ids", "array<int>", "今天点名必出的事件 event.id", ""),
+        ("event_pool_ids", "array<int>", "可抽的事件池 event.id（留空＝表里全部）", ""),
+        ("rent_id", "int", "对应房租 rent.id", ""),
     ]),
     ("ui_theme", "界面主题表", [
         ("key", "string", "键名（英文，代码按它取）", "*"),
@@ -118,10 +149,35 @@ SEED_ITEM = [
     (30007, "旅行背包", "backpack", "bag", "", 0, 1, "3x3", "3x3", "floor,display", 240, 240, 0, 33002, "", 0, 1, "", "容器：双击打开内网格"),
 ]
 
-# (id, name, en_name, kind, sub_kind, can_buy, can_sell, can_talk, item_id, deal_buy, deal_sell, budget, art, desc)
+# (id, name, en_name, kind, sub_kind, art, desc) —— **"这次到访"的属性都在 `event` 上**（03 篇）
 SEED_NPC = [
-    (21001, "药剂商 · 米拉", "mira", "customer", "regular", 1, 1, 1, 30001, "", "", 400, "", "首日第一位客人；要「药品」这一类"),
-    (21002, "拾荒客", "scavenger", "customer", "random", 1, 0, 1, 30004, "", "", 260, "", "只卖货给玩家、不买东西的客人"),
+    (21001, "药剂商 · 米拉", "mira", "customer", "regular", "mira", "首日常客；买「药品」这一类"),
+    (21002, "拾荒客", "scavenger", "customer", "random", "", "散客；随机池里的那一位"),
+]
+
+# (id, kind, trade_kind, source, name, priority, weight, cond_day_min, cond_day_max, cond_flag, fixed_days,
+#  npc_id, item_id, budget, want_tags, want_item_ids, want_rate, leave_on_broke, cap,
+#  dlg_arrive, dlg_dealt, dlg_broke, dlg_leave, desc)
+SEED_EVENT = [
+    (61001, "story", "buy", "story", "米拉来补货", 90, 0, 1, 2, "", "", 21001, 30001, 400, "medicine", "30003", 1.0, 0, 0,
+     0, 0, 0, 0, "首日必出：买药品、点名长明灯"),
+    (61002, "story", "buy", "random", "散客买货", 0, 10, 2, 20, "", "", 21002, "", 260, "medicine", "", 1.0, 0, 0,
+     0, 0, 0, 0, "随机池：他要「药品」这一类"),
+    (61003, "story", "sell", "random", "拾荒客卖兽皮", 0, 10, 2, 20, "", "", 21002, 30004, 260, "", "", 1.0, 0, 0,
+     0, 0, 0, 0, "随机池：他带兽皮来卖"),
+    (61004, "story", "gift", "story", "米拉送空瓶", 5, 0, 3, 20, "", "", 21001, 30014, 0, "", "", 1.0, 0, 0,
+     0, 0, 0, 0, "赠送：流程在下一批接"),
+]
+
+# 20 天各一行：首日只有必出（两个池子的条数都是 0），第 2 天起开池
+SEED_DAY = [
+    (62000 + d, d,
+     0 if d == 1 else 1, 0 if d == 1 else 2,      # random_min / random_max
+     0 if d == 1 else 0, 0 if d == 1 else 1,      # attract_min / attract_max
+     "61001" if d == 1 else "",                   # force_event_ids（点名必出）
+     "" if d == 1 else "61002,61003",             # event_pool_ids
+     "")                                          # rent_id
+    for d in range(1, 21)
 ]
 
 THEME_ROWS = [
@@ -160,7 +216,7 @@ LAYOUT_ROWS = [
     ("display", "展示柜", 200, 238, 324, 212, 10, 6, 26, 2, "10×6，开业前摆货"),
     ("panel", "交易面板", 1248, 96, 600, 764, "", "", "", "", "右侧纸质面板"),
     ("shop_btn", "开业／结束营业", 1549, 24, 150, 46, "", "", "", "", "右边缘与睡袋对齐"),
-    ("left_count", "剩余客人计数", 1711, 24, 76, 46, "", "", "", "", ""),
+    ("left_count", "今日客人数量", 1711, 24, 76, 46, "", "", "", "", ""),
     ("tp_open", "交易详情按钮", 1637, 878, 150, 40, "", "", "", "", "面板收起时才显示"),
     ("btn_dialog", "对话", 815, 675, 110, 40, "", "", "", "", ""),
     ("btn_leave", "赶走", 937, 675, 110, 40, "", "", "", "", ""),
@@ -170,7 +226,7 @@ LAYOUT_ROWS = [
 TEXT_ROWS = [
     ("open_shop", "开业", "开业", "营业前那个绿按钮"),
     ("close_shop", "结束营业", "结束营业", "营业中那个红按钮"),
-    ("left_count_cap", "客人", "客人", "剩余客人计数旁的提示"),
+    ("left_count_cap", "客人", "客人", "今日客人数量旁的提示（开业那一刻才有数）"),
     ("mode_buy", "客人在卖", "出售", "分区条：写客人的动作"),
     ("mode_sell", "客人在买", "购买", "分区条：写客人的动作"),
     ("mode_blocked", "不可交易", "不可交易", ""),
@@ -183,20 +239,23 @@ TEXT_ROWS = [
     ("label_total", "总计", "总计", ""),
     ("src_market", "市场与商人", "市场与商人", "卖出态的价格来源条"),
     ("mod_markup", "商店默认加价", "商店默认加价", "价格来源里那条 +15%"),
+    ("mod_demand", "客人需求", "客人需求", "价格来源里那条 ③ 层需求倍率（可为负）"),
     ("no_trade", "台面没有可交易的货", "台面上没有可交易的货", ""),
     ("open_hint", "开门提示", "开门后才接待客人", "未开业时清单里的提示"),
     ("cant_afford", "钱不够", "钱不够，买不下这件货", ""),
     ("not_wanted", "客人都不收", "台面上的货客人都不收", ""),
-    ("still_customers", "还有客人", "还有客人没走完", ""),
 ]
 
 SEEDS = {"quality": SEED_QUALITY, "item": SEED_ITEM, "npc": SEED_NPC,
+         "event": SEED_EVENT, "day": SEED_DAY,
          "ui_theme": THEME_ROWS, "ui_layout": LAYOUT_ROWS, "ui_text": TEXT_ROWS}
 
 CATALOG_NOTES = {
     "item": "能放进格子里的都是物品；有形状、占多格、可旋转",
     "quality": "4 档品质的价值倍率（①基础价格那一层）",
-    "npc": "客人侧的交易配置：允许哪些动作、预算、本单定价（买/卖各一个）",
+    "npc": "演员的身份：名字、立绘——**形态／预算／期望都在 `event` 表**（03 篇）",
+    "event": "一次到访的单位：谁演、形态、起步预算、期望、带来的货、四段对话挂点（03 篇）",
+    "day": "每日构成：两个池子各抽几件、点名必出的事件（03 篇）",
     "ui_theme": "界面主题：颜色／字号／底图名——**换正式美术资源就改这张表**",
     "ui_layout": "界面版式：每个区域的坐标与格子数——**改版先改这张表**",
     "ui_text": "界面文案：飘字与按钮原文——**改文案只改这张表**",

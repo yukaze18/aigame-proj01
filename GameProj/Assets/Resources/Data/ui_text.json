@@ -115,12 +115,6 @@
       "desc": ""
     },
     {
-      "key": "still_customers",
-      "cn": "还有客人",
-      "text": "还有客人没走完",
-      "desc": ""
-    },
-    {
       "key": "btn_dialog",
       "cn": "对话按钮",
       "text": "对话",

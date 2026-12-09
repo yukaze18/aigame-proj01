@@ -170,6 +170,7 @@ public class AppBootstrap : MonoBehaviour
         scr.ClickShop();
         Check(scr.ModeNow == CounterScreen.Mode.None, "开业后：台面空 →「无可交易」");
         Check(scr.LeftTextNow.Contains("1"), "开业那一刻：今日客人数量才有数（现在＝1 位；03 篇抽取接上后＝事件数）");
+        Check(st.Today.Count == 1 && st.Today[0].Id == 61001, "开业抽取（03 篇）：第 1 天抽到点名的那件事 61001——**事件＝一次到访**");
         Check(!scr.PortraitVisible, "开业只开门：客人还没来（要手动点【下一位】）");
         Check(scr.LeftCountNow == 1, "开业后客人还没来：剩余客人**仍是 1**（他还没结束交易）");
         Check(scr.NpcShelfCount == 0, "客人没来时：NPC 柜台仍然空着");
@@ -177,6 +178,8 @@ public class AppBootstrap : MonoBehaviour
         Check(scr.PortraitVisible, "点【下一位】：客人上场，立绘出现");
         Check(scr.LeftCountNow == 1, "点【下一位】后：剩余客人 = 1（人在场上，也算在里面）");
         Check(scr.NpcShelfCount == 4, "客人上场：他的货摆上了 NPC 物品柜台（4 件）");
+        Check(st.CurrentEvent != null && st.CurrentEvent.Id == 61001, "上场（03 篇《演出顺序规则》）：**由事件的 `npc_id` 带出演员**，台上是抽到的那件事");
+        Check(st.Budget == 400, $"预算读事件（`event.budget` 400，现在 {st.Budget}）——**不在人身上**");
         scr.ClickShop();
         Check(scr.ModeNow != CounterScreen.Mode.Closed, "还有客人没接待完：点【结束营业】**不生效**（按钮置灰、不响应点击，本人 2026-12-09）");
 
@@ -195,6 +198,7 @@ public class AppBootstrap : MonoBehaviour
         scr.ClickPrimary();
         Check(npcItem.Zone == Zone.Floor, "结算：买入的货自动落店铺主物品栏");
         Check(st.Cash == cash0 - buyTotal, $"结算：钱 {cash0} → {st.Cash}（扣 {buyTotal}）");
+        Check(st.Budget == 400 + buyTotal, $"**预算是动态的**（03 篇）：玩家买走他的货 → 他的预算按成交额**增加**（400 → {st.Budget}）");
 
         // ④ 卖出：自己的药水（客人要「药品」）上台面 → 切卖出态 → 结算
         var potion = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("药水"));

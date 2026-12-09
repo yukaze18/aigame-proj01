@@ -12,6 +12,13 @@ namespace Game.Data
         public static readonly Dictionary<int, Item> Items = new Dictionary<int, Item>();
         public static readonly Dictionary<int, Quality> Qualities = new Dictionary<int, Quality>();
         public static readonly Dictionary<int, Npc> Npcs = new Dictionary<int, Npc>();
+        /// <summary>event：**一次到访**（谁演、形态、起步预算、期望、带来的货）——03 篇</summary>
+        public static readonly Dictionary<int, Event> Events = new Dictionary<int, Event>();
+        /// <summary>day：每日构成，**按"第几天"索引**（一行一天）</summary>
+        public static readonly Dictionary<int, Day> Days = new Dictionary<int, Day>();
+
+        /// <summary>今天那一行（03 篇《开业抽取规则》只读它）。</summary>
+        public static Day DayRow(int day) => Days.TryGetValue(day, out var r) ? r : null;
         /// <summary>item_effect：效果 id → 行（使用类型 / 对象类型 / 效果参数）</summary>
         public static readonly Dictionary<int, ItemEffect> ItemEffects = new Dictionary<int, ItemEffect>();
         /// <summary>item_effect 按物品分组：item_id → 它的使用配置（**按 id 升序，界面按这个顺序生效**）</summary>
@@ -66,11 +73,14 @@ namespace Game.Data
             foreach (var kv in _effectsByItem) kv.Value.Sort((a, b) => a.Id.CompareTo(b.Id));
             foreach (var r in TableLoader.Load<QualityTable>("quality").rows) Qualities[r.Id] = r;
             foreach (var r in TableLoader.Load<NpcTable>("npc").rows) Npcs[r.Id] = r;
+            foreach (var r in TableLoader.Load<EventTable>("event").rows) Events[r.Id] = r;
+            foreach (var r in TableLoader.Load<DayTable>("day").rows) Days[r.DayNo] = r;
             foreach (var r in TableLoader.Load<UiThemeTable>("ui_theme").rows) Theme[r.Key] = r;
             foreach (var r in TableLoader.Load<UiLayoutTable>("ui_layout").rows) Layout[r.Key] = r;
             foreach (var r in TableLoader.Load<UiTextTable>("ui_text").rows) Text[r.Key] = r.Text;
 
             UnityEngine.Debug.Log($"[Tables] 载入完成：物品 {Items.Count} · 品质 {Qualities.Count} · 人物 {Npcs.Count} · " +
+                                  $"事件 {Events.Count} · 天数 {Days.Count} · " +
                                   $"使用配置 {ItemEffects.Count} · 主题 {Theme.Count} · 版式 {Layout.Count} · 文案 {Text.Count}");
         }
 
