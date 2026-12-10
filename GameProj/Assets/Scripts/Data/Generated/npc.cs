@@ -15,6 +15,8 @@ namespace Game.Data
         [JsonProperty("en_name")] public string EnName;
         /// <summary>立绘／模型名（现在空 = 用占位立绘）</summary>
         [JsonProperty("art")] public string Art;
+        /// <summary>其他形象（声明清单，留空＝只有默认那张）</summary>
+        [JsonProperty("art_variants")] public List<string> ArtVariants;
         /// <summary>说明</summary>
         [JsonProperty("desc")] public string Desc;
     }

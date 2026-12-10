@@ -14,6 +14,7 @@
         1
       ],
       "npc_id": 21001,
+      "npc_art": "",
       "item_ids": [
         30002,
         30003,
@@ -49,6 +50,7 @@
       "cond_flag": "",
       "fixed_days": [],
       "npc_id": 21002,
+      "npc_art": "",
       "item_ids": [],
       "budget": 260,
       "want_tags": [
@@ -77,6 +79,7 @@
       "cond_flag": "",
       "fixed_days": [],
       "npc_id": 21002,
+      "npc_art": "",
       "item_ids": [
         30004
       ],
@@ -108,6 +111,7 @@
       "cond_flag": "",
       "fixed_days": [],
       "npc_id": 21001,
+      "npc_art": "",
       "item_ids": [
         30014
       ],
@@ -136,6 +140,7 @@
       "cond_flag": "",
       "fixed_days": [],
       "npc_id": 21004,
+      "npc_art": "",
       "item_ids": [
         30012
       ],

@@ -70,13 +70,27 @@ namespace Game.UI
             return SpriteAt(dir + item.Art);
         }
 
-        /// <summary>客人立绘：走 `npc.art`；前缀在 `ui_theme.npc_sprite_prefix`。没填返回 null（用占位剪影）。</summary>
-        public static Sprite NpcPortrait(Game.Data.Npc npc)
+        /// <summary>
+        /// **这一场用哪个立绘名**（本人 2026-12-10：**一个角色多形象**）：
+        /// `event.npc_art` 有值就用它；**留空＝用 `npc.art` 默认形象**（"大部分都不用配"）。
+        /// 一个角色的其余形象在 `npc.art_variants` 里声明（清单，用于自查；实际取哪张由事件说了算）。
+        /// </summary>
+        public static string PortraitArtName(Game.Data.Npc npc, string eventArt)
         {
-            if (npc == null || string.IsNullOrWhiteSpace(npc.Art)) return null;
+            if (npc == null) return null;
+            if (!string.IsNullOrWhiteSpace(eventArt)) return eventArt.Trim();
+            return npc.Art;
+        }
+
+        /// <summary>客人立绘：走 `event.npc_art` → 留空回落到 `npc.art`；前缀在 `ui_theme.npc_sprite_prefix`。
+        /// 没填返回 null（用占位剪影）。</summary>
+        public static Sprite NpcPortrait(Game.Data.Npc npc, string eventArt = null)
+        {
+            var artName = PortraitArtName(npc, eventArt);
+            if (string.IsNullOrWhiteSpace(artName)) return null;
             var prefix = Row("npc_sprite_prefix");
             var dir = (prefix != null && !string.IsNullOrWhiteSpace(prefix.Value)) ? prefix.Value.Trim().TrimEnd('/') + "/" : "";
-            return SpriteAt(dir + npc.Art);
+            return SpriteAt(dir + artName);
         }
 
         static readonly Dictionary<string, Sprite> AtCache = new Dictionary<string, Sprite>();

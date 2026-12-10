@@ -1808,8 +1808,9 @@ namespace Game.UI
                 foreach (var it in placed) it.GiftPending = true;
             if (_portraitShape != null) _portraitShape.gameObject.SetActive(true);
             foreach (var go in _portraitParts) if (go != null) go.SetActive(true);
-            // 正式立绘：npc.art 有值就用图（前缀见 ui_theme.npc_sprite_prefix），并把剪影占位藏起来
-            var portraitArt = UiSkin.NpcPortrait(_state.CurrentNpc);
+            // 正式立绘：**由事件决定这一场用哪张**（`event.npc_art`，留空＝`npc.art` 默认，本人 2026-12-10），
+            // 前缀见 ui_theme.npc_sprite_prefix；并把剪影占位藏起来
+            var portraitArt = UiSkin.NpcPortrait(_state.CurrentNpc, ev.NpcArt);
             if (portraitArt != null && _portraitShape != null)
             {
                 _portraitRealArt = true;

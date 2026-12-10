@@ -177,6 +177,25 @@ public class AppBootstrap : MonoBehaviour
         scr.ClickNext();
         Check(scr.PortraitVisible, "点【下一位】：客人上场，立绘出现");
         Check(!scr.PortraitPlaceholderVisible, "有正式立绘时**剪影占位不显示**（不与米拉同框）——本人 2026-12-10 修的 bug");
+
+        // ★ 一个角色多形象（本人 2026-12-10）：**形象由事件决定**（`event.npc_art`），**留空＝`npc.art` 默认**
+        var luneRow = Tables.Npc(21004);
+        Check(luneRow != null && luneRow.Art == "lune"
+              && luneRow.ArtVariants != null && luneRow.ArtVariants.Contains("lune_bag_dark"),
+              "表：露恩声明两态 —— npc.art = lune（默认）＋ art_variants = [lune_bag_dark]");
+        Check(UiSkin.PortraitArtName(luneRow, null) == "lune",
+              "形象解析：`event.npc_art` **留空 → 用 npc.art 默认**（本人：大部分都不用配）");
+        Check(UiSkin.PortraitArtName(luneRow, "lune_bag_dark") == "lune_bag_dark",
+              "形象解析：`event.npc_art` 有值 → **用事件指定的形象**");
+        Check(UiSkin.NpcPortrait(luneRow, "lune_bag_dark") != null,
+              "资源：变体立绘 `Art/Npc_Draw/lune_bag_dark` 真能加载（端到端：表 → 解析 → Resources.Load）");
+        Check(UiSkin.NpcPortrait(Tables.Npc(21003), null) != null,
+              "资源：小刃的立绘 `Art/Npc_Draw/scamp` 也能加载（2026-12-10 修 .meta 后复验）");
+        Check(Tables.Events.ContainsKey(61005) && string.IsNullOrEmpty(Tables.Events[61005].NpcArt),
+              "表：61005 的 `npc_art` 留空（＝默认）——符合「大部分都不用配」");
+        Check(st.CurrentEvent != null && st.CurrentNpc != null
+              && UiSkin.PortraitArtName(st.CurrentNpc, st.CurrentEvent.NpcArt) == "mira",
+              "场上这位（61001 米拉 · npc_art 空）解析到**默认形象** mira");
         Check(scr.LeftCountNow == 1, "点【下一位】后：当前客人 = 1（人在场上，也算在里面）");
         Check(scr.NpcShelfCount == 4, "客人上场：他的货摆上了 NPC 物品柜台（4 件）");
         Check(st.CurrentEvent != null && st.CurrentEvent.Id == 61001, "上场（03 篇《演出顺序规则》）：**由事件的 `npc_id` 带出演员**，台上是抽到的那件事");

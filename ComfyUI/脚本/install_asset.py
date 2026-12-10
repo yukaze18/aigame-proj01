@@ -46,3 +46,9 @@ print("核对  : 两处字节数一致 ——", os.path.getsize(dst_proj) == os.
 print()
 print("下一步：npc.art = %s ／ ui_theme.npc_sprite_prefix = Art/%s，然后 python Tools/export-tables.py"
       % (a.name, a.type))
+print()
+print("⚠️ **不要手写 .meta**：把 PNG 丢进目录后，编辑器（或出包时的导入阶段）会自动生成；")
+print("   Assets/Editor/PixelArtImporter.cs 会给 Resources/Art/ 下的图套好")
+print("   Sprite 单图 / Point 过滤 / 不压缩 / 无 Mipmap / alphaIsTransparency。")
+print("   2026-12-10 实测：手写 guid（只有 44 字符，本引擎要 56）会被判无效 → 构建日志报")
+print("   'does not have a valid GUID ... will be ignored' → Resources.Load 返回 null、立绘不显示。")

@@ -171,6 +171,14 @@
         },
         {
           "col": 11,
+          "field": "npc_art",
+          "cn": "这一场用哪个形象（留空＝用 npc.art 默认）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 12,
           "field": "item_ids",
           "cn": "这次带来的货（可多件）item.id",
           "type": "array",
@@ -178,7 +186,7 @@
           "key": 0
         },
         {
-          "col": 12,
+          "col": 13,
           "field": "budget",
           "cn": "这次到访的起步预算（动态值）",
           "type": "int",
@@ -186,7 +194,7 @@
           "key": 0
         },
         {
-          "col": 13,
+          "col": 14,
           "field": "want_tags",
           "cn": "期望购买的物品类型（可多项）",
           "type": "array",
@@ -194,7 +202,7 @@
           "key": 0
         },
         {
-          "col": 14,
+          "col": 15,
           "field": "want_item_ids",
           "cn": "点名的物品 item.id（可多项）",
           "type": "array",
@@ -202,7 +210,7 @@
           "key": 0
         },
         {
-          "col": 15,
+          "col": 16,
           "field": "want_kind",
           "cn": "期望购买的大类（如 treasure／material；留空＝不限）",
           "type": "string",
@@ -210,7 +218,7 @@
           "key": 0
         },
         {
-          "col": 16,
+          "col": 17,
           "field": "want_rate",
           "cn": "需求倍率（价格 ③ 层，可以为负）",
           "type": "float",
@@ -218,7 +226,7 @@
           "key": 0
         },
         {
-          "col": 17,
+          "col": 18,
           "field": "leave_on_broke",
           "cn": "预算归零时是否立刻离开（0/1）",
           "type": "int",
@@ -226,7 +234,7 @@
           "key": 0
         },
         {
-          "col": 18,
+          "col": 19,
           "field": "cap",
           "cn": "整局里最多演几次（留空＝不限）",
           "type": "int",
@@ -234,7 +242,7 @@
           "key": 0
         },
         {
-          "col": 19,
+          "col": 20,
           "field": "dialogue_arrive",
           "cn": "到来对话 dialogue.id",
           "type": "int",
@@ -242,7 +250,7 @@
           "key": 0
         },
         {
-          "col": 20,
+          "col": 21,
           "field": "dialogue_dealt",
           "cn": "完成 1 次交易后对话 dialogue.id",
           "type": "int",
@@ -250,7 +258,7 @@
           "key": 0
         },
         {
-          "col": 21,
+          "col": 22,
           "field": "dialogue_broke",
           "cn": "预算用完后对话 dialogue.id",
           "type": "int",
@@ -258,7 +266,7 @@
           "key": 0
         },
         {
-          "col": 22,
+          "col": 23,
           "field": "dialogue_leave",
           "cn": "离开时对话 dialogue.id",
           "type": "int",
@@ -266,7 +274,7 @@
           "key": 0
         },
         {
-          "col": 23,
+          "col": 24,
           "field": "desc",
           "cn": "说明",
           "type": "string",
@@ -613,6 +621,14 @@
         },
         {
           "col": 4,
+          "field": "art_variants",
+          "cn": "其他形象（声明清单，留空＝只有默认那张）",
+          "type": "array",
+          "elem": "string",
+          "key": 0
+        },
+        {
+          "col": 5,
           "field": "desc",
           "cn": "说明",
           "type": "string",

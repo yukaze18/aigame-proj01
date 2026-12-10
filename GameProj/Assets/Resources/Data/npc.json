@@ -5,6 +5,7 @@
       "name": "药剂商 · 米拉",
       "en_name": "mira",
       "art": "mira",
+      "art_variants": [],
       "desc": "首日第一位客人；要「药品」这一类"
     },
     {
@@ -12,6 +13,7 @@
       "name": "拾荒客",
       "en_name": "scavenger",
       "art": "",
+      "art_variants": [],
       "desc": "只卖货给玩家、不买东西的客人"
     },
     {
@@ -19,6 +21,7 @@
       "name": "小刃",
       "en_name": "scamp",
       "art": "scamp",
+      "art_variants": [],
       "desc": "商店街打零工的流浪儿；梦想当剑士，腰间别一把短削木剑"
     },
     {
@@ -26,6 +29,9 @@
       "name": "露恩",
       "en_name": "lune",
       "art": "lune",
+      "art_variants": [
+        "lune_bag_dark"
+      ],
       "desc": "活了很久的精灵术士；商店街老主顾。立绘两态：lune（暖驼色小皮包·默认）／lune_bag_dark（深色小皮包·剧情换包用）"
     }
   ]
