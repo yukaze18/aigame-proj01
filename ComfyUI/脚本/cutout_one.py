@@ -1,13 +1,17 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-抠图 + 质检 + 合成 一条龙（可复用，接在 gen.py 后面用）。
+抠图 + 质检（可复用，接在 gen.py 后面用）。
+
+★ 2026-12-10 用户定：**柜台合成图 / 透明预览默认不做**——要就自己加 `--previews`。
+  （原来默认会出这两张，本人明确"以后都不用合成图了，除非我要求"）
+  站位那套参数（--bg / --y0 / --fig / --head）只有加 `--previews` 时才用得上。
 
 用法：
-  python cutout_one.py <tag> [--bg shopbg-01.png] [--y0 0.55] [--fig 1.06] [--head 0.14]
+  python cutout_one.py <tag>                 # 只出 立绘透明-<tag>.png ＋ 质检 ＋ 记录
+  python cutout_one.py <tag> --previews      # 额外出 合成-柜台-<tag>.png / 透明预览-<tag>.png
   例：python cutout_one.py hero01
        → 读 _linkcheck/comfy-out/hero01.png
-       → 出 立绘透明-hero01.png / 合成-柜台-hero01.png / 立绘透明-hero01.record.json
 """
 import argparse, json, os, sys, time, urllib.request, urllib.parse, uuid
 from PIL import Image, ImageDraw
@@ -41,6 +45,8 @@ def upload(path, name=None):
 
 ap = argparse.ArgumentParser()
 ap.add_argument("tag")
+ap.add_argument("--previews", action="store_true",
+                help="额外出「合成-柜台 / 透明预览」两张图。**默认不做**（本人 2026-12-10 定，除非他要求）")
 ap.add_argument("--bg", default="20261203-2141_shopbg-01.png")
 ap.add_argument("--y0", type=float, default=0.55)
 ap.add_argument("--fig", type=float, default=1.06)
@@ -113,38 +119,44 @@ print("  alpha范围=%s | 不透明 %.1f%% | **内部空洞 %.3f%% (%d 像素)**
       % (al.getextrema(), opaque * 100.0 / total, holes * 100.0 / total, holes), flush=True)
 print("  包围盒:", bbox, "→ 高 %d / 宽 %d" % (bbox[3] - bbox[1], bbox[2] - bbox[0]), flush=True)
 
-print("=== 3) 合成到柜台背景 ===", flush=True)
-bg = Image.open(os.path.join(OUT, a.bg)).convert("RGBA")
-BW, BH = bg.size
-H2 = int(BH * a.fig)
-W2 = int(im.size[0] * H2 / im.size[1])
-fig = im.resize((W2, H2), Image.LANCZOS)
-canvas = bg.copy()
-canvas.alpha_composite(fig, ((BW - W2) // 2, int(BH * a.head)))
-Y0 = int(BH * a.y0)
-canvas.paste(bg.crop((0, Y0, BW, BH)), (0, Y0))
-comp = os.path.join(OUT, "合成-柜台-%s.png" % a.tag)
-canvas.convert("RGB").save(comp)
-print("  ", comp, canvas.size, flush=True)
+print("=== 3) 柜台合成 / 透明预览 ===", flush=True)
+comp = prev = None
+if a.previews:
+    bg = Image.open(os.path.join(OUT, a.bg)).convert("RGBA")
+    BW, BH = bg.size
+    H2 = int(BH * a.fig)
+    W2 = int(im.size[0] * H2 / im.size[1])
+    fig = im.resize((W2, H2), Image.LANCZOS)
+    canvas = bg.copy()
+    canvas.alpha_composite(fig, ((BW - W2) // 2, int(BH * a.head)))
+    Y0 = int(BH * a.y0)
+    canvas.paste(bg.crop((0, Y0, BW, BH)), (0, Y0))
+    comp = os.path.join(OUT, "合成-柜台-%s.png" % a.tag)
+    canvas.convert("RGB").save(comp)
+    print("  ", comp, canvas.size, flush=True)
 
-tile = Image.new("RGBA", im.size, (255, 255, 255, 255))
-s = 40
-for y in range(0, H, s):
-    for x in range(0, W, s):
-        if ((x // s) + (y // s)) % 2:
-            tile.paste((200, 200, 206, 255), (x, y, min(x + s, W), min(y + s, H)))
-tile.alpha_composite(im)
-prev = os.path.join(OUT, "透明预览-%s.png" % a.tag)
-tile.convert("RGB").save(prev)
-print("  ", prev, flush=True)
+    tile = Image.new("RGBA", im.size, (255, 255, 255, 255))
+    s = 40
+    for y in range(0, H, s):
+        for x in range(0, W, s):
+            if ((x // s) + (y // s)) % 2:
+                tile.paste((200, 200, 206, 255), (x, y, min(x + s, W), min(y + s, H)))
+    tile.alpha_composite(im)
+    prev = os.path.join(OUT, "透明预览-%s.png" % a.tag)
+    tile.convert("RGB").save(prev)
+    print("  ", prev, flush=True)
+else:
+    print("  已跳过（**默认不做合成图**；要就加 --previews）", flush=True)
 
 rec = {"date": time.strftime("%Y-%m-%d %H:%M"), "channel": "local-comfyui", "op": "抠图（背景移除）",
        "node": "RMBG", "model": "RMBG-2.0", "background": "Alpha", "process_res": 1024,
        "refine_foreground": True, "sensitivity": 1.0, "source": "%s.png" % a.tag,
        "output": cut, "alpha_range": list(al.getextrema()),
        "opaque_pct": round(opaque * 100.0 / total, 2), "holes_pct": round(holes * 100.0 / total, 3),
-       "bbox": list(bbox), "composite": comp,
-       "composite_params": {"bg": a.bg, "fig_scale": a.fig, "head_y": a.head, "occlusion_y0": a.y0}}
+       "bbox": list(bbox), "previews": bool(a.previews)}
+if comp:
+    rec["composite"] = comp
+    rec["composite_params"] = {"bg": a.bg, "fig_scale": a.fig, "head_y": a.head, "occlusion_y0": a.y0}
 with open(os.path.join(OUT, "立绘透明-%s.record.json" % a.tag), "w", encoding="utf-8") as f:
     json.dump(rec, f, ensure_ascii=False, indent=1)
 print("  记录:", "立绘透明-%s.record.json" % a.tag, flush=True)
