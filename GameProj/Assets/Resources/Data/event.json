@@ -71,7 +71,7 @@
       "id": 61003,
       "trade_kind": "sell",
       "source": "random",
-      "name": "拾荒客卖兽皮",
+      "name": "乞丐老人卖兽皮",
       "priority": 0,
       "weight": 10,
       "cond_day_min": 1,
@@ -104,12 +104,14 @@
       "trade_kind": "gift",
       "source": "story",
       "name": "米拉送空瓶",
-      "priority": 5,
+      "priority": 90,
       "weight": 0,
       "cond_day_min": 3,
       "cond_day_max": 20,
       "cond_flag": "",
-      "fixed_days": [],
+      "fixed_days": [
+        3
+      ],
       "npc_id": 21001,
       "npc_art": "",
       "item_ids": [
@@ -130,22 +132,22 @@
     },
     {
       "id": 61005,
-      "trade_kind": "sell",
+      "trade_kind": "buy",
       "source": "random",
-      "name": "露恩卖旧护符",
+      "name": "小刃来淘货",
       "priority": 0,
       "weight": 10,
-      "cond_day_min": 2,
+      "cond_day_min": 1,
       "cond_day_max": 20,
       "cond_flag": "",
       "fixed_days": [],
-      "npc_id": 21004,
+      "npc_id": 21003,
       "npc_art": "",
-      "item_ids": [
-        30012
+      "item_ids": [],
+      "budget": 220,
+      "want_tags": [
+        "medicine"
       ],
-      "budget": 300,
-      "want_tags": [],
       "want_item_ids": [],
       "want_kind": "",
       "want_rate": 1.0,
@@ -155,7 +157,38 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "随机池：她带一件带了几百年的旧护符来卖（剧情可让她前后换包：切成 lune_bag_dark）"
+      "desc": "随机散客：小刃（第 3 位演员）"
+    },
+    {
+      "id": 61006,
+      "trade_kind": "sell",
+      "source": "random",
+      "name": "老陶卖银锭",
+      "priority": 0,
+      "weight": 10,
+      "cond_day_min": 1,
+      "cond_day_max": 20,
+      "cond_flag": "",
+      "fixed_days": [],
+      "npc_id": 21004,
+      "npc_art": "",
+      "item_ids": [
+        30005
+      ],
+      "budget": 240,
+      "want_tags": [
+        "medicine"
+      ],
+      "want_item_ids": [],
+      "want_kind": "",
+      "want_rate": 1.0,
+      "leave_on_broke": 0,
+      "cap": 0,
+      "dialogue_arrive": 0,
+      "dialogue_dealt": 0,
+      "dialogue_broke": 0,
+      "dialogue_leave": 0,
+      "desc": "随机散客：老陶（第 4 位演员）"
     }
   ]
 }

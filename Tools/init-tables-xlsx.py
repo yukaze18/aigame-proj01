@@ -89,16 +89,23 @@ TABLES = [
         ("dialogue_leave", "int", "离开时对话 dialogue.id", ""),
         ("desc", "string", "说明", ""),
     ]),
-    ("day", "每日构成表", [
+    # 2026-12-10：**删掉 `day`（逐天一行），换成"店铺等级"**——人数由等级区间决定，不做按天特判
+    ("level", "店铺等级表", [
         ("id", "int", "编号（号段 62）", "*"),
-        ("day_no", "int", "第几天（含第 1 天）——字段名不能叫 day：与生成的类名 Day 同名", ""),
-        ("random_min", "int", "随机池抽几件", ""),
-        ("random_max", "int", "随机池抽几件（上限）", ""),
-        ("attract_min", "int", "吸引池抽几件", ""),
-        ("attract_max", "int", "吸引池抽几件（上限）", ""),
-        ("force_event_ids", "array<int>", "今天点名必出的事件 event.id", ""),
-        ("event_pool_ids", "array<int>", "可抽的事件池 event.id（留空＝表里全部）", ""),
-        ("rent_id", "int", "对应房租 rent.id", ""),
+        ("level_no", "int", "店铺等级（1、2、3…）——字段名不能叫 level：与生成的类名 Level 同名", ""),
+        ("day_from", "int", "**从第几天起**是这个等级（今天 ≤ 天 的最大那一行生效）", ""),
+        ("guests_min", "int", "本等级·**随机散客**最少几位", ""),
+        ("guests_max", "int", "本等级·随机散客最多几位", ""),
+        ("attract_min", "int", "本等级·**吸引客**最少几位（玩家没把招牌/展示经营好就是 0）", ""),
+        ("attract_max", "int", "本等级·吸引客最多几位", ""),
+        ("budget_bonus", "float", "本等级给来客预算的加成（0.15＝+15%；先留空）", ""),
+        ("desc", "string", "说明", ""),
+    ]),
+    ("global", "全局参数表", [
+        ("id", "string", "参数名（如 rent_base）", "*"),
+        ("value", "string", "值（统一存字符串，按 type 解析）", ""),
+        ("type", "string", "int／float／string", ""),
+        ("desc", "string", "说明", ""),
     ]),
     ("ui_theme", "界面主题表", [
         ("key", "string", "键名（英文，代码按它取）", "*"),
@@ -170,15 +177,21 @@ SEED_EVENT = [
      0, 0, 0, 0, "赠送：流程在下一批接"),
 ]
 
-# 20 天各一行：第 1 天只有必出（两个池子的条数都是 0）；第 2 天开池；**第 3 天点名那件赠送**（测赠送流程）
-SEED_DAY = [
-    (62000 + d, d,
-     0 if d in (1, 3) else 1, 0 if d in (1, 3) else 2,     # random_min / random_max
-     0, 0,                                                 # attract_min / attract_max（先不开吸引池）
-     "61001" if d == 1 else ("61004" if d == 3 else ""),    # force_event_ids（点名必出）
-     "" if d in (1, 3) else "61002,61003",                  # event_pool_ids
-     "")                                                    # rent_id
-    for d in range(1, 21)
+# 店铺等级：**一行一个等级**（不是一天一行）。今天生效的＝`day_from ≤ 今天` 里最大的那行。
+# 首日 4 位靠等级 1 的区间（3 位散客 ＋ 米拉必出），**不是特判**（本人 2026-12-10）
+SEED_LEVEL = [
+    (62001, 1, 1, 3, 3, 0, 0, "", "首日：米拉必出 ＋ 3 位散客 ＝ 4 位"),
+    (62002, 2, 2, 1, 2, 1, 2, "", "第 2 天起：散客 1–2 ＋ 吸引客 1–2"),
+    (62003, 3, 8, 3, 5, 3, 5, "", "第 8 天起：合计 6–10 位"),
+    (62004, 4, 15, 4, 6, 6, 8, "", "第 15 天起：合计 10–14 位（期望 10–12，上限 15）"),
+]
+
+# 全局参数：**房租＝常量＋初始＋递增比例**（本人 2026-12-10：不做逐天配）
+SEED_GLOBAL = [
+    ("run_days", "20", "int", "一局多少天"),
+    ("rent_base", "200", "int", "**第 7 天第一次收租**的金额（起点，填表时给）"),
+    ("rent_growth", "0.25", "float", "**每次收租在上一次基础上递增的比例**（第 14 天＝base×(1+growth)，第 21 天再乘）"),
+    ("rent_period_days", "7", "int", "收租周期：每周的最后一天（周日）来收"),
 ]
 
 THEME_ROWS = [
@@ -248,7 +261,7 @@ TEXT_ROWS = [
 ]
 
 SEEDS = {"quality": SEED_QUALITY, "item": SEED_ITEM, "npc": SEED_NPC,
-         "event": SEED_EVENT, "day": SEED_DAY,
+         "event": SEED_EVENT, "level": SEED_LEVEL, "global": SEED_GLOBAL,
          "ui_theme": THEME_ROWS, "ui_layout": LAYOUT_ROWS, "ui_text": TEXT_ROWS}
 
 CATALOG_NOTES = {
@@ -256,7 +269,8 @@ CATALOG_NOTES = {
     "quality": "4 档品质的价值倍率（①基础价格那一层）",
     "npc": "演员的身份：名字、立绘——**形态／预算／期望都在 `event` 表**（03 篇）",
     "event": "一次到访的单位：谁演、形态、起步预算、期望、带来的货、四段对话挂点（03 篇）",
-    "day": "每日构成：两个池子各抽几件、点名必出的事件（03 篇）",
+    "level": "**店铺等级**：一行一个等级，给随机散客与吸引客的人数区间（原来是逐天配的 `day` 表，2026-12-10 换掉）",
+    "global": "全局参数：一局天数、房租的起点／递增比例／收租周期",
     "ui_theme": "界面主题：颜色／字号／底图名——**换正式美术资源就改这张表**",
     "ui_layout": "界面版式：每个区域的坐标与格子数——**改版先改这张表**",
     "ui_text": "界面文案：飘字与按钮原文——**改文案只改这张表**",

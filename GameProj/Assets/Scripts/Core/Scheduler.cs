@@ -17,7 +17,7 @@ namespace Game.Core
         /// <summary>抽今天的事件（有序）。</summary>
         public static List<TEvent> DrawToday(DemoState st)
         {
-            var row = Tables.DayRow(st.Day);
+            var lv = Tables.LevelFor(st.Day);
             var must = new List<TEvent>();
             var taken = new HashSet<int>();
             var npcTaken = new HashSet<int>();
@@ -31,13 +31,7 @@ namespace Game.Core
                 if (e.NpcId > 0) npcTaken.Add(e.NpcId);
             }
 
-            // ① 必出 · 点名的
-            if (row != null)
-                foreach (var id in row.ForceEventIds)
-                    if (Tables.Events.TryGetValue(id, out var e) && CapOk(e) && !taken.Contains(e.Id))
-                    { must.Add(e); Take(e); }
-
-            // ① 必出 · 固定天数出现（cond_flag 满足 且 今天在 fixed_days 里）
+            // ① 必出 · 固定天数出现（**原先的 `day.force_event_ids` 已退休**：某天必须发生的事写在事件自己的 `fixed_days` 上）
             foreach (var e in Tables.Events.Values)
             {
                 if (e.FixedDays == null || e.FixedDays.Count == 0) continue;
@@ -50,7 +44,6 @@ namespace Game.Core
             foreach (var e in Tables.Events.Values)
             {
                 if (taken.Contains(e.Id) || e.Source == "story") continue;
-                if (row != null && row.EventPoolIds.Count > 0 && !row.EventPoolIds.Contains(e.Id)) continue;
                 if (st.Day < e.CondDayMin) continue;
                 if (e.CondDayMax > 0 && st.Day > e.CondDayMax) continue;
                 if (!FlagOk(e) || !CapOk(e)) continue;
@@ -58,11 +51,12 @@ namespace Game.Core
             }
 
             var drawn = new List<TEvent>();
-            if (row != null)
+            if (lv != null)
             {
                 var rng = new System.Random(1000 + st.Day);   // 同一天同一份种子：截图与自测都可复现
-                drawn.AddRange(DrawPool(inPool, "feature", row.AttractMin, row.AttractMax, rng, taken, npcTaken));
-                drawn.AddRange(DrawPool(inPool, "random", row.RandomMin, row.RandomMax, rng, taken, npcTaken));
+                // **人数由店铺等级给区间**：吸引客（source=feature）＋ 随机散客（source=random）
+                drawn.AddRange(DrawPool(inPool, "feature", lv.AttractMin, lv.AttractMax, rng, taken, npcTaken));
+                drawn.AddRange(DrawPool(inPool, "random", lv.GuestsMin, lv.GuestsMax, rng, taken, npcTaken));
             }
 
             // 《演出顺序规则》：priority 从大到小；同优先级必出在前；仍相同按 id 升序
@@ -121,7 +115,9 @@ namespace Game.Core
                 picked.Add(pick);
                 taken.Add(pick.Id);
                 if (pick.NpcId > 0) npcTaken.Add(pick.NpcId);
-                cand.Remove(pick);
+                // **选中一个就把他其它候选一起剔掉**：否则同一演员会被抽两次，最后"一天一场"去重又丢掉一件，
+                // 结果人数比区间少（2026-12-10 实测：该 4 位却只来了 3 位）
+                cand.RemoveAll(e => e.Id == pick.Id || (pick.NpcId > 0 && e.NpcId == pick.NpcId));
             }
             return picked;
         }

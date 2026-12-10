@@ -169,10 +169,11 @@ public class AppBootstrap : MonoBehaviour
         Check(scr.NpcShelfCount == 0, "开业前：NPC 物品柜台是空的");
         scr.ClickShop();
         Check(scr.ModeNow == CounterScreen.Mode.None, "开业后：台面空 →「无可交易」");
-        Check(scr.LeftTextNow.Contains("1"), "开业那一刻：当前客人才有数（现在＝1 位；03 篇抽取接上后＝事件数）");
-        Check(st.Today.Count == 1 && st.Today[0].Id == 61001, "开业抽取（03 篇）：第 1 天抽到点名的那件事 61001——**事件＝一次到访**");
+        Check(scr.LeftTextNow.Contains("4"), "开业那一刻：当前客人才有数（现在＝**4 位**）");
+        Check(st.Today.Count == 4 && st.Today[0].Id == 61001,
+              "开业抽取：**第 1 天 4 位** ＝ 等级 1 的区间（3 位散客）＋ 米拉必出（`fixed_days=1`）——**没有首日特判**");
         Check(!scr.PortraitVisible, "开业只开门：客人还没来（要手动点【下一位】）");
-        Check(scr.LeftCountNow == 1, "开业后客人还没来：当前客人**仍是 1**（他还没结束交易）");
+        Check(scr.LeftCountNow == 4, "开业后客人还没来：当前客人**仍是 4**（4 位都还没结束交易）");
         Check(scr.NpcShelfCount == 0, "客人没来时：NPC 柜台仍然空着");
         scr.ClickNext();
         Check(scr.PortraitVisible, "点【下一位】：客人上场，立绘出现");
@@ -196,7 +197,7 @@ public class AppBootstrap : MonoBehaviour
         Check(st.CurrentEvent != null && st.CurrentNpc != null
               && UiSkin.PortraitArtName(st.CurrentNpc, st.CurrentEvent.NpcArt) == "mira",
               "场上这位（61001 米拉 · npc_art 空）解析到**默认形象** mira");
-        Check(scr.LeftCountNow == 1, "点【下一位】后：当前客人 = 1（人在场上，也算在里面）");
+        Check(scr.LeftCountNow == 4, "点【下一位】后：当前客人 = 4（人在场上，也算在里面）");
         Check(scr.NpcShelfCount == 4, "客人上场：他的货摆上了 NPC 物品柜台（4 件）");
         Check(st.CurrentEvent != null && st.CurrentEvent.Id == 61001, "上场（03 篇《演出顺序规则》）：**由事件的 `npc_id` 带出演员**，台上是抽到的那件事");
         Check(st.Budget == 400, $"预算读事件（`event.budget` 400，现在 {st.Budget}）——**不在人身上**");
@@ -824,9 +825,11 @@ public class AppBootstrap : MonoBehaviour
 
         // ⑦ 赶走 → 台面清空 → 可以结束营业
         scr.ClickLeave();
-        Check(scr.LeftCountNow == 0, "赶走后：当前客人归 0（这位已结束交易）");
+        Check(scr.LeftCountNow == 3, "赶走后：当前客人 4 → 3（这位已结束交易）");
         Check(hide.Zone == hide.Origin || hide.Zone == Zone.Floor, "离场：台面上的货退回原处");
-        Check(scr.CanCloseNow, "客人全部接待过（已离场）：【结束营业】解锁（本人 2026-12-09）");
+        // 第 1 天有 4 位（等级 1 的区间），**把剩下的都接待走**才能结业——走的是正常规则，不是特判
+        for (var i = 0; i < 6 && !scr.CanCloseNow; i++) { scr.ClickNext(); scr.ClickLeave(); }
+        Check(scr.CanCloseNow, "客人全部接待过（4 位都走了）：【结束营业】解锁（本人 2026-12-09）");
         scr.ClickShop();
         Check(scr.ModeNow == CounterScreen.Mode.Closed, "解锁后手动点【结束营业】：回到未开业");
 
@@ -865,6 +868,8 @@ public class AppBootstrap : MonoBehaviour
             scr.Discard(doomed);
             Check(scr.TrashCount >= 1, $"睡前桶里有 {scr.TrashCount} 件（清空还没发生）");
         }
+        // 第 2 天按等级 2 抽 1~2 位：把还没接待完的送走，才结得了业（正常规则，不特判）
+        for (var i = 0; i < 8 && scr.ModeNow != CounterScreen.Mode.Closed && !scr.CanCloseNow; i++) { scr.ClickNext(); scr.ClickLeave(); }
         if (scr.ModeNow != CounterScreen.Mode.Closed) scr.ClickShop();      // 先结束营业，才睡得着
         scr.ClickSleep();
         Check(scr.TrashCount == 0, $"过夜：垃圾桶清空（现在 {scr.TrashCount} 件）");
@@ -872,7 +877,7 @@ public class AppBootstrap : MonoBehaviour
 
         // ⑭ 赠送流程（03 篇《赠送事件规则》，本人 2026-12-09）：第 3 天点名 61004「米拉送空瓶」（gift）
         scr.ClickShop();                                     // 开业（第 3 天）
-        Check(st.Today.Count == 1 && st.Today[0].Id == 61004, "赠送日：第 3 天抽到的是那件赠送（61004）");
+        Check(st.Today.Count >= 1 && st.Today[0].Id == 61004, "赠送日：第 3 天排在最前的是那件赠送（61004，`fixed_days=3` ＋ `priority=90`）");
         scr.ClickNext();
         Check(st.CurrentEvent != null && st.CurrentEvent.TradeKind == "gift", "赠送：台上这件事的形态是 gift");
         Check(st.Items.Find(i => i.Def != null && i.Def.Id == 30014 && i.Zone == Zone.Counter) != null,

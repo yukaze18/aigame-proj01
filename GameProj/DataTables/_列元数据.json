@@ -1,83 +1,5 @@
 {
   "tables": {
-    "day": {
-      "cn": "每日构成表",
-      "columns": [
-        {
-          "col": 0,
-          "field": "id",
-          "cn": "编号（号段 62）",
-          "type": "int",
-          "elem": null,
-          "key": 1
-        },
-        {
-          "col": 1,
-          "field": "day_no",
-          "cn": "第几天（含第 1 天）",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 2,
-          "field": "random_min",
-          "cn": "随机池抽几件",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 3,
-          "field": "random_max",
-          "cn": "随机池抽几件（上限）",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 4,
-          "field": "attract_min",
-          "cn": "吸引池抽几件",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 5,
-          "field": "attract_max",
-          "cn": "吸引池抽几件（上限）",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 6,
-          "field": "force_event_ids",
-          "cn": "今天点名必出的事件 event.id",
-          "type": "array",
-          "elem": "int",
-          "key": 0
-        },
-        {
-          "col": 7,
-          "field": "event_pool_ids",
-          "cn": "可抽的事件池 event.id（留空＝表里全部）",
-          "type": "array",
-          "elem": "int",
-          "key": 0
-        },
-        {
-          "col": 8,
-          "field": "rent_id",
-          "cn": "对应房租 rent.id",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        }
-      ],
-      "rows": 20
-    },
     "event": {
       "cn": "事件表（一次到访）",
       "columns": [
@@ -282,7 +204,45 @@
           "key": 0
         }
       ],
-      "rows": 5
+      "rows": 6
+    },
+    "global": {
+      "cn": "全局参数表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "参数名（如 rent_base）",
+          "type": "string",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "value",
+          "cn": "值（统一存字符串，按 type 解析）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "type",
+          "cn": "int／float／string",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 4
     },
     "item": {
       "cn": "物品表",
@@ -583,6 +543,84 @@
         }
       ],
       "rows": 8
+    },
+    "level": {
+      "cn": "店铺等级表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "编号（号段 62）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "level_no",
+          "cn": "店铺等级（1、2、3…）——字段名不能叫 level：与类名 Level 同名",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "day_from",
+          "cn": "**从第几天起**是这个等级（今天 ≤ 天 的最大那一行生效）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "guests_min",
+          "cn": "本等级·**随机散客**最少几位",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "guests_max",
+          "cn": "本等级·随机散客最多几位",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "attract_min",
+          "cn": "本等级·**吸引客**最少几位（玩家没把招牌/展示经营好就是 0）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "attract_max",
+          "cn": "本等级·吸引客最多几位",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "budget_bonus",
+          "cn": "本等级给来客预算的加成（0.15＝+15%；先留空）",
+          "type": "float",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 4
     },
     "npc": {
       "cn": "人物表",

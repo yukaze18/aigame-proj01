@@ -10,11 +10,11 @@
     },
     {
       "id": 21002,
-      "name": "拾荒客",
-      "en_name": "scavenger",
+      "name": "乞丐老人",
+      "en_name": "beggar",
       "art": "",
       "art_variants": [],
-      "desc": "只卖货给玩家、不买东西的客人"
+      "desc": "只卖货给玩家、不买东西的乞丐老人"
     },
     {
       "id": 21003,
