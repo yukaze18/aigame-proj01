@@ -18,6 +18,12 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# 控制台可能是 GBK：固定 stdout 为 UTF-8，否则 print 里的 ✓／中文会抛 UnicodeEncodeError（2026-12-10 踩过）
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
 TABLE_DIR = os.path.join(ROOT, "GameProj", "DataTables")   # ★ 一个表一个 xlsx
 CATALOG = os.path.join(TABLE_DIR, "目录.xlsx")               # 检索用的目录
 HEADER_ROWS = 5

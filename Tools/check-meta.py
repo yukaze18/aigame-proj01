@@ -24,6 +24,13 @@
 """
 import argparse, glob, os, re, shutil, subprocess, sys, time
 
+# 控制台可能是 GBK（checkin.ps1 里就是直接 `python Tools/check-meta.py`）：把 stdout 固定成 UTF-8，
+# 否则 print 里的 ✅／中文会让脚本抛 UnicodeEncodeError、**退出码非零**，checkin 就会误报"资源进不了游戏"（2026-12-10 踩过）
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "GameProj", "Assets")
 ART = os.path.join(ASSETS, "Resources", "Art")
