@@ -112,5 +112,24 @@ namespace Game.EditorTools
             Object.DestroyImmediate(go);
             Debug.Log("[ProjectTools] SmokeCheck 通过：表读到了、界面建起来了");
         }
+
+        /// <summary>
+        /// **只做导入**（命令行用，配合 `Tools/check-meta.py --fix`）：
+        /// 刷新资源库、让引擎为缺失/损坏的 `.meta` **重新生成**，然后保存。
+        ///
+        /// 为什么需要它：**`.meta` 是引擎生成的产物，不能手写／复制**。
+        /// 2026-12-10 实测：手写的 guid（32 字节随机 → base64，**44 字符**）不被接受，
+        /// 因为本引擎的 guid 是 **56 字符**；构建日志只会淡淡写一句
+        /// `does not have a valid GUID ... will be ignored`，
+        /// 结果是**那张图被整个忽略、`Resources.Load` 返回 null、立绘在游戏里不显示**。
+        /// 修法＝删掉那个 `.meta` 再跑这一条（`PixelArtImporter` 会自动套好导入设置）。
+        /// </summary>
+        [MenuItem("项目/只导入资源（修 .meta）")]
+        public static void ImportAssets()
+        {
+            AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[ProjectTools] 资源已导入并保存：缺失/损坏的 .meta 由引擎重新生成");
+        }
     }
 }

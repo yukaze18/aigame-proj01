@@ -17,6 +17,11 @@
 #
 # 安全边界：只用 add / commit / push / fetch。
 #           不碰 push --force、reset --hard、clean -fd。
+#
+# ★ 本文件是 **UTF-8 带 BOM**（必须有）—— 2026-12-10 踩过：用编辑工具改完本文件，
+#   BOM 丢了，Windows PowerShell 5.1 就把中文按 ANSI 解，报出**莫名其妙的语法错**
+#   （例："The '<' operator is reserved for future use." / "Unexpected token '}'"）。
+#   改完请确认 BOM 还在（首三字节 EF BB BF），丢了就补回来。
 # ============================================================
 
 [CmdletBinding()]
@@ -187,6 +192,29 @@ if (Test-Path -LiteralPath $ArtSyncDir) {
     Write-Host "`n坚果云资源目录存在：$ArtSyncDir"
 } else {
     Write-Host "`n坚果云资源目录还不存在：$ArtSyncDir（尚未启用资源分离时属正常）"
+}
+
+# ============================================================
+Step '补充 .meta 体检（**别手写 .meta**）'
+
+# 为什么有这一条（本人 2026-12-10：meta 老出问题）：.meta 是**引擎生成的产物**，
+# 手写／从别的文件复制会让 guid 无效，而失败是**静默的** —— 构建日志只淡淡写一句
+# "does not have a valid GUID ... will be ignored"，结果是那张图被整个忽略、
+# Resources.Load 返回 null、立绘在游戏里不显示。这里只提醒、不阻断提交。
+$metaTool = Join-Path $repoRoot 'Tools\check-meta.py'
+if (Test-Path -LiteralPath $metaTool) {
+    if (Get-Command python -ErrorAction SilentlyContinue) {
+        & python $metaTool
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host ''
+            Write-Host '  !! 上面那些资源**进不了游戏**（图会被引擎忽略）。修法：python Tools/check-meta.py --fix' -ForegroundColor Yellow
+            Write-Host '     （它会：坏 meta 先存证 → 删掉 → 叫引擎重新导入生成 → 复验；实测只要几秒）' -ForegroundColor Yellow
+        }
+    } else {
+        Write-Host '  跳过：找不到 python。' -ForegroundColor Yellow
+    }
+} else {
+    Write-Host '  跳过：没有 Tools\check-meta.py。'
 }
 
 # ============================================================
