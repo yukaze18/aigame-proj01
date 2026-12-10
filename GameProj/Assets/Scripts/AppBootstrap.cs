@@ -169,6 +169,10 @@ public class AppBootstrap : MonoBehaviour
         Check(scr.NpcShelfCount == 0, "开业前：NPC 物品柜台是空的");
         scr.ClickShop();
         Check(scr.ModeNow == CounterScreen.Mode.None, "开业后：台面空 →「无可交易」");
+        // 状态卡**实时**（本人 2026-12-10 指出原来写死"星期三 · 12月3日"）：第 1 天＝周一，距交租 6 天
+        Check(scr.CardDayNow.Contains("第 1 天") && scr.CardDayNow.Contains("周一"),
+              $"状态卡：第 N 天 ＋ 星期几 ＋ 日期 都是实时的（现在＝{scr.CardDayNow}）");
+        Check(scr.CardRentNow.Contains("6 天"), $"状态卡：距交租按 `global.rent_period_days` 算（现在＝{scr.CardRentNow}）");
         Check(scr.LeftTextNow.Contains("4"), "开业那一刻：当前客人才有数（现在＝**4 位**）");
         Check(st.Today.Count == 4 && st.Today[0].Id == 61001,
               "开业抽取：**第 1 天 4 位** ＝ 等级 1 的区间（3 位散客）＋ 米拉必出（`fixed_days=1`）——**没有首日特判**");
@@ -873,6 +877,8 @@ public class AppBootstrap : MonoBehaviour
         if (scr.ModeNow != CounterScreen.Mode.Closed) scr.ClickShop();      // 先结束营业，才睡得着
         scr.ClickSleep();
         Check(scr.TrashCount == 0, $"过夜：垃圾桶清空（现在 {scr.TrashCount} 件）");
+        Check(scr.CardDayNow.Contains("第 3 天") && scr.CardDayNow.Contains("周三"),
+              $"跨天：状态卡跟着变（现在＝{scr.CardDayNow}）");
         if (doomed != null) Check(!st.Items.Contains(doomed), "过夜清空＝那件真的从状态里移除（不可取回）");
 
         // ⑭ 赠送流程（03 篇《赠送事件规则》，本人 2026-12-09）：第 3 天点名 61004「米拉送空瓶」（gift）

@@ -230,6 +230,24 @@ namespace Game.Core
             return placed;
         }
 
+        /// <summary>今天是星期几（**第 1 天 ＝ 周一**：这样第 7／14／21 天正好是**周日＝收租日**，与房租口径自洽）</summary>
+        public string WeekdayCn()
+        {
+            var names = new[] { "周一", "周二", "周三", "周四", "周五", "周六", "周日" };
+            return names[((Day - 1) % 7 + 7) % 7];
+        }
+
+        /// <summary>下一次收租是第几天（周期读 `global.rent_period_days`，默认 7）。</summary>
+        public int NextRentDay()
+        {
+            var p = Tables.GInt("rent_period_days", 7);
+            if (p <= 0) p = 7;
+            return ((Day - 1) / p + 1) * p;
+        }
+
+        /// <summary>距下一次收租还有几天（当天就是收租日 ＝ 0）。</summary>
+        public int DaysUntilRent() => NextRentDay() - Day;
+
         /// <summary>过夜：清掉今天的计划（**次日【开业】再抽**）。</summary>
         public void ResetDay()
         {

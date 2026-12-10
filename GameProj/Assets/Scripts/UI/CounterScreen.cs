@@ -22,6 +22,8 @@ namespace Game.UI
         Image _panel;
         Text _npcName, _modeBar, _needs, _totalLabel, _totalValue, _totalNote;
         Text _shopBtnLabel, _leftCount, _cardMoney, _bubble, _totalNum;
+        /// <summary>状态卡上的两行（**实时刷新**：第 N 天 · 星期几 · 日期 ／ 距交租还有 X 天）</summary>
+        Text _cardDay, _cardRent;
         Button _shopBtn, _tpBtn, _tpOpen, _btnDialog, _btnLeave;
         readonly List<GameObject> _dynamic = new List<GameObject>();
         readonly Dictionary<int, RectTransform> _itemViews = new Dictionary<int, RectTransform>();
@@ -268,9 +270,9 @@ namespace Game.UI
                             new Vector2(c.X + 14f, c.Y + 12f), new Vector2(c.W - 28f, 22f));
                 _cardMoney = UiKit.Label(_root, "card-money", "0 μ", UiSkin.ThemePx("font_size_name", 21), fg,
                                          new Vector2(c.X + 14f, c.Y + 36f), new Vector2(c.W - 28f, 30f));
-                UiKit.Label(_root, "card-day", Tables.T("card_day", "第 1 天"), UiSkin.ThemePx("font_size_small", 15), fg,
+                _cardDay = UiKit.Label(_root, "card-day", "第 1 天 · 周一", UiSkin.ThemePx("font_size_small", 15), fg,
                             new Vector2(c.X + 14f, c.Y + 76f), new Vector2(c.W - 28f, 22f));
-                UiKit.Label(_root, "card-rent", Tables.T("card_rent", "距交租还有 4 天"), UiSkin.ThemePx("font_size_small", 15), fg,
+                _cardRent = UiKit.Label(_root, "card-rent", "距交租还有 6 天", UiSkin.ThemePx("font_size_small", 15), fg,
                             new Vector2(c.X + 14f, c.Y + 102f), new Vector2(c.W - 28f, 22f));
             }
 
@@ -1381,6 +1383,15 @@ namespace Game.UI
             if (_panel != null) _panel.gameObject.SetActive(PanelOpen);
             if (_tpOpenBtn != null) _tpOpenBtn.gameObject.SetActive(!PanelOpen);
             if (_cardMoney != null) _cardMoney.text = _state.Cash.ToString("N0") + " μ";
+            // **状态卡实时刷新**（本人 2026-12-10 指出：原来是写死的"星期三 · 12月3日"）：
+            // 第 N 天 · 星期几 · 日期；第 1 天＝周一，所以第 7／14／21 天是周日＝收租日
+            if (_cardDay != null)
+                _cardDay.text = $"第 {_state.Day} 天 · {_state.WeekdayCn()} · 12月{_state.Day}日";
+            if (_cardRent != null)
+            {
+                var dRent = _state.DaysUntilRent();
+                _cardRent.text = dRent <= 0 ? "今天交租" : $"距交租还有 {dRent} 天";
+            }
             RebuildPanelList(mode);
 
             _shopBtnLabel.text = _state.Opened ? Tables.T("close_shop", "结束营业") : Tables.T("open_shop", "开业");
@@ -1991,6 +2002,11 @@ namespace Game.UI
 
         /// <summary>飘字当前显示的原文（自测用：验「收到了〈人名〉赠送的〈物品名〉」）。</summary>
         public string ToastNow => _toastText != null ? _toastText.text : "";
+
+        /// <summary>状态卡上的"第 N 天 · 星期几 · 日期"（自测用）。</summary>
+        public string CardDayNow => _cardDay != null ? _cardDay.text : "";
+        /// <summary>状态卡上的"距交租还有 X 天"（自测用）。</summary>
+        public string CardRentNow => _cardRent != null ? _cardRent.text : "";
 
         /// <summary>每帧由输入层调用：飘字到期就收（**界面上真的能看见飘字**）。</summary>
         public void TickOverlays()

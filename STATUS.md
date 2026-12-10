@@ -330,7 +330,7 @@
 
 ## 二·五、**下一个对话从这里接**（2026-12-04 收尾）
 
-### ★ 2026-12-10 进行中：**03 篇事件系统第六批 · 引擎侧十九批已落地（`-selftest` 205 PASS · 0 FAIL）**
+### ★ 2026-12-10 进行中：**03 篇事件系统第七批 · 引擎侧二十批已落地（`-selftest` 208 PASS · 0 FAIL）**
 
 > 这段是**中途记录**（收工记录在下面的"这一轮…"）；换对话时**这一段优先**。
 
@@ -357,6 +357,7 @@
 | 十六 | **两条实机 bug（本人 12-10 报）**：① **把 NPC 的货搬上台面又放回去，被误标成"他刚买走的"、再也上不了台面** → 根因：`MoveItem` 只要搬进他的柜台就打 `Tag="买走"`；改成**只有"结算卖出"那一条路**打这个标记；② **米拉上场时正式立绘与剪影占位同框** → 根因：`Refresh()` 无条件点亮占位部件；加 `_portraitRealArt`（没立绘的演员照旧用剪影）。新增 **5 条断言** | `-selftest 197 PASS` |
 | 十七 | **期望支持大类／细类（本人 12-10 定）**：`event` 加 **`want_kind`（填 `item.kind` 的值）／`want_sub_kind`（填 `item.sub_kind` 的值）**，**可只配大类、也可只配细类**；四项（tags／ids／kind／sub_kind）**命中任一即算他要的**；`IsWanted` 一并判、面板需求标签列出「大类「material」」这类字样。种子演示两种用法：散客 `want_kind=material`、拾荒客 `want_sub_kind=antique`。**踩坑**：我第一版把 `want_sub_kind` 填成了 `material`（那是 **kind** 的值、不是细类的值），自测立刻 FAIL 抓出来——细类的真值是 `antique`／`relic` | `-selftest 198 PASS` |
 | 十九 | **`day` 表删掉 → 替换「店铺等级」＋房租参数化（本人 2026-12-10）**：① 删 `day.xlsx`（+ 生成物/`.meta`）与代码里的 `Days/DayRow`；② **新建 `level`（4 行：`day_from` ＋ 随机散客区间 ＋ 吸引客区间 ＋ 预算加成）**——**一行一个等级，不是一天一行**；③ **新建 `global`**（`run_days`／`rent_base`／`rent_growth`／`rent_period_days`＝房租**常量＋初始＋递增比例**），`rent` 表**不建**；④ `Scheduler` 改成"等级查表 → 两个池各抽区间"；`force_event_ids`／`event_pool_ids` 退休（"某天必须发生的事"用 `event.fixed_days`）；⑤ **首日 4 位＝等级 1 的 3 位散客 ＋ 米拉 `fixed_days={1}`，零特判**；⑥ **修实现坑**：同一演员会被抽两次、最后去重少一位 → 选中即剔同演员候选 | `-selftest 205 PASS` |
+| 二十 | **状态卡实时化（本人 12-10 指出"每天都是星期三"）**：`card_day`／`card_rent` 原来是**写死的文案**，现在 `Refresh` 里实时算——**第 N 天 · 星期几 · 12月N日** ＋ **距交租还有 X 天**（周期读 `global.rent_period_days`；当天收租显示"今天交租"）。**第 1 天＝周一**，于是第 7／14／21 天正好是**周日＝收租日**（与房租口径自洽）。**跨天与垃圾桶清空本来就是好的**（`Day++`／`ClearTrash` 在跑、自测有断言），这次补的是**显示与提示**；顺带删掉两句死文案（ui_text 76 → 74 行）。截图 [`_linkcheck/03-day-card.png`](_linkcheck/03-day-card.png)（卡上：`第 1 天 · 周一 · 12月1日` ／ `距交租还有 6 天`，右上角 `4 客人`） | `-selftest 208 PASS` |
 | 十八 | **只用 item 自己的字段（本人 12-10 定："kind subkind tag 有必要这么多吗"）**：① 删 **`item.sub_kind`**——宝物细类 `antique`／`relic` **并进 `item.tags`**（原来长剑/附魔石/皮甲的 `sub_kind` 本就与 tags 重复，直接去掉）；② 删 **`event.want_sub_kind`**（细类改用 `want_tags`）；③ 删 **`event.kind`**（与 `source` 重复、没人读）；④ 删 **`npc.kind`／`npc.sub_kind`**（没人读）；⑤ **`item.tags` 列挪到 `kind` 之后**。代码同步：`ItemRules`（容器收容／附魔对象的匹配去掉 SubKind）、`IsWanted`、需求标签；生成器同步。**模块分工现在写死**：`kind`＝分类（一件一个）／`tags`＝可重叠用途 | `-selftest 198 PASS` |
 
 **四批全部落地，目标清单 ①–⑩ 已完成**（验证：引擎 `-selftest` **129 PASS · 0 FAIL**；原型 `01＝76`／`02＝241` 全过，都是本人复跑过的）。
@@ -928,6 +929,7 @@ powershell -ExecutionPolicy Bypass -File .\Tools\checkin.ps1
 | 2026-12-09 | **赠送流程落地（03 篇《赠送事件规则》）**（本人："继续做了"） | 赠品标 `GiftPending` → **交付搬到交易柜台 ＋ 飘字**"收到了〈人名〉赠送的〈物品名〉"；**台面放不下就先挂在他的柜台，腾出空位立刻挪**；**"到来即交付"是权宜**（对话篇未落地，那时改成"台词播完那一刻"）；自测 **187 → 192 PASS** |
 | 2026-12-10 | **导表工具做成"双击就跑"**（本人要求）：新增 **[`GameProj/DataTables/导表.bat`](GameProj/DataTables/导表.bat)** | 双击＝在仓库根跑 `python Tools/export-tables.py`（它自己 `cd` 到仓库根、设好 `PYTHONIOENCODING=utf-8`），跑完停在窗口看结果；`set NOPAUSE=1` 可跳过等待。**踩坑记一笔**：.bat **正文只能 ASCII**——cmd 按控制台码页解析，我第一版把中文写进正文，`）`／`，` 被当成命令分隔符，脚本直接炸；中文只留在**文件名**里。实测 9 张表全过 |
 | 2026-12-10 | **只用 item 自己的字段，把多余的维度砍掉**（本人："kind subkind tag 有必要这么多吗"）——① 删 **`item.sub_kind`**，宝物细类（`antique`／`relic`）**并进 `item.tags`**；② 删 **`event.want_sub_kind`**（细类改用 `want_tags`）；③ 删 **`event.kind`**（与 `source` 重复，没人读）；④ 删 **`npc.kind`／`npc.sub_kind`**（没人读） | 现在三者的分工写死：**`kind`＝分类（一件只有一个）／`tags`＝可重叠的用途（magic・weapon・armor・medicine・antique・relic）**；`item.tags` 列**挪到 `kind` 之后**。改动落点：[表结构](GameProj/DataTables/表结构.md)、[02 篇](策划/功能文档/02-物品系统与背包·储藏区.md)（收容/附魔的匹配口径）、[03 篇](策划/功能文档/03-营业流程与事件抽取.md)（期望与字典）、[01 篇](策划/功能文档/01-店铺与交易.md)《顾客偏好规则》三选一、[生成器](Tools/init-tables-xlsx.py)、代码 `ItemRules`／`DemoState`／`NeedsText`；自测 **198 PASS** |
+| 2026-12-10 | **状态卡实时：第 N 天 · 星期几 · 日期 ＋ 距交租 X 天**（本人指出"每天都是星期三"） | 原来那两行是 `ui_text` 里的**死文案**；改成 `Refresh` 里算。**第 1 天定为周一**——第 7／14／21 天就是**周日**，与"每周日收租"自洽。**跨天与垃圾桶清空本来就实现了**（`Day++`、`ClearTrash`、自测有断言），这次补的是**显示与提示** |
 | 2026-12-10 | **`day` 表删掉，改成「店铺等级」（本人）**："人数直接和店铺等级挂钩，配区间" | `day` 整表删除；`force_event_ids`／`event_pool_ids` 退休（"某天必须发生的事"改用 `event.fixed_days`）。新表 **`level`**：**一行一个等级**（`day_from` ＋ 随机散客区间 ＋ 吸引客区间 ＋ 预算加成）。**首日 4 位不用特判**：等级 1 给 3 位散客 ＋ 米拉 `fixed_days={1}`——"**不要老是想着特殊处理某种规则**"（本人原话） |
 | 2026-12-10 | **「店铺吸引力」删掉**（本人："吸引力感觉可以去掉了"）——来客人数只看店铺等级 | 落点：[01 篇《店铺吸引力规则》](策划/功能文档/01-店铺与交易.md) 整节删（留一句指路）、[功能架构](策划/功能架构.md) SY-18／§八 第 3 条、[03 篇](策划/功能文档/03-营业流程与事件抽取.md) 抽取规则 |
 | 2026-12-10 | **房租＝常量＋初始＋递增比例**，进 `global`（本人） | `rent_base`／`rent_growth`／`rent_period_days`；**`rent` 表不建**（[表结构 §3.18](GameProj/DataTables/表结构.md) 已改成"不建"） |
