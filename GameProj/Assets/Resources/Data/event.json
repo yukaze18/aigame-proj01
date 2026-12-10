@@ -123,6 +123,34 @@
       "dialogue_broke": 0,
       "dialogue_leave": 0,
       "desc": "赠送：流程在下一批接"
+    },
+    {
+      "id": 61005,
+      "trade_kind": "sell",
+      "source": "random",
+      "name": "露恩卖旧护符",
+      "priority": 0,
+      "weight": 10,
+      "cond_day_min": 2,
+      "cond_day_max": 20,
+      "cond_flag": "",
+      "fixed_days": [],
+      "npc_id": 21004,
+      "item_ids": [
+        30012
+      ],
+      "budget": 300,
+      "want_tags": [],
+      "want_item_ids": [],
+      "want_kind": "",
+      "want_rate": 1.0,
+      "leave_on_broke": 0,
+      "cap": 0,
+      "dialogue_arrive": 0,
+      "dialogue_dealt": 0,
+      "dialogue_broke": 0,
+      "dialogue_leave": 0,
+      "desc": "随机池：她带一件带了几百年的旧护符来卖（剧情可让她前后换包：切成 lune_bag_dark）"
     }
   ]
 }
