@@ -26,6 +26,8 @@
       "want_item_ids": [
         30003
       ],
+      "want_kind": "",
+      "want_sub_kind": "",
       "want_rate": 1.0,
       "leave_on_broke": 0,
       "cap": 0,
@@ -54,6 +56,8 @@
         "medicine"
       ],
       "want_item_ids": [],
+      "want_kind": "material",
+      "want_sub_kind": "",
       "want_rate": 1.0,
       "leave_on_broke": 0,
       "cap": 0,
@@ -84,6 +88,8 @@
         "medicine"
       ],
       "want_item_ids": [],
+      "want_kind": "",
+      "want_sub_kind": "antique",
       "want_rate": 1.0,
       "leave_on_broke": 0,
       "cap": 0,
@@ -112,6 +118,8 @@
       "budget": 0,
       "want_tags": [],
       "want_item_ids": [],
+      "want_kind": "",
+      "want_sub_kind": "",
       "want_rate": 1.0,
       "leave_on_broke": 0,
       "cap": 0,

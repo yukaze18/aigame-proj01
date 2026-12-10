@@ -211,6 +211,22 @@
         },
         {
           "col": 16,
+          "field": "want_kind",
+          "cn": "期望购买的大类（如 treasure／material；留空＝不限）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 17,
+          "field": "want_sub_kind",
+          "cn": "期望购买的细类（如 antique／relic；留空＝不限）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 18,
           "field": "want_rate",
           "cn": "需求倍率（价格 ③ 层，可以为负）",
           "type": "float",
@@ -218,7 +234,7 @@
           "key": 0
         },
         {
-          "col": 17,
+          "col": 19,
           "field": "leave_on_broke",
           "cn": "预算归零时是否立刻离开（0/1）",
           "type": "int",
@@ -226,7 +242,7 @@
           "key": 0
         },
         {
-          "col": 18,
+          "col": 20,
           "field": "cap",
           "cn": "整局里最多演几次（留空＝不限）",
           "type": "int",
@@ -234,7 +250,7 @@
           "key": 0
         },
         {
-          "col": 19,
+          "col": 21,
           "field": "dialogue_arrive",
           "cn": "到来对话 dialogue.id",
           "type": "int",
@@ -242,7 +258,7 @@
           "key": 0
         },
         {
-          "col": 20,
+          "col": 22,
           "field": "dialogue_dealt",
           "cn": "完成 1 次交易后对话 dialogue.id",
           "type": "int",
@@ -250,7 +266,7 @@
           "key": 0
         },
         {
-          "col": 21,
+          "col": 23,
           "field": "dialogue_broke",
           "cn": "预算用完后对话 dialogue.id",
           "type": "int",
@@ -258,7 +274,7 @@
           "key": 0
         },
         {
-          "col": 22,
+          "col": 24,
           "field": "dialogue_leave",
           "cn": "离开时对话 dialogue.id",
           "type": "int",
@@ -266,7 +282,7 @@
           "key": 0
         },
         {
-          "col": 23,
+          "col": 25,
           "field": "desc",
           "cn": "说明",
           "type": "string",

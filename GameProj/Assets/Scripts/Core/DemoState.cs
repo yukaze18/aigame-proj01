@@ -78,6 +78,10 @@ namespace Game.Core
         public readonly HashSet<string> Flags = new HashSet<string>();
         /// <summary>每件事整局演了几次（`event.cap` 按它判）</summary>
         public readonly Dictionary<int, int> EventPlays = new Dictionary<int, int>();
+        /// <summary>这次到访的期望：**大类**（`event.want_kind`，如 treasure；留空＝不限）——本人 2026-12-10</summary>
+        public string WantKind = "";
+        /// <summary>这次到访的期望：**细类**（`event.want_sub_kind`，如 antique；留空＝不限）——本人 2026-12-10</summary>
+        public string WantSubKind = "";
         /// <summary>这次到访的偏好：标签 ＋ 点名物品（可多项，命中任一即算）——真实来源是 `event` 表</summary>
         public List<string> WantTags = new List<string>();
         public List<int> WantItemIds = new List<int>();
@@ -138,6 +142,9 @@ namespace Game.Core
         {
             if (it?.Def == null) return false;
             if (WantItemIds.Contains(it.Def.Id)) return true;
+            // **期望可以配大类、也可以只配细类**（本人 2026-12-10）：命中任一即算他要的
+            if (!string.IsNullOrEmpty(WantKind) && it.Def.Kind == WantKind) return true;
+            if (!string.IsNullOrEmpty(WantSubKind) && it.Def.SubKind == WantSubKind) return true;
             // 标签命中（`item.tags` 可重叠多类）——本人 2026-12-07：偏好按标签判，不再按 kind 粗对
             foreach (var tag in WantTags)
                 if (ItemRules.HasTag(it.Def, tag)) return true;
@@ -180,6 +187,10 @@ namespace Game.Core
             CustomerPresent = false;
             CustomersDone = 0;
             CustomersToday = Today.Count;
+            WantTags.Clear();
+            WantItemIds.Clear();
+            WantKind = "";
+            WantSubKind = "";
             return Today.Count;
         }
 
@@ -197,6 +208,8 @@ namespace Game.Core
             Budget = e.Budget;
             WantTags = new List<string>(e.WantTags);
             WantItemIds = new List<int>(e.WantItemIds);
+            WantKind = e.WantKind ?? "";
+            WantSubKind = e.WantSubKind ?? "";
             EventPlays[e.Id] = (EventPlays.TryGetValue(e.Id, out var c) ? c : 0) + 1;
             return e;
         }
