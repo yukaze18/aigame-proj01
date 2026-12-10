@@ -90,5 +90,38 @@ namespace Game.UI
             var t = btn.GetComponentInChildren<Text>();
             if (t != null) t.text = text;
         }
+
+        static Sprite _roundRect;
+
+        /// <summary>
+        /// **程序生成的圆角矩形**（9 宫格，白色，靠 Image.color 上色）——给标签做底框用，不依赖美术资源。
+        /// 半径 8、贴图 32×32、边缘抗锯齿；用法：`img.sprite = UiKit.RoundRect(); img.type = Image.Type.Sliced;`
+        /// </summary>
+        public static Sprite RoundRect()
+        {
+            if (_roundRect != null) return _roundRect;
+            const int S = 32, R = 8;
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            for (var y = 0; y < S; y++)
+                for (var x = 0; x < S; x++)
+                {
+                    var dx = x < R ? R - x - 0.5f : (x >= S - R ? x - (S - R) + 0.5f : 0f);
+                    var dy = y < R ? R - y - 0.5f : (y >= S - R ? y - (S - R) + 0.5f : 0f);
+                    if (dx <= 0f || dy <= 0f) { tex.SetPixel(x, y, new Color(1f, 1f, 1f, 1f)); continue; }
+                    var d = Mathf.Sqrt(dx * dx + dy * dy);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(R - d + 0.5f)));
+                }
+            tex.Apply();
+            _roundRect = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f, 0,
+                                       SpriteMeshType.FullRect, new Vector4(R, R, R, R));
+            return _roundRect;
+        }
+
+        /// <summary>底色上该用白字还是黑字（够亮就用深色字）。</summary>
+        public static Color InkOn(Color bg)
+        {
+            var l = 0.299f * bg.r + 0.587f * bg.g + 0.114f * bg.b;
+            return l > 0.62f ? new Color(0.12f, 0.11f, 0.10f) : Color.white;
+        }
     }
 }

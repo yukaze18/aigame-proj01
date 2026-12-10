@@ -140,11 +140,11 @@ namespace Game.UI
                 UiKit.Panel(pt, "mode-bar", new Vector2(22f, 48f), new Vector2(p.W - 44f, 34f), "mode_bar_bg", new Color(0.25f, 0.23f, 0.2f));
                 _modeBar = UiKit.Label(pt, "mode-text", "-", UiSkin.ThemePx("font_size_base", 17), UiSkin.ThemeColor("mode_bar_fg", Color.white),
                                        new Vector2(22f, 48f), new Vector2(p.W - 44f, 34f), TextAnchor.MiddleCenter);
-                _needs = UiKit.Label(pt, "needs", "", UiSkin.ThemePx("font_size_small", 15), Ink(),
-                                     new Vector2(22f, 86f), new Vector2(p.W - 44f, 42f));
-                _needs.supportRichText = true;            // 标签用 <color> 上色（tag_color 表给色）
-                UiKit.Panel(pt, "list-bg", new Vector2(22f, 132f), new Vector2(p.W - 44f, 336f), "list_bg", new Color(0.87f, 0.82f, 0.71f));
-                _listView = UiKit.Rect(pt, "list-view", new Vector2(22f, 132f), new Vector2(p.W - 44f, 336f), new Vector2(0f, 1f));
+                _wantRow = UiKit.Rect(pt, "want-row", new Vector2(22f, 84f), new Vector2(p.W - 44f, 24f), new Vector2(0f, 1f));
+                _rejectRow = UiKit.Rect(pt, "reject-row", new Vector2(22f, 110f), new Vector2(p.W - 44f, 24f), new Vector2(0f, 1f));
+                _rejectRow.gameObject.SetActive(false);
+                UiKit.Panel(pt, "list-bg", new Vector2(22f, 140f), new Vector2(p.W - 44f, 328f), "list_bg", new Color(0.87f, 0.82f, 0.71f));
+                _listView = UiKit.Rect(pt, "list-view", new Vector2(22f, 140f), new Vector2(p.W - 44f, 328f), new Vector2(0f, 1f));
                 _listView.gameObject.AddComponent<RectMask2D>();          // 超出就裁掉（可滚）
                 _listContent = UiKit.Rect(_listView, "list-content", Vector2.zero, new Vector2(p.W - 44f, 0f), new Vector2(0f, 1f));
                 _totalLabel = UiKit.Label(pt, "total-label", "-", UiSkin.ThemePx("font_size_base", 17), Ink(),
@@ -1351,7 +1351,7 @@ namespace Game.UI
             // 结果米拉的图上了之后剪影又冒出来，两张同框）
             foreach (var go in _portraitParts) if (go != null) go.SetActive(showNpc && !_portraitRealArt);
             _modeBar.text = ModeText(mode);
-            _needs.text = mode == Mode.Sell ? NeedsText() : "";
+            RebuildNeeds(mode);         // 想要／不要两行：纯色圆角底框的标签块（本人 2026-12-10）
 
             _totalLabel.text = Tables.T(mode == Mode.Buy ? "label_money" : "label_budget",
                                         mode == Mode.Buy ? "你的资金" : "顾客预算");
@@ -1561,34 +1561,89 @@ namespace Game.UI
                 }
         }
 
-        string Chip(string tag)
+        RectTransform _wantRow, _rejectRow;
+        string _needsSig = "\u0000";
+
+        /// <summary>一行里的一个"块"：标签＝有底框，物品名＝纯文字</summary>
+        sealed class ChipSpec { public string Text; public Color? Bg; }
+
+        Color TagColorOf(string tag, out string cn)
         {
-            var c = Tables.TagColorOf(tag);
-            var cn = c != null && !string.IsNullOrEmpty(c.Cn) ? c.Cn : tag;
-            var hex = c != null && !string.IsNullOrEmpty(c.Color) ? c.Color : "#8A8A7A";
-            return "<color=" + hex + ">【" + cn + "】</color>";
+            var row = Tables.TagColorOf(tag);
+            cn = row != null && !string.IsNullOrEmpty(row.Cn) ? row.Cn : tag;
+            var c = new Color(0.54f, 0.54f, 0.48f);
+            if (row != null && !string.IsNullOrEmpty(row.Color)) ColorUtility.TryParseHtmlString(row.Color, out c);
+            return c;
+        }
+
+        List<ChipSpec> ChipSpecs(List<string> tags, string kind, List<int> ids)
+        {
+            var list = new List<ChipSpec>();
+            foreach (var t in tags) { var c0 = TagColorOf(t, out var cn0); list.Add(new ChipSpec { Text = cn0, Bg = c0 }); }
+            if (!string.IsNullOrEmpty(kind)) { var c = TagColorOf(kind, out var cn1); list.Add(new ChipSpec { Text = cn1, Bg = c }); }
+            foreach (var id in ids) { var d = Tables.Item(id); if (d != null) list.Add(new ChipSpec { Text = d.Name, Bg = null }); }
+            return list;
         }
 
         /// <summary>
-        /// 面板上的两行（本人 2026-12-10）：**想要** 与 **不要**。
-        /// **标签＝【】＋表中颜色**（`tag_color`）；**物品名＝「」不带色**——两种形状一眼分得开。
-        /// 想要为空写「无」；**不要为空就整行不显示**。
+        /// 面板顶部两行（本人 2026-12-10）：**想要** 与 **不要**。
+        /// **标签＝纯色圆角底框 ＋ 对比色文字**（色与中文名读 `tag_color`）；**物品名＝「」纯文字、不带底框**。
+        /// 想要为空写「无」；**不要为空就整行隐藏**。
         /// </summary>
-        string NeedsText()
+        void RebuildNeeds(Mode mode)
         {
-            var want = new List<string>();
-            foreach (var t in _state.WantTags) want.Add(Chip(t));
-            if (!string.IsNullOrEmpty(_state.WantKind)) want.Add(Chip(_state.WantKind));
-            foreach (var id in _state.WantItemIds) { var d = Tables.Item(id); if (d != null) want.Add("「" + d.Name + "」"); }
+            if (_wantRow == null || _rejectRow == null) return;
+            var isSell = mode == Mode.Sell && _state.CurrentNpc != null;
+            var sig = isSell
+                ? string.Join(",", _state.WantTags) + "|" + _state.WantKind + "|" + string.Join(",", _state.WantItemIds) +
+                  "#" + string.Join(",", _state.RejectTags) + "|" + _state.RejectKind + "|" + string.Join(",", _state.RejectItemIds)
+                : "";
+            if (sig == _needsSig) return;
+            _needsSig = sig;
 
-            var reject = new List<string>();
-            foreach (var t in _state.RejectTags) reject.Add(Chip(t));
-            if (!string.IsNullOrEmpty(_state.RejectKind)) reject.Add(Chip(_state.RejectKind));
-            foreach (var id in _state.RejectItemIds) { var d = Tables.Item(id); if (d != null) reject.Add("「" + d.Name + "」"); }
+            foreach (Transform ch in _wantRow) Object.Destroy(ch.gameObject);
+            foreach (Transform ch in _rejectRow) Object.Destroy(ch.gameObject);
+            if (!isSell) { _wantRow.gameObject.SetActive(false); _rejectRow.gameObject.SetActive(false); return; }
 
-            var s = "想要：" + (want.Count == 0 ? "无" : string.Join(" ", want));
-            if (reject.Count > 0) s += "\n不要：" + string.Join(" ", reject);
-            return s;
+            var fs = Mathf.Max(12, UiSkin.ThemePx("font_size_small", 15) - 2);
+            var want = ChipSpecs(_state.WantTags, _state.WantKind, _state.WantItemIds);
+            var rej = ChipSpecs(_state.RejectTags, _state.RejectKind, _state.RejectItemIds);
+            BuildRow(_wantRow, "想要：", want, want.Count == 0 ? "无" : null, fs);
+            if (rej.Count > 0) BuildRow(_rejectRow, "不要：", rej, null, fs);
+            else _rejectRow.gameObject.SetActive(false);
+        }
+
+        void BuildRow(RectTransform row, string prefix, List<ChipSpec> chips, string emptyText, int fs)
+        {
+            row.gameObject.SetActive(true);
+            var x = 0f;
+            UiKit.Label(row, "prefix", prefix, fs, Ink(), new Vector2(0f, 0f), new Vector2(56f, 24f));
+            x += 54f;
+            if (emptyText != null)
+            {
+                UiKit.Label(row, "empty", emptyText, fs, Ink(), new Vector2(x, 0f), new Vector2(40f, 24f));
+                return;
+            }
+            foreach (var c in chips)
+            {
+                var w = c.Text.Length * fs * 0.95f + 14f;
+                if (c.Bg == null)                          // 物品名：纯文字，不带底框、不带色
+                {
+                    UiKit.Label(row, "name", "「" + c.Text + "」", fs, Ink(), new Vector2(x, 0f), new Vector2(w + 22f, 24f));
+                    x += w + 24f;
+                }
+                else                                       // 标签：纯色圆角底框 ＋ 对比色文字
+                {
+                    var bg = c.Bg.Value;
+                    var img = UiKit.Panel(row, "chip", new Vector2(x, 1f), new Vector2(w, 22f), "chip_bg", bg);
+                    img.sprite = UiKit.RoundRect();
+                    img.type = Image.Type.Sliced;
+                    UiKit.Label(img.transform, "t", c.Text, fs, UiKit.InkOn(bg),
+                                Vector2.zero, new Vector2(w, 22f), TextAnchor.MiddleCenter);
+                    x += w + 6f;
+                }
+                if (x > row.sizeDelta.x) break;
+            }
         }
 
         // ------------------------------------------------------------------ 规则（照 01 篇）
