@@ -8,9 +8,11 @@
       "priority": 90,
       "weight": 0,
       "cond_day_min": 1,
-      "cond_day_max": 2,
+      "cond_day_max": 1,
       "cond_flag": "",
-      "fixed_days": [],
+      "fixed_days": [
+        1
+      ],
       "npc_id": 21001,
       "item_ids": [
         30002,
@@ -42,7 +44,7 @@
       "name": "散客买货",
       "priority": 0,
       "weight": 10,
-      "cond_day_min": 2,
+      "cond_day_min": 1,
       "cond_day_max": 20,
       "cond_flag": "",
       "fixed_days": [],
@@ -70,7 +72,7 @@
       "name": "拾荒客卖兽皮",
       "priority": 0,
       "weight": 10,
-      "cond_day_min": 2,
+      "cond_day_min": 1,
       "cond_day_max": 20,
       "cond_flag": "",
       "fixed_days": [],

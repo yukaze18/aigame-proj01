@@ -10,7 +10,7 @@
   GameProj/DataTables/_列元数据.json                   所有表的列（字段名／中文名／类型／主键）——给工具与排查用
 
 格式错了就**报错退出**（写清 sheet / 行 / 列），不许静默跳过。
-用法：python Tools/export-tables.py
+用法：`python Tools/export-tables.py`　**（或直接双击 `GameProj/DataTables/导表.bat`）**
 """
 import json
 import os
