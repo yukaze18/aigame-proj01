@@ -176,6 +176,7 @@ public class AppBootstrap : MonoBehaviour
         Check(scr.NpcShelfCount == 0, "客人没来时：NPC 柜台仍然空着");
         scr.ClickNext();
         Check(scr.PortraitVisible, "点【下一位】：客人上场，立绘出现");
+        Check(!scr.PortraitPlaceholderVisible, "有正式立绘时**剪影占位不显示**（不与米拉同框）——本人 2026-12-10 修的 bug");
         Check(scr.LeftCountNow == 1, "点【下一位】后：当前客人 = 1（人在场上，也算在里面）");
         Check(scr.NpcShelfCount == 4, "客人上场：他的货摆上了 NPC 物品柜台（4 件）");
         Check(st.CurrentEvent != null && st.CurrentEvent.Id == 61001, "上场（03 篇《演出顺序规则》）：**由事件的 `npc_id` 带出演员**，台上是抽到的那件事");
@@ -234,7 +235,22 @@ public class AppBootstrap : MonoBehaviour
             scr.DragTo(scr.ZoneCenterScreen(Zone.Counter));
             scr.DropAt(scr.ZoneCenterScreen(Zone.Counter));
             Check(hide2.Zone == Zone.Counter, "拖到交易柜台放手：落格成功");
-            // 拖到一个不接它的地方（他刚买走的货不能再上台面）→ 应保持原位
+            // ⑮ **NPC 的货上过台面又放回去**：不能被当成"他刚买走的"（本人 2026-12-10 报的 bug）
+        var npcBack = st.Items.Find(i => i.Zone == Zone.Npc && i.Tag != "买走");
+        if (npcBack != null)
+        {
+            scr.QuickMove(npcBack);
+            Check(npcBack.Zone == Zone.Counter, "NPC 的货能上台面");
+            scr.QuickMove(npcBack);
+            Check(npcBack.Zone == Zone.Npc, "放回去：货回到他的柜台");
+            Check(npcBack.Tag != "买走", "**放回去不叫「他刚买走的」**（Tag 不是「买走」）——本人 2026-12-10 修的 bug");
+            scr.QuickMove(npcBack);
+            Check(npcBack.Zone == Zone.Counter, "放回去之后**还能再上台面**（没有被挡）");
+            scr.QuickMove(npcBack);
+        }
+        else Check(false, "找不到「没被买走」的 NPC 货（这条断言要先有客人上台）");
+
+        // 拖到一个不接它的地方（他刚买走的货不能再上台面）→ 应保持原位
             var npcSold = st.Items.Find(i => i.Zone == Zone.Npc && i.Tag == "买走");
             if (npcSold != null)
             {

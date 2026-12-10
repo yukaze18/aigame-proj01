@@ -33,6 +33,11 @@ namespace Game.UI
         int _prevStaged;
         int _budgetBefore;
         Image _portraitShape;
+        /// <summary>剪影占位是不是露着（自测用：**有正式立绘时不该露**——本人 2026-12-10 修的 bug）。</summary>
+        public bool PortraitPlaceholderVisible => _portraitParts.Exists(g => g != null && g.activeSelf);
+
+        /// <summary>这次上场的是**正式立绘**（npc.art 有值）——此时剪影占位一律不显示。</summary>
+        bool _portraitRealArt;
         Button _nextBtn;
         readonly List<GameObject> _portraitParts = new List<GameObject>();
         public ItemInstance Dragging;
@@ -848,7 +853,8 @@ namespace Game.UI
             if (to == Zone.Counter && from != Zone.Counter) it.Origin = from;
             if (from == Zone.Counter && to != Zone.Counter)
             {
-                if (to == Zone.Npc) it.Tag = "买走";
+                // ⚠️ 这里**不能**打"买走"（本人 2026-12-10 修的 bug）：从台面搬回他的柜台
+                // 只是"放回去"，跟买走无关；"买走"只在**结算卖出**那一条路上打，见 OnPrimary
                 it.Origin = null;
             }
             it.Zone = to;
@@ -1340,7 +1346,9 @@ namespace Game.UI
             // 客人在场才显示立绘（含剪影）——**初始未开业时不该有客人**
             var showNpc = _state.CustomerPresent;
             if (_portraitShape != null) _portraitShape.gameObject.SetActive(showNpc);
-            foreach (var go in _portraitParts) if (go != null) go.SetActive(showNpc);
+            // **有正式立绘时，剪影占位不显示**（本人 2026-12-10 修：原来是 Refresh 无条件点亮，
+            // 结果米拉的图上了之后剪影又冒出来，两张同框）
+            foreach (var go in _portraitParts) if (go != null) go.SetActive(showNpc && !_portraitRealArt);
             _modeBar.text = ModeText(mode);
             _needs.text = mode == Mode.Sell ? "感兴趣的商品：" + NeedsText() : "";
 
@@ -1775,6 +1783,7 @@ namespace Game.UI
             _state.CustomerPresent = false;
             if (_portraitShape != null) _portraitShape.gameObject.SetActive(false);
             foreach (var go in _portraitParts) if (go != null) go.SetActive(false);
+            _portraitRealArt = false;
             if (_npcName != null) _npcName.text = Tables.T("npc_idle", "柜台空闲");
             if (_bubble != null) _bubble.text = Tables.T("bubble_leave", "「好，我先走了。」");
         }
@@ -1801,11 +1810,18 @@ namespace Game.UI
             var portraitArt = UiSkin.NpcPortrait(_state.CurrentNpc);
             if (portraitArt != null && _portraitShape != null)
             {
+                _portraitRealArt = true;
                 _portraitShape.sprite = portraitArt;
                 _portraitShape.type = Image.Type.Simple;
                 _portraitShape.preserveAspect = true;
                 _portraitShape.color = Color.white;
                 foreach (var go in _portraitParts) if (go != null) go.SetActive(false);
+            }
+            else
+            {
+                _portraitRealArt = false;      // 没立绘的演员：照旧用剪影占位
+                _portraitShape.sprite = null;
+                _portraitShape.color = new Color(0.30f, 0.34f, 0.30f);
             }
             if (_npcName != null && _state.CurrentNpc != null) _npcName.text = _state.CurrentNpc.Name;
             if (_bubble != null) _bubble.text = Tables.T("bubble_open", "「我看到了橱窗里的三瓶醒神药水。」");
@@ -1866,7 +1882,10 @@ namespace Game.UI
                 {
                     snap.Add((it, it.Zone, it.Col, it.Row, it.Tag, it.Origin));
                     if (_map.FindSpot(Zone.Npc, it.Col, it.Row, it.Shape.W, it.Shape.H, it, out var c, out var r))
+                    {
                         MoveItem(it, Zone.Npc, c, r);
+                        it.Tag = "买走";     // **只有"结算卖出"这一条路**会给货打上"买走"（本人 2026-12-10 修）
+                    }
                     else
                     {
                         foreach (var s in snap) { s.it.Zone = s.z; s.it.Col = s.c; s.it.Row = s.r; s.it.Tag = s.tag; s.it.Origin = s.org; }
