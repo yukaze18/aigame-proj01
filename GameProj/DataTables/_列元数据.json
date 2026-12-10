@@ -141,6 +141,30 @@
         },
         {
           "col": 17,
+          "field": "reject_tags",
+          "cn": "拒绝的物品标签（与 want_* 同一套写法）",
+          "type": "array",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 18,
+          "field": "reject_item_ids",
+          "cn": "拒收的点名物品 item.id",
+          "type": "array",
+          "elem": "int",
+          "key": 0
+        },
+        {
+          "col": 19,
+          "field": "reject_kind",
+          "cn": "拒收的大类（item.kind 的值）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 20,
           "field": "want_rate",
           "cn": "需求倍率（价格 ③ 层，可以为负）",
           "type": "float",
@@ -148,7 +172,7 @@
           "key": 0
         },
         {
-          "col": 18,
+          "col": 21,
           "field": "leave_on_broke",
           "cn": "预算归零时是否立刻离开（0/1）",
           "type": "int",
@@ -156,7 +180,7 @@
           "key": 0
         },
         {
-          "col": 19,
+          "col": 22,
           "field": "cap",
           "cn": "整局里最多演几次（留空＝不限）",
           "type": "int",
@@ -164,7 +188,7 @@
           "key": 0
         },
         {
-          "col": 20,
+          "col": 23,
           "field": "dialogue_arrive",
           "cn": "到来对话 dialogue.id",
           "type": "int",
@@ -172,7 +196,7 @@
           "key": 0
         },
         {
-          "col": 21,
+          "col": 24,
           "field": "dialogue_dealt",
           "cn": "完成 1 次交易后对话 dialogue.id",
           "type": "int",
@@ -180,7 +204,7 @@
           "key": 0
         },
         {
-          "col": 22,
+          "col": 25,
           "field": "dialogue_broke",
           "cn": "预算用完后对话 dialogue.id",
           "type": "int",
@@ -188,7 +212,7 @@
           "key": 0
         },
         {
-          "col": 23,
+          "col": 26,
           "field": "dialogue_leave",
           "cn": "离开时对话 dialogue.id",
           "type": "int",
@@ -196,7 +220,7 @@
           "key": 0
         },
         {
-          "col": 24,
+          "col": 27,
           "field": "desc",
           "cn": "说明",
           "type": "string",
@@ -737,6 +761,44 @@
         }
       ],
       "rows": 4
+    },
+    "tag_color": {
+      "cn": "标签颜色表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "标签名（与 item.tags／event.want_tags 里的值一致）",
+          "type": "string",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "cn",
+          "cn": "中文名（面板上显示这个）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "color",
+          "cn": "#RRGGBB",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 7
     },
     "ui_layout": {
       "cn": "界面版式表",

@@ -1,0 +1,46 @@
+{
+  "rows": [
+    {
+      "id": "medicine",
+      "cn": "药品",
+      "color": "#6FAE6F",
+      "desc": "面板上显示成绿色的【药品】"
+    },
+    {
+      "id": "antique",
+      "cn": "古物",
+      "color": "#C9A227",
+      "desc": "宝物细类（原 sub_kind，现为 tag）"
+    },
+    {
+      "id": "relic",
+      "cn": "遗物",
+      "color": "#B07A3B",
+      "desc": ""
+    },
+    {
+      "id": "magic",
+      "cn": "魔法",
+      "color": "#7E6BC4",
+      "desc": ""
+    },
+    {
+      "id": "weapon",
+      "cn": "武器",
+      "color": "#7A93A8",
+      "desc": ""
+    },
+    {
+      "id": "armor",
+      "cn": "护甲",
+      "color": "#9A8C7A",
+      "desc": ""
+    },
+    {
+      "id": "tool",
+      "cn": "工具",
+      "color": "#8C8C6C",
+      "desc": ""
+    }
+  ]
+}

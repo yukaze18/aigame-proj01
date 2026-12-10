@@ -86,6 +86,9 @@ TABLES = [
         ("want_tags", "array", "期望购买的物品类型（可多项）", ""),
         ("want_item_ids", "array<int>", "点名的物品 item.id（可多项）", ""),
         ("want_kind", "string", "期望购买的**大类**（如 treasure／material；留空＝不限）", ""),
+        ("reject_tags", "array", "**拒绝**的物品标签（与 want_* 同一套写法；留空＝不拒）", ""),
+        ("reject_item_ids", "array<int>", "**拒收**的点名物品 item.id", ""),
+        ("reject_kind", "string", "**拒收**的大类（填 item.kind 的值；留空＝不限）", ""),
         ("want_rate", "float", "需求倍率（价格 ③ 层，可以为负）", ""),
         ("leave_on_broke", "int", "预算归零时是否立刻离开（0/1）", ""),
         ("cap", "int", "整局里最多演几次（留空＝不限）", ""),
@@ -111,6 +114,13 @@ TABLES = [
         ("id", "string", "参数名（如 rent_base）", "*"),
         ("value", "string", "值（统一存字符串，按 type 解析）", ""),
         ("type", "string", "int／float／string", ""),
+        ("desc", "string", "说明", ""),
+    ]),
+    # 2026-12-10：**tag 的颜色**集中配在这张表（面板上 [标签] 用这个色，物品名不用色）
+    ("tag_color", "标签颜色表", [
+        ("id", "string", "标签名（与 item.tags／event.want_tags 里的值一致）", "*"),
+        ("cn", "string", "中文名（面板上显示这个）", ""),
+        ("color", "string", "#RRGGBB", ""),
         ("desc", "string", "说明", ""),
     ]),
     ("ui_theme", "界面主题表", [
@@ -192,6 +202,17 @@ SEED_LEVEL = [
     (62004, 4, 15, 4, 6, 6, 8, "", "第 15 天起：合计 10–14 位（期望 10–12，上限 15）"),
 ]
 
+# tag 的颜色：面板上 [标签] 用这个颜色，**物品名不带色**（两种形状就分得开）
+SEED_TAGCOLOR = [
+    ("medicine", "药品", "#6FAE6F", "面板上显示成绿色的【药品】"),
+    ("antique", "古物", "#C9A227", "宝物细类（原 sub_kind，现为 tag）"),
+    ("relic", "遗物", "#B07A3B", ""),
+    ("magic", "魔法", "#7E6BC4", ""),
+    ("weapon", "武器", "#7A93A8", ""),
+    ("armor", "护甲", "#9A8C7A", ""),
+    ("tool", "工具", "#8C8C6C", ""),
+]
+
 # 全局参数：**房租＝常量＋初始＋递增比例**（本人 2026-12-10：不做逐天配）
 SEED_GLOBAL = [
     ("run_days", "20", "int", "一局多少天"),
@@ -268,15 +289,17 @@ TEXT_ROWS = [
 
 SEEDS = {"quality": SEED_QUALITY, "item": SEED_ITEM, "npc": SEED_NPC,
          "event": SEED_EVENT, "level": SEED_LEVEL, "global": SEED_GLOBAL,
+         "tag_color": SEED_TAGCOLOR,
          "ui_theme": THEME_ROWS, "ui_layout": LAYOUT_ROWS, "ui_text": TEXT_ROWS}
 
 CATALOG_NOTES = {
     "item": "能放进格子里的都是物品；有形状、占多格、可旋转",
     "quality": "4 档品质的价值倍率（①基础价格那一层）",
     "npc": "演员的身份：名字、立绘——**形态／预算／期望都在 `event` 表**（03 篇）",
-    "event": "一次到访的单位：谁演、形态、起步预算、期望、带来的货、四段对话挂点（03 篇）",
+    "event": "一次到访的单位：谁演、形态、起步预算、期望与拒绝、带来的货、四段对话挂点（03 篇）",
     "level": "**店铺等级**：一行一个等级，给随机散客与吸引客的人数区间（原来是逐天配的 `day` 表，2026-12-10 换掉）",
     "global": "全局参数：一局天数、房租的起点／递增比例／收租周期",
+    "tag_color": "**标签颜色**：面板上 [标签] 用这里的色与中文名（物品名不带色，两者一眼分得开）",
     "ui_theme": "界面主题：颜色／字号／底图名——**换正式美术资源就改这张表**",
     "ui_layout": "界面版式：每个区域的坐标与格子数——**改版先改这张表**",
     "ui_text": "界面文案：飘字与按钮原文——**改文案只改这张表**",

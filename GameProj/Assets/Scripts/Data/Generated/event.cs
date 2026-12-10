@@ -41,6 +41,12 @@ namespace Game.Data
         [JsonProperty("want_item_ids")] public List<int> WantItemIds;
         /// <summary>期望购买的大类（如 treasure／material；留空＝不限）</summary>
         [JsonProperty("want_kind")] public string WantKind;
+        /// <summary>拒绝的物品标签（与 want_* 同一套写法）</summary>
+        [JsonProperty("reject_tags")] public List<string> RejectTags;
+        /// <summary>拒收的点名物品 item.id</summary>
+        [JsonProperty("reject_item_ids")] public List<int> RejectItemIds;
+        /// <summary>拒收的大类（item.kind 的值）</summary>
+        [JsonProperty("reject_kind")] public string RejectKind;
         /// <summary>需求倍率（价格 ③ 层，可以为负）</summary>
         [JsonProperty("want_rate")] public float WantRate;
         /// <summary>预算归零时是否立刻离开（0/1）</summary>

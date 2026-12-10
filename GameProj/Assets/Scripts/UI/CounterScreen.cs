@@ -24,7 +24,7 @@ namespace Game.UI
         Text _shopBtnLabel, _leftCount, _cardMoney, _bubble, _totalNum;
         /// <summary>状态卡上的两行（**实时刷新**：第 N 天 · 星期几 · 日期 ／ 距交租还有 X 天）</summary>
         Text _cardDay, _cardRent;
-        Button _shopBtn, _tpBtn, _tpOpen, _btnDialog, _btnLeave;
+        Button _shopBtn, _tpBtn, _tpOpen, _btnLeave;
         readonly List<GameObject> _dynamic = new List<GameObject>();
         readonly Dictionary<int, RectTransform> _itemViews = new Dictionary<int, RectTransform>();
         readonly Dictionary<Zone, UiLayout> _zoneRows = new Dictionary<Zone, UiLayout>();
@@ -40,7 +40,6 @@ namespace Game.UI
 
         /// <summary>这次上场的是**正式立绘**（npc.art 有值）——此时剪影占位一律不显示。</summary>
         bool _portraitRealArt;
-        Button _nextBtn;
         readonly List<GameObject> _portraitParts = new List<GameObject>();
         public ItemInstance Dragging;
         readonly Dictionary<int, Vector2Int> _dragOffset = new Dictionary<int, Vector2Int>();
@@ -121,13 +120,7 @@ namespace Game.UI
                                      "btn_open_bg", new Color(0.44f, 0.60f, 0.37f));
                 _shopBtnLabel = _shopBtn.GetComponentInChildren<Text>();
             }
-            if (Tables.Layout.TryGetValue("shop_next", out var sn))
-            {
-                _nextBtn = UiKit.Btn(_root, "shop-next", Tables.T("btn_next", "下一位"), UiSkin.ThemePx("font_size_base", 17),
-                          new Vector2(sn.X, sn.Y), new Vector2(sn.W, sn.H), OnNextCustomerClick,
-                          "list_bg", new Color(0.81f, 0.75f, 0.63f));
-                _nextBtn.gameObject.SetActive(false);          // 营业前不显示
-            }
+            // **【下一位】按钮已删**（本人 2026-12-10）：它与【赶走】合并成一个按钮，见下面 `btn_leave`
             if (Tables.Layout.TryGetValue("left_count", out var lc))
             {
                 UiKit.Panel(_root, "left-count", new Vector2(lc.X, lc.Y), new Vector2(lc.W, lc.H), "mode_bar_bg", new Color(0.13f, 0.13f, 0.11f));
@@ -148,9 +141,10 @@ namespace Game.UI
                 _modeBar = UiKit.Label(pt, "mode-text", "-", UiSkin.ThemePx("font_size_base", 17), UiSkin.ThemeColor("mode_bar_fg", Color.white),
                                        new Vector2(22f, 48f), new Vector2(p.W - 44f, 34f), TextAnchor.MiddleCenter);
                 _needs = UiKit.Label(pt, "needs", "", UiSkin.ThemePx("font_size_small", 15), Ink(),
-                                     new Vector2(22f, 88f), new Vector2(p.W - 44f, 22f));
-                UiKit.Panel(pt, "list-bg", new Vector2(22f, 118f), new Vector2(p.W - 44f, 350f), "list_bg", new Color(0.87f, 0.82f, 0.71f));
-                _listView = UiKit.Rect(pt, "list-view", new Vector2(22f, 118f), new Vector2(p.W - 44f, 350f), new Vector2(0f, 1f));
+                                     new Vector2(22f, 86f), new Vector2(p.W - 44f, 42f));
+                _needs.supportRichText = true;            // 标签用 <color> 上色（tag_color 表给色）
+                UiKit.Panel(pt, "list-bg", new Vector2(22f, 132f), new Vector2(p.W - 44f, 336f), "list_bg", new Color(0.87f, 0.82f, 0.71f));
+                _listView = UiKit.Rect(pt, "list-view", new Vector2(22f, 132f), new Vector2(p.W - 44f, 336f), new Vector2(0f, 1f));
                 _listView.gameObject.AddComponent<RectMask2D>();          // 超出就裁掉（可滚）
                 _listContent = UiKit.Rect(_listView, "list-content", Vector2.zero, new Vector2(p.W - 44f, 0f), new Vector2(0f, 1f));
                 _totalLabel = UiKit.Label(pt, "total-label", "-", UiSkin.ThemePx("font_size_base", 17), Ink(),
@@ -178,17 +172,22 @@ namespace Game.UI
                 _tpOpenBtn = openBtn.GetComponent<Image>();
             }
 
-            // 台面下的两个按钮 ＋ 睡袋
-            if (Tables.Layout.TryGetValue("btn_dialog", out var bd))
+            // **对话不再用按钮**（本人 2026-12-10）：点【窗口与立绘】那片区域任意位置推进对话。
+            // 区域止于 NPC 物品栏上方（418）与交易面板左缘（1248）之外，所以两边都不挡。
+            if (Tables.Layout.TryGetValue("window", out var wnd))
             {
-                UiKit.Btn(_root, "btn-dialog", Tables.T("btn_dialog", "对话"),
-                          UiSkin.ThemePx("font_size_base", 17), new Vector2(bd.X, bd.Y), new Vector2(bd.W, bd.H), OnDialogClick,
-                          "list_bg", new Color(0.77f, 0.72f, 0.61f));
+                var talk = UiKit.Rect(_root, "talk-area", new Vector2(wnd.X, wnd.Y), new Vector2(wnd.W - 52f, 414f), new Vector2(0f, 1f));
+                var aimg = talk.gameObject.AddComponent<Image>();
+                aimg.color = new Color(0f, 0f, 0f, 0f);          // 透明：看不见，但吃点击
+                var abtn = talk.gameObject.AddComponent<Button>();
+                abtn.targetGraphic = aimg;
+                abtn.onClick.AddListener(OnTalkAreaClick);
             }
+            // **【下一位】与【赶走】合并成一个按钮**（本人 2026-12-10）：台上有人＝赶走；台上没人＝请下一位
             if (Tables.Layout.TryGetValue("btn_leave", out var bl))
             {
                 _btnLeave = UiKit.Btn(_root, "btn-leave", Tables.T("btn_leave", "赶走"), UiSkin.ThemePx("font_size_base", 17),
-                                      new Vector2(bl.X, bl.Y), new Vector2(bl.W, bl.H), OnLeaveClick,
+                                      new Vector2(bl.X, bl.Y), new Vector2(bl.W, bl.H), OnLeaveOrNext,
                                       "btn_close_bg", new Color(0.61f, 0.29f, 0.26f));
             }
             if (Tables.Layout.TryGetValue("sleep", out var sl))
@@ -876,7 +875,7 @@ namespace Game.UI
             }
             else
             {
-                if (!_map.Allowed(it, Zone.Counter)) { Debug.Log("[柜台] 这件货不上台面（他刚买走的）"); return; }
+                if (!_map.Allowed(it, Zone.Counter)) { ShowToast(Tables.T("toast_sold_cant_restage", "这件是他刚买走的，买不回来了")); Debug.Log("[柜台] 这件货不上台面（他刚买走的）"); return; }
                 if (_map.FindSpot(Zone.Counter, 0, 0, it.W, it.H, it, out var c, out var r)) MoveItem(it, Zone.Counter, c, r);
                 else Debug.Log("[柜台] 交易柜台没有地方放这个");
             }
@@ -1352,7 +1351,7 @@ namespace Game.UI
             // 结果米拉的图上了之后剪影又冒出来，两张同框）
             foreach (var go in _portraitParts) if (go != null) go.SetActive(showNpc && !_portraitRealArt);
             _modeBar.text = ModeText(mode);
-            _needs.text = mode == Mode.Sell ? "感兴趣的商品：" + NeedsText() : "";
+            _needs.text = mode == Mode.Sell ? NeedsText() : "";
 
             _totalLabel.text = Tables.T(mode == Mode.Buy ? "label_money" : "label_budget",
                                         mode == Mode.Buy ? "你的资金" : "顾客预算");
@@ -1401,15 +1400,7 @@ namespace Game.UI
                 ? new Color(0.42f, 0.30f, 0.28f)
                 : UiSkin.ThemeColor(_state.Opened ? "btn_close_bg" : "btn_open_bg",
                                     _state.Opened ? new Color(0.61f, 0.29f, 0.26f) : new Color(0.44f, 0.60f, 0.37f));
-            // 【下一位】：营业中才显示；**台上已经有人时置灰**（先把这位送走）
-            if (_nextBtn != null)
-            {
-                _nextBtn.gameObject.SetActive(_state.Opened);
-                var canNext = _state.Opened && !_state.CustomerPresent && _state.RemainingToday() > 0;
-                _nextBtn.GetComponent<Image>().color = canNext
-                    ? UiSkin.ThemeColor("list_bg", new Color(0.81f, 0.75f, 0.63f))
-                    : new Color(0.55f, 0.51f, 0.45f);
-            }
+            // 【下一位】已与【赶走】合并（本人 2026-12-10）：同一个按钮，台上有人＝赶走、没人＝请下一位
             // **当前客人**（03 篇《界面规则》）：开业那一刻才有数（＝**今日客人**＝抽到的事件数），开业前不显示，之后随离场递减
             _leftCount.text = _state.Opened ? LeftCount() + "\n" + Tables.T("left_count_cap", "客人") : "";
         }
@@ -1570,17 +1561,34 @@ namespace Game.UI
                 }
         }
 
+        string Chip(string tag)
+        {
+            var c = Tables.TagColorOf(tag);
+            var cn = c != null && !string.IsNullOrEmpty(c.Cn) ? c.Cn : tag;
+            var hex = c != null && !string.IsNullOrEmpty(c.Color) ? c.Color : "#8A8A7A";
+            return "<color=" + hex + ">【" + cn + "】</color>";
+        }
+
+        /// <summary>
+        /// 面板上的两行（本人 2026-12-10）：**想要** 与 **不要**。
+        /// **标签＝【】＋表中颜色**（`tag_color`）；**物品名＝「」不带色**——两种形状一眼分得开。
+        /// 想要为空写「无」；**不要为空就整行不显示**。
+        /// </summary>
         string NeedsText()
         {
-            var parts = new List<string>(_state.WantTags);
-            // **期望可以配大类、也可以只配细类**（本人 2026-12-10）——面板照实列出来
-            if (!string.IsNullOrEmpty(_state.WantKind)) parts.Add("大类「" + _state.WantKind + "」");
-            foreach (var id in _state.WantItemIds)
-            {
-                var d = Tables.Item(id);
-                if (d != null) parts.Add(d.Name);
-            }
-            return string.Join(" · ", parts);
+            var want = new List<string>();
+            foreach (var t in _state.WantTags) want.Add(Chip(t));
+            if (!string.IsNullOrEmpty(_state.WantKind)) want.Add(Chip(_state.WantKind));
+            foreach (var id in _state.WantItemIds) { var d = Tables.Item(id); if (d != null) want.Add("「" + d.Name + "」"); }
+
+            var reject = new List<string>();
+            foreach (var t in _state.RejectTags) reject.Add(Chip(t));
+            if (!string.IsNullOrEmpty(_state.RejectKind)) reject.Add(Chip(_state.RejectKind));
+            foreach (var id in _state.RejectItemIds) { var d = Tables.Item(id); if (d != null) reject.Add("「" + d.Name + "」"); }
+
+            var s = "想要：" + (want.Count == 0 ? "无" : string.Join(" ", want));
+            if (reject.Count > 0) s += "\n不要：" + string.Join(" ", reject);
+            return s;
         }
 
         // ------------------------------------------------------------------ 规则（照 01 篇）
@@ -1665,7 +1673,8 @@ namespace Game.UI
         public int SettleableNow => Settleable(CurrentMode()).Count;
         public void ClickShop() => OnShopButton();
         public void ClickNext() => OnNextCustomerClick();
-        public bool NextButtonVisible => _nextBtn != null && _nextBtn.gameObject.activeSelf;
+        /// <summary>【赶走】按钮是否可见（它同时承担"请下一位"，已无独立的【下一位】按钮）。</summary>
+        public bool NextButtonVisible => _btnLeave != null && _btnLeave.gameObject.activeSelf;
 
         /// <summary>确保回到"营业中 ＋ 客人在场"（自测用：营业中且没人时，先结束营业再开业）。</summary>
         public void ReopenWithCustomer()
@@ -1764,6 +1773,16 @@ namespace Game.UI
             }
             Refresh();
         }
+
+        /// <summary>【赶走】按钮：**台上有人就赶走，没人就请下一位**（本人 2026-12-10 把【下一位】并进来了）</summary>
+        void OnLeaveOrNext()
+        {
+            if (_state.CustomerPresent) OnLeaveClick();
+            else OnNextCustomerClick();
+        }
+
+        /// <summary>点【窗口与立绘】区域＝推进对话（**对话按钮已删**，本人 2026-12-10）；遇到选项才停（等对话篇）</summary>
+        void OnTalkAreaClick() => OnDialogClick();
 
         /// <summary>对话：走《对话与选项》（SY-09）。现在只回一句，等那个系统落地。</summary>
         void OnDialogClick()

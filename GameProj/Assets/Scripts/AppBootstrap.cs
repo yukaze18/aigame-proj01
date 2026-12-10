@@ -125,6 +125,16 @@ public class AppBootstrap : MonoBehaviour
             yield return null;
         }
 
+        // 出"面板两行（想要／不要）"的示意图用：-stageGuest 开学 → 请一位客人上场 → 摆一件他要的货
+        if (System.Array.IndexOf(args, "-stageGuest") >= 0)
+        {
+            screen.ClickShop();
+            screen.ClickNext();
+            var wanted = state.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && state.IsWanted(i));
+            if (wanted != null) screen.QuickMove(wanted);
+            yield return null;
+        }
+
         var idx = System.Array.IndexOf(args, "-screenshot");
         if (idx >= 0 && idx + 1 < args.Length)
         {
@@ -817,7 +827,8 @@ public class AppBootstrap : MonoBehaviour
         scr.RotateSelected();
 
         // ⑩ 对话／睡袋：接上了（与原型一致：先只回话）
-        Check(scr.HasButton("btn-dialog") && scr.HasButton("sleep"), "对话 与 睡袋 按钮都在");
+        Check(scr.HasButton("talk-area") && scr.HasButton("btn-leave") && scr.HasButton("sleep"),
+              "**对话按钮已删**：改为点【窗口与立绘】区域（talk-area）推进；【下一位】并进【赶走】；睡袋还在");
 
         // ⑪ 面板开关（查真的存在与可见，不只是标志位）
         Check(scr.HasButton("tp-close"), "面板右上角有 ✕ 按钮");

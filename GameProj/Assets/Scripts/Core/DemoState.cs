@@ -80,6 +80,10 @@ namespace Game.Core
         public readonly Dictionary<int, int> EventPlays = new Dictionary<int, int>();
         /// <summary>这次到访的期望：**大类**（`event.want_kind`，如 treasure；留空＝不限）——本人 2026-12-10</summary>
         public string WantKind = "";
+        /// <summary>这次到访**拒收**的东西（与期望同一套写法；命中即"不要"）——本人 2026-12-10</summary>
+        public List<string> RejectTags = new List<string>();
+        public List<int> RejectItemIds = new List<int>();
+        public string RejectKind = "";
         /// <summary>这次到访的偏好：标签 ＋ 点名物品（可多项，命中任一即算）——真实来源是 `event` 表</summary>
         public List<string> WantTags = new List<string>();
         public List<int> WantItemIds = new List<int>();
@@ -136,9 +140,21 @@ namespace Game.Core
             return it;
         }
 
+        /// <summary>这次到访**明确拒收**的东西（`reject_*` 命中任一即拒）——**拒收优先于期望**（本人 2026-12-10）</summary>
+        public bool IsRejected(ItemInstance it)
+        {
+            if (it?.Def == null) return false;
+            if (RejectItemIds.Contains(it.Def.Id)) return true;
+            if (!string.IsNullOrEmpty(RejectKind) && it.Def.Kind == RejectKind) return true;
+            foreach (var t in RejectTags)
+                if (ItemRules.HasTag(it.Def, t)) return true;
+            return false;
+        }
+
         public bool IsWanted(ItemInstance it)
         {
             if (it?.Def == null) return false;
+            if (IsRejected(it)) return false;
             if (WantItemIds.Contains(it.Def.Id)) return true;
             // **期望可以配大类、也可以只配细类**（本人 2026-12-10）：命中任一即算他要的
             if (!string.IsNullOrEmpty(WantKind) && it.Def.Kind == WantKind) return true;
@@ -187,6 +203,9 @@ namespace Game.Core
             WantTags.Clear();
             WantItemIds.Clear();
             WantKind = "";
+            RejectTags.Clear();
+            RejectItemIds.Clear();
+            RejectKind = "";
             return Today.Count;
         }
 
@@ -205,6 +224,9 @@ namespace Game.Core
             WantTags = new List<string>(e.WantTags);
             WantItemIds = new List<int>(e.WantItemIds);
             WantKind = e.WantKind ?? "";
+            RejectTags = new List<string>(e.RejectTags);
+            RejectItemIds = new List<int>(e.RejectItemIds);
+            RejectKind = e.RejectKind ?? "";
             EventPlays[e.Id] = (EventPlays.TryGetValue(e.Id, out var c) ? c : 0) + 1;
             return e;
         }
