@@ -2,7 +2,6 @@
   "rows": [
     {
       "id": 61001,
-      "kind": "story",
       "trade_kind": "buy",
       "source": "story",
       "name": "米拉来补货",
@@ -27,7 +26,6 @@
         30003
       ],
       "want_kind": "",
-      "want_sub_kind": "",
       "want_rate": 1.0,
       "leave_on_broke": 0,
       "cap": 0,
@@ -39,7 +37,6 @@
     },
     {
       "id": 61002,
-      "kind": "story",
       "trade_kind": "buy",
       "source": "random",
       "name": "散客买货",
@@ -57,7 +54,6 @@
       ],
       "want_item_ids": [],
       "want_kind": "material",
-      "want_sub_kind": "",
       "want_rate": 1.0,
       "leave_on_broke": 0,
       "cap": 0,
@@ -69,7 +65,6 @@
     },
     {
       "id": 61003,
-      "kind": "story",
       "trade_kind": "sell",
       "source": "random",
       "name": "拾荒客卖兽皮",
@@ -85,11 +80,11 @@
       ],
       "budget": 260,
       "want_tags": [
-        "medicine"
+        "medicine",
+        "antique"
       ],
       "want_item_ids": [],
       "want_kind": "",
-      "want_sub_kind": "antique",
       "want_rate": 1.0,
       "leave_on_broke": 0,
       "cap": 0,
@@ -101,7 +96,6 @@
     },
     {
       "id": 61004,
-      "kind": "story",
       "trade_kind": "gift",
       "source": "story",
       "name": "米拉送空瓶",
@@ -119,7 +113,6 @@
       "want_tags": [],
       "want_item_ids": [],
       "want_kind": "",
-      "want_sub_kind": "",
       "want_rate": 1.0,
       "leave_on_broke": 0,
       "cap": 0,

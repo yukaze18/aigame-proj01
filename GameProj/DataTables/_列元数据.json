@@ -91,14 +91,6 @@
         },
         {
           "col": 1,
-          "field": "kind",
-          "cn": "story/tutorial",
-          "type": "string",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 2,
           "field": "trade_kind",
           "cn": "buy 仅购买 / sell 仅出售 / both 购买+出售 / gift 赠送",
           "type": "string",
@@ -106,7 +98,7 @@
           "key": 0
         },
         {
-          "col": 3,
+          "col": 2,
           "field": "source",
           "cn": "story/feature/random（决定进哪个池）",
           "type": "string",
@@ -114,7 +106,7 @@
           "key": 0
         },
         {
-          "col": 4,
+          "col": 3,
           "field": "name",
           "cn": "名称",
           "type": "string",
@@ -122,7 +114,7 @@
           "key": 0
         },
         {
-          "col": 5,
+          "col": 4,
           "field": "priority",
           "cn": "演出与判定的先后：默认 0、数字越大越靠前、可为负",
           "type": "int",
@@ -130,7 +122,7 @@
           "key": 0
         },
         {
-          "col": 6,
+          "col": 5,
           "field": "weight",
           "cn": "随机占比",
           "type": "int",
@@ -138,7 +130,7 @@
           "key": 0
         },
         {
-          "col": 7,
+          "col": 6,
           "field": "cond_day_min",
           "cn": "出现天数区间·起",
           "type": "int",
@@ -146,7 +138,7 @@
           "key": 0
         },
         {
-          "col": 8,
+          "col": 7,
           "field": "cond_day_max",
           "cn": "出现天数区间·止",
           "type": "int",
@@ -154,7 +146,7 @@
           "key": 0
         },
         {
-          "col": 9,
+          "col": 8,
           "field": "cond_flag",
           "cn": "前置条件（状态字典里的一条；留空＝满足）",
           "type": "string",
@@ -162,7 +154,7 @@
           "key": 0
         },
         {
-          "col": 10,
+          "col": 9,
           "field": "fixed_days",
           "cn": "固定天数出现（cond_flag 满足时这些天固定出现）",
           "type": "array",
@@ -170,7 +162,7 @@
           "key": 0
         },
         {
-          "col": 11,
+          "col": 10,
           "field": "npc_id",
           "cn": "谁演这件事（必填、只有一个）npc.id",
           "type": "int",
@@ -178,7 +170,7 @@
           "key": 0
         },
         {
-          "col": 12,
+          "col": 11,
           "field": "item_ids",
           "cn": "这次带来的货（可多件）item.id",
           "type": "array",
@@ -186,7 +178,7 @@
           "key": 0
         },
         {
-          "col": 13,
+          "col": 12,
           "field": "budget",
           "cn": "这次到访的起步预算（动态值）",
           "type": "int",
@@ -194,7 +186,7 @@
           "key": 0
         },
         {
-          "col": 14,
+          "col": 13,
           "field": "want_tags",
           "cn": "期望购买的物品类型（可多项）",
           "type": "array",
@@ -202,7 +194,7 @@
           "key": 0
         },
         {
-          "col": 15,
+          "col": 14,
           "field": "want_item_ids",
           "cn": "点名的物品 item.id（可多项）",
           "type": "array",
@@ -210,7 +202,7 @@
           "key": 0
         },
         {
-          "col": 16,
+          "col": 15,
           "field": "want_kind",
           "cn": "期望购买的大类（如 treasure／material；留空＝不限）",
           "type": "string",
@@ -218,15 +210,7 @@
           "key": 0
         },
         {
-          "col": 17,
-          "field": "want_sub_kind",
-          "cn": "期望购买的细类（如 antique／relic；留空＝不限）",
-          "type": "string",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 18,
+          "col": 16,
           "field": "want_rate",
           "cn": "需求倍率（价格 ③ 层，可以为负）",
           "type": "float",
@@ -234,7 +218,7 @@
           "key": 0
         },
         {
-          "col": 19,
+          "col": 17,
           "field": "leave_on_broke",
           "cn": "预算归零时是否立刻离开（0/1）",
           "type": "int",
@@ -242,7 +226,7 @@
           "key": 0
         },
         {
-          "col": 20,
+          "col": 18,
           "field": "cap",
           "cn": "整局里最多演几次（留空＝不限）",
           "type": "int",
@@ -250,7 +234,7 @@
           "key": 0
         },
         {
-          "col": 21,
+          "col": 19,
           "field": "dialogue_arrive",
           "cn": "到来对话 dialogue.id",
           "type": "int",
@@ -258,7 +242,7 @@
           "key": 0
         },
         {
-          "col": 22,
+          "col": 20,
           "field": "dialogue_dealt",
           "cn": "完成 1 次交易后对话 dialogue.id",
           "type": "int",
@@ -266,7 +250,7 @@
           "key": 0
         },
         {
-          "col": 23,
+          "col": 21,
           "field": "dialogue_broke",
           "cn": "预算用完后对话 dialogue.id",
           "type": "int",
@@ -274,7 +258,7 @@
           "key": 0
         },
         {
-          "col": 24,
+          "col": 22,
           "field": "dialogue_leave",
           "cn": "离开时对话 dialogue.id",
           "type": "int",
@@ -282,7 +266,7 @@
           "key": 0
         },
         {
-          "col": 25,
+          "col": 23,
           "field": "desc",
           "cn": "说明",
           "type": "string",
@@ -329,9 +313,9 @@
         },
         {
           "col": 4,
-          "field": "sub_kind",
-          "cn": "细分类（宝物 antique/relic；工具 appraise/produce）",
-          "type": "string",
+          "field": "tags",
+          "cn": "可重叠多类的标签：magic/weapon/armor/medicine/antique/relic（原 sub_kind 已并进来）",
+          "type": "array",
           "elem": null,
           "key": 0
         },
@@ -449,14 +433,6 @@
         },
         {
           "col": 19,
-          "field": "tags",
-          "cn": "方括号标签（可重叠多类，例 magic/weapon/armor；魔法物品=magic）",
-          "type": "array",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 20,
           "field": "price_base",
           "cn": "基础价格（比较与鉴定的基准；不参与报价）",
           "type": "int",
@@ -464,7 +440,7 @@
           "key": 0
         },
         {
-          "col": 21,
+          "col": 20,
           "field": "shape_holes",
           "cn": "掏空格子：(列,行) 从 1 起、分号分隔（例 2,2;3,2）；留空=实心矩形",
           "type": "string",
@@ -472,7 +448,7 @@
           "key": 0
         },
         {
-          "col": 22,
+          "col": 21,
           "field": "container_kind",
           "cn": "容器自己的类型：backpack/storage/magic_pouch（非容器留空）",
           "type": "string",
@@ -480,15 +456,15 @@
           "key": 0
         },
         {
-          "col": 23,
+          "col": 22,
           "field": "accept_kind",
-          "cn": "能装哪类物品（标签白名单，* = 除魔法物品外都收；非容器留空）",
+          "cn": "允许清单：命中 kind/tags/container_kind 即算命中（* 或留空＝全收）",
           "type": "array",
           "elem": null,
           "key": 0
         },
         {
-          "col": 24,
+          "col": 23,
           "field": "charge_max",
           "cn": "容量上限（附魔石/电池这类有次数的道具；一次扣多少看 item_effect 的 cost）",
           "type": "int",
@@ -496,7 +472,7 @@
           "key": 0
         },
         {
-          "col": 25,
+          "col": 24,
           "field": "is_container",
           "cn": "是否为容器（0/1）：**只看它**——不再看 inner_grid 非空，也不再看 slot_kinds 有没有 container",
           "type": "bool",
@@ -504,9 +480,9 @@
           "key": 1
         },
         {
-          "col": 26,
+          "col": 25,
           "field": "reject_kind",
-          "cn": "容器拒收清单：命中即拒（**优先于 accept_kind**）；可写 kind/sub_kind/tags/container_kind",
+          "cn": "拒收清单：命中即拒（优先于 accept_kind）；可写 kind/tags/container_kind",
           "type": "array",
           "elem": null,
           "key": 1
@@ -629,22 +605,6 @@
         },
         {
           "col": 3,
-          "field": "kind",
-          "cn": "customer/service/other",
-          "type": "string",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 4,
-          "field": "sub_kind",
-          "cn": "mentor/landlord/inspector/regular…",
-          "type": "string",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 5,
           "field": "art",
           "cn": "立绘／模型名（现在空 = 用占位立绘）",
           "type": "string",
@@ -652,7 +612,7 @@
           "key": 0
         },
         {
-          "col": 6,
+          "col": 4,
           "field": "desc",
           "cn": "说明",
           "type": "string",

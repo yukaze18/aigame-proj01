@@ -4,8 +4,6 @@
       "id": 21001,
       "name": "药剂商 · 米拉",
       "en_name": "mira",
-      "kind": "customer",
-      "sub_kind": "regular",
       "art": "mira",
       "desc": "首日第一位客人；要「药品」这一类"
     },
@@ -13,8 +11,6 @@
       "id": 21002,
       "name": "拾荒客",
       "en_name": "scavenger",
-      "kind": "customer",
-      "sub_kind": "random",
       "art": "",
       "desc": "只卖货给玩家、不买东西的客人"
     },
@@ -22,8 +18,6 @@
       "id": 21003,
       "name": "小刃",
       "en_name": "scamp",
-      "kind": "customer",
-      "sub_kind": "random",
       "art": "scamp",
       "desc": "商店街打零工的流浪儿；梦想当剑士，腰间别一把短削木剑"
     }

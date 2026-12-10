@@ -15,8 +15,8 @@ namespace Game.Data
         [JsonProperty("en_name")] public string EnName;
         /// <summary>material/product/treasure/tool/signboard/display/station/certificate/recipe_book/bag/storage</summary>
         [JsonProperty("kind")] public string Kind;
-        /// <summary>细分类（宝物 antique/relic；工具 appraise/produce）</summary>
-        [JsonProperty("sub_kind")] public string SubKind;
+        /// <summary>可重叠多类的标签：magic/weapon/armor/medicine/antique/relic（原 sub_kind 已并进来）</summary>
+        [JsonProperty("tags")] public List<string> Tags;
         /// <summary>属于哪个生产玩法 craft.id</summary>
         [JsonProperty("craft_id")] public int CraftId;
         /// <summary>1–4 级</summary>
@@ -45,21 +45,19 @@ namespace Game.Data
         [JsonProperty("art")] public string Art;
         /// <summary>说明</summary>
         [JsonProperty("desc")] public string Desc;
-        /// <summary>方括号标签（可重叠多类，例 magic/weapon/armor；魔法物品=magic）</summary>
-        [JsonProperty("tags")] public List<string> Tags;
         /// <summary>基础价格（比较与鉴定的基准；不参与报价）</summary>
         [JsonProperty("price_base")] public int PriceBase;
         /// <summary>掏空格子：(列,行) 从 1 起、分号分隔（例 2,2;3,2）；留空=实心矩形</summary>
         [JsonProperty("shape_holes")] public string ShapeHoles;
         /// <summary>容器自己的类型：backpack/storage/magic_pouch（非容器留空）</summary>
         [JsonProperty("container_kind")] public string ContainerKind;
-        /// <summary>能装哪类物品（标签白名单，* = 除魔法物品外都收；非容器留空）</summary>
+        /// <summary>允许清单：命中 kind/tags/container_kind 即算命中（* 或留空＝全收）</summary>
         [JsonProperty("accept_kind")] public List<string> AcceptKind;
         /// <summary>容量上限（附魔石/电池这类有次数的道具；一次扣多少看 item_effect 的 cost）</summary>
         [JsonProperty("charge_max")] public int ChargeMax;
         /// <summary>是否为容器（0/1）：**只看它**——不再看 inner_grid 非空，也不再看 slot_kinds 有没有 container</summary>
         [JsonProperty("is_container")] public bool IsContainer;
-        /// <summary>容器拒收清单：命中即拒（**优先于 accept_kind**）；可写 kind/sub_kind/tags/container_kind</summary>
+        /// <summary>拒收清单：命中即拒（优先于 accept_kind）；可写 kind/tags/container_kind</summary>
         [JsonProperty("reject_kind")] public List<string> RejectKind;
     }
 

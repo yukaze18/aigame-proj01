@@ -816,14 +816,13 @@ public class AppBootstrap : MonoBehaviour
         scr.ClickShop();                                    // 开业只开门
         scr.ClickNext();                                    // 请客人上场
         Check(scr.PortraitVisible, "重新开张：客人上场，立绘出现");
-        // **期望支持大类／细类**（本人 2026-12-10）：`want_kind` 填 item.kind 的值、`want_sub_kind` 填 item.sub_kind 的值。
-        // 直接拿物品定义来验（不用"他此刻带着什么"），两条路各自独立成立。
+        // **期望支持大类**（本人 2026-12-10）：`want_kind` 填 `item.kind` 的值
         if (!string.IsNullOrEmpty(st.WantKind))
             Check(st.IsWanted(new ItemInstance { Def = Tables.Item(30004) }),
                   $"期望按**大类**命中：`want_kind = {st.WantKind}` → 兽皮（material）就算他要的");
-        if (!string.IsNullOrEmpty(st.WantSubKind))
-            Check(st.IsWanted(new ItemInstance { Def = Tables.Item(30003) }),
-                  $"期望按**细类**命中：`want_sub_kind = {st.WantSubKind}` → 长明灯（treasure/antique）就算他要的");
+        // **细类并进 tags**（本人 2026-12-10）：`antique` 现在写在物品的 tags 上，不再是单独的列
+        Check(ItemRules.HasTag(Tables.Item(30003), "antique"),
+              "细类合并进 tags：长明灯（宝物）带 `antique` 标签——原来那是 `item.sub_kind`");
         Check(scr.PortraitVisible, "客人上场：立绘（剪影）可见");
         var log0 = scr.TradeLogCount;
         var potion3 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("药水"));

@@ -1564,7 +1564,6 @@ namespace Game.UI
             var parts = new List<string>(_state.WantTags);
             // **期望可以配大类、也可以只配细类**（本人 2026-12-10）——面板照实列出来
             if (!string.IsNullOrEmpty(_state.WantKind)) parts.Add("大类「" + _state.WantKind + "」");
-            if (!string.IsNullOrEmpty(_state.WantSubKind)) parts.Add("细类「" + _state.WantSubKind + "」");
             foreach (var id in _state.WantItemIds)
             {
                 var d = Tables.Item(id);

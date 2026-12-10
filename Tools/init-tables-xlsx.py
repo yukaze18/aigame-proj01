@@ -30,7 +30,7 @@ TABLES = [
         ("name", "string", "名称", ""),
         ("en_name", "string", "英文名（给资源与日志用）", ""),
         ("kind", "string", "material/product/treasure/tool/signboard/display/station/certificate/recipe_book/bag/storage", ""),
-        ("sub_kind", "string", "细分类（宝物 antique/relic；工具 appraise/produce）", ""),
+        ("tags", "array", "方括号标签，**可重叠多类**：magic／weapon／armor／medicine／antique／relic（原来单独的 sub_kind 已并进来，本人 2026-12-10）", ""),
         ("craft_id", "int", "属于哪个生产玩法 craft.id", ""),
         ("level", "int", "1–4 级", ""),
         ("size", "string", "外轮廓占格：宽x高（如 1x1 / 3x4），可旋转 Q/E", ""),
@@ -59,16 +59,13 @@ TABLES = [
         ("id", "int", "人物编号（号段 21）", "*"),
         ("name", "string", "名字／身份", ""),
         ("en_name", "string", "英文名（资源与日志用）", ""),
-        ("kind", "string", "customer/service/other", ""),
-        ("sub_kind", "string", "mentor/landlord/inspector/regular…", ""),
         ("art", "string", "立绘／模型名（现在空 = 用占位立绘）", ""),
         ("desc", "string", "说明", ""),
     ]),
     # 03 篇：**事件是"一次到访"的单位，NPC 只是演员**（本人 2026-12-09）
     ("event", "事件表（一次到访）", [
         ("id", "int", "事件编号（号段 61）", "*"),
-        ("kind", "string", "story/tutorial", ""),
-        ("trade_kind", "string", "buy 仅购买 / sell 仅出售 / both 购买+出售 / gift 赠送", ""),
+        ("trade_kind", "string", "buy 仅购买 / sell 仅出售 / both 购买+出售 / gift 赠送 / notice 只来说话", ""),
         ("source", "string", "story/feature/random（决定进哪个池）", ""),
         ("name", "string", "名称", ""),
         ("priority", "int", "演出与判定的先后：默认 0、数字越大越靠前、可为负", ""),
@@ -83,7 +80,6 @@ TABLES = [
         ("want_tags", "array", "期望购买的物品类型（可多项）", ""),
         ("want_item_ids", "array<int>", "点名的物品 item.id（可多项）", ""),
         ("want_kind", "string", "期望购买的**大类**（如 treasure／material；留空＝不限）", ""),
-        ("want_sub_kind", "string", "期望购买的**细类**（如 antique／relic；留空＝不限）", ""),
         ("want_rate", "float", "需求倍率（价格 ③ 层，可以为负）", ""),
         ("leave_on_broke", "int", "预算归零时是否立刻离开（0/1）", ""),
         ("cap", "int", "整局里最多演几次（留空＝不限）", ""),
@@ -140,34 +136,37 @@ SEED_QUALITY = [
     (33004, "珍稀", "rare", 4, 2.4, 1.0, ""),
 ]
 
-# (id, name, en_name, kind, sub_kind, craft_id, level, size, inner_grid, slot_kinds, price_sell, price_buy, price_fake, quality_id, tell_ids, unlock, stack, art, desc)
+# (id, name, en_name, kind, tags, craft_id, level, size, inner_grid, slot_kinds, price_sell, price_buy, price_fake, quality_id, tell_ids, unlock, stack, art, desc)
+# ⚠️ **item 表的真源是 `item.xlsx`**——它后来手加过 price_base／shape_holes／is_container／accept_kind 等列，生成器只保证"字段名对了"。
 SEED_ITEM = [
-    (30001, "醒神药水", "potion", "product", "", 0, 2, "1x1", "", "floor,counter,display", 180, 160, 0, 33002, "", 0, 5, "", "柜台上的常备货；药剂商要的就是它这一类"),
-    (30002, "旧匕首", "dagger", "tool", "", 0, 1, "1x2", "", "floor,counter,display", 80, 70, 0, 33001, "", 0, 1, "", "占 1×2 格，用来演示长条形状"),
-    (30003, "长明灯", "lamp", "treasure", "antique", 0, 3, "2x2", "", "floor,counter,display", 160, 140, 40, 33003, "31001", 0, 1, "", "宝物：会被点名的货"),
+    (30001, "醒神药水", "potion", "product", "medicine", 0, 2, "1x1", "", "floor,counter,display", 180, 160, 0, 33002, "", 0, 5, "", "柜台上的常备货；药剂商要的就是它这一类"),
+    (30002, "旧匕首", "dagger", "tool", "weapon,tool", 0, 1, "1x2", "", "floor,counter,display", 80, 70, 0, 33001, "", 0, 1, "", "占 1×2 格，用来演示长条形状"),
+    (30003, "长明灯", "lamp", "treasure", "magic,antique", 0, 3, "2x2", "", "floor,counter,display", 160, 140, 40, 33003, "31001", 0, 1, "", "宝物：会被点名的货"),
     (30004, "兽皮", "hide", "material", "", 0, 1, "2x1", "", "floor,counter,display", 80, 70, 0, 33001, "", 0, 3, "", ""),
     (30005, "银锭", "ingot", "material", "", 0, 2, "2x1", "", "floor,counter,display", 80, 70, 0, 33002, "", 0, 3, "", ""),
     (30006, "宝石", "gem", "treasure", "relic", 0, 4, "2x2", "", "floor,counter,display", 360, 320, 90, 33004, "31001", 0, 1, "", ""),
     (30007, "旅行背包", "backpack", "bag", "", 0, 1, "3x3", "3x3", "floor,display", 240, 240, 0, 33002, "", 0, 1, "", "容器：双击打开内网格"),
 ]
 
-# (id, name, en_name, kind, sub_kind, art, desc) —— **"这次到访"的属性都在 `event` 上**（03 篇）
+# (id, name, en_name, art, desc) —— **演员的身份就是名字与立绘**；"这次到访"的属性都在 `event` 上（03 篇）
+# 本人 2026-12-10：`kind`／`sub_kind` **删掉**（没人读；等 NPC 篇真要用再加）
 SEED_NPC = [
-    (21001, "药剂商 · 米拉", "mira", "customer", "regular", "mira", "首日常客；买「药品」这一类"),
-    (21002, "拾荒客", "scavenger", "customer", "random", "", "散客；随机池里的那一位"),
+    (21001, "药剂商 · 米拉", "mira", "mira", "首日常客；买「药品」这一类"),
+    (21002, "拾荒客", "scavenger", "", "散客；随机池里的那一位"),
 ]
 
-# (id, kind, trade_kind, source, name, priority, weight, cond_day_min, cond_day_max, cond_flag, fixed_days,
-#  npc_id, item_id, budget, want_tags, want_item_ids, want_rate, leave_on_broke, cap,
+# (id, trade_kind, source, name, priority, weight, cond_day_min, cond_day_max, cond_flag, fixed_days,
+#  npc_id, item_ids, budget, want_tags, want_item_ids, want_kind, want_rate, leave_on_broke, cap,
 #  dlg_arrive, dlg_dealt, dlg_broke, dlg_leave, desc)
+# 本人 2026-12-10：`kind`（与 `source` 重复）与 `want_sub_kind`（细类并进 `item.tags`）**删掉**
 SEED_EVENT = [
-    (61001, "story", "buy", "story", "米拉来补货", 90, 0, 1, 2, "", "", 21001, "30002,30003,30004,30001", 400, "medicine", "30003", "", "", 1.0, 0, 0,
+    (61001, "buy", "story", "米拉来补货", 90, 0, 1, 2, "", "", 21001, "30002,30003,30004,30001", 400, "medicine", "30003", "", 1.0, 0, 0,
      0, 0, 0, 0, "首日必出：买药品、点名长明灯；**一人带多件**"),
-    (61002, "story", "buy", "random", "散客买货", 0, 10, 2, 20, "", "", 21002, "", 260, "medicine", "", "material", "", 1.0, 0, 0,
+    (61002, "buy", "random", "散客买货", 0, 10, 2, 20, "", "", 21002, "", 260, "medicine", "", "material", 1.0, 0, 0,
      0, 0, 0, 0, "随机池：要「材料」这**一大类**（空手来）——演示 want_kind"),
-    (61003, "story", "sell", "random", "拾荒客卖兽皮", 0, 10, 2, 20, "", "", 21002, "30004", 260, "medicine", "", "", "material", 1.0, 0, 0,
-     0, 0, 0, 0, "随机池：他带兽皮来卖；想要「材料」这**一细类**——演示 want_sub_kind"),
-    (61004, "story", "gift", "story", "米拉送空瓶", 5, 0, 3, 20, "", "", 21001, "30014", 0, "", "", "", "", 1.0, 0, 0,
+    (61003, "sell", "random", "拾荒客卖兽皮", 0, 10, 2, 20, "", "", 21002, "30004", 260, "medicine,antique", "", 1.0, 0, 0,
+     0, 0, 0, 0, "随机池：他带兽皮来卖；也想要「古物」——`antique` 现在是 tags（细类并进 tags）"),
+    (61004, "gift", "story", "米拉送空瓶", 5, 0, 3, 20, "", "", 21001, "30014", 0, "", "", "", 1.0, 0, 0,
      0, 0, 0, 0, "赠送：流程在下一批接"),
 ]
 

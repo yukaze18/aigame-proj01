@@ -9,8 +9,6 @@ namespace Game.Data
     {
         /// <summary>事件编号（号段 61）</summary>
         [JsonProperty("id")] public int Id;
-        /// <summary>story/tutorial</summary>
-        [JsonProperty("kind")] public string Kind;
         /// <summary>buy 仅购买 / sell 仅出售 / both 购买+出售 / gift 赠送</summary>
         [JsonProperty("trade_kind")] public string TradeKind;
         /// <summary>story/feature/random（决定进哪个池）</summary>
@@ -41,8 +39,6 @@ namespace Game.Data
         [JsonProperty("want_item_ids")] public List<int> WantItemIds;
         /// <summary>期望购买的大类（如 treasure／material；留空＝不限）</summary>
         [JsonProperty("want_kind")] public string WantKind;
-        /// <summary>期望购买的细类（如 antique／relic；留空＝不限）</summary>
-        [JsonProperty("want_sub_kind")] public string WantSubKind;
         /// <summary>需求倍率（价格 ③ 层，可以为负）</summary>
         [JsonProperty("want_rate")] public float WantRate;
         /// <summary>预算归零时是否立刻离开（0/1）</summary>

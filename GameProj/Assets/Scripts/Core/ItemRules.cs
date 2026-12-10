@@ -26,7 +26,6 @@ namespace Game.Core
             void Add(string s) { if (!string.IsNullOrEmpty(s) && !list.Contains(s)) list.Add(s); }
             if (def.Tags != null) foreach (var t in def.Tags) Add(t);
             Add(def.Kind);
-            Add(def.SubKind);
             var sb = new System.Text.StringBuilder();
             foreach (var t in list) sb.Append('[').Append(t).Append("] ");
             return sb.ToString().TrimEnd();
@@ -46,7 +45,7 @@ namespace Game.Core
             {
                 if (string.IsNullOrWhiteSpace(k)) continue;
                 if (k == "*") return true;
-                if (k == item.Kind || k == item.SubKind) return true;
+                if (k == item.Kind) return true;
                 if (!string.IsNullOrEmpty(item.ContainerKind) && k == item.ContainerKind) return true;
                 if (HasTag(item, k)) return true;
             }
@@ -194,7 +193,7 @@ namespace Game.Core
             {
                 var t = k.Trim();
                 if (t.Length == 0) continue;
-                if (t == target.Kind || t == target.SubKind) return true;
+                if (t == target.Kind) return true;
                 if (HasTag(target, t)) return true;
             }
             return false;

@@ -5,7 +5,9 @@
       "name": "醒神药水",
       "en_name": "potion",
       "kind": "product",
-      "sub_kind": "",
+      "tags": [
+        "medicine"
+      ],
       "craft_id": 0,
       "level": 2,
       "size": "1x1",
@@ -24,9 +26,6 @@
       "stack": 5,
       "art": "",
       "desc": "柜台上的常备货；药剂商要的就是它这一类",
-      "tags": [
-        "medicine"
-      ],
       "price_base": 180,
       "shape_holes": "",
       "container_kind": "",
@@ -40,7 +39,10 @@
       "name": "旧匕首",
       "en_name": "dagger",
       "kind": "tool",
-      "sub_kind": "",
+      "tags": [
+        "weapon",
+        "tool"
+      ],
       "craft_id": 0,
       "level": 1,
       "size": "1x2",
@@ -59,10 +61,6 @@
       "stack": 1,
       "art": "",
       "desc": "占 1×2 格，用来演示长条形状",
-      "tags": [
-        "weapon",
-        "tool"
-      ],
       "price_base": 80,
       "shape_holes": "",
       "container_kind": "",
@@ -76,7 +74,10 @@
       "name": "长明灯",
       "en_name": "lamp",
       "kind": "treasure",
-      "sub_kind": "antique",
+      "tags": [
+        "magic",
+        "antique"
+      ],
       "craft_id": 0,
       "level": 3,
       "size": "2x2",
@@ -97,9 +98,6 @@
       "stack": 1,
       "art": "",
       "desc": "宝物：会被点名的货",
-      "tags": [
-        "magic"
-      ],
       "price_base": 160,
       "shape_holes": "",
       "container_kind": "",
@@ -113,7 +111,7 @@
       "name": "兽皮",
       "en_name": "hide",
       "kind": "material",
-      "sub_kind": "",
+      "tags": [],
       "craft_id": 0,
       "level": 1,
       "size": "2x1",
@@ -132,7 +130,6 @@
       "stack": 3,
       "art": "",
       "desc": "",
-      "tags": [],
       "price_base": 80,
       "shape_holes": "",
       "container_kind": "",
@@ -146,7 +143,7 @@
       "name": "银锭",
       "en_name": "ingot",
       "kind": "material",
-      "sub_kind": "",
+      "tags": [],
       "craft_id": 0,
       "level": 2,
       "size": "2x1",
@@ -165,7 +162,6 @@
       "stack": 3,
       "art": "",
       "desc": "",
-      "tags": [],
       "price_base": 80,
       "shape_holes": "",
       "container_kind": "",
@@ -179,7 +175,9 @@
       "name": "宝石",
       "en_name": "gem",
       "kind": "treasure",
-      "sub_kind": "relic",
+      "tags": [
+        "relic"
+      ],
       "craft_id": 0,
       "level": 4,
       "size": "2x2",
@@ -200,7 +198,6 @@
       "stack": 1,
       "art": "",
       "desc": "",
-      "tags": [],
       "price_base": 360,
       "shape_holes": "",
       "container_kind": "",
@@ -214,7 +211,7 @@
       "name": "旅行背包",
       "en_name": "backpack",
       "kind": "bag",
-      "sub_kind": "",
+      "tags": [],
       "craft_id": 0,
       "level": 1,
       "size": "3x3",
@@ -231,7 +228,6 @@
       "stack": 1,
       "art": "",
       "desc": "容器：双击打开内网格",
-      "tags": [],
       "price_base": 240,
       "shape_holes": "",
       "container_kind": "backpack",
@@ -249,7 +245,9 @@
       "name": "长剑",
       "en_name": "sword",
       "kind": "product",
-      "sub_kind": "weapon",
+      "tags": [
+        "weapon"
+      ],
       "craft_id": 0,
       "level": 1,
       "size": "1x4",
@@ -268,9 +266,6 @@
       "stack": 1,
       "art": "",
       "desc": "附魔对象：带 weapon 标签",
-      "tags": [
-        "weapon"
-      ],
       "price_base": 460,
       "shape_holes": "",
       "container_kind": "",
@@ -284,7 +279,9 @@
       "name": "附魔石",
       "en_name": "enchant_stone",
       "kind": "material",
-      "sub_kind": "magic",
+      "tags": [
+        "magic"
+      ],
       "craft_id": 0,
       "level": 1,
       "size": "1x1",
@@ -303,9 +300,6 @@
       "stack": 1,
       "art": "",
       "desc": "有容量：附一次按 item_effect 的 cost 扣；扣到 0 留空壳",
-      "tags": [
-        "magic"
-      ],
       "price_base": 260,
       "shape_holes": "",
       "container_kind": "",
@@ -319,7 +313,9 @@
       "name": "魔法口袋",
       "en_name": "magic_pouch",
       "kind": "bag",
-      "sub_kind": "",
+      "tags": [
+        "magic"
+      ],
       "craft_id": 0,
       "level": 1,
       "size": "2x2",
@@ -336,9 +332,6 @@
       "stack": 1,
       "art": "",
       "desc": "容器：只收带 magic 标签的物品",
-      "tags": [
-        "magic"
-      ],
       "price_base": 360,
       "shape_holes": "",
       "container_kind": "magic_pouch",
@@ -356,7 +349,7 @@
       "name": "储藏区",
       "en_name": "storage_bay",
       "kind": "storage",
-      "sub_kind": "",
+      "tags": [],
       "craft_id": 0,
       "level": 1,
       "size": "3x3",
@@ -373,7 +366,6 @@
       "stack": 1,
       "art": "",
       "desc": "容器：slot_kinds 不含 container，所以只能放主物品栏",
-      "tags": [],
       "price_base": 300,
       "shape_holes": "",
       "container_kind": "storage",
@@ -389,7 +381,9 @@
       "name": "鱼形护符",
       "en_name": "fish_charm",
       "kind": "treasure",
-      "sub_kind": "relic",
+      "tags": [
+        "relic"
+      ],
       "craft_id": 0,
       "level": 3,
       "size": "3x2",
@@ -408,7 +402,6 @@
       "stack": 1,
       "art": "",
       "desc": "非矩形样板：外接 3x2，掏空第 2 行第 2、3 列",
-      "tags": [],
       "price_base": 180,
       "shape_holes": "2,2;3,2",
       "container_kind": "",
@@ -422,7 +415,10 @@
       "name": "魔法水晶",
       "en_name": "magic_crystal",
       "kind": "treasure",
-      "sub_kind": "relic",
+      "tags": [
+        "magic",
+        "relic"
+      ],
       "craft_id": 0,
       "level": 4,
       "size": "1x2",
@@ -441,9 +437,6 @@
       "stack": 1,
       "art": "",
       "desc": "魔法物品：只能进魔法口袋",
-      "tags": [
-        "magic"
-      ],
       "price_base": 400,
       "shape_holes": "",
       "container_kind": "",
@@ -457,7 +450,7 @@
       "name": "空瓶",
       "en_name": "empty_bottle",
       "kind": "material",
-      "sub_kind": "",
+      "tags": [],
       "craft_id": 0,
       "level": 1,
       "size": "1x1",
@@ -476,7 +469,6 @@
       "stack": 9,
       "art": "",
       "desc": "堆叠样板",
-      "tags": [],
       "price_base": 15,
       "shape_holes": "",
       "container_kind": "",
@@ -490,7 +482,9 @@
       "name": "皮甲",
       "en_name": "leather_armor",
       "kind": "product",
-      "sub_kind": "armor",
+      "tags": [
+        "armor"
+      ],
       "craft_id": 0,
       "level": 1,
       "size": "2x2",
@@ -509,9 +503,6 @@
       "stack": 1,
       "art": "",
       "desc": "附魔对象：带 armor 标签",
-      "tags": [
-        "armor"
-      ],
       "price_base": 330,
       "shape_holes": "",
       "container_kind": "",

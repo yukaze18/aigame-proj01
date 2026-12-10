@@ -13,10 +13,6 @@ namespace Game.Data
         [JsonProperty("name")] public string Name;
         /// <summary>英文名（资源与日志用）</summary>
         [JsonProperty("en_name")] public string EnName;
-        /// <summary>customer/service/other</summary>
-        [JsonProperty("kind")] public string Kind;
-        /// <summary>mentor/landlord/inspector/regular…</summary>
-        [JsonProperty("sub_kind")] public string SubKind;
         /// <summary>立绘／模型名（现在空 = 用占位立绘）</summary>
         [JsonProperty("art")] public string Art;
         /// <summary>说明</summary>
