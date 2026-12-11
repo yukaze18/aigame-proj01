@@ -33,6 +33,14 @@
         "lune_bag_dark"
       ],
       "desc": "活了很久的精灵术士；商店街老主顾。立绘两态：lune（暖驼色小皮包·默认）／lune_bag_dark（深色小皮包·剧情换包用）"
+    },
+    {
+      "id": 21005,
+      "name": "鸦",
+      "en_name": "crow",
+      "art": "crow",
+      "art_variants": [],
+      "desc": "深蓝短发的女人类盗贼；身手利落、话少、只谈价钱"
     }
   ]
 }
