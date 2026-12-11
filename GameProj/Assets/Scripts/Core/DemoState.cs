@@ -259,10 +259,10 @@ namespace Game.Core
             return names[((Day - 1) % 7 + 7) % 7];
         }
 
-        /// <summary>下一次收租是第几天（周期读 `global.rent_period_days`，默认 7）。</summary>
+        /// <summary>下一次**缴费日**是第几天（周期读 `global.fee_period_days`，默认 7；2026-12-11 由 `rent_*` 改名）。</summary>
         public int NextRentDay()
         {
-            var p = Tables.GInt("rent_period_days", 7);
+            var p = Tables.GInt("fee_period_days", 7);
             if (p <= 0) p = 7;
             return ((Day - 1) / p + 1) * p;
         }

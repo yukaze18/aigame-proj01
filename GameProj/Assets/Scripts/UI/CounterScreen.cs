@@ -45,6 +45,11 @@ namespace Game.UI
         readonly Dictionary<int, Vector2Int> _dragOffset = new Dictionary<int, Vector2Int>();
         RectTransform _marquee;
         Image _tpOpenBtn;
+        /// <summary>垃圾桶：**8 × 8 的容器窗口 ＋ 左下角一个按钮**（02 篇《垃圾桶规则》，本人 2026-12-11）。</summary>
+        RectTransform _trashBtnRt, _trashWin, _trashGridRt, _trashTitleBar;
+        Text _trashTitle;
+        Image _trashDot;
+        bool _trashOpen;
 
         /// <summary>一个开着的**容器窗口**（02 篇：**可以同时开多个**，每个窗口自己一个内网格）。</summary>
         public class BagWin
@@ -95,7 +100,7 @@ namespace Game.UI
             BuildBagLayer();
 
             // 五个格子区（坐标与格数全部读表）——**只建"店铺场景"声明的区域**（02 篇：区域由场景声明）
-            foreach (var zone in new[] { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor, Zone.Trash })
+            foreach (var zone in new[] { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor })
             {
                 var key = ZoneKey(zone);
                 if (Tables.SceneOf(key) != Tables.SceneShop) continue;
@@ -111,6 +116,8 @@ namespace Game.UI
                 _zones[zone] = zoneRt;
                 _zoneRows[zone] = row;
             }
+
+            BuildTrash();       // 垃圾桶＝容器窗口＋按钮（不是静态区域）
 
             // 右上：开业／结束营业 ＋ 当前客人
             if (Tables.Layout.TryGetValue("shop_btn", out var sb))
@@ -271,7 +278,7 @@ namespace Game.UI
                                          new Vector2(c.X + 14f, c.Y + 36f), new Vector2(c.W - 28f, 30f));
                 _cardDay = UiKit.Label(_root, "card-day", "第 1 天 · 周一", UiSkin.ThemePx("font_size_small", 15), fg,
                             new Vector2(c.X + 14f, c.Y + 76f), new Vector2(c.W - 28f, 22f));
-                _cardRent = UiKit.Label(_root, "card-rent", "距交租还有 6 天", UiSkin.ThemePx("font_size_small", 15), fg,
+                _cardRent = UiKit.Label(_root, "card-rent", "距缴费还有 6 天", UiSkin.ThemePx("font_size_small", 15), fg,
                             new Vector2(c.X + 14f, c.Y + 102f), new Vector2(c.W - 28f, 22f));
             }
 
@@ -459,8 +466,8 @@ namespace Game.UI
         }
 
         /// <summary>Esc／全局关掉：关最上面那个窗口。</summary>
-        public void CloseContainer() { var w = Focus; if (w != null) CloseWindow(w); }
-        public void CloseAllContainer() { while (_wins.Count > 0) CloseWindow(_wins[_wins.Count - 1]); }
+        public void CloseContainer() { if (_trashOpen) { CloseTrash(); return; } var w = Focus; if (w != null) CloseWindow(w); }
+        public void CloseAllContainer() { if (_trashOpen) CloseTrash(); while (_wins.Count > 0) CloseWindow(_wins[_wins.Count - 1]); }
 
         // ---------- 窗口拖动 ----------
 
@@ -779,9 +786,16 @@ namespace Game.UI
         /// <summary>屏幕点落在哪个**顶层**格子区（容器内部不算；它走窗口）。</summary>
         public Zone? ZoneAt(Vector2 screen)
         {
+            if (_trashOpen && _trashGridRt != null && RectTransformUtility.RectangleContainsScreenPoint(_trashGridRt, screen, null))
+                return Zone.Trash;
+            if (_trashBtnRt != null && RectTransformUtility.RectangleContainsScreenPoint(_trashBtnRt, screen, null))
+                return Zone.Trash;                       // 丢到按钮上＝丢进桶里（找不到具体格就用 FindSpot）
             foreach (var z in Zones.All)
+            {
+                if (z == Zone.Trash) continue;           // 关着的垃圾桶不参与命中
                 if (_zones.TryGetValue(z, out var rt) && RectTransformUtility.RectangleContainsScreenPoint(rt, screen, null))
                     return z;
+            }
             return null;
         }
 
@@ -798,6 +812,8 @@ namespace Game.UI
                 if (RectTransformUtility.RectangleContainsScreenPoint(w.Rt, screen, null))
                 { zone = Zone.Bag; parentId = w.Id; return true; }
             }
+            if (_trashOpen && _trashWin != null && RectTransformUtility.RectangleContainsScreenPoint(_trashWin, screen, null))
+            { zone = Zone.Trash; return true; }
             var z = ZoneAt(screen);
             if (z.HasValue) { zone = z.Value; return true; }
             zone = Zone.Floor;
@@ -1274,6 +1290,121 @@ namespace Game.UI
             }
         }
 
+
+        // ------------------------------------------------------------------ 垃圾桶（02 篇《垃圾桶规则》）
+        /// <summary>
+        /// **垃圾桶＝8 × 8 的容器窗口 ＋ 左下角一个按钮**（本人 2026-12-11）：
+        /// 单击按钮开／关窗口；**拖进按钮或窗口＝与放进背包同一套**（形状占格、连片空格由 ZoneMap 判）；
+        /// 桶里的东西仍记在 `Zone.Trash`，**过夜清空**走 `DemoState.ClearTrash()`。
+        /// </summary>
+        void BuildTrash()
+        {
+            if (Tables.Layout.TryGetValue("trash_btn", out var tb))
+            {
+                var btn = UiKit.Btn(_root, "trash-btn", Tables.T("trash_btn", "垃圾桶"),
+                                    UiSkin.ThemePx("font_size_base", 17),
+                                    new Vector2(tb.X, tb.Y), new Vector2(tb.W, tb.H), ToggleTrash,
+                                    "mode_bar_bg", new Color(0.30f, 0.27f, 0.23f));
+                _trashBtnRt = btn.transform as RectTransform;
+                _trashDot = UiKit.Panel(_trashBtnRt, "dot", new Vector2(tb.W - 18f, 6f), new Vector2(12f, 12f),
+                                        "trash_dot", new Color(0.85f, 0.28f, 0.20f));
+                _trashDot.gameObject.SetActive(false);
+            }
+
+            if (!Tables.Layout.TryGetValue("trash_win", out var tw)) return;
+            if (!Tables.Layout.TryGetValue("trash", out var row)) return;
+
+            var win = UiKit.Panel(_root, "trash-win", new Vector2(tw.X, tw.Y), new Vector2(tw.W, tw.H),
+                                  "menu_bg", new Color(0.09f, 0.09f, 0.08f, 0.96f));
+            _trashWin = win.rectTransform;
+
+            var bar = UiKit.Panel(_trashWin, "titlebar", Vector2.zero, new Vector2(tw.W, 36f),
+                                  "mode_bar_bg", new Color(0.25f, 0.23f, 0.20f));
+            _trashTitleBar = bar.rectTransform;
+            _trashTitle = UiKit.Label(bar.transform, "title", TrashTitle(), UiSkin.ThemePx("font_size_small", 15),
+                                      new Color(0.93f, 0.90f, 0.82f), new Vector2(10f, 6f), new Vector2(tw.W - 50f, 24f));
+            UiKit.Btn(bar.transform, "close", Tables.T("panel_close", "×"), 18,
+                      new Vector2(tw.W - 38f, 3f), new Vector2(32f, 30f), CloseTrash,
+                      "mode_bar_bg", new Color(0.35f, 0.30f, 0.26f));
+
+            _trashGridRt = UiKit.Rect(_trashWin, "zone-trash", new Vector2(12f, 42f),
+                                      new Vector2(row.W, row.H), new Vector2(0f, 1f));
+            BuildCells(_trashGridRt, Zone.Trash, row);
+            _zones[Zone.Trash] = _trashGridRt;
+            _zoneRows[Zone.Trash] = row;
+
+            _trashWin.gameObject.SetActive(false);
+        }
+
+        string TrashTitle()
+        {
+            var total = _zoneRows.TryGetValue(Zone.Trash, out var r) ? r.Cols * r.Rows : 64;
+            return Tables.T("trash_title", "垃圾桶") + "（8 × 8） " + TrashCount + "/" + total;
+        }
+
+        public bool TrashOpen => _trashOpen;
+
+        /// <summary>垃圾桶窗口的左上角位置（自测「可拖动」用）。</summary>
+        public Vector2 TrashWindowPos => _trashWin != null ? _trashWin.anchoredPosition : Vector2.zero;
+
+        /// <summary>自测用：窗口里画了几个格子（8 × 8 ＝ 64）。</summary>
+        public int TrashGridCells
+        {
+            get
+            {
+                if (_trashGridRt == null || _trashGridRt.childCount == 0) return 0;
+                return _trashGridRt.GetChild(0).childCount;
+            }
+        }
+
+        public void ToggleTrash()
+        {
+            if (_trashWin == null) return;
+            _trashOpen = !_trashOpen;
+            _trashWin.gameObject.SetActive(_trashOpen);
+            Refresh();
+            Debug.Log("[柜台] 垃圾桶" + (_trashOpen ? "打开" : "关闭") + "：" + TrashCount + " 件");
+        }
+
+        public void CloseTrash()
+        {
+            if (!_trashOpen) return;
+            _trashOpen = false;
+            if (_trashWin != null) _trashWin.gameObject.SetActive(false);
+            Refresh();
+        }
+
+        /// <summary>按钮中心（自测模拟"单击按钮"用）。</summary>
+        public Vector2 TrashButtonScreen()
+        {
+            if (_trashBtnRt == null) return Vector2.zero;
+            var r = _trashBtnRt.rect;
+            return RectTransformUtility.WorldToScreenPoint(null,
+                _trashBtnRt.TransformPoint(new Vector3(r.width * 0.5f, -r.height * 0.5f, 0f)));
+        }
+
+        /// <summary>窗口标题栏上的一个屏幕点（自测模拟"拖窗口"用）。</summary>
+        public Vector2 TrashTitleScreen()
+        {
+            if (_trashTitleBar == null) return Vector2.zero;
+            return RectTransformUtility.WorldToScreenPoint(null,
+                _trashTitleBar.TransformPoint(new Vector3(24f, -18f, 0f)));
+        }
+
+        /// <summary>按住垃圾桶窗口的标题栏（窗口可拖动，02 篇）。</summary>
+        public bool StartTrashDrag(Vector2 screen)
+        {
+            if (!_trashOpen || _trashTitleBar == null) return false;
+            return RectTransformUtility.RectangleContainsScreenPoint(_trashTitleBar, screen, null);
+        }
+
+        public void DragTrashBy(Vector2 screenDelta)
+        {
+            if (_trashWin == null) return;
+            var k = _rootRt.rect.size.x / Mathf.Max(1f, Screen.width);
+            _trashWin.anchoredPosition += new Vector2(screenDelta.x * k, -screenDelta.y * k);
+        }
+
         void BuildCells(RectTransform zoneRt, Zone zone, UiLayout row)
         {
             var line = UiSkin.ThemeColor("slot_line", new Color(0.24f, 0.28f, 0.25f));
@@ -1341,6 +1472,8 @@ namespace Game.UI
             _itemViews.Clear();
             foreach (var it in _state.Items) DrawItem(it);
 
+            if (_trashDot != null) _trashDot.gameObject.SetActive(TrashCount > 0);
+            if (_trashTitle != null) _trashTitle.text = TrashTitle();
             var mode = CurrentMode();
             _npcName.text = (_state.CustomerPresent && _state.CurrentNpc != null)
                 ? _state.CurrentNpc.Name : Tables.T("npc_idle", "柜台空闲");
@@ -1389,7 +1522,9 @@ namespace Game.UI
             if (_cardRent != null)
             {
                 var dRent = _state.DaysUntilRent();
-                _cardRent.text = dRent <= 0 ? "今天交租" : $"距交租还有 {dRent} 天";
+                _cardRent.text = dRent <= 0
+                    ? Tables.T("card_rent_today", "今天缴费")
+                    : Tables.T("card_rent_far", "距缴费还有 {0} 天").Replace("{0}", dRent.ToString());
             }
             RebuildPanelList(mode);
 
@@ -1504,6 +1639,7 @@ namespace Game.UI
             }
             else
             {
+                if (it.Zone == Zone.Trash && !_trashOpen) return;     // 垃圾桶关着＝看不见（东西还在桶里）
                 if (!_zones.TryGetValue(it.Zone, out zoneRt)) return;
                 if (!Tables.Layout.TryGetValue(ZoneKey(it.Zone), out var row)) return;
                 cp = row.Cell; gap = row.Gap;

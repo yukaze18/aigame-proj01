@@ -108,6 +108,21 @@ public class AppBootstrap : MonoBehaviour
             }
             yield return null;
         }
+        // 出"垃圾桶窗口"示意图用：-stageTrash 打开桶窗口，并往桶里放两件（02 篇《垃圾桶规则》）
+        if (System.Array.IndexOf(args, "-stageTrash") >= 0)
+        {
+            input.enabled = false;
+            screen.ToggleTrash();
+            var put = 0;
+            foreach (var it in state.Items)
+            {
+                if (put >= 2) break;
+                if (it.Zone != Zone.Floor || it.Def == null || it.Equipped) continue;
+                screen.Discard(it);                  // 空桶里随便落
+                put++;
+            }
+            yield return null;
+        }
         // 出"容器窗口"的示意图用：-stageBag 把两个容器窗口都打开（验多开与位置记忆）
         if (System.Array.IndexOf(args, "-stageBag") >= 0)
         {
@@ -182,7 +197,8 @@ public class AppBootstrap : MonoBehaviour
         // 状态卡**实时**（本人 2026-12-10 指出原来写死"星期三 · 12月3日"）：第 1 天＝周一，距交租 6 天
         Check(scr.CardDayNow.Contains("第 1 天") && scr.CardDayNow.Contains("周一"),
               $"状态卡：第 N 天 ＋ 星期几 ＋ 日期 都是实时的（现在＝{scr.CardDayNow}）");
-        Check(scr.CardRentNow.Contains("6 天"), $"状态卡：距交租按 `global.rent_period_days` 算（现在＝{scr.CardRentNow}）");
+        Check(scr.CardRentNow.Contains("距缴费") && scr.CardRentNow.Contains("6 天"),
+              $"状态卡：距缴费按 `global.fee_period_days` 算（现在＝{scr.CardRentNow}）——房租已改名商会管理费（本人 2026-12-11）");
         Check(scr.LeftTextNow.Contains("4"), "开业那一刻：当前客人才有数（现在＝**4 位**）");
         Check(st.Today.Count == 4 && st.Today[0].Id == 61001,
               "开业抽取：**第 1 天 4 位** ＝ 等级 1 的区间（3 位散客）＋ 米拉必出（`fixed_days=1`）——**没有首日特判**");
@@ -784,6 +800,29 @@ public class AppBootstrap : MonoBehaviour
         // 物品按类别上色（方便测试）
         Check(CounterScreen.ItemTint(Tables.Item(30001)) != CounterScreen.ItemTint(Tables.Item(30003)),
               "物品按 kind 上色：成品与宝物不是同一个底色");
+
+        // 垃圾桶（02 篇《垃圾桶规则》，本人 2026-12-11）：**按钮开窗、8 × 8、拖进去同容器**
+        Check(!scr.TrashOpen, "垃圾桶：初始是关着的（左下角只有一个按钮）");
+        scr.ToggleTrash();
+        Check(scr.TrashOpen && scr.TrashGridCells == 64, $"单击按钮打开垃圾桶：8 × 8 ＝ {scr.TrashGridCells} 格");
+        Check(scr.TargetAt(scr.TrashButtonScreen(), out var tzBtn, out _) && tzBtn == Zone.Trash,
+              "按钮本身就是垃圾桶的落点（窗口关着也能丢）");
+        var winBefore = scr.TrashWindowPos;
+        Check(scr.StartTrashDrag(scr.TrashTitleScreen()), "按住垃圾桶窗口的标题栏＝拖窗口");
+        scr.DragTrashBy(new Vector2(40f, 20f));
+        Check(scr.TrashWindowPos != winBefore, $"窗口被拖走了（{winBefore} → {scr.TrashWindowPos}）");
+        var intoTrash = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && !i.Equipped);
+        if (intoTrash != null)
+        {
+            scr.BeginDrag(intoTrash);
+            scr.DropAt(scr.CellScreenPoint(Zone.Trash, 0, 0));
+            Check(intoTrash.Zone == Zone.Trash && intoTrash.Col == 0 && intoTrash.Row == 0,
+                  $"拖进桶的格子：落进 (0,0)（与放进容器同一套；现在＝{intoTrash.Zone} {intoTrash.Col},{intoTrash.Row}）");
+            scr.CtrlMove(intoTrash);                      // 取回主物品栏：后面的用例还要用它
+            Check(intoTrash.Zone == Zone.Floor && scr.TrashCount == 0, $"从桶里取回：回主物品栏、桶又空了（现在＝{intoTrash.Zone}／{scr.TrashCount} 件）");
+        }
+        scr.CloseTrash();
+        Check(!scr.TrashOpen, $"再点按钮／✕ ＝ 关掉垃圾桶窗口");
 
         // 垃圾桶：丢进去 → 取回 → 再丢 → 过夜清空
         var bottle = st.Items.Find(i => i.Def != null && i.Def.Id == 30014);

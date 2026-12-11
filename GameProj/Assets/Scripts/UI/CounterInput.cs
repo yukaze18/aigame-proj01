@@ -26,6 +26,7 @@ namespace Game.UI
         float _lastClickAt = -9f;
         bool _doubleHandled;
         bool _winDrag;
+        bool _trashDrag;
 
         // 框选
         bool _marquee;
@@ -42,6 +43,14 @@ namespace Game.UI
             var screen = (Vector2)Input.mousePosition;
 
             _screen.TickHover(screen);            // 详情卡 0.4 秒延迟 + 飘字到期
+
+            // ---- 拖垃圾桶窗口标题栏（02 篇：垃圾桶也是容器窗口）----
+            if (_trashDrag)
+            {
+                if (Input.GetMouseButton(0)) _screen.DragTrashBy(screen - _pressPos);
+                if (Input.GetMouseButtonUp(0)) _trashDrag = false;
+                return;
+            }
 
             // ---- 拖窗口标题栏：容器窗口可拖动（02 篇）----
             if (_winDrag)
@@ -72,7 +81,9 @@ namespace Game.UI
             // ---- 左键按下 ----
             if (Input.GetMouseButtonDown(0))
             {
-                // 先看是不是压在容器窗口的标题栏上（那是拖窗口，不是点物品）
+                // 先看是不是压在垃圾桶窗口的标题栏上（02 篇：垃圾桶也是容器窗口）
+                if (_screen.StartTrashDrag(screen)) { _trashDrag = true; _pressPos = screen; return; }
+                // 再看不压容器窗口的标题栏上（那是拖窗口，不是点物品）
                 if (_screen.StartWindowDrag(screen)) { _winDrag = true; _pressPos = screen; return; }
 
                 var hit = _screen.ItemAt(screen);

@@ -1,28 +1,22 @@
 {
   "rows": [
     {
-      "id": "run_days",
-      "value": "20",
-      "type": "int",
-      "desc": "一局多少天"
-    },
-    {
-      "id": "rent_base",
+      "id": "fee_base",
       "value": "200",
       "type": "int",
-      "desc": "**第 7 天第一次收租**的金额（起点，填表时给）"
+      "desc": "**第 1 期**商会管理费的金额（递推起点）"
     },
     {
-      "id": "rent_growth",
+      "id": "fee_growth",
       "value": "0.25",
       "type": "float",
-      "desc": "**每次收租在上一次基础上递增的比例**（第 14 天＝base×(1+growth)，第 21 天再乘）"
+      "desc": "**每一期管理费在上一次基础上递增的比例**（0.25＝每期涨 25%）"
     },
     {
-      "id": "rent_period_days",
+      "id": "fee_period_days",
       "value": "7",
       "type": "int",
-      "desc": "收租周期：每周的最后一天（周日）来收"
+      "desc": "收费周期：**每周的最后一天（周日）**上门收（＝7）"
     }
   ]
 }
