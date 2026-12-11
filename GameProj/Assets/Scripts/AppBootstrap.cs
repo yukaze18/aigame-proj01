@@ -123,6 +123,19 @@ public class AppBootstrap : MonoBehaviour
             }
             yield return null;
         }
+        // 出"拖到垃圾桶上描红框"示意图：-stageTrashDrag
+        if (System.Array.IndexOf(args, "-stageTrashDrag") >= 0)
+        {
+            input.enabled = false;
+            screen.ToggleTrash();
+            var carry = state.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && !i.Equipped);
+            if (carry != null)
+            {
+                screen.BeginDrag(carry);
+                screen.DragTo(screen.TrashTitleScreen());     // 停在桶窗口上：红框
+            }
+            yield return null;
+        }
         // 出"容器窗口"的示意图用：-stageBag 把两个容器窗口都打开（验多开与位置记忆）
         if (System.Array.IndexOf(args, "-stageBag") >= 0)
         {
@@ -815,7 +828,11 @@ public class AppBootstrap : MonoBehaviour
         if (intoTrash != null)
         {
             scr.BeginDrag(intoTrash);
+            scr.DragTo(scr.CellScreenPoint(Zone.Trash, 0, 0));
+            Check(scr.TrashHighlightOn, "拖着物品经过垃圾桶窗口：窗口描红框（与容器绿框同一套，本人 2026-12-11）");
+            Check(scr.TrashAccepts(intoTrash), "红框只在放得进的时候出现（桶满／太大就不描）");
             scr.DropAt(scr.CellScreenPoint(Zone.Trash, 0, 0));
+            Check(!scr.TrashHighlightOn, "放下之后：红框收起");
             Check(intoTrash.Zone == Zone.Trash && intoTrash.Col == 0 && intoTrash.Row == 0,
                   $"拖进桶的格子：落进 (0,0)（与放进容器同一套；现在＝{intoTrash.Zone} {intoTrash.Col},{intoTrash.Row}）");
             scr.CtrlMove(intoTrash);                      // 取回主物品栏：后面的用例还要用它
@@ -823,6 +840,15 @@ public class AppBootstrap : MonoBehaviour
         }
         scr.CloseTrash();
         Check(!scr.TrashOpen, $"再点按钮／✕ ＝ 关掉垃圾桶窗口");
+        if (intoTrash != null && intoTrash.Zone == Zone.Floor)
+        {
+            scr.BeginDrag(intoTrash);
+            scr.DragTo(scr.TrashButtonScreen());
+            Check(scr.TrashHighlightOn, "窗口关着：拖到左下角按钮上也描红框");
+            scr.DragTo(scr.CellScreenPoint(Zone.Floor, 21, 9));
+            Check(!scr.TrashHighlightOn, "离开垃圾桶按钮：红框收起");
+            scr.DropAt(scr.CellScreenPoint(Zone.Floor, 21, 9));
+        }
 
         // 垃圾桶：丢进去 → 取回 → 再丢 → 过夜清空
         var bottle = st.Items.Find(i => i.Def != null && i.Def.Id == 30014);

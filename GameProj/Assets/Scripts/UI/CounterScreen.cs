@@ -1016,6 +1016,10 @@ namespace Game.UI
         ItemInstance _hlBox;
         Outline _hlOutline;
 
+        // 垃圾桶的落点高亮（**红框**：拖到按钮／窗口上时描，和容器的绿框同一套，本人 2026-12-11）
+        Outline _trashHl;
+        int _trashHlTarget;          // 0 没有；1 按钮；2 窗口
+
         /// <summary>现在有没有"会放进这个容器"的绿框提示（自测用）。</summary>
         public bool ContainerHighlightOn => _hlOutline != null;
         /// <summary>某件物品这次拖动记录的画布起点（自测用来验证"从容器窗口里拖出来不会飞到左上角"）。</summary>
@@ -1031,7 +1035,32 @@ namespace Game.UI
                 var m = _state.Items.Find(x => x.Id == kv.Key);
                 if (m != null) members.Add(m);
             }
-            var box = ContainerUnder(screen, members.Count > 0 ? members[0] : null);
+            var first = members.Count > 0 ? members[0] : null;
+
+            // **垃圾桶优先**：窗口在最上层，按钮在场景层——拖到哪个上面，就给哪个描红框
+            var trashTarget = 0;
+            if (first != null)
+            {
+                if (_trashOpen && _trashWin != null && RectTransformUtility.RectangleContainsScreenPoint(_trashWin, screen, null))
+                    trashTarget = 2;
+                else if (_trashBtnRt != null && RectTransformUtility.RectangleContainsScreenPoint(_trashBtnRt, screen, null))
+                    trashTarget = 1;
+            }
+            var trashOk = trashTarget > 0 && first != null && TrashAccepts(first);
+            if (trashTarget != _trashHlTarget || trashOk != (_trashHl != null))
+            {
+                if (_trashHl != null) { Object.Destroy(_trashHl); _trashHl = null; }
+                _trashHlTarget = trashTarget;
+                if (trashOk)
+                {
+                    var go = trashTarget == 2 ? _trashWin.gameObject : _trashBtnRt.gameObject;
+                    _trashHl = go.AddComponent<Outline>();
+                    _trashHl.effectColor = UiSkin.ThemeColor("target_discard", new Color(0.88f, 0.30f, 0.22f));
+                    _trashHl.effectDistance = new Vector2(4f, 4f);
+                }
+            }
+
+            var box = trashTarget > 0 ? null : ContainerUnder(screen, first);
             var ok = box != null && members.Count > 0 && CanDropIntoContainer(box, members[0]);
             if (box == _hlBox && ok == (_hlOutline != null)) return;
 
@@ -1059,6 +1088,18 @@ namespace Game.UI
         {
             if (_hlOutline != null) { Object.Destroy(_hlOutline); _hlOutline = null; }
             _hlBox = null;
+            if (_trashHl != null) { Object.Destroy(_trashHl); _trashHl = null; }
+            _trashHlTarget = 0;
+        }
+
+        /// <summary>现在有没有"会丢进垃圾桶"的红框提示（自测用）。</summary>
+        public bool TrashHighlightOn => _trashHl != null;
+
+        /// <summary>这件东西现在放得进垃圾桶吗（形状 ＋ 有没有连片空格）。</summary>
+        public bool TrashAccepts(ItemInstance item)
+        {
+            if (item == null) return false;
+            return _map.FindSpot(Zone.Trash, 0, 0, item.W, item.H, item, out _, out _);
         }
 
         /// <summary>按**画布位移**整组移动（真实输入走 DragTo；截图与自测走这条，不受真实鼠标位置影响）。</summary>

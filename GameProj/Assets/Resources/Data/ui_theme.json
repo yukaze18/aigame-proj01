@@ -370,6 +370,13 @@
       "kind": "sprite",
       "value": "Art/Npc_Draw",
       "desc": "立绘按 <前缀>/<npc.art> 找图；留空则用占位色块"
+    },
+    {
+      "key": "target_discard",
+      "cn": "丢弃落点高亮（红框）",
+      "kind": "color",
+      "value": "#E0483C",
+      "desc": "02 篇：拖着物品经过垃圾桶按钮／窗口时描的红框（与容器绿框同一套）"
     }
   ]
 }
