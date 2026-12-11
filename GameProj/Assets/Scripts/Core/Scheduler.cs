@@ -39,6 +39,19 @@ namespace Game.Core
                 must.Add(e); Take(e);
             }
 
+            // ①·b **日历到访**（04 篇《缴费日历规则》）：`source = calendar` 且 **`fixed_days` 为空**的那一行
+            //      ＝本周商会管理费，由引擎**按 fee_period_days 算出的缴费日**插进名单（不穷举 fixed_days）
+            if (st.IsFeeDay)
+            {
+                foreach (var e in Tables.Events.Values)
+                {
+                    if (e.Source != "calendar") continue;
+                    if (e.FixedDays != null && e.FixedDays.Count > 0) continue;
+                    if (taken.Contains(e.Id) || !FlagOk(e) || !CapOk(e)) continue;
+                    must.Add(e); Take(e);
+                }
+            }
+
             // ② 按池抽：先筛出可进池的（剧情事件只走①段）
             var inPool = new List<TEvent>();
             foreach (var e in Tables.Events.Values)

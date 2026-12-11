@@ -63,6 +63,30 @@ namespace Game.Core
         /// </summary>
         public int RemainingToday() { var n = CustomersToday - CustomersDone; return n < 0 ? 0 : n; }
         public bool Opened;             // 营业前／营业中（《开业规则》）
+        /// <summary>本局结束（04 篇：第二次付不出管理费）——结束后不再响应操作。</summary>
+        public bool GameOver;
+
+        // ---------- 商会管理费（04 篇《管理费金额规则》《欠费规则》，本人 2026-12-11 落地）----------
+        /// <summary>未清欠费（只允许欠 1 次，清零后也不能再欠）。</summary>
+        public int Owed;
+        /// <summary>已经欠过几次（0＝还允许欠；>0＝下期必须付清，再付不出就结束）。</summary>
+        public int OweCount;
+        /// <summary>收费周期（读 `global.fee_period_days`）。</summary>
+        public int FeePeriod { get { var p = Tables.GInt("fee_period_days", 7); return p > 0 ? p : 7; } }
+        /// <summary>今天是第几期管理费（第 1 天起算，第 7 天＝第 1 期）。</summary>
+        public int FeeNo { get { return (Day - 1) / FeePeriod + 1; } }
+        /// <summary>第 n 期管理费的金额 ＝ ⌊base × (1+growth)^(n−1)⌋。</summary>
+        public int FeeAt(int n)
+        {
+            if (n < 1) n = 1;
+            var b = Tables.GInt("fee_base", 200);
+            var g = Tables.GFloat("fee_growth", 0.25f);
+            return UnityEngine.Mathf.FloorToInt(b * UnityEngine.Mathf.Pow(1f + g, n - 1));
+        }
+        /// <summary>本期账单 ＝ 本期金额 ＋ 未清欠费。</summary>
+        public int FeeBill { get { return FeeAt(FeeNo) + Owed; } }
+        /// <summary>今天是不是缴费日。</summary>
+        public bool IsFeeDay { get { return Day % FeePeriod == 0; } }
         public bool CustomerPresent;
         public List<ItemInstance> Items = new List<ItemInstance>();
         public int Seq;
@@ -267,7 +291,7 @@ namespace Game.Core
             return ((Day - 1) / p + 1) * p;
         }
 
-        /// <summary>距下一次收租还有几天（当天就是收租日 ＝ 0）。</summary>
+        /// <summary>距下一次缴费还有几天（当天＝0）。</summary>
         public int DaysUntilRent() => NextRentDay() - Day;
 
         /// <summary>过夜：清掉今天的计划（**次日【开业】再抽**）。</summary>

@@ -123,6 +123,29 @@ public class AppBootstrap : MonoBehaviour
             }
             yield return null;
         }
+        // 出 GM 面板示意图：-stageGm
+        if (System.Array.IndexOf(args, "-stageGm") >= 0)
+        {
+            input.enabled = false;
+            screen.ToggleGm();
+            yield return null;
+        }
+        // 出"缴费日上门"示意图：-stageFee（跳到第 7 天、开业、走到商会干事上场）
+        if (System.Array.IndexOf(args, "-stageFee") >= 0)
+        {
+            input.enabled = false;
+            screen.JumpToDay(7);
+            screen.ClickShop();
+            for (var i = 0; i < 12; i++)
+            {
+                if (state.CurrentEvent != null && state.CurrentEvent.Id == 61008) break;
+                if (screen.LeftCountNow <= 0) break;
+                screen.ClickNext();
+                if (state.CurrentEvent != null && state.CurrentEvent.Id == 61008) break;
+                screen.ClickLeave();
+            }
+            yield return null;
+        }
         // 出"拖到垃圾桶上描红框"示意图：-stageTrashDrag
         if (System.Array.IndexOf(args, "-stageTrashDrag") >= 0)
         {
@@ -212,12 +235,12 @@ public class AppBootstrap : MonoBehaviour
               $"状态卡：第 N 天 ＋ 星期几 ＋ 日期 都是实时的（现在＝{scr.CardDayNow}）");
         Check(scr.CardRentNow.Contains("距缴费") && scr.CardRentNow.Contains("6 天"),
               $"状态卡：距缴费按 `global.fee_period_days` 算（现在＝{scr.CardRentNow}）——房租已改名商会管理费（本人 2026-12-11）");
-        Check(scr.LeftTextNow.Contains("4"), "开业那一刻：当前客人才有数（现在＝**4 位**）");
-        Check(st.Today.Count == 4 && st.Today[0].Id == 61001,
-              "开业抽取：**第 1 天 4 位** ＝ 等级 1 的区间（3 位散客）＋ 米拉必出（`fixed_days=1`）——**没有首日特判**");
+        Check(scr.LeftTextNow.Contains("5"), "开业那一刻：当前客人才有数（现在＝**5 位**：4 位客人 ＋ 首日提醒的商会干事）");
+        Check(st.Today.Count == 5 && st.Today[0].Id == 61001 && st.Today[st.Today.Count - 1].Id == 61007,
+              "开业抽取：**第 1 天 5 件** ＝ 等级 1 的 3 位散客 ＋ 米拉（`fixed_days=1`）＋ **首日提醒的商会干事（`source=calendar`，排最后）**——没有首日特判");
         Check(!scr.PortraitVisible, "开业只开门：客人还没来（要手动点【下一位】）");
         Check(scr.LeaveButtonText == "下一位", $"合并按钮：台前没人时它的字是【下一位】（现在＝{scr.LeaveButtonText}）——本人 12-10 报的 bug");
-        Check(scr.LeftCountNow == 4, "开业后客人还没来：当前客人**仍是 4**（4 位都还没结束交易）");
+        Check(scr.LeftCountNow == 5, "开业后客人还没来：当前客人**仍是 5**（都还没结束交易）");
         Check(scr.NpcShelfCount == 0, "客人没来时：NPC 柜台仍然空着");
         scr.ClickNext();
         Check(scr.PortraitVisible, "点【下一位】：客人上场，立绘出现");
@@ -242,7 +265,7 @@ public class AppBootstrap : MonoBehaviour
         Check(st.CurrentEvent != null && st.CurrentNpc != null
               && UiSkin.PortraitArtName(st.CurrentNpc, st.CurrentEvent.NpcArt) == "mira",
               "场上这位（61001 米拉 · npc_art 空）解析到**默认形象** mira");
-        Check(scr.LeftCountNow == 4, "点【下一位】后：当前客人 = 4（人在场上，也算在里面）");
+        Check(scr.LeftCountNow == 5, "点【下一位】后：当前客人 = 5（人在场上，也算在里面）");
         Check(scr.NpcShelfCount == 4, "客人上场：他的货摆上了 NPC 物品柜台（4 件）");
         Check(st.CurrentEvent != null && st.CurrentEvent.Id == 61001, "上场（03 篇《演出顺序规则》）：**由事件的 `npc_id` 带出演员**，台上是抽到的那件事");
         Check(st.Budget == 400, $"预算读事件（`event.budget` 400，现在 {st.Budget}）——**不在人身上**");
@@ -907,11 +930,11 @@ public class AppBootstrap : MonoBehaviour
 
         // ⑦ 赶走 → 台面清空 → 可以结束营业
         scr.ClickLeave();
-        Check(scr.LeftCountNow == 3, "赶走后：当前客人 4 → 3（这位已结束交易）");
+        Check(scr.LeftCountNow == 4, "赶走后：当前客人 5 → 4（这位已结束交易）");
         Check(hide.Zone == hide.Origin || hide.Zone == Zone.Floor, "离场：台面上的货退回原处");
-        // 第 1 天有 4 位（等级 1 的区间），**把剩下的都接待走**才能结业——走的是正常规则，不是特判
+        // 第 1 天有 5 件（4 位客人 ＋ 首日提醒），**把剩下的都接待走**才能结业——走的是正常规则，不是特判
         for (var i = 0; i < 6 && !scr.CanCloseNow; i++) { scr.ClickNext(); scr.ClickLeave(); }
-        Check(scr.CanCloseNow, "客人全部接待过（4 位都走了）：【结束营业】解锁（本人 2026-12-09）");
+        Check(scr.CanCloseNow, "客人全部接待过（5 件都走了，含商会干事）：【结束营业】解锁（本人 2026-12-09）");
         scr.ClickShop();
         Check(scr.ModeNow == CounterScreen.Mode.Closed, "解锁后手动点【结束营业】：回到未开业");
 
@@ -969,6 +992,40 @@ public class AppBootstrap : MonoBehaviour
         Check(scr.NpcShelfCount == 0, "赠送交付：他那边已经不留货了");
         Check(scr.ToastNow.Contains("收到了") && scr.ToastNow.Contains("赠送的"),
               "赠送交付：飘字「收到了〈人名〉赠送的〈物品名〉」（现在=" + scr.ToastNow + "）");
+
+        // ⑮ 商会管理费（04 篇，本人 2026-12-11）：GM 跳日 → 缴费日上门 → 付清／欠费／第二次结束
+        scr.ToggleGm();
+        Check(scr.GmOpen, "F2／ToggleGm：GM 面板能打开");
+        scr.JumpToDay(7);
+        Check(!scr.GmOpen, "跳转后面板自己关掉");
+        Check(st.Day == 7 && scr.CardDayNow.Contains("第 7 天"), $"GM 跳到第 7 天（现在＝{scr.CardDayNow}）");
+        Check(!st.Opened && scr.ModeNow == CounterScreen.Mode.Closed, "跳完是**未开业**状态");
+        scr.ClickShop();
+        Check(st.Today.Count > 0 && st.Today[st.Today.Count - 1].Id == 61008,
+              "缴费日：名单最后一位是「本周商会管理费」（`source=calendar`、`priority=-100`）");
+        var feeNo1 = st.FeeNo;
+        var feeBill1 = st.FeeBill;
+        Check(feeNo1 == 1 && feeBill1 == st.FeeAt(1), $"第 7 天＝第 1 期：金额 {feeBill1} μ（公式 ⌊base×(1+g)^0⌋）");
+        st.Cash = 1000;
+        for (var i = 0; i < 12 && scr.LeftCountNow > 0; i++) { scr.ClickNext(); scr.ClickLeave(); }
+        Check(st.Cash == 1000 - feeBill1 && st.Owed == 0, $"付清：现金 {1000} → {st.Cash} μ，欠费 0");
+        Check(scr.ToastNow.Contains("已缴商会管理费"), "付清之后有飘字（现在=" + scr.ToastNow + "）");
+        // 跳第 14 天、把现金压到 0 → 第一次付不出＝挂账
+        scr.JumpToDay(14);
+        scr.ClickShop();
+        st.Cash = 0;
+        for (var i = 0; i < 12 && scr.LeftCountNow > 0; i++) { scr.ClickNext(); scr.ClickLeave(); }
+        Check(st.Owed > 0 && st.OweCount == 1, $"第一次付不出：挂账 {st.Owed} μ，本局继续");
+        Check(scr.CardRentNow.Contains("未清"), "状态卡写「欠 X μ 未清」（现在=" + scr.CardRentNow + "）");
+        // 跳第 21 天、还是 0 现金 → 第二次付不出＝本局结束
+        scr.JumpToDay(21);        // GM 跳日会清欠费（调试用），这里手动把"欠过一次"补回去
+        st.OweCount = 1; st.Owed = 50;
+        scr.ClickShop();
+        st.Cash = 0;
+        for (var i = 0; i < 14 && scr.LeftCountNow > 0 && !st.GameOver; i++) { scr.ClickNext(); scr.ClickLeave(); }
+        Check(st.GameOver && scr.SettleVisible, "第二次付不出：本局结束，结算画面出现");
+        scr.JumpToDay(1);
+        Check(!st.GameOver && !scr.SettleVisible, "GM 跳回第 1 天：本局结束状态复位");
 
         Debug.Log($"[自测] 结果：PASS {pass} · FAIL {fail}");
     }

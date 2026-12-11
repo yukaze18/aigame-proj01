@@ -42,6 +42,15 @@ namespace Game.UI
             if (_screen == null) return;
             var screen = (Vector2)Input.mousePosition;
 
+            // ---- GM 面板（F2，本人 2026-12-11）：开着的时候只让 uGUI 处理（输入框／按钮），F2／Esc 关 ----
+            if (Input.GetKeyDown(KeyCode.F2)) { _screen.ToggleGm(); return; }
+            if (_screen.GmOpen)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape)) _screen.HideGm();
+                return;
+            }
+            if (_screen.GameOver) return;          // 本局结束：不再响应任何操作
+
             _screen.TickHover(screen);            // 详情卡 0.4 秒延迟 + 飘字到期
 
             // ---- 拖垃圾桶窗口标题栏（02 篇：垃圾桶也是容器窗口）----

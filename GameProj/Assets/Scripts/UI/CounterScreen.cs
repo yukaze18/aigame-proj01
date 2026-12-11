@@ -42,6 +42,11 @@ namespace Game.UI
         bool _portraitRealArt;
         readonly List<GameObject> _portraitParts = new List<GameObject>();
         public ItemInstance Dragging;
+
+        // 本局结束的结算画面（04 篇：三行）＋ GM 面板（F2，家人 2026-12-11）
+        RectTransform _settle, _gm;
+        Text _settleText, _settleVerdict, _settleDay, _gmMsg;
+        InputField _gmInput;
         readonly Dictionary<int, Vector2Int> _dragOffset = new Dictionary<int, Vector2Int>();
         RectTransform _marquee;
         Image _tpOpenBtn;
@@ -98,6 +103,8 @@ namespace Game.UI
             BuildZoneMap();
             BuildConsole();
             BuildBagLayer();
+            BuildSettle();
+            BuildGm();
 
             // 五个格子区（坐标与格数全部读表）——**只建"店铺场景"声明的区域**（02 篇：区域由场景声明）
             foreach (var zone in new[] { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor })
@@ -1446,6 +1453,166 @@ namespace Game.UI
             _trashWin.anchoredPosition += new Vector2(screenDelta.x * k, -screenDelta.y * k);
         }
 
+        // ------------------------------------------------------------------ 日历到访结算（04 篇）
+        /// <summary>把 `{0}`／`{1}` 套进 ui_text 的模板（没有占位就直接返回）。</summary>
+        string F(string key, string def, params object[] args)
+        {
+            var t = Tables.T(key, def);
+            for (var i = 0; i < args.Length; i++) t = t.Replace("{" + i + "}", args[i] == null ? "" : args[i].ToString());
+            return t;
+        }
+
+        void Bubble(string text) { if (_bubble != null) _bubble.text = text; }
+
+        /// <summary>
+        /// **日历到访**（04 篇）：
+        /// `fixed_days` 非空的是**首日提醒**（只说话）；为空的是**本周管理费**——
+        /// 现金够就当场扣、欠过 0 次就挂账一次、欠过再付不出＝本局结束。
+        /// </summary>
+        void SettleCalendarVisit(Game.Data.Event ev)
+        {
+            if (ev == null || ev.Source != "calendar") return;
+            var isFee = ev.FixedDays == null || ev.FixedDays.Count == 0;
+            if (!isFee)
+            {
+                Bubble(F("fee_hint_bubble", "「6 天后商会来收管理费，{0} μ。」", _state.FeeAt(1)));
+                Debug.Log($"[收费] 首日提醒：第 {_state.Day} 天，6 天后收 {_state.FeeAt(1)} μ");
+                return;
+            }
+
+            var bill = _state.FeeBill;
+            if (_state.Cash >= bill)
+            {
+                _state.Cash -= bill; _state.Owed = 0; _state.OweCount = 0;
+                Bubble(F("fee_paid_bubble", "「本周管理费 {0} μ，收下了。」", bill));
+                ShowToast(F("fee_paid_toast", "已缴商会管理费 {0} μ", bill));
+                Debug.Log($"[收费] 付清第 {_state.FeeNo} 期 {bill} μ → 余 {_state.Cash} μ");
+            }
+            else if (_state.OweCount == 0)
+            {
+                _state.Owed = bill; _state.OweCount = 1;
+                Bubble(F("fee_owe_bubble", "「这周先记着：{0} μ，下期一并付清。」", bill));
+                ShowToast(F("fee_owe_toast", "欠下商会管理费 {0} μ，下一期必须付清", bill));
+                Debug.Log($"[收费] 第 {_state.FeeNo} 期付不出（账单 {bill}、现金 {_state.Cash}）→ 挂账；此后不能再欠");
+            }
+            else
+            {
+                EndRun(F("fee_failed_text", "商会干事把门锁了：欠款 {0} μ 没能付清。", bill));
+                return;
+            }
+            Refresh();
+        }
+
+        // ------------------------------------------------------------------ 本局结束（04 篇三行）
+        void BuildSettle()
+        {
+            var p = UiKit.Panel(_root, "settle", new Vector2(360f, 330f), new Vector2(1200f, 420f),
+                                "menu_bg", new Color(0.05f, 0.05f, 0.04f, 0.98f));
+            _settle = p.rectTransform;
+            _settleText = UiKit.Label(_settle, "text", "", 28, new Color(0.95f, 0.92f, 0.85f),
+                                      new Vector2(40f, 40f), new Vector2(1120f, 120f), TextAnchor.UpperLeft);
+            _settleVerdict = UiKit.Label(_settle, "verdict", "", 20, new Color(0.85f, 0.70f, 0.42f),
+                                         new Vector2(40f, 180f), new Vector2(1120f, 40f), TextAnchor.UpperLeft);
+            _settleDay = UiKit.Label(_settle, "day", "", 18, new Color(0.68f, 0.66f, 0.60f),
+                                     new Vector2(40f, 250f), new Vector2(1120f, 36f), TextAnchor.UpperLeft);
+            _settle.gameObject.SetActive(false);
+            _settle.SetAsLastSibling();     // 覆盖层永远在最上面（它比区域建得早）
+        }
+
+        public bool GameOver => _state.GameOver;
+        /// <summary>结算画面开着吗（自测用）。</summary>
+        public bool SettleVisible => _settle != null && _settle.gameObject.activeSelf;
+
+        void EndRun(string text)
+        {
+            _state.GameOver = true;
+            _state.Opened = false;
+            if (_settle != null)
+            {
+                _settle.SetAsLastSibling();
+                _settle.gameObject.SetActive(true);
+                _settleText.text = text;
+                _settleVerdict.text = "你放过了 0 人，举报了 0 人。";
+                _settleDay.text = "第 " + _state.Day + " 天 · " + Tables.T("settle_end_bubble", "本局结束");
+            }
+            HideCustomer();
+            Refresh();
+            Debug.Log("[本局结束] " + text);
+        }
+
+        // ------------------------------------------------------------------ GM 面板（F2）
+        void BuildGm()
+        {
+            var p = UiKit.Panel(_root, "gm-panel", new Vector2(680f, 330f), new Vector2(560f, 300f),
+                                "menu_bg", new Color(0.06f, 0.06f, 0.05f, 0.98f));
+            _gm = p.rectTransform;
+            UiKit.Label(_gm, "title", Tables.T("gm_title", "GM 面板（F2 关）"), 22, new Color(0.95f, 0.92f, 0.85f),
+                        new Vector2(24f, 14f), new Vector2(500f, 32f));
+            UiKit.Label(_gm, "label", Tables.T("gm_jump_label", "跳到第 N 天（跳完是「未开业」状态）"), 17,
+                        new Color(0.87f, 0.87f, 0.82f), new Vector2(24f, 62f), new Vector2(512f, 24f));
+
+            var box = UiKit.Panel(_gm, "input", new Vector2(24f, 98f), new Vector2(300f, 46f),
+                                  "slot_bg", new Color(0.15f, 0.16f, 0.14f));
+            var input = box.gameObject.AddComponent<InputField>();
+            var txt = UiKit.Label(box.transform, "text", "7", 20, Color.white, Vector2.zero,
+                                  new Vector2(280f, 46f), TextAnchor.MiddleLeft);
+            txt.rectTransform.anchorMin = Vector2.zero;
+            txt.rectTransform.anchorMax = Vector2.one;
+            txt.rectTransform.offsetMin = new Vector2(12f, 6f);
+            txt.rectTransform.offsetMax = new Vector2(-12f, -6f);
+            txt.supportRichText = false;
+            input.textComponent = txt;
+            input.targetGraphic = box;
+            input.text = "7";
+            _gmInput = input;
+
+            UiKit.Btn(_gm, "go", Tables.T("gm_jump_btn", "跳转"), 18, new Vector2(340f, 98f), new Vector2(120f, 46f),
+                      () => { if (_gmInput != null && int.TryParse(_gmInput.text, out var d)) JumpToDay(d); },
+                      "btn_open_bg", new Color(0.44f, 0.60f, 0.37f));
+
+            _gmMsg = UiKit.Label(_gm, "msg", "", 15, new Color(0.78f, 0.86f, 0.70f),
+                                 new Vector2(24f, 160f), new Vector2(500f, 24f));
+            UiKit.Label(_gm, "hint", Tables.T("gm_hint", "只改天数与开闭店状态：钱、货、关系都保留"), 15,
+                        new Color(0.70f, 0.70f, 0.65f), new Vector2(24f, 200f), new Vector2(500f, 24f));
+            _gm.gameObject.SetActive(false);
+        }
+
+        public bool GmOpen => _gm != null && _gm.gameObject.activeSelf;
+
+        public void ToggleGm()
+        {
+            if (_gm == null) return;
+            var on = !_gm.gameObject.activeSelf;
+            _gm.SetAsLastSibling();          // 覆盖层永远在最上面
+            _gm.gameObject.SetActive(on);
+            if (on && _gmInput != null) { _gmInput.text = _state.Day.ToString(); _gmInput.ActivateInputField(); }
+            Debug.Log("[GM] 面板" + (on ? "打开" : "关闭"));
+        }
+
+        public void HideGm() { if (_gm != null) _gm.gameObject.SetActive(false); }
+
+        /// <summary>跳到第 N 天：**未开业状态**（钱、货、关系都保留；欠费清零）。</summary>
+        public void JumpToDay(int day)
+        {
+            if (day < 1) day = 1;
+            _state.Day = day;
+            _state.Opened = false;
+            _state.GameOver = false;
+            _state.Owed = 0;
+            _state.OweCount = 0;
+            _state.ResetDay();
+            _state.CustomersDone = 0;
+            _state.CustomersToday = 0;
+            if (_settle != null) _settle.gameObject.SetActive(false);
+            if (_trashOpen) CloseTrash();
+            CloseAllContainer();
+            HideGm();
+            HideCustomer();
+            Refresh();
+            if (_gmMsg != null) _gmMsg.text = "已跳到第 " + day + " 天（未开业）";
+            Debug.Log($"[GM] 跳到第 {day} 天（未开业）");
+        }
+
         void BuildCells(RectTransform zoneRt, Zone zone, UiLayout row)
         {
             var line = UiSkin.ThemeColor("slot_line", new Color(0.24f, 0.28f, 0.25f));
@@ -1563,9 +1730,12 @@ namespace Game.UI
             if (_cardRent != null)
             {
                 var dRent = _state.DaysUntilRent();
-                _cardRent.text = dRent <= 0
-                    ? Tables.T("card_rent_today", "今天缴费")
-                    : Tables.T("card_rent_far", "距缴费还有 {0} 天").Replace("{0}", dRent.ToString());
+                if (_state.Owed > 0)
+                    _cardRent.text = F("card_owed", "欠 {0} μ 未清 · 距缴费还有 {1} 天", _state.Owed, dRent);
+                else if (dRent <= 0)
+                    _cardRent.text = F("card_fee_today", "今天缴费 · {0} μ", _state.FeeBill);
+                else
+                    _cardRent.text = F("card_rent_far", "距缴费还有 {0} 天", dRent);
             }
             RebuildPanelList(mode);
 
@@ -2100,6 +2270,7 @@ namespace Game.UI
             if (_npcName != null && _state.CurrentNpc != null) _npcName.text = _state.CurrentNpc.Name;
             if (_bubble != null) _bubble.text = Tables.T("bubble_open", "「我看到了橱窗里的三瓶醒神药水。」");
             Debug.Log($"[柜台] 下一位上场：{(_state.CurrentNpc != null ? _state.CurrentNpc.Name : "?")} · 事件 {ev.Id}（{ev.TradeKind}）· 带来 {placed.Count} 件货");
+            SettleCalendarVisit(ev);            // 日历到访：首日提醒只说话；缴费日当场结算（04 篇）
             Refresh();
         }
 
