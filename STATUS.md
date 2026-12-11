@@ -7,7 +7,7 @@
 > **遇到不懂的、要下具体数值的、要定规则边界的、要抄结构的 —— 先读
 > [`竞品分析/深空当铺/README.md`](竞品分析/深空当铺/README.md)（参考库入口：按证据强度分六类，含检索方法与边界）。**
 
-最后更新：2026-12-11 17:10（+08:00）
+最后更新：2026-12-11 20:05（+08:00）
 更新者：本机 `G:\AIGame_Proj01`
 
 ---
@@ -350,6 +350,15 @@
   （`ui_theme.target_discard` ＝ `#E0483C`，与容器绿框同一套），**放得进才描**；离开、放下、关窗都收起。
   新增 4 条断言（窗口上描／放得进才描／放下收起／关窗后按钮上描），`-selftest` **218 → 223 PASS · 0 FAIL**；
   截图开关 `-stageTrashDrag` → [`_linkcheck/04-trash-drag.png`](_linkcheck/04-trash-drag.png)。
+- [x] **GM 面板改成列表 ＋ 写好「加 GM」的规范（2026-12-11，本人要求）**
+  **一行 ＝ 一个工具**：工具登记在 `Assets/Scripts/UI/Gm/GmRegistry.cs`（`GmTool{Id,Name,Desc,InputLabel,DefaultValue,NeedInt,Run}`），
+  `CounterScreen.BuildGm` 只负责把登记表画成列表——**以后加 GM 只改登记表这一处**。
+  面板行为统一：F2／Esc 开关、滚轮滚列表、**高度随行数伸缩**（可视区最多 420 后自动可滚）、行高与输入框／执行按钮／结果行、
+  打开置顶并屏蔽玩法操作、每行执行统一打 `[GM] id（参数）→ 结果` 日志。
+  现有工具：**跳到第 N 天**（落到那天营业前）、**加现金**（可为负）。自测 `GmApply(id, value)` 可直接驱动：
+  新增 5 条（列表行数／两条登记／加现金生效／非整数被拦／未知 id 给提示），`-selftest` **235 → 241 PASS · 0 FAIL**。
+  规范：**[`GM面板·规范.md`](GM面板·规范.md)**（字段表、加一个 GM 的四步、八条硬规矩、现有工具当样板）；[架构方案 §3.4](架构方案·测试版.md) 指向它，[AGENTS](AGENTS.md) 加了路由行。
+  截图：[`_linkcheck/05-gm.png`](_linkcheck/05-gm.png)（`-stageGm`）。
 - [x] **收管理费跑起来了 ＋ GM 面板（2026-12-11，本人点名）** —— `-selftest` **223 → 235 PASS · 0 FAIL**，出包 Succeeded（110 MB）
   **配置**：NPC **`21006 商会干事`**（无立绘，剪影占位）；事件 **`61007 首日提醒`**（`notice`／`source=calendar`／`fixed_days={1}`／`priority=-100`）、
   **`61008 本周管理费`**（同上但 **`fixed_days` 为空**——由引擎按 `fee_period_days` 算出的缴费日插进名单，不穷举天数）。

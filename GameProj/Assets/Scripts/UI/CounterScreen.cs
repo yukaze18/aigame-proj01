@@ -43,10 +43,13 @@ namespace Game.UI
         readonly List<GameObject> _portraitParts = new List<GameObject>();
         public ItemInstance Dragging;
 
-        // 本局结束的结算画面（04 篇：三行）＋ GM 面板（F2，家人 2026-12-11）
-        RectTransform _settle, _gm;
+        // 本局结束的结算画面（04 篇：三行）＋ GM 面板（F2，列表式：一行一个工具，登记在 Gm/GmRegistry.cs）
+        RectTransform _settle, _gm, _gmView, _gmContent;
         Text _settleText, _settleVerdict, _settleDay, _gmMsg;
-        InputField _gmInput;
+        readonly List<GmRow> _gmRows = new List<GmRow>();
+
+        /// <summary>GM 列表的一行：工具 ＋ 它自己的输入框（没有输入框就是 null）。</summary>
+        class GmRow { public GmTool Tool; public InputField Input; }
         readonly Dictionary<int, Vector2Int> _dragOffset = new Dictionary<int, Vector2Int>();
         RectTransform _marquee;
         Image _tpOpenBtn;
@@ -1540,41 +1543,117 @@ namespace Game.UI
             Debug.Log("[本局结束] " + text);
         }
 
-        // ------------------------------------------------------------------ GM 面板（F2）
+        // ------------------------------------------------------------------ GM 面板（F2，列表式）
+        // **一行 ＝ 一个工具**：工具登记在 `Gm/GmRegistry.cs`（规范：仓库根 `GM面板·规范.md`）。
+        // 这个函数只做"把登记表画成列表"，加工具**不要**动它。
         void BuildGm()
         {
-            var p = UiKit.Panel(_root, "gm-panel", new Vector2(680f, 330f), new Vector2(560f, 300f),
+            var p = UiKit.Panel(_root, "gm-panel", new Vector2(610f, 240f), new Vector2(700f, 560f),
                                 "menu_bg", new Color(0.06f, 0.06f, 0.05f, 0.98f));
             _gm = p.rectTransform;
             UiKit.Label(_gm, "title", Tables.T("gm_title", "GM 面板（F2 关）"), 22, new Color(0.95f, 0.92f, 0.85f),
-                        new Vector2(24f, 14f), new Vector2(500f, 32f));
-            UiKit.Label(_gm, "label", Tables.T("gm_jump_label", "跳到第 N 天（跳完是「未开业」状态）"), 17,
-                        new Color(0.87f, 0.87f, 0.82f), new Vector2(24f, 62f), new Vector2(512f, 24f));
+                        new Vector2(24f, 14f), new Vector2(420f, 30f));
+            UiKit.Label(_gm, "cap", Tables.T("gm_list_cap", "一行一个工具；加工具只改 GmRegistry"), 15,
+                        new Color(0.66f, 0.66f, 0.60f), new Vector2(24f, 46f), new Vector2(640f, 22f));
 
-            var box = UiKit.Panel(_gm, "input", new Vector2(24f, 98f), new Vector2(300f, 46f),
-                                  "slot_bg", new Color(0.15f, 0.16f, 0.14f));
-            var input = box.gameObject.AddComponent<InputField>();
-            var txt = UiKit.Label(box.transform, "text", "7", 20, Color.white, Vector2.zero,
-                                  new Vector2(280f, 46f), TextAnchor.MiddleLeft);
-            txt.rectTransform.anchorMin = Vector2.zero;
-            txt.rectTransform.anchorMax = Vector2.one;
-            txt.rectTransform.offsetMin = new Vector2(12f, 6f);
-            txt.rectTransform.offsetMax = new Vector2(-12f, -6f);
-            txt.supportRichText = false;
-            input.textComponent = txt;
-            input.targetGraphic = box;
-            input.text = "7";
-            _gmInput = input;
+            _gmView = UiKit.Rect(_gm, "list-view", new Vector2(16f, 76f), new Vector2(668f, 400f), new Vector2(0f, 1f));
+            _gmView.gameObject.AddComponent<RectMask2D>();                       // 超出裁掉，滚轮滚
+            _gmContent = UiKit.Rect(_gmView, "list-content", Vector2.zero, new Vector2(668f, 0f), new Vector2(0f, 1f));
 
-            UiKit.Btn(_gm, "go", Tables.T("gm_jump_btn", "跳转"), 18, new Vector2(340f, 98f), new Vector2(120f, 46f),
-                      () => { if (_gmInput != null && int.TryParse(_gmInput.text, out var d)) JumpToDay(d); },
-                      "btn_open_bg", new Color(0.44f, 0.60f, 0.37f));
+            const float rowH = 92f, gap = 10f;
+            var y = 0f;
+            _gmRows.Clear();
+            foreach (var tool in GmRegistry.All)
+            {
+                var row = UiKit.Rect(_gmContent, "row-" + tool.Id, new Vector2(0f, y), new Vector2(668f, rowH), new Vector2(0f, 1f));
+                UiKit.Panel(row, "bg", Vector2.zero, new Vector2(668f, rowH), "slot_bg", new Color(0.12f, 0.13f, 0.11f));
+                UiKit.Label(row, "name", tool.Name, 19, new Color(0.95f, 0.92f, 0.85f),
+                            new Vector2(14f, 10f), new Vector2(390f, 26f));
+                UiKit.Label(row, "desc", tool.Desc, 14, new Color(0.72f, 0.72f, 0.66f),
+                            new Vector2(14f, 40f), new Vector2(400f, 44f));
+
+                InputField input = null;
+                if (!string.IsNullOrEmpty(tool.InputLabel))
+                {
+                    UiKit.Label(row, "input-label", tool.InputLabel, 15, new Color(0.80f, 0.80f, 0.74f),
+                                new Vector2(414f, 28f), new Vector2(30f, 36f), TextAnchor.MiddleRight);
+                    var box = UiKit.Panel(row, "input", new Vector2(450f, 28f), new Vector2(104f, 36f),
+                                          "slot_bg", new Color(0.18f, 0.19f, 0.16f));
+                    input = box.gameObject.AddComponent<InputField>();
+                    var txt = UiKit.Label(box.transform, "text", tool.DefaultValue ?? "", 17, Color.white,
+                                          Vector2.zero, new Vector2(104f, 36f), TextAnchor.MiddleLeft);
+                    txt.rectTransform.anchorMin = Vector2.zero;
+                    txt.rectTransform.anchorMax = Vector2.one;
+                    txt.rectTransform.offsetMin = new Vector2(10f, 4f);
+                    txt.rectTransform.offsetMax = new Vector2(-10f, -4f);
+                    txt.supportRichText = false;
+                    input.textComponent = txt;
+                    input.targetGraphic = box;
+                    input.text = tool.DefaultValue ?? "";
+                }
+                UiKit.Btn(row, "run", Tables.T("gm_run_btn", "执行"), 16, new Vector2(566f, 28f), new Vector2(88f, 36f),
+                          () => ApplyGm(tool), "btn_open_bg", new Color(0.44f, 0.60f, 0.37f));
+
+                _gmRows.Add(new GmRow { Tool = tool, Input = input });
+                y += rowH + gap;
+            }
+            // **面板高度跟着行数走**（可视区最多 420，超出就滚）：以后加工具不用改这里
+            var viewH = Mathf.Min(y, 420f);
+            var panelH = 76f + viewH + 96f;
+            _gmView.sizeDelta = new Vector2(668f, viewH);
+            _gmContent.sizeDelta = new Vector2(668f, Mathf.Max(y, viewH));
+            _gm.sizeDelta = new Vector2(700f, panelH);
+            _gm.anchoredPosition = new Vector2((1920f - 700f) * 0.5f, -(1080f - panelH) * 0.5f);   // 左上 pivot：y 取负
 
             _gmMsg = UiKit.Label(_gm, "msg", "", 15, new Color(0.78f, 0.86f, 0.70f),
-                                 new Vector2(24f, 160f), new Vector2(500f, 24f));
-            UiKit.Label(_gm, "hint", Tables.T("gm_hint", "只改天数与开闭店状态：钱、货、关系都保留"), 15,
-                        new Color(0.70f, 0.70f, 0.65f), new Vector2(24f, 200f), new Vector2(500f, 24f));
+                                 new Vector2(24f, 76f + viewH + 8f), new Vector2(650f, 24f));
+            UiKit.Label(_gm, "hint", Tables.T("gm_hint", "工具只改状态，结果见上面那行"), 14,
+                        new Color(0.70f, 0.70f, 0.65f), new Vector2(24f, 76f + viewH + 38f), new Vector2(650f, 24f));
             _gm.gameObject.SetActive(false);
+        }
+
+        /// <summary>执行一行（按钮走这条；自测也可以直接调 `GmApply(id, value)`）。</summary>
+        void ApplyGm(GmTool tool)
+        {
+            if (tool == null) return;
+            string raw = null;
+            foreach (var r in _gmRows) if (r.Tool == tool && r.Input != null) raw = r.Input.text;
+            GmApply(tool.Id, raw);
+        }
+
+        /// <summary>按 id 执行一个 GM 工具；`value` 为 null 时用登记表里的默认值。</summary>
+        public string GmApply(string id, string value)
+        {
+            var tool = GmRegistry.Find(id);
+            var msg = "";
+            if (tool == null) msg = "没有这个 GM：" + id;
+            else
+            {
+                var raw = value == null ? (tool.DefaultValue ?? "") : value;
+                raw = raw.Trim();
+                if (tool.NeedInt && !int.TryParse(raw, out _)) msg = "「" + tool.Name + "」需要一个整数";
+                else
+                {
+                    try { msg = tool.Run(this, raw); }
+                    catch (System.Exception e) { msg = "「" + tool.Name + "」失败：" + e.Message; }
+                }
+            }
+            if (_gmMsg != null) _gmMsg.text = msg;
+            Debug.Log("[GM] " + id + (string.IsNullOrEmpty(value) ? "" : "（" + value + "）") + " → " + msg);
+            return msg;
+        }
+
+        /// <summary>列表行数（自测用）。</summary>
+        public int GmRowCount => _gmRows.Count;
+        /// <summary>面板底部那行结果（自测用）。</summary>
+        public string GmMsgNow => _gmMsg != null ? _gmMsg.text : "";
+        /// <summary>滚轮滚列表。</summary>
+        public void GmScroll(float delta)
+        {
+            if (_gmContent == null || _gmView == null) return;
+            var max = Mathf.Max(0f, _gmContent.sizeDelta.y - _gmView.sizeDelta.y);
+            var y = Mathf.Clamp(_gmContent.anchoredPosition.y - delta * 40f, 0f, max);
+            _gmContent.anchoredPosition = new Vector2(_gmContent.anchoredPosition.x, y);
         }
 
         public bool GmOpen => _gm != null && _gm.gameObject.activeSelf;
@@ -1585,11 +1664,20 @@ namespace Game.UI
             var on = !_gm.gameObject.activeSelf;
             _gm.SetAsLastSibling();          // 覆盖层永远在最上面
             _gm.gameObject.SetActive(on);
-            if (on && _gmInput != null) { _gmInput.text = _state.Day.ToString(); _gmInput.ActivateInputField(); }
+            if (on)
+            {
+                _gmContent.anchoredPosition = Vector2.zero;
+                if (_gmMsg != null) _gmMsg.text = "";
+            }
             Debug.Log("[GM] 面板" + (on ? "打开" : "关闭"));
         }
 
         public void HideGm() { if (_gm != null) _gm.gameObject.SetActive(false); }
+
+        /// <summary>给 GM 工具用：直接加现金（不触发成交与记账）。</summary>
+        public void AddCash(int n) { _state.Cash += n; Refresh(); }
+        /// <summary>给 GM 工具用：当前现金。</summary>
+        public int CashNow => _state.Cash;
 
         /// <summary>跳到第 N 天：**未开业状态**（钱、货、关系都保留；欠费清零）。</summary>
         public void JumpToDay(int day)

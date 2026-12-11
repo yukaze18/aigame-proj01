@@ -996,7 +996,15 @@ public class AppBootstrap : MonoBehaviour
         // ⑮ 商会管理费（04 篇，本人 2026-12-11）：GM 跳日 → 缴费日上门 → 付清／欠费／第二次结束
         scr.ToggleGm();
         Check(scr.GmOpen, "F2／ToggleGm：GM 面板能打开");
-        scr.JumpToDay(7);
+        Check(scr.GmRowCount == GmRegistry.All.Count && scr.GmRowCount >= 2,
+              $"GM 面板是**列表**：一行一个工具（登记 {GmRegistry.All.Count} 条，面板 {scr.GmRowCount} 行）");
+        Check(GmRegistry.Find("jump_day") != null && GmRegistry.Find("add_cash") != null, "登记表里有 jump_day 与 add_cash");
+        var cashBefore = st.Cash;
+        scr.GmApply("add_cash", "100");
+        Check(st.Cash == cashBefore + 100, $"GM「加现金」：{cashBefore} → {st.Cash} μ");
+        Check(scr.GmApply("add_cash", "abc").Contains("整数"), "GM 工具的参数按登记表校验（非整数被拦下）");
+        Check(scr.GmApply("no_such_tool", "") .Contains("没有这个 GM"), "未知 id：面板给一行提示，不抛异常");
+        Check(scr.GmApply("jump_day", "7").Contains("第 7 天"), "GM「跳到第 N 天」走登记表执行");
         Check(!scr.GmOpen, "跳转后面板自己关掉");
         Check(st.Day == 7 && scr.CardDayNow.Contains("第 7 天"), $"GM 跳到第 7 天（现在＝{scr.CardDayNow}）");
         Check(!st.Opened && scr.ModeNow == CounterScreen.Mode.Closed, "跳完是**未开业**状态");

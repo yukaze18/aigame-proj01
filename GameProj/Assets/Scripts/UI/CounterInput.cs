@@ -47,6 +47,8 @@ namespace Game.UI
             if (_screen.GmOpen)
             {
                 if (Input.GetKeyDown(KeyCode.Escape)) _screen.HideGm();
+                var gwheel = Input.mouseScrollDelta.y;
+                if (Mathf.Abs(gwheel) > 0.01f) _screen.GmScroll(gwheel);
                 return;
             }
             if (_screen.GameOver) return;          // 本局结束：不再响应任何操作
