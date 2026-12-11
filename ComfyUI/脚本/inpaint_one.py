@@ -52,7 +52,8 @@ def upload(path, name):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", required=True, help="comfy-out 里的底图文件名（画幅 1024x1536）")
-    ap.add_argument("--box", required=True, help="重画范围 x0,y0,x1,y1（原图像素）")
+    ap.add_argument("--box", required=True, action="append",
+                    help="重画范围 x0,y0,x1,y1（原图像素）；**可重复给多个框，取并集**")
     ap.add_argument("--zh", required=True, help="改后的中文内容段（整段）")
     ap.add_argument("--en", required=True, help="改后的英文内容段（整段）")
     ap.add_argument("--tag", required=True, help="产出名（不带扩展名）")
@@ -66,7 +67,10 @@ def main():
 
     base = os.path.join(OUT, a.base)
     assert os.path.exists(base), "找不到底图: %s" % base
-    x0, y0, x1, y1 = (int(v) for v in a.box.split(","))
+    boxes = [tuple(int(v) for v in b.split(",")) for b in a.box]
+    for b in boxes:
+        assert len(b) == 4, "框要写成 x0,y0,x1,y1：%r" % (b,)
+    x0, y0, x1, y1 = boxes[0]                      # 兼容只给一个框的旧用法
     seed = a.seed
     if seed is None:
         rec = os.path.join(OUT, os.path.splitext(a.base)[0] + ".record.json")
@@ -75,9 +79,10 @@ def main():
     # 遮罩图（白＝重画）
     W, H = Image.open(base).size
     mask = Image.new("RGB", (W, H), (0, 0, 0))
-    for x in range(max(0, x0), min(W, x1)):
-        for y in range(max(0, y0), min(H, y1)):
-            mask.putpixel((x, y), (255, 255, 255))
+    for (bx0, by0, bx1, by1) in boxes:             # 多个框 → 并集
+        for x in range(max(0, bx0), min(W, bx1)):
+            for y in range(max(0, by0), min(H, by1)):
+                mask.putpixel((x, y), (255, 255, 255))
     mpath = os.path.join(OUT, "_inpaint-mask-%s.png" % a.tag)
     mask.save(mpath)
 
@@ -153,8 +158,9 @@ def main():
     B = np.asarray(Image.open(png).convert("RGB")).astype(int)
     d = np.abs(A - B).max(axis=2)
     inside = np.zeros(d.shape, bool)
-    inside[max(0, y0 - a.grow - a.feather - 6):y1 + a.grow + a.feather + 6,
-           max(0, x0 - a.grow - a.feather - 6):x1 + a.grow + a.feather + 6] = True
+    for (bx0, by0, bx1, by1) in boxes:
+        m = a.grow + a.feather + 6
+        inside[max(0, by0 - m):by1 + m, max(0, bx0 - m):bx1 + m] = True
     out_max, out_cnt = int(d[~inside].max()), int((d[~inside] > 0).sum())
     print("★ 自检：遮罩外最大像素差 = %d ；遮罩外有差异的像素 = %d  （必须都是 0）" % (out_max, out_cnt))
     print("★ 自检：遮罩内显著差异占比 = %.1f%%" % ((d[inside] > 24).mean() * 100))
@@ -172,7 +178,7 @@ def main():
         "shift": gen.SHIFT, "size": "%dx%d" % (W, H),
         "workflow": "LoadImage+LoadImageMask→GrowMask→FeatherMask→VAEEncode→SetLatentNoiseMask→"
                     "KSampler(denoise 1.0)→VAEDecode→ImageCompositeMasked(destination=底图)→SaveImage",
-        "content_zh": a.zh, "positive_en": pos, "negative_en": gen.NEG_EN,
+        "content_zh": a.zh, "content_en": a.en, "positive_en": pos, "negative_en": gen.NEG_EN,
         "selfcheck_outside_mask_maxdiff": out_max, "selfcheck_outside_mask_changed_px": out_cnt,
         "local": png, "seconds": round(time.time() - t0),
     }, open(os.path.join(OUT, a.tag + ".record.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
