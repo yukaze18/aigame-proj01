@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>04 日程结算与房租 · 交互原型</title>
+<title>04 日程结算与商会管理费 · 交互原型</title>
 <style>
   /* ==========================================================================
-     04 日程结算与房租 · 交互原型样式（2026-12-11 初版）
+     04 日程结算与商会管理费 · 交互原型样式（2026-12-11 初版）
 
      设计基准 1920 × 1080；JS 按视口等比缩放，命中检测一律除以 stageScale()。
      本文件同时是**弹窗版面的唯一源**：改版先改下面这张坐标表，再把数字抄回
@@ -142,7 +142,7 @@
     <div id="card">
       <div class="money" id="card-money">860 μ</div>
       <div class="date" id="card-date">第 8 天 · 周一<span class="entry">日程</span></div>
-      <div class="rent" id="card-rent">距交租还有 6 天</div>
+      <div class="rent" id="card-rent">距缴费还有 6 天</div>
     </div>
 
     <!-- 日程弹窗：日历／夜间报告／状态 -->
@@ -159,7 +159,7 @@
       <div class="pane" id="pane-cal">
         <div id="cal-grid"></div>
         <div id="cal-bars"></div>
-        <div id="cal-hint">收租日别忘了留出现金</div>
+        <div id="cal-hint">缴费日别忘了留出现金</div>
       </div>
 
       <!-- 页签二：夜间报告 -->
@@ -202,14 +202,14 @@
   var S = {
     day: 8,             // 第 1 天 = 周一；第 8 天 = 周一
     money: 860,
-    rentBase: 200,      // global.rent_base
+    feeBase: 200,      // global.fee_base
     growth: 0.25,       // global.rent_growth
     period: 7,          // global.rent_period_days
-    periodsDone: 1,     // 已经过去的收租日次数（第 7 天那一次已付清）
-    owed: 0,            // 未清欠款
+    periodsDone: 1,     // 已经过去的缴费日次数（第 7 天那一次已付清）
+    owed: 0,            // 未清欠费
     oweDay: 0,          // 挂账那天
     oweCount: 0,        // 已经欠过几次（>0 就不能再欠）
-    paidDay: 0,         // 本天已经处理过收租（交完/挂账后，指向下一期）
+    paidDay: 0,         // 本天已经处理过收费（交完/挂账后，指向下一期）
     settled: false,
     lastTab: "calendar",
     lastDay: { day: 7, deals: 3, income: 640, spend: 200, guests: 3 },
@@ -231,19 +231,19 @@
     c.scrollTop = c.scrollHeight;
   }
 
-  /* ===== 本篇的几条算式（文档《房租金额规则》《上门收租规则》） ===== */
-  function rentAt(n){                      // 第 n 次收租的金额 = ⌊base × (1+g)^(n−1)⌋
-    return Math.floor(S.rentBase * Math.pow(1 + S.growth, n - 1));
+  /* ===== 本篇的几条算式（文档《管理费金额规则》《上门收费规则》） ===== */
+  function feeAt(n){                      // 第 n 期管理费的金额 = ⌊base × (1+g)^(n−1)⌋
+    return Math.floor(S.feeBase * Math.pow(1 + S.growth, n - 1));
   }
   function nextPeriodNo(){ return S.periodsDone + 1; }        // 下一次是第几期
   function nextRentDay(){
     var n = Math.ceil(S.day / S.period) * S.period;
-    // 今天这一期已经处理过（付清或挂账）→ 指向下一期（文档：付清后租期行改成「距交租还有 X 天」）
+    // 今天这一期已经处理过（付清或挂账）→ 指向下一期（文档：付清后租期行改成「距缴费还有 X 天」）
     if (S.day % S.period === 0 && S.paidDay === S.day) n += S.period;
     return n;
   }
   function daysUntilRent(){ return nextRentDay() - S.day; }   // 当天＝0
-  function bill(){ return rentAt(nextPeriodNo()) + S.owed; }  // 账单 = 本期 + 欠款
+  function bill(){ return feeAt(nextPeriodNo()) + S.owed; }  // 账单 = 本期 + 欠费
   function assets(){                                           // 预估总资产
     var sum = S.money;
     for (var i = 0; i < S.items.length; i++) sum += S.items[i].priceSell;
@@ -262,12 +262,12 @@
     var rent = document.getElementById("card-rent");
     if (daysUntilRent() === 0){
       rent.textContent = S.owed > 0
-        ? "今天交租 · " + bill() + " μ（含欠款 " + S.owed + " μ）"
-        : "今天交租 · " + bill() + " μ";
+        ? "今天缴费 · " + bill() + " μ（含欠费 " + S.owed + " μ）"
+        : "今天缴费 · " + bill() + " μ";
     } else if (S.owed > 0){
-      rent.textContent = "欠 " + S.owed + " μ 未清 · 距交租还有 " + daysUntilRent() + " 天";
+      rent.textContent = "欠 " + S.owed + " μ 未清 · 距缴费还有 " + daysUntilRent() + " 天";
     } else {
-      rent.textContent = "距交租还有 " + daysUntilRent() + " 天";
+      rent.textContent = "距缴费还有 " + daysUntilRent() + " 天";
     }
     rent.className = (S.owed > 0 || daysUntilRent() === 0) ? "rent owed" : "rent";
   }
@@ -298,15 +298,15 @@
       wk.className = "wk";
       wk.textContent = weekdayCn(d);
       cell.appendChild(wk);
-      if (d % S.period === 0){                    // 收租日：挂红标签
+      if (d % S.period === 0){                    // 缴费日：挂红标签
         var tag = document.createElement("div");
         tag.className = "rent-tag";
-        tag.textContent = "交租";
+        tag.textContent = "缴费";
         cell.appendChild(tag);
       }
       grid.appendChild(cell);
     }
-    /* 欠款条：从挂账那天起到下一次收租日之前 */
+    /* 欠费条：从挂账那天起到下一次缴费日之前 */
     if (S.owed > 0){
       var from = S.oweDay, to = S.oweDay + S.period - 1;
       for (var r2 = 0; r2 < 2; r2++){
@@ -315,7 +315,7 @@
         if (a > b) continue;
         var bar = document.createElement("div");
         bar.className = "owe-bar";
-        bar.textContent = "欠款 " + S.owed + " μ · 下一期必须付清";
+        bar.textContent = "欠费 " + S.owed + " μ · 下一期必须付清";
         bar.style.left = ((a - start) % 7 * 156) + "px";
         bar.style.top = (r2 * 242 + 38 + 34) + "px";
         bar.style.width = ((b - a) * 156 + 152) + "px";
@@ -327,10 +327,10 @@
       hint.textContent = "欠 " + S.owed + " μ，下一期必须付清";
       hint.className = "owed";
     } else if (daysUntilRent() === 0){
-      hint.textContent = "今天交租 · " + bill() + " μ";
+      hint.textContent = "今天缴费 · " + bill() + " μ";
       hint.className = "";
     } else {
-      hint.textContent = "距交租还有 " + daysUntilRent() + " 天，别忘了留出现金";
+      hint.textContent = "距缴费还有 " + daysUntilRent() + " 天，别忘了留出现金";
       hint.className = "";
     }
   }
@@ -344,8 +344,8 @@
       '<div class="nrow">接待了 ' + y.guests + " 位客人</div>";
     var box2 = document.getElementById("night-today");
     var rentLine = daysUntilRent() === 0
-      ? "今天交租 · " + bill() + " μ"
-      : "距交租还有 " + daysUntilRent() + " 天";
+      ? "今天缴费 · " + bill() + " μ"
+      : "距缴费还有 " + daysUntilRent() + " 天";
     box2.innerHTML = "<h4>今天</h4>" +
       '<div class="nrow">第 ' + S.day + " 天（" + weekdayCn(S.day) + "）· 预计来客 " + expectedGuests() + " 位</div>" +
       '<div class="nrow">' + rentLine + "</div>" +
@@ -379,7 +379,7 @@
     if (S.settled) return;
     document.getElementById("dlg").classList.add("on");
     setTab(S.lastTab);
-    log("[日程] 打开：第 " + S.day + " 天 · 距交租 " + daysUntilRent() + " 天");
+    log("[日程] 打开：第 " + S.day + " 天 · 距缴费 " + daysUntilRent() + " 天");
   }
   function closeDlg(){
     document.getElementById("dlg").classList.remove("on");
@@ -394,20 +394,20 @@
     render();
   }
 
-  /* ===== 收租：付清 / 第一次欠 / 第二次结束 ===== */
+  /* ===== 收费：付清 / 第一次欠 / 第二次结束 ===== */
   function onRentDay(){ return daysUntilRent() === 0; }
   function payRent(){
-    if (!onRentDay() || S.settled) return log("[收租] 今天不是收租日");
+    if (!onRentDay() || S.settled) return log("[收费] 今天不是缴费日");
     var b = bill();
-    if (S.money < b) return log("[收租] 现金 " + S.money + " μ < 账单 " + b + " μ，付不出");
+    if (S.money < b) return log("[收费] 现金 " + S.money + " μ < 账单 " + b + " μ，付不出");
     S.money -= b; S.owed = 0; S.oweCount = 0; S.oweDay = 0; S.periodsDone += 1; S.paidDay = S.day;
-    log("[收租] 付清 " + b + " μ → 余 " + S.money + " μ");
+    log("[收费] 付清 " + b + " μ → 余 " + S.money + " μ");
     render();
   }
   function oweRent(){
-    if (!onRentDay() || S.settled) return log("[收租] 今天不是收租日");
+    if (!onRentDay() || S.settled) return log("[收费] 今天不是缴费日");
     var b = bill();
-    if (S.money >= b) return log("[收租] 现金够，按规则只能【付清】");
+    if (S.money >= b) return log("[收费] 现金够，按规则只能【付清】");
     if (S.oweCount > 0) return endGame();
     S.owed = b; S.oweDay = S.day; S.oweCount = 1; S.periodsDone += 1; S.paidDay = S.day;
     log("[欠租] 账单 " + b + " μ > 现金 " + S.money + " μ → 挂账 " + b + " μ，本局继续（下一次必须付清）");
@@ -417,7 +417,7 @@
     S.settled = true;
     document.getElementById("settle").classList.add("on");
     document.getElementById("dlg").classList.remove("on");
-    document.getElementById("settle-text").textContent = "房东把门锁了：这一期没能付清，欠款还挂在账上。";
+    document.getElementById("settle-text").textContent = "商会干事把门锁了：这一期没能付清，欠费还挂在账上。";
     document.getElementById("settle-verdict").textContent = "你放过了 0 人，举报了 0 人。";
     document.getElementById("settle-day").textContent = "第 " + S.day + " 天 · 本局结束";
     log("[本局结束] 第二次付不出 → 结算画面（cond_kind = rent_failed）");
@@ -458,7 +458,7 @@
     version: "04",
     api: {
       state: function(){ return S; },
-      rentAt: rentAt, bill: bill, assets: assets, nextRentDay: nextRentDay, daysUntilRent: daysUntilRent,
+      feeAt: feeAt, bill: bill, assets: assets, nextRentDay: nextRentDay, daysUntilRent: daysUntilRent,
       expectedGuests: expectedGuests,
       open: openDlg, close: closeDlg, tab: setTab,
       nextDay: nextDay, payRent: payRent, oweRent: oweRent,
@@ -492,7 +492,7 @@
 
   render();
   setTab("calendar");
-  log("[init] 第 8 天 · 周一 · 现金 860 μ · 距交租 6 天（第 1 次收租已在第 7 天付清）");
+  log("[init] 第 8 天 · 周一 · 现金 860 μ · 距缴费 6 天（第 1 次收费已在第 7 天付清）");
   log("[init] 单击左上角日期行打开日程弹窗；Esc 或 ✕ 关闭；控制台可试 PROTO.demo(\"owe\") 等");
   fit();
 })();

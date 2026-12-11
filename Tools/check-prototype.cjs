@@ -45,7 +45,7 @@ const PROFILE_ARG = profileIdx > 0 ? process.argv[profileIdx + 1] : null;
 /* 默认文件：给了 --profile 就用那个 profile 的原型文件 */
 const DEFAULT_TARGET = (PROFILE_ARG && { "01":"策划/功能文档/01-店铺-交互原型.html",
                                           "02":"策划/功能文档/02-物品与背包-交互原型.html",
-                                          "04":"策划/功能文档/04-日程结算与房租-交互原型.html" }[PROFILE_ARG])
+                                          "04":"策划/功能文档/04-日程结算与商会管理费-交互原型.html" }[PROFILE_ARG])
   || "策划/功能文档/01-店铺-交互原型.html";
 const target = path.resolve(ROOT, targetArg || DEFAULT_TARGET);
 const wantShot = !process.argv.includes("--no-shot");
@@ -910,7 +910,7 @@ const ASSERT_01 = `(async () => {
     })()`;
 
 /* ==========================================================================
-   04 篇断言：日程弹窗（日历／夜间报告／状态三个页签）＋ 收租／欠款／本局结束
+   04 篇断言：日程弹窗（日历／夜间报告／状态三个页签）＋ 收费／欠费／本局结束
    ========================================================================== */
 const STAGE_04 = {
   calendar: `(async () => { document.querySelector("#card-date").click();
@@ -968,7 +968,7 @@ const ASSERT_04 = `(async () => {
   assert(tr.every(r => near(r.width / scale, 200)), "页签各 200 宽");
   assert(tabs[0].classList.contains("on") && vis("#pane-cal"), "打开时停在日历页（首次＝日历）");
 
-  /* ---------- ② 日历：14 格 / 7 列 × 2 行 / 今天 / 收租日 ---------- */
+  /* ---------- ② 日历：14 格 / 7 列 × 2 行 / 今天 / 缴费日 ---------- */
   const cells = all(".daycell");
   assert(cells.length === 14, "日历 14 天（7 列 × 2 行）");
   const heads = all(".dayhead").map(e => e.textContent);
@@ -987,8 +987,8 @@ const ASSERT_04 = `(async () => {
   assert(near(sx(c0.left) + 156, sx(rect(cells[1]).left)), "列间隔 4（152 ＋ 4）");
   assert(near(sy(rect(cells[7]).top) - sy(c0.top), 242), "行距 242（列头 38 ＋ 格 200 ＋ 行间隔 4）");
   const rentTags = all(".rent-tag");
-  assert(rentTags.length === 2, "这 14 天里有 2 个收租日（第 14、21 天）");
-  assert(rentTags.every(e => e.textContent === "交租"), "收租日那格挂红标签「交租」");
+  assert(rentTags.length === 2, "这 14 天里有 2 个缴费日（第 14、21 天）");
+  assert(rentTags.every(e => e.textContent === "缴费"), "缴费日那格挂红标签「缴费」");
   const gridBox = rect("#cal-grid");
   assert(near(gridBox.width / scale, 1088) && near(gridBox.height / scale, 480), "日历格区 1088 × 480（每周一行列头）");
   assert(near(sx(rect("#cal-hint").left), 416) && near(sy(rect("#cal-hint").top), 744), "底部提示条 左 416 · 上 744");
@@ -1001,8 +1001,8 @@ const ASSERT_04 = `(async () => {
   assert(txt("#night-yesterday").indexOf("成交") >= 0 && txt("#night-yesterday").indexOf("接待了") >= 0,
     "夜间报告·昨天：成交笔数 ／ 进账 ／ 花出 ＋ 接待人数");
   assert(txt("#night-today").indexOf("预计来客") >= 0, "夜间报告·今天：预计来客几位");
-  assert(txt("#night-today").indexOf("距交租") >= 0 || txt("#night-today").indexOf("今天交租") >= 0,
-    "夜间报告·今天：距交租（当天写今天交租）");
+  assert(txt("#night-today").indexOf("距缴费") >= 0 || txt("#night-today").indexOf("今天缴费") >= 0,
+    "夜间报告·今天：距缴费（当天写今天缴费）");
   fire($('.tab[data-tab="status"]'), "click", 0, 0); await wait(10);
   assert(vis("#pane-status") && !vis("#pane-night"), "切到状态：只有它显示");
   assert(txt("#st-cash").indexOf(S.money + " μ") >= 0, "状态页·当前现金＝" + S.money + " μ");
@@ -1018,46 +1018,46 @@ const ASSERT_04 = `(async () => {
   key("Escape"); await wait(10);
   assert(!vis("#dlg"), "Esc 同效关闭");
 
-  /* ---------- ⑤ 账单算式与收租日 ---------- */
-  assert(A.rentAt(1) === 200 && A.rentAt(2) === 250 && A.rentAt(3) === 312,
-    "房租递推：⌊200 × 1.25^(n−1)⌋ ＝ 200 / 250 / 312");
+  /* ---------- ⑤ 账单算式与缴费日 ---------- */
+  assert(A.feeAt(1) === 200 && A.feeAt(2) === 250 && A.feeAt(3) === 312,
+    "管理费递推：⌊200 × 1.25^(n−1)⌋ ＝ 200 / 250 / 312");
   A.setMoney(1000); A.setDay(14); await wait(10);
-  assert(A.daysUntilRent() === 0, "第 14 天＝收租日（第 1 天＝周一，收租日落在周日）");
-  assert(A.bill() === 250, "第 2 期账单＝250 μ（本期金额，无欠款）");
-  assert(txt("#card-rent").indexOf("今天交租 · 250 μ") >= 0, "状态卡：今天交租 · 250 μ");
-  assert(txt("#cal-hint").indexOf("今天交租") >= 0, "日历底部提示条：今天交租");
+  assert(A.daysUntilRent() === 0, "第 14 天＝缴费日（第 1 天＝周一，缴费日落在周日）");
+  assert(A.bill() === 250, "第 2 期账单＝250 μ（本期金额，无欠费）");
+  assert(txt("#card-rent").indexOf("今天缴费 · 250 μ") >= 0, "状态卡：今天缴费 · 250 μ");
+  assert(txt("#cal-hint").indexOf("今天缴费") >= 0, "日历底部提示条：今天缴费");
   const todayCell = all(".daycell").find(c => c.dataset.today === "1");
-  assert(!!todayCell.querySelector(".rent-tag"), "收租日那格同时挂「交租」");
+  assert(!!todayCell.querySelector(".rent-tag"), "缴费日那格同时挂「缴费」");
 
   /* ---------- ⑥ 付清 ---------- */
   A.payRent(); await wait(10);
   assert(S.money === 750, "付清 250 μ → 余 750 μ");
-  assert(S.owed === 0 && A.daysUntilRent() === 7, "清账，下一次收租在 7 天后");
-  assert(txt("#card-rent").indexOf("距交租还有 7 天") >= 0, "状态卡回到「距交租还有 X 天」");
-  assert(all(".owe-bar").length === 0, "没有欠款时不出现欠款条");
+  assert(S.owed === 0 && A.daysUntilRent() === 7, "清账，下一次收费在 7 天后");
+  assert(txt("#card-rent").indexOf("距缴费还有 7 天") >= 0, "状态卡回到「距缴费还有 X 天」");
+  assert(all(".owe-bar").length === 0, "没有欠费时不出现欠费条");
 
   /* ---------- ⑦ 第一次付不出：挂账、本局继续 ---------- */
   A.setDay(21); A.setMoney(100); await wait(10);
   assert(A.bill() === 312, "第 3 期账单＝312 μ");
   A.oweRent(); await wait(10);
-  assert(S.owed === 312 && S.money === 100, "付不出 → 账单挂成欠款 312 μ，现金不动（不成交就不扣钱）");
-  assert(!S.settled, "第一次欠款：本局继续（只有一次缓冲）");
-  assert(txt("#card-rent").indexOf("欠 312 μ 未清") >= 0, "状态卡：欠 X μ 未清 · 距交租还有 Y 天");
-  /* 欠款条画在日历页上：先把弹窗开回来（上一步 Esc 关掉了） */
+  assert(S.owed === 312 && S.money === 100, "付不出 → 账单挂成欠费 312 μ，现金不动（不成交就不扣钱）");
+  assert(!S.settled, "第一次欠费：本局继续（只有一次缓冲）");
+  assert(txt("#card-rent").indexOf("欠 312 μ 未清") >= 0, "状态卡：欠 X μ 未清 · 距缴费还有 Y 天");
+  /* 欠费条画在日历页上：先把弹窗开回来（上一步 Esc 关掉了） */
   A.open(); A.tab("calendar"); await wait(10);
-  assert(vis("#pane-cal"), "打开日程回到日历页：欠款条画在日历上");
+  assert(vis("#pane-cal"), "打开日程回到日历页：欠费条画在日历上");
   const bars = all(".owe-bar");
-  assert(bars.length >= 1, "日历上出现欠款条");
+  assert(bars.length >= 1, "日历上出现欠费条");
   assert(rect(bars[0]).width / scale > 152,
-    "欠款条跨过不止一格（从挂账那天到下一次收租日之前）［" + bars.length + " 条 ／ "
+    "欠费条跨过不止一格（从挂账那天到下一次缴费日之前）［" + bars.length + " 条 ／ "
     + bars.map(b => (rect(b).width / scale).toFixed(0) + "@" + (sx(rect(b).left)).toFixed(0)).join(",") + "］");
   assert(txt("#cal-hint").indexOf("下一期必须付清") >= 0, "提示条：下一期必须付清");
 
   /* ---------- ⑧ 第二次付不出：本局结束 ---------- */
   A.setDay(28); A.setMoney(50); await wait(10);
-  assert(A.bill() === 702, "第 4 期账单＝本期 390 ＋ 欠款 312 ＝ 702 μ");
+  assert(A.bill() === 702, "第 4 期账单＝本期 390 ＋ 欠费 312 ＝ 702 μ");
   A.oweRent(); await wait(10);
-  assert(S.settled, "已有欠款时再付不出 → 本局结束");
+  assert(S.settled, "已有欠费时再付不出 → 本局结束");
   assert(vis("#settle"), "出现结算画面");
   assert(txt("#settle-text").length > 0 && txt("#settle-verdict").indexOf("放过了") >= 0,
     "结算画面：正文 ＋ 定性行（放过／举报）");
@@ -1096,8 +1096,8 @@ const PROFILES = {
   },
   "04": {
     id: "04",
-    title: "04 日程与房租",
-    file: "策划/功能文档/04-日程结算与房租-交互原型.html",
+    title: "04 日程与管理费",
+    file: "策划/功能文档/04-日程结算与商会管理费-交互原型.html",
     stages: STAGE_04,
     stageHelp: "--stage 只认 calendar / night / status",
     assert: ASSERT_04,
