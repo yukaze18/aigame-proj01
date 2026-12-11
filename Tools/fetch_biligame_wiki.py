@@ -465,12 +465,52 @@ def main():
                     help="并发线程数；服务端渲染慢，3 左右最稳，别超过 4")
     ap.add_argument("--only", default="", help="只抓标题含该子串的页面")
     ap.add_argument("--resume", action="store_true", help="跳过已存在的文件")
+    ap.add_argument("--reindex", action="store_true",
+                    help="只按现有 .md 重建 _manifest.json，不联网")
     args = ap.parse_args()
 
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:  # noqa: BLE001
         pass
+
+    outdir = args.out
+    if args.reindex:
+        recs = []
+        for name in sorted(os.listdir(outdir)):
+            if not name.endswith(".md"):
+                continue
+            path = os.path.join(outdir, name)
+            doc = io.open(path, encoding="utf-8").read()
+            title = name[:-3]
+            for line in doc.split("\n"):
+                if line.startswith("# "):
+                    title = line[2:].strip()
+                    break
+            # chars 与原抓取一致：只算正文，不含来源块与标题行
+            body = doc
+            k = doc.find("\n# ")
+            if k >= 0:
+                rest = doc[k + 3:]
+                nl = rest.find("\n")
+                body = rest[nl + 1:] if nl >= 0 else ""
+            recs.append({
+                "title": title,
+                "url": BASE + "/" + urllib.parse.quote(title.replace(" ", "_")),
+                "path": os.path.relpath(path, ".").replace("\\", "/"),
+                "chars": len(body.strip()),
+                "sha256": hashlib.sha256(doc.encode("utf-8")).hexdigest()[:16],
+                "fetched_at": FETCHED_AT,
+            })
+        with io.open(os.path.join(outdir, "_manifest.json"), "w",
+                     encoding="utf-8", newline="\n") as f:
+            json.dump({"source": BASE, "license": "CC BY-NC-SA 4.0",
+                       "fetched_at": FETCHED_AT,
+                       "declared_total": len(recs), "count": len(recs),
+                       "failures": [], "pages": recs},
+                      f, ensure_ascii=False, indent=2)
+        print("已重建清单: %d 篇" % len(recs), flush=True)
+        return 0
 
     titles = [p["title"] for p in list_pages()]
     if args.only:

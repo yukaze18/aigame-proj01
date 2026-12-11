@@ -30,6 +30,8 @@
 | | 立项缘由与已否决方案 → [立项记录.md](立项记录.md)（**已冻结，不回改**） | |
 | | **AI 出图（配方 / 提示词 / 坑）** → [AI出图·配方与经验.md](ComfyUI/经验/AI出图·配方与经验.md)；**出角色立绘** → [角色立绘·出图与入库.md](ComfyUI/经验/角色立绘·出图与入库.md)（**配方已定稿，照做、别调参**） | |
 | | **往工程里加美术资源（图／`.meta`）** → [架构方案 §1.1](架构方案·测试版.md)（**图丢进去就行 —— `.meta` 不要手写**；入库走 `python ComfyUI/脚本/install_asset.py`，要体检就 `python Tools/check-meta.py`，坏了 `--fix`） | 加图、或"图在游戏里不显示"时 |
+| | **Unity 侧具体问题**（`.meta`/GUID、序列化、构建体积、对话结构、存档、UI 版式） → [游戏开发技能参考](参考/游戏开发技能/README.md)（第三方技能精选 8 篇，**版本基线是 Unity 6.3，抄 API 前先对 2022.3**） | 遇到引擎侧通用问题、想找成熟做法时 |
+| | **加／改 GM 工具** → [GM面板·规范.md](GM面板·规范.md)（**F2 列表式面板；加 GM 只改 `GmRegistry.cs`**） | 要加调试工具时 |
 | | **历史决策 / 开发日志** → [开发日志/README.md](开发日志/README.md)（每条决定"为什么这么定"、依据与被否方案） | |
 
 ---
@@ -58,7 +60,7 @@ F 可重跑的工具与源文件
 3. **数值进设计表前，优先回游戏本体复核。**（素材库是二手攻略，已发现站内自相矛盾：图鉴 272 vs 273。）
 
 > **素材库在 `.gitignore` 里，clone 下来不存在。** 重建只需两条命令（对应两份 Wiki）：
-> `python Tools/fetch_biligame_wiki.py`（BWIKI，全量 836 篇约 18–30 分钟，`--resume` 可续抓；抓完 `count` 应为 836）
+> `python Tools/fetch_biligame_wiki.py`（BWIKI，全量 836 篇约 25–30 分钟，`--resume` 可续抓；抓完 `count` 应为 836）
 > `python Tools/fetch_pstg_wiki.py`（英文站，全量 186 篇约 18 分钟；抓完 `_manifest.json` 的 `count` 应为 186）
 > BWIKI 授权为 **CC BY-NC-SA 4.0**、robots 禁站务路径但**不禁 `api.php`**，边界见 [BWIKI存档·来源与边界.md](竞品分析/深空当铺/BWIKI存档·来源与边界.md)。
 

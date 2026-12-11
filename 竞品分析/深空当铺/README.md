@@ -102,7 +102,7 @@ python Tools/fetch_pstg_wiki.py --limit 3 --out _probe     # 试抓
 **BWIKI（`wiki存档-biligame/`，同样不进 git）**——走站点自带 MediaWiki API，一篇一请求：
 
 ```bash
-python Tools/fetch_biligame_wiki.py                 # 全量 836 篇，约 18 分钟（1 秒/篇）
+python Tools/fetch_biligame_wiki.py                 # 全量 836 篇，约 25–30 分钟（3 线程 × 1 秒/篇）
 python Tools/fetch_biligame_wiki.py --resume        # 断点续抓（已抓过的跳过）
 python Tools/fetch_biligame_wiki.py --only 顾客机制  # 只抓标题含该子串的页
 python Tools/fetch_biligame_wiki.py --limit 3 --out _probe   # 试抓
