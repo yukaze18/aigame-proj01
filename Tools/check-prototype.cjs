@@ -44,7 +44,8 @@ const profileIdx = process.argv.indexOf("--profile");
 const PROFILE_ARG = profileIdx > 0 ? process.argv[profileIdx + 1] : null;
 /* 默认文件：给了 --profile 就用那个 profile 的原型文件 */
 const DEFAULT_TARGET = (PROFILE_ARG && { "01":"策划/功能文档/01-店铺-交互原型.html",
-                                          "02":"策划/功能文档/02-物品与背包-交互原型.html" }[PROFILE_ARG])
+                                          "02":"策划/功能文档/02-物品与背包-交互原型.html",
+                                          "04":"策划/功能文档/04-日程结算与房租-交互原型.html" }[PROFILE_ARG])
   || "策划/功能文档/01-店铺-交互原型.html";
 const target = path.resolve(ROOT, targetArg || DEFAULT_TARGET);
 const wantShot = !process.argv.includes("--no-shot");
@@ -908,6 +909,174 @@ const ASSERT_01 = `(async () => {
       return "PASS  " + seen.length + " 项：" + ${NL} + "  " + seen.join(${NL} + "  ");
     })()`;
 
+/* ==========================================================================
+   04 篇断言：日程弹窗（日历／夜间报告／状态三个页签）＋ 收租／欠款／本局结束
+   ========================================================================== */
+const STAGE_04 = {
+  calendar: `(async () => { document.querySelector("#card-date").click();
+    await new Promise(r => setTimeout(r, 80)); return document.querySelector("#cal-hint").textContent; })()`,
+  night: `(async () => { document.querySelector("#card-date").click();
+    await new Promise(r => setTimeout(r, 40));
+    document.querySelector('.tab[data-tab="night"]').click(); await new Promise(r => setTimeout(r, 40));
+    return document.querySelector("#night-today").textContent; })()`,
+  status: `(async () => { document.querySelector("#card-date").click();
+    await new Promise(r => setTimeout(r, 40));
+    document.querySelector('.tab[data-tab="status"]').click(); await new Promise(r => setTimeout(r, 40));
+    return document.querySelector("#st-assets").textContent; })()`,
+};
+
+const ASSERT_04 = `(async () => {
+  const $ = s => document.querySelector(s);
+  const all = s => [...document.querySelectorAll(s)];
+  const seen = [];
+  const assert = (cond, label) => { if (!cond) throw new Error(label + " —— 不成立"); seen.push(label); };
+  const near = (a, b, tol) => Math.abs(a - b) <= (tol === undefined ? 1 : tol);   /* 缩放后允许 ±1 */
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const stage = $("#stage").getBoundingClientRect();
+  const scale = stage.width / 1920;
+  const rect = s => (typeof s === "string" ? $(s) : s).getBoundingClientRect();
+  const sx = cx => (cx - stage.left) / scale, sy = cy => (cy - stage.top) / scale;
+  const fire = (el, t, x, y, o = {}) =>
+    el.dispatchEvent(new MouseEvent(t, { bubbles:true, cancelable:true, clientX:x, clientY:y, ...o }));
+  const key = k => document.dispatchEvent(new KeyboardEvent("keydown", { key:k, bubbles:true, cancelable:true }));
+  const vis = s => { const e = $(s); return !!e && getComputedStyle(e).display !== "none"; };
+  const txt = s => ($(s) ? $(s).textContent : "");
+  const P = window.PROTO, A = P.api, S = A.state();
+  assert(P && P.version === "04", "原型暴露 PROTO（version=04）");
+
+  /* ---------- ⓪ 入口 ＋ 弹窗几何 ---------- */
+  const cd = rect("#card-date");
+  assert(near(sx(cd.left), 334) && near(sy(cd.top), 47) && near(cd.width / scale, 214),
+    "日程入口＝状态卡右列的日期行（左 334 ＝ 卡左 228 ＋ 106 · 上 47 · 宽 214）［"
+    + sx(cd.left).toFixed(1) + " · " + sy(cd.top).toFixed(1) + " · " + (cd.width / scale).toFixed(1) + "］");
+  assert(!vis("#dlg"), "初始弹窗是关着的");
+  fire($("#card-date"), "click", cd.left + 10, cd.top + 10); await wait(20);
+  assert(vis("#dlg"), "单击左上角日程 → 弹窗打开");
+  const dg = rect("#dlg");
+  assert(near(sx(dg.left), 250) && near(sy(dg.top), 44),
+    "弹窗 左 250 · 上 44［" + sx(dg.left).toFixed(1) + " · " + sy(dg.top).toFixed(1) + "］");
+  assert(near(dg.width / scale, 1420) && near(dg.height / scale, 966), "弹窗 1420 × 966");
+  assert(near(sx(dg.left) + dg.width / scale / 2, 960), "弹窗水平居中（中心线 960）");
+
+  /* ---------- ① 三个页签 ---------- */
+  const tabs = all(".tab");
+  assert(tabs.length === 3, "弹窗顶部三个页签");
+  assert(tabs.map(t => t.textContent).join("/") === "日历/夜间报告/状态", "页签文案＝日历／夜间报告／状态");
+  const tr = tabs.map(rect);
+  assert(near(sx(tr[0].left), 636) && near(sx(tr[1].left), 860) && near(sx(tr[2].left), 1084),
+    "页签左 636 / 860 / 1084（间隔 24）");
+  assert(tr.every(r => near(r.width / scale, 200)), "页签各 200 宽");
+  assert(tabs[0].classList.contains("on") && vis("#pane-cal"), "打开时停在日历页（首次＝日历）");
+
+  /* ---------- ② 日历：14 格 / 7 列 × 2 行 / 今天 / 收租日 ---------- */
+  const cells = all(".daycell");
+  assert(cells.length === 14, "日历 14 天（7 列 × 2 行）");
+  const heads = all(".dayhead").map(e => e.textContent);
+  assert(heads.length === 14, "每天上端一个「第 N 天」标签");
+  assert(heads[0] === "第" + S.day + "天", "本页第一天＝今天所在那一周的第 1 天（第 " + S.day + " 天）");
+  let cont = true;
+  for (let i = 1; i < 14; i++) if (+heads[i].slice(1, -1) !== +heads[0].slice(1, -1) + i) cont = false;
+  assert(cont, "14 个日子连续（第 N 天 … 第 N+13 天）");
+  const tops = [...new Set(cells.map(c => Math.round(sy(rect(c).top))))];
+  assert(tops.length === 2, "两行（两行的顶端 y 不同）");
+  const todayCells = cells.filter(c => c.dataset.today === "1");
+  assert(todayCells.length === 1, "今天只有一格");
+  assert(+todayCells[0].dataset.day === S.day, "今天那格就是当前天数");
+  const c0 = rect(cells[0]);
+  assert(near(c0.width / scale, 152) && near(c0.height / scale, 200), "日格 152 × 200");
+  assert(near(sx(c0.left) + 156, sx(rect(cells[1]).left)), "列间隔 4（152 ＋ 4）");
+  assert(near(sy(rect(cells[7]).top) - sy(c0.top), 242), "行距 242（列头 38 ＋ 格 200 ＋ 行间隔 4）");
+  const rentTags = all(".rent-tag");
+  assert(rentTags.length === 2, "这 14 天里有 2 个收租日（第 14、21 天）");
+  assert(rentTags.every(e => e.textContent === "交租"), "收租日那格挂红标签「交租」");
+  const gridBox = rect("#cal-grid");
+  assert(near(gridBox.width / scale, 1088) && near(gridBox.height / scale, 480), "日历格区 1088 × 480（每周一行列头）");
+  assert(near(sx(rect("#cal-hint").left), 416) && near(sy(rect("#cal-hint").top), 744), "底部提示条 左 416 · 上 744");
+  assert(near(rect("#cal-hint").width / scale, 1088), "底部提示条 1088 宽");
+  assert(sx(gridBox.left) >= 380 && sx(gridBox.left) + 1088 <= 380 + 1160, "日历格区在内容区里（不越界）");
+
+  /* ---------- ③ 页签切换：三页只有一页可见 ---------- */
+  fire($('.tab[data-tab="night"]'), "click", 0, 0); await wait(10);
+  assert(vis("#pane-night") && !vis("#pane-cal") && !vis("#pane-status"), "切到夜间报告：只有它显示");
+  assert(txt("#night-yesterday").indexOf("成交") >= 0 && txt("#night-yesterday").indexOf("接待了") >= 0,
+    "夜间报告·昨天：成交笔数 ／ 进账 ／ 花出 ＋ 接待人数");
+  assert(txt("#night-today").indexOf("预计来客") >= 0, "夜间报告·今天：预计来客几位");
+  assert(txt("#night-today").indexOf("距交租") >= 0 || txt("#night-today").indexOf("今天交租") >= 0,
+    "夜间报告·今天：距交租（当天写今天交租）");
+  fire($('.tab[data-tab="status"]'), "click", 0, 0); await wait(10);
+  assert(vis("#pane-status") && !vis("#pane-night"), "切到状态：只有它显示");
+  assert(txt("#st-cash").indexOf(S.money + " μ") >= 0, "状态页·当前现金＝" + S.money + " μ");
+  assert(A.assets() === 1430, "预估总资产＝现金 ＋ 全部物品卖出价（860 ＋ 180 ＋ 60 ＋ 240 ＋ 90 ＝ 1430）");
+  assert(txt("#st-assets").indexOf("1430 μ") >= 0, "状态页·预估总资产＝1430 μ");
+  assert(txt("#st-assets").indexOf("卖出价") >= 0, "状态页写清总资产的口径");
+
+  /* ---------- ④ 关闭与页签记忆 ---------- */
+  fire($("#dlg-close"), "click", 0, 0); await wait(10);
+  assert(!vis("#dlg"), "点 ✕ 关闭弹窗");
+  fire($("#card-date"), "click", cd.left + 10, cd.top + 10); await wait(10);
+  assert(vis("#dlg") && vis("#pane-status"), "再打开：停在刚才看的页签（状态）");
+  key("Escape"); await wait(10);
+  assert(!vis("#dlg"), "Esc 同效关闭");
+
+  /* ---------- ⑤ 账单算式与收租日 ---------- */
+  assert(A.rentAt(1) === 200 && A.rentAt(2) === 250 && A.rentAt(3) === 312,
+    "房租递推：⌊200 × 1.25^(n−1)⌋ ＝ 200 / 250 / 312");
+  A.setMoney(1000); A.setDay(14); await wait(10);
+  assert(A.daysUntilRent() === 0, "第 14 天＝收租日（第 1 天＝周一，收租日落在周日）");
+  assert(A.bill() === 250, "第 2 期账单＝250 μ（本期金额，无欠款）");
+  assert(txt("#card-rent").indexOf("今天交租 · 250 μ") >= 0, "状态卡：今天交租 · 250 μ");
+  assert(txt("#cal-hint").indexOf("今天交租") >= 0, "日历底部提示条：今天交租");
+  const todayCell = all(".daycell").find(c => c.dataset.today === "1");
+  assert(!!todayCell.querySelector(".rent-tag"), "收租日那格同时挂「交租」");
+
+  /* ---------- ⑥ 付清 ---------- */
+  A.payRent(); await wait(10);
+  assert(S.money === 750, "付清 250 μ → 余 750 μ");
+  assert(S.owed === 0 && A.daysUntilRent() === 7, "清账，下一次收租在 7 天后");
+  assert(txt("#card-rent").indexOf("距交租还有 7 天") >= 0, "状态卡回到「距交租还有 X 天」");
+  assert(all(".owe-bar").length === 0, "没有欠款时不出现欠款条");
+
+  /* ---------- ⑦ 第一次付不出：挂账、本局继续 ---------- */
+  A.setDay(21); A.setMoney(100); await wait(10);
+  assert(A.bill() === 312, "第 3 期账单＝312 μ");
+  A.oweRent(); await wait(10);
+  assert(S.owed === 312 && S.money === 100, "付不出 → 账单挂成欠款 312 μ，现金不动（不成交就不扣钱）");
+  assert(!S.settled, "第一次欠款：本局继续（只有一次缓冲）");
+  assert(txt("#card-rent").indexOf("欠 312 μ 未清") >= 0, "状态卡：欠 X μ 未清 · 距交租还有 Y 天");
+  /* 欠款条画在日历页上：先把弹窗开回来（上一步 Esc 关掉了） */
+  A.open(); A.tab("calendar"); await wait(10);
+  assert(vis("#pane-cal"), "打开日程回到日历页：欠款条画在日历上");
+  const bars = all(".owe-bar");
+  assert(bars.length >= 1, "日历上出现欠款条");
+  assert(rect(bars[0]).width / scale > 152,
+    "欠款条跨过不止一格（从挂账那天到下一次收租日之前）［" + bars.length + " 条 ／ "
+    + bars.map(b => (rect(b).width / scale).toFixed(0) + "@" + (sx(rect(b).left)).toFixed(0)).join(",") + "］");
+  assert(txt("#cal-hint").indexOf("下一期必须付清") >= 0, "提示条：下一期必须付清");
+
+  /* ---------- ⑧ 第二次付不出：本局结束 ---------- */
+  A.setDay(28); A.setMoney(50); await wait(10);
+  assert(A.bill() === 702, "第 4 期账单＝本期 390 ＋ 欠款 312 ＝ 702 μ");
+  A.oweRent(); await wait(10);
+  assert(S.settled, "已有欠款时再付不出 → 本局结束");
+  assert(vis("#settle"), "出现结算画面");
+  assert(txt("#settle-text").length > 0 && txt("#settle-verdict").indexOf("放过了") >= 0,
+    "结算画面：正文 ＋ 定性行（放过／举报）");
+  assert(txt("#settle-day").indexOf("第 28 天 · 本局结束") >= 0, "结算画面末行「第 N 天 · 本局结束」");
+  assert(!vis("#dlg"), "本局结束：日程弹窗收起");
+  fire($("#card-date"), "click", cd.left + 10, cd.top + 10); await wait(10);
+  assert(!vis("#dlg"), "本局结束：日程弹窗不再打开");
+
+  /* ---------- ⑨ 界面与环境 ---------- */
+  assert($("#console") && txt("#console").indexOf("[init]") >= 0, "控制台默认打开，含初始化日志");
+  const ns = document.querySelector("noscript");
+  assert(ns && ns.textContent.indexOf("拦截") >= 0, "带 <noscript> 提示（脚本被拦截时能看到原因）");
+  const card = rect("#card");
+  assert(near(card.width / scale, 320) && near(card.height / scale, 145), "状态卡 320 × 145（沿用 01 篇）");
+
+  A.reset(); await wait(10);
+  return "PASS  " + seen.length + " 项：" + ${NL} + "  " + seen.join(${NL} + "  ");
+})()`;
+
 const PROFILES = {
   "01": {
     id: "01",
@@ -925,12 +1094,21 @@ const PROFILES = {
     stageHelp: "--stage 只认 detail / trash",
     assert: ASSERT_02,
   },
+  "04": {
+    id: "04",
+    title: "04 日程与房租",
+    file: "策划/功能文档/04-日程结算与房租-交互原型.html",
+    stages: STAGE_04,
+    stageHelp: "--stage 只认 calendar / night / status",
+    assert: ASSERT_04,
+  },
 };
 
 const PROFILE = PROFILES[PROFILE_ARG] ||
-  (/02-/.test(path.basename(target)) ? PROFILES["02"] : PROFILES["01"]);
+  (/04-/.test(path.basename(target)) ? PROFILES["04"]
+    : /02-/.test(path.basename(target)) ? PROFILES["02"] : PROFILES["01"]);
 if (PROFILE_ARG && !PROFILES[PROFILE_ARG]) {
-  console.error("--profile 只认 01 / 02");
+  console.error("--profile 只认 01 / 02 / 04");
   process.exit(2);
 }
 const profileLabel = "【" + PROFILE.title + "】" + path.relative(ROOT, target);

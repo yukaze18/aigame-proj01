@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 日程结算与房租 · 交互原型</title>
+<style>
+  /* ==========================================================================
+     04 日程结算与房租 · 交互原型样式（2026-12-11 初版）
+
+     设计基准 1920 × 1080；JS 按视口等比缩放，命中检测一律除以 stageScale()。
+     本文件同时是**弹窗版面的唯一源**：改版先改下面这张坐标表，再把数字抄回
+     `GameProj/DataTables/ui_layout.xlsx` 的 day_* 行。
+
+     坐标表（stage 绝对坐标；一条中心线 x = 960）：
+       状态卡（沿用 01 篇）        左 228 · 上 47   320 × 145
+       日程弹窗                    左 250 · 上 44  1420 × 966
+       页签 日历／夜间报告／状态    上 150 · 高 44   200 宽 · 间隔 24
+                                   左 636 / 860 / 1084
+       内容区                      左 380 · 上 236  1160 × 620
+       日历格区                    左 416 · 上 236  1088 = 7 × 152 + 6 × 4
+         每列上端列头高 38（每周一行列头）／ 格 152 × 200 ／ 两行之间隔 4
+         → 一行 238，两行合计 238 × 2 + 4 = 480
+       日历底部提示条              左 416 · 上 744  1088 × 66
+       夜间报告正文区              左 416 · 上 236  1088 × 500
+       状态页两列                  左 480 / 1020 · 上 520   420 × 120
+     改任何一块，先改这张表，再改下面的规则。
+     ========================================================================== */
+  :root{
+    --paper:#f2e2b8; --paper-line:#d9a05c; --ink:#3a3126;
+    --shell:#6f6258; --shell-dark:#4a4038;
+    --tab:#8e3b2e; --tab-on:#b8503d;
+    --cell:#f6cf8e; --cell-today:#ffe0a8; --cell-line:#e3ab63;
+    --red:#8e3b2e; --owed:#c2402c;
+    --txt:#ebe4d6;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:#141210; font-family:"Microsoft YaHei",sans-serif; color:var(--txt); }
+
+  #viewport{ position:relative; overflow:hidden; aspect-ratio:16/9; max-width:1920px; margin:auto; }
+  #stage{ position:absolute; left:0; top:0; width:1920px; height:1080px; display:block;
+          background:#2f3532; transform-origin:top left; text-align:left; overflow:hidden; user-select:none; }
+
+  /* ---------- 背景：只做"柜台在弹窗下面"的暗示 ---------- */
+  #bg-wall{ position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 238px,#27312d 239px 242px),#414a44; }
+  #bg-counter{ position:absolute; left:380px; right:380px; top:528px; height:164px;
+               background:#777b6b; clip-path:polygon(10% 0,90% 0,100% 100%,0 100%); }
+
+  /* ---------- 左上状态卡（沿用 01 篇版式）：日期行＝日程入口 ---------- */
+  #card{ position:absolute; left:228px; top:47px; width:320px; height:145px; }
+  #card .money{ position:absolute; left:0; top:83px; padding:3px 10px; font-size:28px; font-weight:bold;
+                color:#233f36; background:#a3b2a0; border:3px solid #373d37; }
+  #card .date{ position:absolute; left:106px; right:0; top:0; padding:19px 14px 0; min-height:49px; font-size:20px;
+               color:#383628; background:#d3c49c; border:3px solid #736551; border-bottom:0; cursor:pointer; }
+  #card .date:hover{ background:#e2d3a9; }
+  #card .date .entry{ float:right; font-size:15px; font-weight:bold; opacity:.75; }
+  #card .rent{ position:absolute; left:106px; right:0; top:49px; padding:0 14px 14px; font-size:16px; font-weight:bold;
+               color:#383628; background:#d3c49c; border:3px solid #736551; border-top:0; }
+  #card .rent.owed{ color:#8e2f20; }
+
+  /* ---------- 日程弹窗 ---------- */
+  #dlg{ position:absolute; left:250px; top:44px; width:1420px; height:966px; display:none; z-index:80;
+        background:var(--shell); border-radius:30px; box-shadow:0 18px 60px rgba(0,0,0,.55); }
+  #dlg.on{ display:block; }
+  #dlg .paper{ position:absolute; left:26px; top:30px; right:26px; bottom:30px;
+               background:var(--paper); border:8px solid var(--paper-line); border-radius:22px; }
+  #dlg .inner-line{ position:absolute; left:14px; top:14px; right:14px; bottom:14px;
+                    border:3px solid #e7c98f; border-radius:14px; pointer-events:none; }
+  #dlg-close{ position:absolute; right:14px; top:12px; width:34px; height:30px; line-height:28px; text-align:center;
+              font-size:16px; font-weight:bold; cursor:pointer; color:#f4e8d6;
+              background:#8e3b2e; border:2px solid #63352a; border-radius:5px; z-index:3; }
+
+  /* 页签：stage 上 150 · 200 × 44 · 间隔 24（弹窗左上为 250 · 44，故各减掉） */
+  #tabs{ position:absolute; left:0; top:0; width:100%; }
+  .tab{ position:absolute; top:106px; width:200px; height:44px; display:flex; align-items:center; justify-content:center;
+        font-size:22px; font-weight:bold; letter-spacing:2px; cursor:pointer; color:#f6ead6;
+        background:var(--tab); border:3px solid #63352a; border-radius:5px; }
+  .tab[data-tab="calendar"]{ left:386px; }
+  .tab[data-tab="night"]{ left:610px; }
+  .tab[data-tab="status"]{ left:834px; }
+  .tab.on{ background:var(--tab-on); top:102px; height:52px; box-shadow:0 4px 0 #63352a; }
+
+  /* 内容区（stage 380 · 236 · 1160 × 620；弹窗内为 130 · 192） */
+  .pane{ position:absolute; left:130px; top:192px; width:1160px; height:620px; display:none; }
+  .pane.on{ display:block; }
+
+  /* ---------- 日历页：7 列 × 2 行 ---------- */
+  #cal-grid{ position:absolute; left:36px; top:0; width:1088px; height:480px; }
+  .dayhead{ position:absolute; width:152px; height:38px; line-height:34px; text-align:center;
+            font-size:19px; font-weight:bold; color:#7a3a25; background:#efd3a0; border:2px solid #dcae70; border-radius:4px 4px 0 0; }
+  .daycell{ position:absolute; width:152px; height:200px; background:var(--cell);
+            border:2px solid var(--cell-line); border-radius:0 0 4px 4px; }
+  .daycell[data-today="1"]{ background:var(--cell-today); border:3px solid #7a3a25; box-shadow:0 0 0 3px #d9a05c inset; }
+  .daycell .wk{ position:absolute; left:8px; top:6px; font-size:13px; color:#8a6a44; }
+  .daycell .rent-tag{ position:absolute; right:8px; top:6px; padding:1px 7px; font-size:13px; font-weight:bold;
+                      color:#f8ecdc; background:var(--red); border-radius:9px; }
+  #cal-bars{ position:absolute; left:36px; top:0; width:1088px; height:480px; pointer-events:none; }
+  .owe-bar{ position:absolute; height:24px; line-height:22px; padding:0 8px; font-size:13px; font-weight:bold;
+            color:#fff0e6; background:var(--owed); border-radius:12px; white-space:nowrap; overflow:hidden; }
+  #cal-hint{ position:absolute; left:36px; top:508px; width:1088px; height:66px; padding:14px 18px;
+             font-size:19px; font-weight:bold; color:#7a3a25; background:#f7d7a6; border:2px solid #e0ad6d; border-radius:6px; }
+  #cal-hint.owed{ background:#f3c0ad; border-color:#c2402c; color:#7d2312; }
+
+  /* ---------- 夜间报告页 ---------- */
+  .night-block{ margin:0 0 22px; }
+  .night-block h4{ margin:0 0 10px; padding:8px 16px; font-size:20px; font-weight:bold; color:#f6ead6;
+                   background:#7a5a3e; border-radius:5px; width:200px; text-align:center; }
+  .night-block .nrow{ padding:9px 16px; font-size:19px; color:#3a3126; border-bottom:1px dashed #d8b98a; }
+
+  /* ---------- 状态页 ---------- */
+  #st-cash, #st-assets{ position:absolute; top:284px; width:420px; height:120px; }
+  #st-cash{ left:100px; } #st-assets{ left:640px; }
+  #st-cash .cap, #st-assets .cap{ font-size:19px; font-weight:bold; color:#6d5636; }
+  #st-cash .num, #st-assets .num{ margin-top:8px; font-size:34px; font-weight:bold; color:#7a3a25; }
+  #st-assets .note{ margin-top:6px; font-size:14px; color:#8a7150; }
+
+  /* ---------- 结算画面（黑底三行） ---------- */
+  #settle{ position:absolute; inset:0; display:none; z-index:200; background:rgba(8,7,6,.92); }
+  #settle.on{ display:block; }
+  #settle .box{ position:absolute; left:360px; top:330px; width:1200px; height:420px; padding:44px 60px;
+                border:3px solid #6a5a44; border-radius:10px; background:#131110; }
+  #settle-text{ font-size:30px; font-weight:bold; line-height:1.5; color:#f0e6d2; }
+  #settle-verdict{ margin-top:26px; font-size:22px; color:#d9b46a; }
+  #settle-day{ margin-top:34px; font-size:19px; color:#9c9384; }
+
+  /* ---------- 控制台（默认打开，供调试与规则演示） ---------- */
+  #console-wrap{ max-width:1200px; margin:14px auto; padding:0 16px; text-align:left; }
+  #console{ min-height:120px; max-height:220px; overflow:auto; padding:10px 14px;
+            font-family:Consolas,monospace; font-size:14px; color:#c9bfae;
+            background:#16130f; border:1px solid #4a4034; border-radius:8px; }
+  #console .line{ margin:2px 0; }
+  noscript{ display:block; margin:20px; text-align:center; font-size:18px; color:#f0c060; }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <div id="bg-wall"></div>
+    <div id="bg-counter"></div>
+
+    <!-- 左上状态卡：日期行＝日程入口 -->
+    <div id="card">
+      <div class="money" id="card-money">860 μ</div>
+      <div class="date" id="card-date">第 8 天 · 周一<span class="entry">日程</span></div>
+      <div class="rent" id="card-rent">距交租还有 6 天</div>
+    </div>
+
+    <!-- 日程弹窗：日历／夜间报告／状态 -->
+    <div id="dlg">
+      <div class="paper"><div class="inner-line"></div></div>
+      <div id="dlg-close">✕</div>
+      <div id="tabs">
+        <div class="tab" data-tab="calendar">日历</div>
+        <div class="tab" data-tab="night">夜间报告</div>
+        <div class="tab" data-tab="status">状态</div>
+      </div>
+
+      <!-- 页签一：日历（7 列 × 2 行 = 14 天） -->
+      <div class="pane" id="pane-cal">
+        <div id="cal-grid"></div>
+        <div id="cal-bars"></div>
+        <div id="cal-hint">收租日别忘了留出现金</div>
+      </div>
+
+      <!-- 页签二：夜间报告 -->
+      <div class="pane" id="pane-night">
+        <div class="night-block" id="night-yesterday">
+          <h4>昨天</h4>
+        </div>
+        <div class="night-block" id="night-today">
+          <h4>今天</h4>
+        </div>
+      </div>
+
+      <!-- 页签三：状态 -->
+      <div class="pane" id="pane-status">
+        <div id="st-cash"><div class="cap">你当前的现金</div><div class="num">860 μ</div></div>
+        <div id="st-assets"><div class="cap">预估总资产</div><div class="num">0 μ</div>
+          <div class="note">现金 ＋ 全部物品的卖出价</div></div>
+      </div>
+    </div>
+
+    <!-- 结算画面：本局结束 -->
+    <div id="settle">
+      <div class="box">
+        <div id="settle-text"></div>
+        <div id="settle-verdict"></div>
+        <div id="settle-day"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="console-wrap"><div id="console"></div></div>
+<noscript>当前环境拦截了脚本，交互原型无法运行——请用浏览器直接打开本文件。</noscript>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ===== 状态（全部可被控制台改，用来演示文档里的规则） ===== */
+  var S = {
+    day: 8,             // 第 1 天 = 周一；第 8 天 = 周一
+    money: 860,
+    rentBase: 200,      // global.rent_base
+    growth: 0.25,       // global.rent_growth
+    period: 7,          // global.rent_period_days
+    periodsDone: 1,     // 已经过去的收租日次数（第 7 天那一次已付清）
+    owed: 0,            // 未清欠款
+    oweDay: 0,          // 挂账那天
+    oweCount: 0,        // 已经欠过几次（>0 就不能再欠）
+    paidDay: 0,         // 本天已经处理过收租（交完/挂账后，指向下一期）
+    settled: false,
+    lastTab: "calendar",
+    lastDay: { day: 7, deals: 3, income: 640, spend: 200, guests: 3 },
+    items: [            // 状态页「预估总资产」逐件按 price_sell 累加
+      { name: "长明灯", priceSell: 180 },
+      { name: "醒神药水", priceSell: 60 },
+      { name: "鱼形护符", priceSell: 240 },
+      { name: "旅行背包", priceSell: 90 }
+    ]
+  };
+
+  /* ===== 控制台 ===== */
+  function log(msg){
+    var c = document.getElementById("console");
+    var line = document.createElement("div");
+    line.className = "line";
+    line.textContent = "> " + msg;
+    c.appendChild(line);
+    c.scrollTop = c.scrollHeight;
+  }
+
+  /* ===== 本篇的几条算式（文档《房租金额规则》《上门收租规则》） ===== */
+  function rentAt(n){                      // 第 n 次收租的金额 = ⌊base × (1+g)^(n−1)⌋
+    return Math.floor(S.rentBase * Math.pow(1 + S.growth, n - 1));
+  }
+  function nextPeriodNo(){ return S.periodsDone + 1; }        // 下一次是第几期
+  function nextRentDay(){
+    var n = Math.ceil(S.day / S.period) * S.period;
+    // 今天这一期已经处理过（付清或挂账）→ 指向下一期（文档：付清后租期行改成「距交租还有 X 天」）
+    if (S.day % S.period === 0 && S.paidDay === S.day) n += S.period;
+    return n;
+  }
+  function daysUntilRent(){ return nextRentDay() - S.day; }   // 当天＝0
+  function bill(){ return rentAt(nextPeriodNo()) + S.owed; }  // 账单 = 本期 + 欠款
+  function assets(){                                           // 预估总资产
+    var sum = S.money;
+    for (var i = 0; i < S.items.length; i++) sum += S.items[i].priceSell;
+    return sum;
+  }
+  function weekdayCn(day){
+    var names = ["周一","周二","周三","周四","周五","周六","周日"];
+    return names[((day - 1) % 7 + 7) % 7];
+  }
+
+  /* ===== 状态卡 ===== */
+  function renderCard(){
+    document.getElementById("card-money").textContent = S.money + " μ";
+    document.getElementById("card-date").innerHTML =
+      "第 " + S.day + " 天 · " + weekdayCn(S.day) + '<span class="entry">日程</span>';
+    var rent = document.getElementById("card-rent");
+    if (daysUntilRent() === 0){
+      rent.textContent = S.owed > 0
+        ? "今天交租 · " + bill() + " μ（含欠款 " + S.owed + " μ）"
+        : "今天交租 · " + bill() + " μ";
+    } else if (S.owed > 0){
+      rent.textContent = "欠 " + S.owed + " μ 未清 · 距交租还有 " + daysUntilRent() + " 天";
+    } else {
+      rent.textContent = "距交租还有 " + daysUntilRent() + " 天";
+    }
+    rent.className = (S.owed > 0 || daysUntilRent() === 0) ? "rent owed" : "rent";
+  }
+
+  /* ===== 日历页：14 天（当周 ＋ 下一周） ===== */
+  function renderCalendar(){
+    var grid = document.getElementById("cal-grid");
+    var bars = document.getElementById("cal-bars");
+    grid.innerHTML = "";
+    bars.innerHTML = "";
+    var start = Math.floor((S.day - 1) / S.period) * S.period + 1;   // 当周第 1 天
+    for (var i = 0; i < 14; i++){
+      var d = start + i, c = i % 7, r = Math.floor(i / 7);
+      var head = document.createElement("div");
+      head.className = "dayhead";
+      head.style.left = (c * 156) + "px";
+      head.style.top = (r * 242) + "px";
+      head.textContent = "第" + d + "天";
+      grid.appendChild(head);
+
+      var cell = document.createElement("div");
+      cell.className = "daycell";
+      cell.dataset.day = d;
+      cell.dataset.today = (d === S.day) ? "1" : "0";
+      cell.style.left = (c * 156) + "px";
+      cell.style.top = (r * 242 + 38) + "px";
+      var wk = document.createElement("div");
+      wk.className = "wk";
+      wk.textContent = weekdayCn(d);
+      cell.appendChild(wk);
+      if (d % S.period === 0){                    // 收租日：挂红标签
+        var tag = document.createElement("div");
+        tag.className = "rent-tag";
+        tag.textContent = "交租";
+        cell.appendChild(tag);
+      }
+      grid.appendChild(cell);
+    }
+    /* 欠款条：从挂账那天起到下一次收租日之前 */
+    if (S.owed > 0){
+      var from = S.oweDay, to = S.oweDay + S.period - 1;
+      for (var r2 = 0; r2 < 2; r2++){
+        var lo = start + r2 * 7, hi = lo + 6;
+        var a = Math.max(from, lo), b = Math.min(to, hi);
+        if (a > b) continue;
+        var bar = document.createElement("div");
+        bar.className = "owe-bar";
+        bar.textContent = "欠款 " + S.owed + " μ · 下一期必须付清";
+        bar.style.left = ((a - start) % 7 * 156) + "px";
+        bar.style.top = (r2 * 242 + 38 + 34) + "px";
+        bar.style.width = ((b - a) * 156 + 152) + "px";
+        bars.appendChild(bar);
+      }
+    }
+    var hint = document.getElementById("cal-hint");
+    if (S.owed > 0){
+      hint.textContent = "欠 " + S.owed + " μ，下一期必须付清";
+      hint.className = "owed";
+    } else if (daysUntilRent() === 0){
+      hint.textContent = "今天交租 · " + bill() + " μ";
+      hint.className = "";
+    } else {
+      hint.textContent = "距交租还有 " + daysUntilRent() + " 天，别忘了留出现金";
+      hint.className = "";
+    }
+  }
+
+  /* ===== 夜间报告页：昨天发生了什么 ＋ 今天会发生什么 ===== */
+  function renderNight(){
+    var y = S.lastDay;
+    var box1 = document.getElementById("night-yesterday");
+    box1.innerHTML = "<h4>昨天</h4>" +
+      '<div class="nrow">第 ' + y.day + " 天：成交 " + y.deals + " 笔 · 进账 " + y.income + " μ · 花出 " + y.spend + " μ</div>" +
+      '<div class="nrow">接待了 ' + y.guests + " 位客人</div>";
+    var box2 = document.getElementById("night-today");
+    var rentLine = daysUntilRent() === 0
+      ? "今天交租 · " + bill() + " μ"
+      : "距交租还有 " + daysUntilRent() + " 天";
+    box2.innerHTML = "<h4>今天</h4>" +
+      '<div class="nrow">第 ' + S.day + " 天（" + weekdayCn(S.day) + "）· 预计来客 " + expectedGuests() + " 位</div>" +
+      '<div class="nrow">' + rentLine + "</div>" +
+      (S.owed > 0 ? '<div class="nrow">欠 ' + S.owed + " μ 未清</div>" : "");
+  }
+  function expectedGuests(){
+    // 原型里按"店铺等级 1 → 3 位散客"演；真实区间归 03 篇的 level 表
+    return 3;
+  }
+
+  /* ===== 状态页 ===== */
+  function renderStatus(){
+    document.getElementById("st-cash").querySelector(".num").textContent = S.money + " μ";
+    document.getElementById("st-assets").querySelector(".num").textContent = assets() + " μ";
+  }
+
+  /* ===== 页签 ===== */
+  var TABS = ["calendar", "night", "status"];
+  function setTab(name){
+    if (TABS.indexOf(name) < 0) return;
+    S.lastTab = name;
+    var tabs = document.querySelectorAll(".tab");
+    for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle("on", tabs[i].dataset.tab === name);
+    var panes = { calendar: "pane-cal", night: "pane-night", status: "pane-status" };
+    for (var k in panes) document.getElementById(panes[k]).classList.toggle("on", k === name);
+    log("[页签] " + ({ calendar: "日历", night: "夜间报告", status: "状态" }[name]));
+  }
+
+  /* ===== 弹窗开关 ===== */
+  function openDlg(){
+    if (S.settled) return;
+    document.getElementById("dlg").classList.add("on");
+    setTab(S.lastTab);
+    log("[日程] 打开：第 " + S.day + " 天 · 距交租 " + daysUntilRent() + " 天");
+  }
+  function closeDlg(){
+    document.getElementById("dlg").classList.remove("on");
+    log("[日程] 关闭");
+  }
+
+  /* ===== 跨天：钱不变（文档《日程结算规则》） ===== */
+  function nextDay(){
+    S.lastDay = { day: S.day, deals: 3, income: 640, spend: S.owed > 0 ? 0 : 0, guests: 3 };
+    S.day += 1;
+    log("[跨天] 第 " + (S.day - 1) + " 天 → 第 " + S.day + " 天；钱不变（" + S.money + " μ）");
+    render();
+  }
+
+  /* ===== 收租：付清 / 第一次欠 / 第二次结束 ===== */
+  function onRentDay(){ return daysUntilRent() === 0; }
+  function payRent(){
+    if (!onRentDay() || S.settled) return log("[收租] 今天不是收租日");
+    var b = bill();
+    if (S.money < b) return log("[收租] 现金 " + S.money + " μ < 账单 " + b + " μ，付不出");
+    S.money -= b; S.owed = 0; S.oweCount = 0; S.oweDay = 0; S.periodsDone += 1; S.paidDay = S.day;
+    log("[收租] 付清 " + b + " μ → 余 " + S.money + " μ");
+    render();
+  }
+  function oweRent(){
+    if (!onRentDay() || S.settled) return log("[收租] 今天不是收租日");
+    var b = bill();
+    if (S.money >= b) return log("[收租] 现金够，按规则只能【付清】");
+    if (S.oweCount > 0) return endGame();
+    S.owed = b; S.oweDay = S.day; S.oweCount = 1; S.periodsDone += 1; S.paidDay = S.day;
+    log("[欠租] 账单 " + b + " μ > 现金 " + S.money + " μ → 挂账 " + b + " μ，本局继续（下一次必须付清）");
+    render();
+  }
+  function endGame(){
+    S.settled = true;
+    document.getElementById("settle").classList.add("on");
+    document.getElementById("dlg").classList.remove("on");
+    document.getElementById("settle-text").textContent = "房东把门锁了：这一期没能付清，欠款还挂在账上。";
+    document.getElementById("settle-verdict").textContent = "你放过了 0 人，举报了 0 人。";
+    document.getElementById("settle-day").textContent = "第 " + S.day + " 天 · 本局结束";
+    log("[本局结束] 第二次付不出 → 结算画面（cond_kind = rent_failed）");
+  }
+
+  function render(){
+    renderCard(); renderCalendar(); renderNight(); renderStatus();
+  }
+
+  /* ===== 绑定 ===== */
+  document.getElementById("card-date").onclick = openDlg;
+  document.getElementById("dlg-close").onclick = closeDlg;
+  var tabs = document.querySelectorAll(".tab");
+  for (var i = 0; i < tabs.length; i++){
+    (function(el){ el.onclick = function(){ setTab(el.dataset.tab); }; })(tabs[i]);
+  }
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape") closeDlg();
+  });
+
+  /* ===== 缩放适配 ===== */
+  function fit(){
+    var viewport = document.getElementById("viewport");
+    var stage = document.getElementById("stage");
+    var vw = viewport.clientWidth || document.documentElement.clientWidth || 1920;
+    var vh = window.innerHeight || 1080;
+    if (vw < 320 || vh < 240) return;   // 无头截图会把视口临时改成极小值，跳过
+    var s = Math.min(vw / 1920, vh / 1080, 1);
+    stage.style.left = ((vw - 1920 * s) / 2) + "px";
+    stage.style.transform = "scale(" + s + ")";
+    viewport.style.height = (1080 * s) + "px";
+  }
+  window.addEventListener("resize", fit);
+  window.addEventListener("load", fit);
+
+  /* ===== 对外 API（断言与演示都用这一套，界面只读它） ===== */
+  window.PROTO = {
+    version: "04",
+    api: {
+      state: function(){ return S; },
+      rentAt: rentAt, bill: bill, assets: assets, nextRentDay: nextRentDay, daysUntilRent: daysUntilRent,
+      expectedGuests: expectedGuests,
+      open: openDlg, close: closeDlg, tab: setTab,
+      nextDay: nextDay, payRent: payRent, oweRent: oweRent,
+      setMoney: function(v){ S.money = v; S.settled = false; document.getElementById("settle").classList.remove("on"); render(); },
+      setDay: function(v){ S.day = v; render(); },
+      reset: function(){
+        S.day = 8; S.money = 860; S.periodsDone = 1; S.owed = 0; S.oweDay = 0; S.oweCount = 0; S.paidDay = 0;
+        S.settled = false; S.lastTab = "calendar";
+        S.lastDay = { day: 7, deals: 3, income: 640, spend: 200, guests: 3 };
+        document.getElementById("settle").classList.remove("on");
+        render();
+      }
+    },
+    /* 控制台可逐步演示文档里的规则 */
+    demo: function(what){
+      var A = window.PROTO.api;
+      if (what === "reset") return A.reset();
+      if (what === "open") return A.open();
+      if (what === "close") return A.close();
+      if (what === "tab-night") return A.tab("night");
+      if (what === "tab-status") return A.tab("status");
+      if (what === "next-day") return A.nextDay();
+      if (what === "rent-day") return A.setDay(14);
+      if (what === "pay") return A.payRent();
+      if (what === "owe") return A.oweRent();
+      if (what === "poor") return A.setMoney(100);
+      if (what === "rich") return A.setMoney(1200);
+      log("未知演示：" + what + "（可用：reset／open／close／tab-night／tab-status／next-day／rent-day／pay／owe／poor／rich）");
+    }
+  };
+
+  render();
+  setTab("calendar");
+  log("[init] 第 8 天 · 周一 · 现金 860 μ · 距交租 6 天（第 1 次收租已在第 7 天付清）");
+  log("[init] 单击左上角日期行打开日程弹窗；Esc 或 ✕ 关闭；控制台可试 PROTO.demo(\"owe\") 等");
+  fit();
+})();
+</script>
+</body>
+</html>
