@@ -1400,7 +1400,12 @@ namespace Game.UI
                 ? new Color(0.42f, 0.30f, 0.28f)
                 : UiSkin.ThemeColor(_state.Opened ? "btn_close_bg" : "btn_open_bg",
                                     _state.Opened ? new Color(0.61f, 0.29f, 0.26f) : new Color(0.44f, 0.60f, 0.37f));
-            // 【下一位】已与【赶走】合并（本人 2026-12-10）：同一个按钮，台上有人＝赶走、没人＝请下一位
+            // 【下一位】已与【赶走】合并（本人 2026-12-10）：**同一个按钮，字跟着状态变**——
+            // 台前没人 = 请下一位；台上有人 = 赶走（截图 bug：合并后字没变，玩家以为没有【下一位】）
+            if (_btnLeave != null)
+                UiKit.SetLabel(_btnLeave, _state.CustomerPresent
+                    ? Tables.T("btn_leave", "赶走")
+                    : Tables.T("btn_next", "下一位"));
             // **当前客人**（03 篇《界面规则》）：开业那一刻才有数（＝**今日客人**＝抽到的事件数），开业前不显示，之后随离场递减
             _leftCount.text = _state.Opened ? LeftCount() + "\n" + Tables.T("left_count_cap", "客人") : "";
         }
@@ -1730,6 +1735,10 @@ namespace Game.UI
         public void ClickNext() => OnNextCustomerClick();
         /// <summary>【赶走】按钮是否可见（它同时承担"请下一位"，已无独立的【下一位】按钮）。</summary>
         public bool NextButtonVisible => _btnLeave != null && _btnLeave.gameObject.activeSelf;
+
+        /// <summary>那个合并按钮此刻的字（自测用：没人应显示"下一位"、有人应显示"赶走"）。</summary>
+        public string LeaveButtonText => _btnLeave != null && _btnLeave.GetComponentInChildren<Text>() != null
+            ? _btnLeave.GetComponentInChildren<Text>().text : "";
 
         /// <summary>确保回到"营业中 ＋ 客人在场"（自测用：营业中且没人时，先结束营业再开业）。</summary>
         public void ReopenWithCustomer()

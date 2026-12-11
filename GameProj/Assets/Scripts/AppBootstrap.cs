@@ -187,10 +187,12 @@ public class AppBootstrap : MonoBehaviour
         Check(st.Today.Count == 4 && st.Today[0].Id == 61001,
               "开业抽取：**第 1 天 4 位** ＝ 等级 1 的区间（3 位散客）＋ 米拉必出（`fixed_days=1`）——**没有首日特判**");
         Check(!scr.PortraitVisible, "开业只开门：客人还没来（要手动点【下一位】）");
+        Check(scr.LeaveButtonText == "下一位", $"合并按钮：台前没人时它的字是【下一位】（现在＝{scr.LeaveButtonText}）——本人 12-10 报的 bug");
         Check(scr.LeftCountNow == 4, "开业后客人还没来：当前客人**仍是 4**（4 位都还没结束交易）");
         Check(scr.NpcShelfCount == 0, "客人没来时：NPC 柜台仍然空着");
         scr.ClickNext();
         Check(scr.PortraitVisible, "点【下一位】：客人上场，立绘出现");
+        Check(scr.LeaveButtonText == "赶走", $"合并按钮：客人上场后同一个按钮变成【赶走】（现在＝{scr.LeaveButtonText}）");
         Check(!scr.PortraitPlaceholderVisible, "有正式立绘时**剪影占位不显示**（不与米拉同框）——本人 2026-12-10 修的 bug");
 
         // ★ 一个角色多形象（本人 2026-12-10）：**形象由事件决定**（`event.npc_art`），**留空＝`npc.art` 默认**
