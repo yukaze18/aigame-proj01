@@ -456,12 +456,8 @@
 - **新文档**：[`策划/功能文档/05-招牌与展示.md`](策划/功能文档/05-招牌与展示.md)（**第四版**，2026-12-12）。**五条口径（本人）**：① **招牌＝收购招牌招卖家客**，写"店里收哪几类"（`attract_seller` ＋ `kind=`／`tags=` ＋ **`count` 默认 1＝每块招牌招 1 位**）；② **展示柜招买家客，每个达标类型只来 1 位**；③ **吸引类买家事件自带阈值 `event.display_threshold`**——某类展示值达到事件配的阈值就**换成那一档更好的事件**（同类只取能覆盖的最高一档，**不做倍率**）；④ **总展示值 → 买家客件数上限**（件数＝min（能出事件的类型数，档位件数，`level.buyer_max`））；⑤ **归因台词只属于吸引客**——随机散客说买／说什么，但不点招牌、不点展示柜。招牌位 **2 个**；权重只剩 `event.weight` × 环境状态；**只在【开业】读一次**；**不出 HTML 原型**。
 - **已回写**：[`策划/功能文档/README.md`](策划/功能文档/README.md) §三 篇目表（05 已出草案，06–10 顺延）。
 - **⚠️ 本会话 `ops_bash` 起不来**：`G:\AIGame_Proj01` 的祖先目录含 reparse point，沙箱**拒绝准备工作区 ACL**（不是授权拒绝）→ **`Tools\checkin.ps1`、出包、`-selftest` 全跑不了**。要么这一轮开 `danger-full-access`，要么把工程挪到不带 junction 的路径。
-- **★ 欠账（第二版口径要落到四处，下一轮先做这个，否则四份文档互相打架）**：
-  1. **03 篇（SY-05）**：把"吸引客"拆成**卖家客池／买家客池**（分开抽、分开算上限），`level.attract_min/max` 换成 `seller_max`／`buyer_max`；《今日事件抽取规则》现在还是"吸引客一段"。
-  2. **[表结构](../../GameProj/DataTables/表结构.md)**：`level` 加 `seller_max`／`buyer_max`、删 `attract_min/max`；`global` 加 `display_threshold`；效果字典「来客」组的 `attract_npc(npc_id;rate)` 换成 **`attract_seller(kind;tags)`**。
-  3. **02 篇**：效果字典那一行同步 `attract_seller`；`place` 的生效时机与招牌位 2 个的格子数。
-  4. **01 篇**：《界面规格》加「左墙招牌位」一行（版面常量进 `ui_layout.xlsx`）。
-  另：**引擎侧**（`Scheduler` 两池 ＋ 展示值统计）与 **断言**都还没做。
+- **✅ 四处文档已同步（2026-12-12，子代理执行＋grep 复核）**：[03 篇](策划/功能文档/03-营业流程与事件抽取.md)（《今日事件抽取规则》改四段：必出／卖家吸引客／买家吸引客／随机散客；`level` 两上限）、[表结构](GameProj/DataTables/表结构.md)（`level` 加 `seller_max`／`buyer_max`、`event` 加 `display_threshold`、`global` 加 `display_count_cap`、效果字典 `attract_npc` → `attract_seller`）、[02 篇](策划/功能文档/02-物品系统与背包·储藏区.md)（效果字典同步）、[01 篇](策划/功能文档/01-店铺与交易.md)（《界面规格》加「左墙 · 招牌位」**占位行**＋场景物件）、[04 篇](策划/功能文档/04-日程结算与商会管理费.md)（`level` 读取口）。**`attract_min`／`attract_npc` 现在只剩 03 篇版本记录里的退役说明。**
+- **★ 还差的（引擎侧，下一轮从这里接）**：① **配表**——`level.xlsx` 加 `seller_max`／`buyer_max`、删 `attract_min/max`；`event.xlsx` 加 `display_threshold`；`global.xlsx` 加 `display_count_cap`；然后重导出（`level.json`／`level.cs`／`_列元数据.json` 现在还是旧列）；② **`Scheduler`**——三池分开抽、展示值统计（总／分类）、按阈值换档；③ **断言与截图**（`-selftest`）。
 - **素材库旧号**：[`参考素材/`](竞品分析/深空当铺/参考素材/README.md) 的分类目录仍按旧号（`05-生产玩法总纲`…`10-招牌与展示`，各自 `_放什么.md` 里写着旧篇号），要按新号改名（10→05、05→06、06→07、07→08、08→09、09→10）；不进 git，什么时候改都行。
 
 ### ★ 2026-12-10 进行中：**03 篇事件系统第八批 · 引擎侧二十一批已落地（`-selftest` 208 PASS · 0 FAIL）**
