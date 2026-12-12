@@ -1039,7 +1039,149 @@ public class AppBootstrap : MonoBehaviour
         scr.JumpToDay(1);
         Check(!st.GameOver && !scr.SettleVisible, "GM 跳回第 1 天：本局结束状态复位");
 
+        // ★ 05 篇《招牌与展示》：四池分开算 · 招牌招卖家 · 展示值换档 · 两个上限截断（2026-12-12）
+        SelfTestPools(Check);
+
         Debug.Log($"[自测] 结果：PASS {pass} · FAIL {fail}");
+    }
+
+    /// <summary>
+    /// 05 篇《招牌与展示》的自测：**卖家客池／买家客池／随机散客池分开算**、阈值换档、两个上限截断。
+    /// 每段用一份**干净的店**（清掉种子货），只摆这一段要验的东西；抽取走 `DemoState.BeginDay`（＝【开业】那一刻）。
+    /// </summary>
+    static void SelfTestPools(System.Action<bool, string> Check)
+    {
+        DemoState Fresh(int day)
+        {
+            var s = DemoState.CreateDemo();
+            s.Items.Clear();                 // 干净的店：种子货会干扰"空柜"与分类展示值
+            s.Day = day;
+            return s;
+        }
+        int CountWhere(List<Game.Data.Event> list, System.Func<Game.Data.Event, bool> f)
+        {
+            var n = 0;
+            foreach (var e in list) if (f(e)) n++;
+            return n;
+        }
+        System.Func<Game.Data.Event, bool> IsSeller = e
+            => e.Source == "feature" && (e.TradeKind == "sell" || e.TradeKind == "both");
+        System.Func<Game.Data.Event, bool> IsBuyer = e
+            => e.Source == "feature" && (e.TradeKind == "buy" || e.TradeKind == "both");
+        string IdsOf(List<Game.Data.Event> list, System.Func<Game.Data.Event, bool> f)
+        {
+            var parts = new List<string>();
+            foreach (var e in list) if (f(e)) parts.Add(e.Id.ToString());
+            return string.Join(",", parts);
+        }
+
+        // ---- 表：招牌是物品、效果行读 `attract_seller`（05 篇《item 的两个取值》《item_effect》）----
+        var sign = Tables.Item(30016);
+        Check(sign != null && sign.Kind == "signboard"
+              && sign.SlotKinds != null && sign.SlotKinds.Contains("signboard"),
+              "表：收购招牌是物品（`item.kind = signboard`、`slot_kinds` 含 `signboard`）");
+        var signEff = Tables.EffectsOf(30016);
+        Check(signEff.Exists(x => x.UseKind == "place" && x.EffectType == "attract_seller"
+                                  && (x.EffectParams ?? "").Contains("kind=material")
+                                  && (x.EffectParams ?? "").Contains("count=1")),
+              "表：招牌效果行＝`use_kind=place` ＋ `effect_type=attract_seller` ＋ `kind=material;count=1`");
+        Check(Tables.LevelFor(1).SellerMax == 1 && Tables.LevelFor(1).BuyerMax == 1
+              && Tables.LevelFor(15).SellerMax == 4 && Tables.LevelFor(15).BuyerMax == 4,
+              "表：`level.seller_max`／`buyer_max` 按等级 1/1 · 2/2 · 3/3 · 4/4（05 篇《数值需求整理》第 3 条）");
+        Check(Scheduler.DisplayCountCap(0) == 0 && Scheduler.DisplayCountCap(100) == 1
+              && Scheduler.DisplayCountCap(400) == 2 && Scheduler.DisplayCountCap(900) == 3,
+              "表：`global.display_count_cap` 把总展示值翻译成件数（0 值→0、1–299→1、300–699→2、700+→3）");
+
+        // ---- ① 招牌收两类，只有对得上的卖家进池 ----
+        var st1 = Fresh(4);                                  // 4 天＝等级 2：seller_max 2
+        st1.PlaceSignboard(0, 30016);                        // 材料招牌（kind=material）
+        st1.PlaceSignboard(1, 30017);                        // 魔法宝物招牌（tags=magic）
+        st1.BeginDay();
+        var seller1 = CountWhere(st1.Today, IsSeller);
+        Check(seller1 == 2, $"两块招牌各招 1 位卖家客（实际 {seller1} 位）");
+        Check(st1.Today.Exists(e => e.Id == 61009) && st1.Today.Exists(e => e.Id == 61010),
+              "招牌收两类：材料招牌招来 61009（货是 material）、魔法招牌招来 61010（货带 magic 标签）");
+        Check(!st1.Today.Exists(e => e.Id == 61011),
+              "只带工具（tool）的卖家 61011 两块招牌都不收 → **不进池**");
+
+        // ---- ② 每块招牌按 `count`（默认 1）招，两位招牌最多 2 位 ----
+        var st2 = Fresh(4);
+        st2.PlaceSignboard(0, 30016);                        // 只挂材料招牌；材料卖家有 2 条（61009／61012）
+        st2.BeginDay();
+        var seller2 = CountWhere(st2.Today, IsSeller);
+        Check(seller2 == 1, $"`count=1`：一块材料招牌只招 1 位，候选有 2 条也只要 1 位（实际 {seller2} 位）");
+        Check(!st2.Today.Exists(e => e.Id == 61010 || e.Id == 61011), "没被这块招牌收的类（魔法／工具）一位都不来");
+        Check(seller1 <= 2, "两块招牌（各 count=1）最多 2 位卖家客");
+
+        // ---- ③ 空柜 → 买家客 0 位 ----
+        var st3 = Fresh(4);
+        st3.BeginDay();
+        Check(st3.DisplayTotalValue() == 0 && CountWhere(st3.Today, IsBuyer) == 0,
+              "空柜：总展示值 0 → 买家客 0 位（买家池不进抽）");
+
+        // ---- ④ 一类展示值到 300 换一档、到 600 换二档（低档不再出现）----
+        var st4 = Fresh(4);
+        st4.Place(Zone.Display, 0, 0, 30006);                // 宝石 price_base 360 → 宝物类 360
+        st4.BeginDay();
+        Check(st4.DisplayTotalValue() == 360 && st4.Today.Exists(e => e.Id == 61020),
+              "宝物类展示值 360 → 换成一档事件 61020（阈值 300）");
+        Check(!st4.Today.Exists(e => e.Id == 61021 || e.Id == 61022), "只有一档时，高档事件还没进池");
+        st4.Place(Zone.Display, 2, 0, 30006);                // 720 → 二档
+        st4.BeginDay();
+        Check(st4.DisplayTotalValue() == 720 && st4.Today.Exists(e => e.Id == 61021)
+              && !st4.Today.Exists(e => e.Id == 61020),
+              "宝物类展示值 720 → 换成二档 61021，**一档 61020 不再出现**（低档被取代）");
+        st4.Place(Zone.Display, 4, 0, 30006);                // 1080
+        st4.Place(Zone.Display, 6, 0, 30006);                // 1440 → 三档
+        st4.BeginDay();
+        Check(st4.DisplayTotalValue() == 1440 && st4.Today.Exists(e => e.Id == 61022)
+              && !st4.Today.Exists(e => e.Id == 61021),
+              "宝物类展示值 1440 → 换成三档 61022，二档不再出现");
+
+        // ---- ⑤ 每类只出 1 位 ----
+        var st5 = Fresh(4);
+        st5.Place(Zone.Display, 0, 0, 30006);                // 宝物 720
+        st5.Place(Zone.Display, 2, 0, 30006);
+        st5.Place(Zone.Display, 0, 2, 30008);                // 成品 920（长剑 1x4）
+        st5.Place(Zone.Display, 2, 2, 30008);
+        st5.BeginDay();
+        var buyer5 = CountWhere(st5.Today, IsBuyer);
+        Check(st5.DisplayTotalValue() == 1640 && buyer5 == 2,
+              $"成品 920 ＋ 宝物 720 → 两类各来 1 位买家客（实际 {buyer5} 位）");
+        Check(st5.Today.Exists(e => e.Id == 61024) && st5.Today.Exists(e => e.Id == 61021),
+              "两类各自换到自己那一档：成品 61024（二档）、宝物 61021（二档）");
+        Check(CountWhere(st5.Today, e => IsBuyer(e) && e.WantKind == "treasure") == 1,
+              "同一类只来 1 位（宝物摆两件也不来第二位）");
+
+        // ---- ⑥ `level.buyer_max` 截断生效（1 级＝1 位）----
+        var st6 = Fresh(1);
+        st6.Place(Zone.Display, 0, 0, 30006);
+        st6.Place(Zone.Display, 2, 0, 30006);
+        st6.Place(Zone.Display, 0, 2, 30008);
+        st6.Place(Zone.Display, 2, 2, 30008);
+        st6.BeginDay();
+        Check(CountWhere(st6.Today, IsBuyer) == 1,
+              "`level.buyer_max`＝1（1 级）：两类都达标，件数取三者最小 → 只来 1 位买家客");
+        var st8 = Fresh(1);
+        st8.PlaceSignboard(0, 30016);
+        st8.PlaceSignboard(1, 30017);
+        st8.BeginDay();
+        Check(CountWhere(st8.Today, IsSeller) == 1,
+              "`level.seller_max`＝1（1 级）：两块招牌招来的 2 位被截断成 1 位");
+
+        // ---- ⑦ 随机散客不被招牌／展示值影响 ----
+        var st7a = Fresh(1);                                 // 1 级散客 3/3 固定 3 位
+        st7a.BeginDay();
+        var randomBase = IdsOf(st7a.Today, e => e.Source == "random");
+        var st7b = Fresh(1);
+        st7b.PlaceSignboard(0, 30016);                       // 招牌招卖家（演员 21005／21007）
+        st7b.Place(Zone.Display, 0, 0, 30006);               // 展示柜招买家（演员 21008）
+        st7b.BeginDay();
+        var randomAfter = IdsOf(st7b.Today, e => e.Source == "random");
+        Check(randomBase == randomAfter,
+              $"随机散客不读招牌、不读展示值：同一份种子的散客名单不变（{randomBase} → {randomAfter}）");
+        Check(CountWhere(st7b.Today, IsSeller) == 1 && CountWhere(st7b.Today, IsBuyer) == 1,
+              "同一家店里：卖家客按招牌来 1 位、买家客按展示值来 1 位，与散客各占各的名额");
     }
 
     static Canvas BuildCanvas()    {

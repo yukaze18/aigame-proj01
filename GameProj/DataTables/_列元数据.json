@@ -173,6 +173,14 @@
         },
         {
           "col": 21,
+          "field": "display_threshold",
+          "cn": "**吸引类买家事件的阈值**（int）：它 `want_kind` 那一类的展示值达到它才进池；同类只取能覆盖的最高一档（低档被取代）；0＝不参与阈值比较（只配 `want_tags` 的事件、卖家事件写 0）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 22,
           "field": "leave_on_broke",
           "cn": "预算归零时是否立刻离开（0/1）",
           "type": "int",
@@ -180,7 +188,7 @@
           "key": 0
         },
         {
-          "col": 22,
+          "col": 23,
           "field": "cap",
           "cn": "整局里最多演几次（留空＝不限）",
           "type": "int",
@@ -188,7 +196,7 @@
           "key": 0
         },
         {
-          "col": 23,
+          "col": 24,
           "field": "dialogue_arrive",
           "cn": "到来对话 dialogue.id",
           "type": "int",
@@ -196,7 +204,7 @@
           "key": 0
         },
         {
-          "col": 24,
+          "col": 25,
           "field": "dialogue_dealt",
           "cn": "完成 1 次交易后对话 dialogue.id",
           "type": "int",
@@ -204,7 +212,7 @@
           "key": 0
         },
         {
-          "col": 25,
+          "col": 26,
           "field": "dialogue_broke",
           "cn": "预算用完后对话 dialogue.id",
           "type": "int",
@@ -212,7 +220,7 @@
           "key": 0
         },
         {
-          "col": 26,
+          "col": 27,
           "field": "dialogue_leave",
           "cn": "离开时对话 dialogue.id",
           "type": "int",
@@ -220,7 +228,7 @@
           "key": 0
         },
         {
-          "col": 27,
+          "col": 28,
           "field": "desc",
           "cn": "说明",
           "type": "string",
@@ -228,7 +236,7 @@
           "key": 0
         }
       ],
-      "rows": 8
+      "rows": 18
     },
     "global": {
       "cn": "全局参数表",
@@ -266,7 +274,7 @@
           "key": 0
         }
       ],
-      "rows": 3
+      "rows": 4
     },
     "item": {
       "cn": "物品表",
@@ -480,7 +488,7 @@
           "key": 1
         }
       ],
-      "rows": 15
+      "rows": 17
     },
     "item_effect": {
       "cn": "使用配置与效果",
@@ -566,7 +574,7 @@
           "key": 0
         }
       ],
-      "rows": 8
+      "rows": 10
     },
     "level": {
       "cn": "店铺等级表",
@@ -613,16 +621,16 @@
         },
         {
           "col": 5,
-          "field": "attract_min",
-          "cn": "本等级·**吸引客**最少几位（玩家没把招牌/展示经营好就是 0）",
+          "field": "seller_max",
+          "cn": "本等级最多几位**卖家客**（收购招牌招来的；没挂招牌／招牌没收这类就是 0）",
           "type": "int",
           "elem": null,
           "key": 0
         },
         {
           "col": 6,
-          "field": "attract_max",
-          "cn": "本等级·吸引客最多几位",
+          "field": "buyer_max",
+          "cn": "本等级最多几位**买家客**（展示柜招来的；还要与总展示值档位、能出事件的类型数取小）",
           "type": "int",
           "elem": null,
           "key": 0
@@ -698,7 +706,7 @@
           "key": 0
         }
       ],
-      "rows": 7
+      "rows": 9
     },
     "quality": {
       "cn": "品质表",

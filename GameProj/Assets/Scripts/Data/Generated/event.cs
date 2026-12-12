@@ -49,6 +49,8 @@ namespace Game.Data
         [JsonProperty("reject_kind")] public string RejectKind;
         /// <summary>需求倍率（价格 ③ 层，可以为负）</summary>
         [JsonProperty("want_rate")] public float WantRate;
+        /// <summary>**吸引类买家事件的阈值**（int）：它 `want_kind` 那一类的展示值达到它才进池；同类只取能覆盖的最高一档（低档被取代）；0＝不参与阈值比较（只配 `want_tags` 的事件、卖家事件写 0）</summary>
+        [JsonProperty("display_threshold")] public int DisplayThreshold;
         /// <summary>预算归零时是否立刻离开（0/1）</summary>
         [JsonProperty("leave_on_broke")] public int LeaveOnBroke;
         /// <summary>整局里最多演几次（留空＝不限）</summary>

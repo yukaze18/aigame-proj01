@@ -95,6 +95,30 @@
       "cond_subject": "",
       "cond_value": 0.0,
       "desc": "试用消耗品：用掉一件、只飘字（效果以后拓展）"
+    },
+    {
+      "id": 31009,
+      "item_id": 30016,
+      "use_kind": "place",
+      "target_kind": "",
+      "effect_type": "attract_seller",
+      "effect_params": "kind=material;count=1",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "收购招牌：收 `item.kind = material` 的货，每块招 1 位卖家客（05 篇《收购招牌规则》）"
+    },
+    {
+      "id": 31010,
+      "item_id": 30017,
+      "use_kind": "place",
+      "target_kind": "",
+      "effect_type": "attract_seller",
+      "effect_params": "tags=magic;count=1",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "收购招牌：收带 `magic` 标签的货（命中 `item.tags`），每块招 1 位卖家客"
     }
   ]
 }

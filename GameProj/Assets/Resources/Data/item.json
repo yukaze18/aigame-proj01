@@ -510,6 +510,68 @@
       "charge_max": 0,
       "is_container": false,
       "reject_kind": []
+    },
+    {
+      "id": 30016,
+      "name": "收购招牌·材料",
+      "en_name": "sign_material",
+      "kind": "signboard",
+      "tags": [],
+      "craft_id": 0,
+      "level": 1,
+      "size": "2x1",
+      "inner_grid": "",
+      "slot_kinds": [
+        "floor",
+        "signboard"
+      ],
+      "price_sell": 120,
+      "price_buy": 100,
+      "price_fake": 0,
+      "quality_id": 0,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 0,
+      "art": "",
+      "desc": "收购招牌（05 篇）：写到楼上收「材料」这一类；效果行 31009 `attract_seller kind=material;count=1`",
+      "price_base": 120,
+      "shape_holes": "",
+      "container_kind": "",
+      "accept_kind": [],
+      "charge_max": 0,
+      "is_container": false,
+      "reject_kind": []
+    },
+    {
+      "id": 30017,
+      "name": "收购招牌·魔法宝物",
+      "en_name": "sign_magic",
+      "kind": "signboard",
+      "tags": [],
+      "craft_id": 0,
+      "level": 1,
+      "size": "2x1",
+      "inner_grid": "",
+      "slot_kinds": [
+        "floor",
+        "signboard"
+      ],
+      "price_sell": 150,
+      "price_buy": 130,
+      "price_fake": 0,
+      "quality_id": 0,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 0,
+      "art": "",
+      "desc": "收购招牌（05 篇）：收带 `magic` 标签的货；效果行 31010 `attract_seller tags=magic;count=1`",
+      "price_base": 150,
+      "shape_holes": "",
+      "container_kind": "",
+      "accept_kind": [],
+      "charge_max": 0,
+      "is_container": false,
+      "reject_kind": []
     }
   ]
 }

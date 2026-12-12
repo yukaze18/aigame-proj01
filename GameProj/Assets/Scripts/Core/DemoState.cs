@@ -3,7 +3,8 @@ using Game.Data;
 
 namespace Game.Core
 {
-    public enum Zone { Npc, Counter, Floor, Display, Bag, Trash }
+    /// <summary>格子区。`Signboard`＝05 篇的左墙招牌位（2 个位，每块招牌占 1 位）。</summary>
+    public enum Zone { Npc, Counter, Floor, Display, Bag, Trash, Signboard }
 
     /// <summary>摆在某个格子区里的一件货。</summary>
     public class ItemInstance
@@ -162,6 +163,45 @@ namespace Game.Core
             };
             Items.Add(it);
             return it;
+        }
+
+        // ---------- 05 篇《展示值统计规则》：都只算**直接摆在展示柜格子里的物品** ----------
+
+        /// <summary>**总展示值**：展示柜里所有物品 `price_base` 之和（容器内部的物品不计；容器本身按自己的 `price_base` 计）。</summary>
+        public int DisplayTotalValue()
+        {
+            var sum = 0;
+            foreach (var it in Items)
+                if (it.Zone == Zone.Display && it.Def != null) sum += it.Def.PriceBase;
+            return sum;
+        }
+
+        /// <summary>**分类展示值**：按 `item.kind` 分组求和（`tags` 不单独分组）。</summary>
+        public Dictionary<string, int> DisplayValueByKind()
+        {
+            var d = new Dictionary<string, int>();
+            foreach (var it in Items)
+            {
+                if (it.Zone != Zone.Display || it.Def == null) continue;
+                var k = it.Def.Kind ?? "";
+                d[k] = (d.TryGetValue(k, out var v) ? v : 0) + it.Def.PriceBase;
+            }
+            return d;
+        }
+
+        /// <summary>招牌位上的招牌（按位序 `Col` 从左到右）——05 篇《招牌摆放规则》。</summary>
+        public List<ItemInstance> Signboards()
+        {
+            var list = Items.FindAll(i => i.Zone == Zone.Signboard && i.Def != null);
+            list.Sort((a, b) => a.Col != b.Col ? a.Col.CompareTo(b.Col) : a.Id.CompareTo(b.Id));
+            return list;
+        }
+
+        /// <summary>把招牌挂到第 `slot` 位（0／1）：同一位先取下旧的。**同款只挂一块**由界面挡，这里只落状态。</summary>
+        public ItemInstance PlaceSignboard(int slot, int itemId)
+        {
+            Items.RemoveAll(i => i.Zone == Zone.Signboard && i.Col == slot);
+            return Place(Zone.Signboard, slot, 0, itemId);
         }
 
         /// <summary>这次到访**明确拒收**的东西（`reject_*` 命中任一即拒）——**拒收优先于期望**（本人 2026-12-10）</summary>

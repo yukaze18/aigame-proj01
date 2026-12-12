@@ -6,8 +6,8 @@
       "day_from": 1,
       "guests_min": 3,
       "guests_max": 3,
-      "attract_min": 0,
-      "attract_max": 0,
+      "seller_max": 1,
+      "buyer_max": 1,
       "budget_bonus": 0.0,
       "desc": "首日：米拉必出 ＋ 3 位散客 ＝ 4 位"
     },
@@ -17,8 +17,8 @@
       "day_from": 2,
       "guests_min": 1,
       "guests_max": 2,
-      "attract_min": 1,
-      "attract_max": 2,
+      "seller_max": 2,
+      "buyer_max": 2,
       "budget_bonus": 0.0,
       "desc": "第 2 天起：散客 1–2 ＋ 吸引客 1–2"
     },
@@ -28,8 +28,8 @@
       "day_from": 8,
       "guests_min": 3,
       "guests_max": 5,
-      "attract_min": 3,
-      "attract_max": 5,
+      "seller_max": 3,
+      "buyer_max": 3,
       "budget_bonus": 0.0,
       "desc": "第 8 天起：合计 6–10 位"
     },
@@ -39,8 +39,8 @@
       "day_from": 15,
       "guests_min": 4,
       "guests_max": 6,
-      "attract_min": 6,
-      "attract_max": 8,
+      "seller_max": 4,
+      "buyer_max": 4,
       "budget_bonus": 0.0,
       "desc": "第 15 天起：合计 10–14 位（期望 10–12，上限 15）"
     }

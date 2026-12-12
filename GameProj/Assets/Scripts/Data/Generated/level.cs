@@ -17,10 +17,10 @@ namespace Game.Data
         [JsonProperty("guests_min")] public int GuestsMin;
         /// <summary>本等级·随机散客最多几位</summary>
         [JsonProperty("guests_max")] public int GuestsMax;
-        /// <summary>本等级·**吸引客**最少几位（玩家没把招牌/展示经营好就是 0）</summary>
-        [JsonProperty("attract_min")] public int AttractMin;
-        /// <summary>本等级·吸引客最多几位</summary>
-        [JsonProperty("attract_max")] public int AttractMax;
+        /// <summary>本等级最多几位**卖家客**（收购招牌招来的；没挂招牌／招牌没收这类就是 0）</summary>
+        [JsonProperty("seller_max")] public int SellerMax;
+        /// <summary>本等级最多几位**买家客**（展示柜招来的；还要与总展示值档位、能出事件的类型数取小）</summary>
+        [JsonProperty("buyer_max")] public int BuyerMax;
         /// <summary>本等级给来客预算的加成（0.15＝+15%；先留空）</summary>
         [JsonProperty("budget_bonus")] public float BudgetBonus;
         /// <summary>说明</summary>
