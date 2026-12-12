@@ -260,6 +260,10 @@ public class AppBootstrap : MonoBehaviour
               "资源：变体立绘 `Art/Npc_Draw/lune_bag_dark` 真能加载（端到端：表 → 解析 → Resources.Load）");
         Check(UiSkin.NpcPortrait(Tables.Npc(21003), null) != null,
               "资源：小刃的立绘 `Art/Npc_Draw/scamp` 也能加载（2026-12-10 修 .meta 后复验）");
+        // ★ 新角色入库必须钉一条端到端断言（表 → 解析 → Resources.Load），否则"图在游戏里不显示"只能靠人眼发现
+        Check(Tables.Npc(21002) != null && Tables.Npc(21002).Art == "beggar"
+              && UiSkin.NpcPortrait(Tables.Npc(21002), null) != null,
+              "资源：乞丐老人的立绘 `Art/Npc_Draw/beggar` 也能加载（2026-12-12 入库）——`-selftest` 钉住");
         Check(Tables.Events.ContainsKey(61005) && string.IsNullOrEmpty(Tables.Events[61005].NpcArt),
               "表：61005 的 `npc_art` 留空（＝默认）——符合「大部分都不用配」");
         Check(st.CurrentEvent != null && st.CurrentNpc != null
