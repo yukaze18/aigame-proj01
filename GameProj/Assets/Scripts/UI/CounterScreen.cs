@@ -648,16 +648,35 @@ namespace Game.UI
         public bool ShiftToDisplay(ItemInstance it)
         {
             if (it == null) return false;
-            if (it.Zone == Zone.Display) { LastDropReason = Tables.T("toast_in_display", "已经在展示柜里"); return false; }
+            // 背包内网格里的东西不生效（与 Alt 一致：Alt 也走不到容器内网格）
+            if (it.Zone == Zone.Bag)
+            {
+                LastDropReason = Tables.T("toast_shift_bag", "先把它从容器里取出来");
+                ShowToast(LastDropReason);
+                return false;
+            }
+            // **已在展示柜里 → 取出**：去处照 Alt 那条固定规则（`QuickMove`：非台面物品 → 交易柜台）
+            if (it.Zone == Zone.Display)
+            {
+                var before = it.Zone;
+                QuickMove(it);
+                var moved = it.Zone != before;
+                LastDropReason = moved ? null
+                    : (string.IsNullOrEmpty(LastDropReason) ? Tables.T("toast_counter_full", "交易柜台没有地方放这个") : LastDropReason);
+                if (!moved) ShowToast(LastDropReason);
+                return moved;
+            }
             if (!_map.Allowed(it, Zone.Display))
             {
                 LastDropReason = _map.LastReason ?? Tables.T("toast_cant_display", "这件放不进展示柜");
+                ShowToast(LastDropReason);
                 Refresh();
                 return false;
             }
             if (!_map.FindSpot(Zone.Display, it.Col, it.Row, it.W, it.H, it, out var c, out var r))
             {
                 LastDropReason = Tables.T("toast_display_full", "展示柜放不下");
+                ShowToast(LastDropReason);
                 Refresh();
                 return false;
             }

@@ -252,10 +252,16 @@ public class AppBootstrap : MonoBehaviour
             screen.DropAt(screen.CellScreenPoint(Zone.Signboard, 0, 0));
             yield return null;
         }
-        if (System.Array.IndexOf(args, "-stageShift") >= 0)
+        if (System.Array.IndexOf(args, "-stageShiftIn") >= 0)
         {
             var sh = state.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30008);   // 长剑
             if (sh != null) screen.ShiftToDisplay(sh);
+            yield return null;
+        }
+        if (System.Array.IndexOf(args, "-stageShiftOut") >= 0)
+        {
+            var sh2 = state.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30008);
+            if (sh2 != null) { screen.ShiftToDisplay(sh2); screen.ShiftToDisplay(sh2); }   // 先进柜、再取出
             yield return null;
         }
 
@@ -1515,16 +1521,37 @@ public class AppBootstrap : MonoBehaviour
         // 先清空招牌位（前面那一段可能已经挂着东西），免得"同款只挂一块"挡住本段的搬动
         st.Items.RemoveAll(i => i.Zone == Zone.Signboard);
         scr.Refresh();
-        // ① Shift＋单击：主物品栏里的货 → 展示柜
+        // ① Shift：主物品栏 → 展示柜 → 再 Shift 取出（去处同 Alt＝交易柜台）
         var thing = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Kind != "signboard"
                                        && i.Def.Kind != "bag" && i.Def.Kind != "storage");
+        var shiftTarget = Zone.Floor;
         if (thing != null)
         {
             var id = thing.Id;
             var ok = scr.ShiftToDisplay(thing);
             Check(ok && thing.Zone == Zone.Display && st.Items.Find(x => x.Id == id && x.Zone == Zone.Floor) == null,
-                  $"Shift＋单击：主物品栏的 {thing.Name} 落到展示柜（现在 Zone={thing.Zone}，主物品栏里已消失）");
+                  $"Shift＋单击：主物品栏的 {thing.Name} 进展示柜（Zone={thing.Zone}，主物品栏里已消失）");
+            var back = scr.ShiftToDisplay(thing);
+            shiftTarget = thing.Zone;
+            Check(back && thing.Zone == Zone.Counter,
+                  $"Shift＋单击（同一件再按一次）：从展示柜取出 → 交易柜台（Alt 的固定去处，现在 Zone={thing.Zone}）");
         }
+        // ④ Alt 与 Shift 的去处在同一条规则上
+        var altItem = st.Place(Zone.Floor, 0, 0, 30014);
+        scr.Refresh();
+        scr.QuickMove(altItem);
+        Check(altItem.Zone == Zone.Counter && shiftTarget == Zone.Counter,
+              $"Alt 与 Shift 同一去处：非台面物品都去交易柜台（Alt→{altItem.Zone}／Shift→{shiftTarget}）");
+        // ③ 展示柜满了 → Shift 送不进去：弹回原区 ＋ 飘字
+        for (var fi = 0; fi < 60; fi++) st.Place(Zone.Display, fi % 10, fi / 10, 30014);
+        scr.Refresh();
+        var fullItem = st.Place(Zone.Floor, 22, 9, 30014);
+        scr.Refresh();
+        var okFull = scr.ShiftToDisplay(fullItem);
+        Check(!okFull && fullItem.Zone == Zone.Floor && !string.IsNullOrEmpty(scr.LastDropReason),
+              $"展示柜满：Shift 送不进去 → 留在主物品栏 ＋ 飘字（现在＝{scr.LastDropReason}）");
+        st.Items.RemoveAll(x => x.Zone == Zone.Display && x.Def != null && x.Def.Id == 30014);
+        scr.Refresh();
         // ② 不在展示柜里的货也一样：交易柜台上的东西 Shift＋单击 → 展示柜
         var onCounter = st.Place(Zone.Counter, 20, 3, 30014);      // 空瓶 1×1
         scr.Refresh();
