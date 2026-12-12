@@ -1,12 +1,6 @@
 {
   "rows": [
     {
-      "id": "medicine",
-      "cn": "药品",
-      "color": "#6FAE6F",
-      "desc": "面板上显示成绿色的【药品】"
-    },
-    {
       "id": "antique",
       "cn": "古物",
       "color": "#C9A227",
@@ -34,12 +28,6 @@
       "id": "armor",
       "cn": "护甲",
       "color": "#9A8C7A",
-      "desc": ""
-    },
-    {
-      "id": "tool",
-      "cn": "工具",
-      "color": "#8C8C6C",
       "desc": ""
     }
   ]

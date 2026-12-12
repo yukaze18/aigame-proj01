@@ -226,7 +226,44 @@ namespace Game.Core
                 picked.Add(pick); taken.Add(pick.Id);
                 if (pick.NpcId > 0) npcTaken.Add(pick.NpcId);
             }
+
+            // **`display_threshold = 0` 的买家吸引客**（05 篇：不看展示值，柜里有期望命中就进池；
+            // 空柜仍由"总展示值档位＝0"拦住，见上面的 early return 与 `capByTotal`）。
+            var maxBuyers = System.Math.Min(capByTotal, lv.BuyerMax);
+            if (picked.Count < maxBuyers)
+            {
+                var cand0 = new List<TEvent>();
+                foreach (var e in Tables.Events.Values)
+                {
+                    if (e.Source != "feature" || !HasTrade(e, "buy")) continue;
+                    if (e.DisplayThreshold != 0) continue;              // 只收阈值 0 的那一类
+                    if (!Eligible(e, st, taken, npcTaken)) continue;
+                    if (!CabinetMatches(e, st)) continue;               // 柜里没有它想要的 → 不进池
+                    cand0.Add(e);
+                }
+                while (picked.Count < maxBuyers && cand0.Count > 0)
+                {
+                    var pick = PickWeighted(cand0, rng);
+                    picked.Add(pick); taken.Add(pick.Id);
+                    if (pick.NpcId > 0) npcTaken.Add(pick.NpcId);
+                    cand0.RemoveAll(x => x.Id == pick.Id || (pick.NpcId > 0 && x.NpcId == pick.NpcId));   // 一人一天一场
+                }
+            }
             return picked;
+        }
+
+        /// <summary>柜里（`Zone.Display`）有没有这件事件想要的货：`want_kind` 或任一 `want_tags` 命中（阈值 0 用）。</summary>
+        static bool CabinetMatches(TEvent e, DemoState st)
+        {
+            foreach (var it in st.Items)
+            {
+                if (it.Zone != Zone.Display || it.Def == null) continue;
+                if (!string.IsNullOrEmpty(e.WantKind) && it.Def.Kind == e.WantKind) return true;
+                if (e.WantTags != null)
+                    foreach (var t in e.WantTags)
+                        if (ItemRules.HasTag(it.Def, t)) return true;
+            }
+            return false;
         }
 
         /// <summary>某一类**能覆盖的最高一档阈值**；0 ＝ 这一类今天出不了事件。</summary>

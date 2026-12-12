@@ -1,0 +1,49 @@
+{
+  "rows": [
+    {
+      "id": 17001,
+      "npc_id": 21005,
+      "kind": "trade",
+      "trigger_cond": "",
+      "priority": 0,
+      "weight": 10,
+      "lines": [
+        "你店里收 {attract} 吗？",
+        "我带了 {items} 你看看。"
+      ],
+      "once": 0,
+      "next_dialogue_id": 0,
+      "desc": "卖家吸引客（材料招牌 61009）：{attract}/{items} 由代码按表拼"
+    },
+    {
+      "id": 17002,
+      "npc_id": 21007,
+      "kind": "trade",
+      "trigger_cond": "",
+      "priority": 0,
+      "weight": 10,
+      "lines": [
+        "你店里收 {attract} 吗？",
+        "我带了 {items} 你看看。"
+      ],
+      "once": 0,
+      "next_dialogue_id": 0,
+      "desc": "卖家吸引客（材料招牌·第二条 61012）"
+    },
+    {
+      "id": 17003,
+      "npc_id": 21008,
+      "kind": "trade",
+      "trigger_cond": "",
+      "priority": 0,
+      "weight": 10,
+      "lines": [
+        "你店里收 {attract} 吗？",
+        "我带了 {items} 你看看。"
+      ],
+      "once": 0,
+      "next_dialogue_id": 0,
+      "desc": "卖家吸引客（魔法招牌 61010）：{attract} 读 tag_color.cn ＝ 魔法"
+    }
+  ]
+}

@@ -4,10 +4,8 @@
       "id": 30001,
       "name": "醒神药水",
       "en_name": "potion",
-      "kind": "product",
-      "tags": [
-        "medicine"
-      ],
+      "kind": "medicine",
+      "tags": [],
       "craft_id": 0,
       "level": 2,
       "size": "1x1",
@@ -33,7 +31,7 @@
       "charge_max": 0,
       "is_container": false,
       "reject_kind": [],
-      "kind_cn": "成品"
+      "kind_cn": "药品"
     },
     {
       "id": 30002,
@@ -41,8 +39,7 @@
       "en_name": "dagger",
       "kind": "tool",
       "tags": [
-        "weapon",
-        "tool"
+        "weapon"
       ],
       "craft_id": 0,
       "level": 1,
@@ -251,7 +248,7 @@
       "id": 30008,
       "name": "长剑",
       "en_name": "sword",
-      "kind": "product",
+      "kind": "equip",
       "tags": [
         "weapon"
       ],
@@ -280,7 +277,7 @@
       "charge_max": 0,
       "is_container": false,
       "reject_kind": [],
-      "kind_cn": "成品"
+      "kind_cn": "装备"
     },
     {
       "id": 30009,
@@ -495,7 +492,7 @@
       "id": 30015,
       "name": "皮甲",
       "en_name": "leather_armor",
-      "kind": "product",
+      "kind": "equip",
       "tags": [
         "armor"
       ],
@@ -524,7 +521,7 @@
       "charge_max": 0,
       "is_container": false,
       "reject_kind": [],
-      "kind_cn": "成品"
+      "kind_cn": "装备"
     },
     {
       "id": 30016,

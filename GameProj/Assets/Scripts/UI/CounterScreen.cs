@@ -2429,6 +2429,8 @@ namespace Game.UI
         /// <summary>对话：走《对话与选项》（SY-09）。现在只回一句，等那个系统落地。</summary>
         void OnDialogClick()
         {
+            // 到来对话有多句：点【窗口与立绘】这片区域往下翻一句（对话篇落地前的最小可用做法）
+            if (_bubbleIdx + 1 < _bubbleLines.Count) { _bubbleIdx++; Bubble(_bubbleLines[_bubbleIdx]); return; }
             Debug.Log(_state.CurrentNpc != null
                 ? "[柜台] 对话：「" + _state.CurrentNpc.Name + "」看着你，等你开口。（对话与选项系统还没接）"
                 : "[柜台] 对话：柜台前没人。");
@@ -2463,6 +2465,88 @@ namespace Game.UI
         }
 
         /// <summary>点【下一位】：把名单里的下一位请上场，并**把他的货摆上 NPC 物品柜台**（本人 2026-12-04）。</summary>
+        // ---------- 到来对话（`event.dialogue_arrive` → `dialogue` 表，§3.21 骨架落地；本人 2026-12-12） ----------
+        readonly List<string> _bubbleLines = new List<string>();
+        int _bubbleIdx;
+        public string BubbleLineNow => _bubble != null ? _bubble.text : "";
+        public int BubbleLineCount => _bubbleLines.Count;
+
+        /// <summary>
+        /// 这段到来对话该说什么（自测也走这里）：**模板在 `dialogue.lines`**，`{attract}`／`{items}` 由代码拼——
+        /// `{attract}` 读招牌 `attract_seller` 的 `kind`／`tags`，再用 `item_kind.cn`／`tag_color.cn` 变中文
+        /// （05 篇《归因与随机散客区分规则》：台词要能看出"他是被招牌招来的"）。
+        /// </summary>
+        public List<string> ArriveLines(Game.Data.Event ev)
+        {
+            var lines = new List<string>();
+            if (ev == null || ev.DialogueArrive <= 0) return lines;
+            var d = Tables.DialogueOf(ev.DialogueArrive);
+            if (d?.Lines == null || d.Lines.Count == 0) return lines;
+            var attract = string.Join("／", AttractNamesOf(ev));
+            var items = ItemNamesOf(ev);
+            foreach (var raw in d.Lines)
+                lines.Add((raw ?? "").Replace("{attract}", attract).Replace("{items}", items));
+            return lines;
+        }
+
+        /// <summary>这块招牌收的类（中文名，读表）——只算**他带来的货真命中**的那些。</summary>
+        List<string> AttractNamesOf(Game.Data.Event ev)
+        {
+            var names = new List<string>();
+            foreach (var b in _state.Signboards())
+            {
+                if (b.Def == null) continue;
+                foreach (var e in Tables.EffectsOf(b.Def.Id))
+                {
+                    if (e.EffectType != "attract_seller") continue;
+                    foreach (var kv in (e.EffectParams ?? "").Split(';'))
+                    {
+                        var i = kv.IndexOf('=');
+                        if (i <= 0) continue;
+                        var k = kv.Substring(0, i).Trim();
+                        var v = kv.Substring(i + 1).Trim();
+                        if (k == "kind")
+                            foreach (var kind in v.Split(new[] { ',', '，' }, System.StringSplitOptions.RemoveEmptyEntries))
+                            {
+                                var cn = Tables.KindCnOf(kind.Trim());
+                                if (!names.Contains(cn) && MatchesEvent(ev, kind.Trim(), false)) names.Add(cn);
+                            }
+                        else if (k == "tags")
+                            foreach (var tag in v.Split(new[] { ',', '，' }, System.StringSplitOptions.RemoveEmptyEntries))
+                            {
+                                var cn = TagCn(tag.Trim());
+                                if (!names.Contains(cn) && MatchesEvent(ev, tag.Trim(), true)) names.Add(cn);
+                            }
+                    }
+                }
+            }
+            return names;
+        }
+
+        static bool MatchesEvent(Game.Data.Event ev, string want, bool byTag)
+        {
+            if (ev?.ItemIds == null) return false;
+            foreach (var id in ev.ItemIds)
+            {
+                var d = Tables.Item(id);
+                if (d == null) continue;
+                if (byTag ? ItemRules.HasTag(d, want) : d.Kind == want) return true;
+            }
+            return false;
+        }
+
+        string ItemNamesOf(Game.Data.Event ev)
+        {
+            var names = new List<string>();
+            if (ev?.ItemIds != null)
+                foreach (var id in ev.ItemIds)
+                {
+                    var d = Tables.Item(id);
+                    if (d != null) names.Add(d.Name);
+                }
+            return string.Join("、", names);
+        }
+
         void OnNextCustomerClick()
         {
             if (!_state.Opened) { Debug.Log("[柜台] 先【开业】。"); return; }
@@ -2499,7 +2583,11 @@ namespace Game.UI
                 _portraitShape.color = new Color(0.30f, 0.34f, 0.30f);
             }
             if (_npcName != null && _state.CurrentNpc != null) _npcName.text = _state.CurrentNpc.Name;
-            if (_bubble != null) _bubble.text = Tables.T("bubble_open", "「我看到了橱窗里的三瓶醒神药水。」");
+            // **到来台词**：有 `dialogue_arrive` 就照表说（归因卖家会说「你店里收 … 吗？」），没有就退回原来的占位句
+            var arrive = ArriveLines(ev);
+            _bubbleLines.Clear(); _bubbleIdx = 0;
+            if (arrive.Count > 0) { _bubbleLines.AddRange(arrive); Bubble(arrive[0]); }
+            else if (_bubble != null) _bubble.text = Tables.T("bubble_open", "「我看到了橱窗里的三瓶醒神药水。」");
             Debug.Log($"[柜台] 下一位上场：{(_state.CurrentNpc != null ? _state.CurrentNpc.Name : "?")} · 事件 {ev.Id}（{ev.TradeKind}）· 带来 {placed.Count} 件货");
             SettleCalendarVisit(ev);            // 日历到访：首日提醒只说话；缴费日当场结算（04 篇）
             Refresh();
@@ -2720,12 +2808,25 @@ namespace Game.UI
             if (it?.Def == null) return "";
             var sb = new System.Text.StringBuilder();
             sb.Append(it.Name).Append("   ").Append(it.Shape.W).Append('×').Append(it.Shape.H).Append('\n');
-            var tags = ItemRules.TagsOf(it.Def);
-            if (tags.Length > 0) sb.Append(tags).Append('\n');
-            // 类型名：**读数据**（`item.kind_cn` ← `item_kind.cn`），台面与详情卡的显示都走这里（本人 2026-12-12）
+            // 类型：**带 `item_kind.color` 上色**（本人 2026-12-12）；能读到色值就上色，读不到只写中文
             var kindCn = KindName(it.Def);
             if (!string.IsNullOrEmpty(kindCn))
-                sb.Append(Tables.T("lbl_kind", "类型")).Append(' ').Append(kindCn).Append('\n');
+            {
+                var kcol = Tables.ItemKinds.TryGetValue(it.Def.Kind ?? "", out var krow) ? krow.Color : null;
+                var shown = string.IsNullOrEmpty(kcol) ? kindCn : "<color=" + kcol + ">" + kindCn + "</color>";
+                sb.Append(Tables.T("lbl_kind", "类型")).Append(' ').Append(shown).Append('\n');
+            }
+            // 标签：中文名读 `tag_color.cn`、各用自己的 `tag_color.color` 上色，多个并列（不留英文原值）
+            var tagParts = new List<string>();
+            foreach (var raw in (it.Def.Tags ?? new List<string>()))
+            {
+                var tag = raw.Trim();
+                if (tag.Length == 0) continue;
+                var tr = Tables.TagColorOf(tag);
+                var cn = tr != null && !string.IsNullOrEmpty(tr.Cn) ? tr.Cn : tag;
+                tagParts.Add(string.IsNullOrEmpty(tr?.Color) ? cn : "<color=" + tr.Color + ">" + cn + "</color>");
+            }
+            if (tagParts.Count > 0) sb.Append(string.Join("   ", tagParts)).Append('\n');
             sb.Append(Tables.T("lbl_price_base", "基础价格")).Append(' ').Append(it.Def.PriceBase).Append('\n');
             foreach (var e in Tables.EffectsOf(it.Def.Id))
                 sb.Append(UseLine(e)).Append('\n');

@@ -14,6 +14,9 @@ namespace Game.Data
         public static readonly Dictionary<int, Npc> Npcs = new Dictionary<int, Npc>();
         /// <summary>event：**一次到访**（谁演、形态、起步预算、期望、带来的货）——03 篇</summary>
         public static readonly Dictionary<int, Event> Events = new Dictionary<int, Event>();
+        /// <summary>对话（`dialogue` 表，§3.21 骨架）：`event.dialogue_arrive` 指向这里。</summary>
+        public static readonly Dictionary<int, Game.Data.Dialogue> Dialogues = new Dictionary<int, Game.Data.Dialogue>();
+        public static Game.Data.Dialogue DialogueOf(int id) => Dialogues.TryGetValue(id, out var v) ? v : null;
         /// <summary>tag_color：标签名 → 颜色（面板上 [标签] 用它的色与中文名；**物品名不带色**，两者一眼分得开）</summary>
         public static readonly Dictionary<string, TagColor> TagColors = new Dictionary<string, TagColor>();
         public static TagColor TagColorOf(string tag)
@@ -105,6 +108,7 @@ namespace Game.Data
             foreach (var r in TableLoader.Load<QualityTable>("quality").rows) Qualities[r.Id] = r;
             foreach (var r in TableLoader.Load<NpcTable>("npc").rows) Npcs[r.Id] = r;
             foreach (var r in TableLoader.Load<EventTable>("event").rows) Events[r.Id] = r;
+            foreach (var r in TableLoader.Load<DialogueTable>("dialogue").rows) Dialogues[r.Id] = r;
             foreach (var r in TableLoader.Load<LevelTable>("level").rows) Levels.Add(r);
             Levels.Sort((a, b) => a.DayFrom.CompareTo(b.DayFrom));
             foreach (var r in TableLoader.Load<GlobalTable>("global").rows) Globals[r.Id] = r.Value;

@@ -208,6 +208,41 @@ public class AppBootstrap : MonoBehaviour
             yield return null;
         }
 
+        // 详情卡：类型带 `item_kind.color`、标签带 `tag_color.color`，同时显示（本人 2026-12-12）
+        if (System.Array.IndexOf(args, "-stageKindTip") >= 0)
+        {
+            input.enabled = false;
+            var kt = state.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30013);   // 魔法水晶：treasure ＋ magic/relic
+            if (kt != null) screen.ShowTipAt(kt, screen.ItemScreenPoint(kt));
+            yield return null;
+        }
+
+        // 卖家被招牌招来时的到来台词：-stageSellerTalk（挂材料招牌 → 开业 → 让 61009 上场）
+        if (System.Array.IndexOf(args, "-stageSellerTalk") >= 0)
+        {
+            var sb1 = state.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30016);
+            if (sb1 != null) { screen.BeginDrag(sb1); screen.DropAt(screen.CellScreenPoint(Zone.Signboard, 0, 0)); }
+            screen.ClickShop();
+            state.Today.Insert(0, Tables.Events[61009]);
+            state.TodayIndex = 0;
+            screen.ClickNext();
+            yield return null;
+        }
+
+        // 阈值 0 的买家（柜里摆武器/材料/药品就能来）：-stageBuyer0
+        if (System.Array.IndexOf(args, "-stageBuyer0") >= 0)
+        {
+            state.Place(Zone.Display, 0, 0, 30008);      // 长剑（equip ＋ weapon 标签）
+            state.Place(Zone.Display, 2, 0, 30004);      // 兽皮（material）
+            state.Place(Zone.Display, 4, 2, 30001);      // 醒神药水（medicine）
+            screen.Refresh();
+            screen.ClickShop();
+            state.Today.Insert(0, Tables.Events[61026]);  // 武器买家
+            state.TodayIndex = 0;
+            screen.ClickNext();
+            yield return null;
+        }
+
         var idx = System.Array.IndexOf(args, "-screenshot");
         if (idx >= 0 && idx + 1 < args.Length)
         {
@@ -268,8 +303,10 @@ public class AppBootstrap : MonoBehaviour
               "表：`item_kind` 有 material／signboard 的中文名（现在＝" + matKind + "／" + signKind + "）");
         Check(matItem != null && CounterScreen.KindName(matItem.Def) == matKind,
               "界面：物品的类型名取数据（附魔石 → `item.kind_cn` ＝ " + matKind + "，代码里没有第二份名字表）");
-        Check(matItem != null && scr.TipText(matItem).Contains("类型 " + matKind),
-              "界面：物品详情卡正文里能看见「类型 " + matKind + "」");
+        Check(matItem != null && scr.TipText(matItem).Contains("类型")
+              && scr.TipText(matItem).Contains(matKind) && scr.TipText(matItem).Contains("<color="),
+              "界面：物品详情卡正文里能看见「类型 " + matKind + "」且带 `item_kind.color`（现在＝"
+              + (matItem == null ? "缺" : scr.TipText(matItem).Replace("\n", " ／ ")) + "）");
         Check(scr.SignboardLine(signItem).Contains(matKind) && !scr.SignboardLine(signItem).Contains("kind="),
               "界面：招牌详情卡的「收购 …」那行用 `item_kind.cn` 且**不带 `kind=` 字段名**（现在＝"
               + scr.SignboardLine(signItem) + "）");
@@ -1019,8 +1056,12 @@ public class AppBootstrap : MonoBehaviour
         Check(scr.PortraitVisible, "重新开张：客人上场，立绘出现");
         // **期望支持大类**（本人 2026-12-10）：`want_kind` 填 `item.kind` 的值
         if (!string.IsNullOrEmpty(st.WantKind))
-            Check(st.IsWanted(new ItemInstance { Def = Tables.Item(30004) }),
-                  $"期望按**大类**命中：`want_kind = {st.WantKind}` → 兽皮（material）就算他要的");
+        {
+            Game.Data.Item wish = null;
+            foreach (var d in Tables.Items.Values) if (d != null && d.Kind == st.WantKind) { wish = d; break; }
+            Check(wish != null && st.IsWanted(new ItemInstance { Def = wish }),
+                  $"期望按**大类**命中：`want_kind = {st.WantKind}` → {(wish == null ? "?" : wish.Name)}（{st.WantKind}）就算他要的");
+        }
         // **细类并进 tags**（本人 2026-12-10）：`antique` 现在写在物品的 tags 上，不再是单独的列
         Check(ItemRules.HasTag(Tables.Item(30003), "antique"),
               "细类合并进 tags：长明灯（宝物）带 `antique` 标签——原来那是 `item.sub_kind`");
@@ -1114,6 +1155,9 @@ public class AppBootstrap : MonoBehaviour
 
         // ★ 05 篇《界面 - 左墙的招牌位》《界面状态规则》：版面算式 · 挂上 · 同款拒收 · 替换 · Ctrl 取下 · 开业后当天不变
         SelfTestSignboardUi(scr, st, Check);
+
+        // ★ 2026-12-12 新口径：item_kind 12 行＋色、tag_color 删两行、阈值 0 买家、卖家到来台词
+        SelfTestNewCaliber(scr, st, Check);
 
         Debug.Log($"[自测] 结果：PASS {pass} · FAIL {fail}");
     }
@@ -1366,6 +1410,81 @@ public class AppBootstrap : MonoBehaviour
         var tipLines = tip.Split('\n');
         Check(tip.Contains("收购") && tip.Contains("魔法") && !tip.Contains("kind="),
               $"详情卡：写成「收购 魔法 · 每块招 1 位」这种中文（现在末行＝{tipLines[tipLines.Length - 1]}）");
+    }
+
+    /// <summary>
+    /// 2026-12-12 新口径的自测：`item_kind` 12 行（含 `color`）、`tag_color` 删 medicine／tool、
+    /// 详情卡类型/标签同时带色、阈值 0 的买家吸引客（柜里有就进池／没摆不进）、卖家到来台词。
+    /// </summary>
+    static void SelfTestNewCaliber(CounterScreen scr, DemoState st, System.Action<bool, string> Check)
+    {
+        // ① 类型字典：12 行、删了 product／certificate、每件物品的 kind 都在表里
+        var missing = new List<string>();
+        foreach (var it in Tables.Items.Values)
+            if (it != null && !string.IsNullOrEmpty(it.Kind) && !Tables.ItemKinds.ContainsKey(it.Kind)) missing.Add(it.Kind);
+        Check(Tables.ItemKinds.Count == 12 && !Tables.ItemKinds.ContainsKey("product")
+              && !Tables.ItemKinds.ContainsKey("certificate") && missing.Count == 0,
+              $"表：`item_kind` 12 行（删 product／certificate，加 equip／medicine／document），物品 kind 全在表里（缺 {missing.Count}）");
+        Check(Tables.Item(30001).Kind == "medicine" && Tables.Item(30008).Kind == "equip" && Tables.Item(30015).Kind == "equip",
+              "表：醒神药水 → medicine；长剑／皮甲 → equip（tags 未动）");
+        Check(!string.IsNullOrEmpty(Tables.ItemKinds["medicine"].Color) && !string.IsNullOrEmpty(Tables.ItemKinds["storage"].Color),
+              "表：`item_kind` 新增 `color` 列（药品 " + Tables.ItemKinds["medicine"].Color +
+              " · 储藏区 " + Tables.ItemKinds["storage"].Color + "）");
+
+        // ② 标签表：medicine／tool 已删（它们升成 kind 了）
+        Check(!Tables.TagColors.ContainsKey("medicine") && !Tables.TagColors.ContainsKey("tool") && Tables.TagColors.Count == 5,
+              $"表：`tag_color` 删掉 medicine／tool（现在 {Tables.TagColors.Count} 行：antique／relic／magic／weapon／armor）");
+
+        // ③ 详情卡：类型带 kind 色、标签带 tag 色，同时显示，且不留英文原值
+        var inst = st.Items.Find(i => i.Def != null && i.Def.Id == 30013);
+        if (inst == null) inst = st.Place(Zone.Floor, 0, 0, 30013);
+        scr.Refresh();
+        var tip = scr.TipText(inst);
+        Check(tip.Contains("<color=" + Tables.ItemKinds["treasure"].Color + ">宝物</color>")
+              && tip.Contains("<color=" + Tables.TagColorOf("magic").Color + ">魔法</color>")
+              && !tip.Contains("treasure") && !tip.Contains("magic"),
+              "详情卡：类型「宝物」＋标签「魔法」同时显示、各带表里的色，无英文原值（现在＝" + tip.Replace("\n", " ／ ") + "）");
+
+        // ④ 卖家到来台词：模板在 dialogue 表，类型名读 item_kind.cn／tag_color.cn
+        st.PlaceSignboard(0, 30016);                     // 挂材料招牌，让 61009 的话说得出来
+        var lines = scr.ArriveLines(Tables.Events[61009]);
+        Check(Tables.Dialogues.Count >= 3 && lines.Count == 2 && lines[0].Contains("你店里收")
+              && lines[0].Contains(Tables.ItemKinds["material"].Cn) && lines[1].Contains("兽皮"),
+              "台词：61009 开场＝「" + (lines.Count > 0 ? lines[0] : "空") + "」（类型名读表）");
+        var magicLines = scr.ArriveLines(Tables.Events[61010]);
+        Check(magicLines.Count > 0 && magicLines[0].Contains("你店里收")
+              && magicLines[0].Contains(Tables.TagColors["magic"].Cn),
+              "台词：魔法招牌那句＝「" + (magicLines.Count > 0 ? magicLines[0] : "空") + "」（tag_color.cn）");
+
+        // ⑤ 阈值 0 的买家：柜里有对应货就进池、没摆就不进
+        DemoState Fresh(int day)
+        {
+            var s = DemoState.CreateDemo();
+            s.Items.Clear();
+            s.Day = day;
+            return s;
+        }
+        var sWeapon = Fresh(4);
+        sWeapon.Place(Zone.Display, 0, 0, 30008);        // 长剑：equip ＋ weapon
+        sWeapon.BeginDay();
+        Check(sWeapon.Today.Exists(e => e.Id == 61026),
+              "阈值 0·武器：柜里摆长剑（weapon）→ 武器买家 61026 进池（不看展示值）");
+        var sMat = Fresh(4);
+        sMat.Place(Zone.Display, 0, 0, 30004);           // 兽皮：material
+        sMat.BeginDay();
+        Check(sMat.Today.Exists(e => e.Id == 61027),
+              "阈值 0·材料：柜里摆兽皮（kind=material）→ 材料买家 61027 进池");
+        var sMed = Fresh(4);
+        sMed.Place(Zone.Display, 0, 0, 30001);           // 醒神药水：medicine
+        sMed.BeginDay();
+        Check(sMed.Today.Exists(e => e.Id == 61028),
+              "阈值 0·药品：柜里摆醒神药水（kind=medicine）→ 药品买家 61028 进池");
+        var sEmpty = Fresh(4);
+        sEmpty.BeginDay();
+        Check(!sEmpty.Today.Exists(e => e.Id == 61026 || e.Id == 61027 || e.Id == 61028),
+              "阈值 0：空柜时三位都不来（总展示值档位＝0 拦住）");
+        Check(!sMat.Today.Exists(e => e.Id == 61026 || e.Id == 61028),
+              "阈值 0：柜里只有材料时，武器／药品买家都不进池（期望要对上）");
     }
 
     static Canvas BuildCanvas()    {

@@ -4,15 +4,17 @@ using Newtonsoft.Json;
 
 namespace Game.Data
 {
-    /// <summary>物品类型字典（item_kind）</summary>
+    /// <summary>物品类型字典（item.kind → 中文名 + 颜色）（item_kind）</summary>
     public class ItemKind
     {
-        /// <summary>编号（号段 33）</summary>
+        /// <summary>编号（号段 34）</summary>
         [JsonProperty("id")] public int Id;
-        /// <summary>类型英文名（与 item.kind 的取值一一对应，唯一）</summary>
+        /// <summary>类型英文名（与 item.kind 一一对应，唯一）</summary>
         [JsonProperty("kind")] public string Kind;
-        /// <summary>中文名（界面显示类型名读这一列）</summary>
+        /// <summary>中文名（详情卡的「类型 …」读这一列）</summary>
         [JsonProperty("cn")] public string Cn;
+        /// <summary>颜色（十六进制，详情卡上色用）</summary>
+        [JsonProperty("color")] public string Color;
         /// <summary>说明</summary>
         [JsonProperty("desc")] public string Desc;
     }
