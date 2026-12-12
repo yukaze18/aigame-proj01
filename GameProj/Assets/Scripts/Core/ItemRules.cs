@@ -254,6 +254,8 @@ namespace Game.Core
                     return Zone.Floor;                                     // 展示柜 → 玩家的货归位
                 case Zone.Trash:
                     return Zone.Floor;                                     // 垃圾桶 → 取回
+                case Zone.Signboard:
+                    return Zone.Floor;                                     // 招牌位 → 取下回店铺主物品栏（05 篇）
                 case Zone.Floor:
                     return lastOpenedContainer ?? Zone.Counter;            // 主物品栏 → 最近打开的容器，没有就上台面
                 default:

@@ -18,6 +18,7 @@ namespace Game.Core
                 case Zone.Floor: return "floor";
                 case Zone.Bag: return "bag";
                 case Zone.Trash: return "trash";
+                case Zone.Signboard: return "signboard";      // 05 篇：左墙招牌位（`ui_layout.signboard`）
                 default: return "display";
             }
         }
@@ -31,6 +32,7 @@ namespace Game.Core
                 case "floor": return Zone.Floor;
                 case "bag": return Zone.Bag;
                 case "trash": return Zone.Trash;
+                case "signboard": return Zone.Signboard;
                 default: return Zone.Display;
             }
         }
@@ -214,6 +216,8 @@ namespace Game.Core
 
         bool IsContainer(ItemInstance it) => ItemRules.IsContainer(it?.Def);
 
+        static bool IsSignboard(Item def) => def != null && def.Kind == "signboard";
+
         bool HasBoxContent(int parentId)
         {
             foreach (var i in _s.Items) if (i.Zone == Zone.Bag && i.Parent == parentId) return true;
@@ -231,6 +235,9 @@ namespace Game.Core
             if (it.Zone == to && (to != Zone.Bag || it.Parent == parentId)) return true;
 
             if (to == Zone.Trash) return true;                       // 任意区域 → 垃圾桶：丢弃（单向）
+            // **招牌位 ↔ 店铺主物品栏**（05 篇《招牌摆放规则》：取下回主物品栏）——招牌位按"位"算，不走格子占位
+            if (it.Zone == Zone.Signboard) return to == Zone.Floor;
+            if (to == Zone.Signboard) return it.Zone == Zone.Floor && IsSignboard(it.Def);
             if (it.Zone == Zone.Trash)                               // 垃圾桶 → 取回
                 return to == Zone.Floor || to == Zone.Display;
 
