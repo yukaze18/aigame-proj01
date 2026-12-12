@@ -194,6 +194,18 @@ public class AppBootstrap : MonoBehaviour
             yield return null;
         }
 
+        // 出"招牌详情卡上的中文类型名"示意图用：-stageSignboardTip（挂上材料招牌并弹出它的详情卡）
+        // 验收要求：详情卡上能看见中文类型名（不是列表里的色块）
+        if (System.Array.IndexOf(args, "-stageSignboardTip") >= 0)
+        {
+            input.enabled = false;                                  // 停掉悬停逻辑，详情卡才定得住
+            var s2 = screen.PlaceInMainInventory(30016);
+            if (s2 != null) { screen.BeginDrag(s2); screen.DropAt(screen.SignboardSlotScreen(0)); }
+            yield return null;
+            if (s2 != null) screen.ShowTipAt(s2, screen.SignboardSlotScreen(0));
+            yield return null;
+        }
+
         var idx = System.Array.IndexOf(args, "-screenshot");
         if (idx >= 0 && idx + 1 < args.Length)
         {
@@ -231,9 +243,45 @@ public class AppBootstrap : MonoBehaviour
             else { fail++; Debug.LogError("[自测] FAIL " + what); }
         }
 
+        // ⓪ 类型名读数据：`item_kind`（字典）→ `item.kind_cn`（导出列）→ 界面（本人 2026-12-12 定）
+        var missKind = new List<string>();
+        foreach (var it in Tables.Items.Values)
+            if (it == null || !Tables.ItemKinds.ContainsKey(it.Kind ?? "")) missKind.Add((it != null ? it.Id.ToString() : "?") + ":" + (it != null ? it.Kind : ""));
+        Check(missKind.Count == 0,
+              "表：`item_kind` 覆盖了 `item` 里出现的每个 kind（缺：" + (missKind.Count == 0 ? "无" : string.Join(",", missKind)) + "）");
+        var badCn = new List<string>();
+        foreach (var it in Tables.Items.Values)
+        {
+            var want = Tables.ItemKinds.TryGetValue(it.Kind ?? "", out var krow) ? krow.Cn : "";
+            if (it.KindCn != want) badCn.Add(it.Id + "（" + it.Kind + "：" + it.KindCn + " ≠ " + want + "）");
+        }
+        Check(badCn.Count == 0,
+              "表：每个 `item.kind_cn` 与它在 `item_kind.cn` 的字一致（导出侧按 kind 解析；不一致："
+              + (badCn.Count == 0 ? "无" : string.Join("；", badCn)) + "）");
+        var matKind = Tables.ItemKinds.TryGetValue("material", out var matRow) ? matRow.Cn : "";
+        var signKind = Tables.ItemKinds.TryGetValue("signboard", out var signRow) ? signRow.Cn : "";
+        var matItem = st.Items.Find(i => i.Def != null && i.Def.Id == 30009);      // 附魔石 = material
+        var signItem = Tables.Item(30016);                                         // 收购招牌·材料
+        Check(!string.IsNullOrEmpty(matKind) && !string.IsNullOrEmpty(signKind),
+              "表：`item_kind` 有 material／signboard 的中文名（现在＝" + matKind + "／" + signKind + "）");
+        Check(matItem != null && CounterScreen.KindName(matItem.Def) == matKind,
+              "界面：物品的类型名取数据（附魔石 → `item.kind_cn` ＝ " + matKind + "，代码里没有第二份名字表）");
+        Check(matItem != null && scr.TipText(matItem).Contains("类型 " + matKind),
+              "界面：物品详情卡正文里能看见「类型 " + matKind + "」");
+        Check(scr.SignboardLine(signItem).Contains("kind=" + matKind),
+              "界面：招牌详情卡的「收购 …」那行用 `item_kind.cn`（kind=" + matKind + "）");
+        // 详情卡去重：类型只留「类型 〈中文〉」一行；标签走 tag_color.cn；正文不留英文原始值（本人 2026-12-12）
+        Check(ItemRules.TagsOf(signItem) == "",
+              "详情卡：招牌卡不再重复原始 [signboard]（类型只留「类型 " + signKind + "」一行，现在标签＝"
+              + (ItemRules.TagsOf(signItem) == "" ? "空" : ItemRules.TagsOf(signItem)) + "）");
+        Check(matItem != null && ItemRules.TagsOf(matItem.Def) == "[魔法]",
+              "详情卡：标签读 `tag_color.cn`（附魔石 → " + (matItem != null ? ItemRules.TagsOf(matItem.Def) : "?") + "）");
+        Check(matItem != null && !scr.TipText(matItem).Contains("weapon") && !scr.TipText(matItem).Contains("magic")
+              && !scr.TipText(matItem).Contains("material"),
+              "详情卡：正文里没有英文原始值（weapon／magic／material 都不出现）");
+
         // ① 开业／结束营业两道闸门
-        Check(scr.ModeNow == CounterScreen.Mode.Closed, "开门前：面板「未开业」");
-        Check(scr.LeftTextNow == "", "开门前：当前客人**不显示**（事件还没开抽，本人 2026-12-09）");
+        Check(scr.ModeNow == CounterScreen.Mode.Closed, "开门前：面板「未开业」");        Check(scr.LeftTextNow == "", "开门前：当前客人**不显示**（事件还没开抽，本人 2026-12-09）");
         Check(!scr.PortraitVisible, "开业前：客人不在场（立绘不显示）");
         Check(scr.NpcShelfCount == 0, "开业前：NPC 物品柜台是空的");
         scr.ClickShop();

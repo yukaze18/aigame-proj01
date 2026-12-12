@@ -10,6 +10,7 @@
   GameProj/DataTables/_列元数据.json                   所有表的列（字段名／中文名／类型／主键）——给工具与排查用
 
 格式错了就**报错退出**（写清 sheet / 行 / 列），不许静默跳过。
+数据列里有**公式列**（如 `item.kind_cn`）的：表里保留公式，导出时按 `FORMULA_LOOKUPS` 查回真值。
 用法：`python Tools/export-tables.py`　**（或直接双击 `GameProj/DataTables/导表.bat`）**
 """
 import json
@@ -33,6 +34,17 @@ META = os.path.join(TABLE_DIR, "_列元数据.json")             # 列元数据�
 
 HEADER_ROWS = 5
 KEY_MARKS = {"*": 1, "**": 2, "***": 3}
+
+# ★ **公式列的导出侧解析**（本人 2026-12-12 定）。表 → {本表列: (来源表, 键列, 取值列)}。
+#   为什么需要：本导出器用 `load_workbook(..., data_only=True)` 读表，读的是 Excel **缓存值**；
+#   而 `item.kind_cn` 在表里是公式（`=IFERROR(VLOOKUP($D6,item_kind!$B:$C,2,FALSE),"")`），
+#   这些 xlsx 又是脚本写的、**从没被 Excel 打开保存过** → 缓存值是空的，公式列会读成 None。
+#   处理办法（**不手填死值**，那会把"改 kind 中文不跟着变"的坑埋回去）：
+#     · xlsx 里**继续保留公式**——人改 `kind` 时中文自动跟着变；
+#     · 导出时按 `kind` 去 `item_kind.cn` 查一次，json／cs 拿到中文。
+FORMULA_LOOKUPS = {
+    "item": {"kind_cn": ("item_kind", "kind", "cn")},
+}
 TYPE_RE = re.compile(r"^(int|float|string|bool|array)(<(?P<elem>int|float|string)>)?$")
 CS_TYPE = {"int": "int", "float": "float", "string": "string", "bool": "bool"}
 
@@ -188,6 +200,37 @@ def write_poco(name, cn_name, cols):
     return path
 
 
+def resolve_formula_columns(sheets):
+    """把 `FORMULA_LOOKUPS` 里的公式列按行查回真值（xlsx 里仍是公式，导出结果拿到中文）。"""
+    for tname, rules in FORMULA_LOOKUPS.items():
+        if tname not in sheets:
+            continue
+        for col_field, src in rules.items():
+            src_name, key_field, val_field = src
+            if src_name not in sheets:
+                raise SystemExit("✗ %s.%s 要查 %s，但表 %s 不存在（先建 %s.xlsx）"
+                                 % (tname, col_field, src_name, src_name, src_name))
+            index = {}
+            for row in sheets[src_name]["rows"]:
+                k = str(row.get(key_field) or "").strip()
+                if k:
+                    index[k] = row.get(val_field)
+            resolved, miss = 0, []
+            for row in sheets[tname]["rows"]:
+                k = str(row.get(key_field) or "").strip()
+                hit = index.get(k)
+                if hit is None:
+                    miss.append(k or "(空)")
+                    row[col_field] = ""
+                else:
+                    row[col_field] = hit
+                    resolved += 1
+            print("  ↳ 公式列 %s.%s：按 %s 查 %s.%s → 解出 %d 行%s"
+                  % (tname, col_field, key_field, src_name, val_field, resolved,
+                     "" if not miss else "；**%d 行没查到**（%s）——补 %s 表的行"
+                     % (len(miss), ",".join(sorted(set(miss))), src_name)))
+
+
 def main():
     if not os.path.isdir(TABLE_DIR):
         raise SystemExit("✗ 找不到表目录 %s（先跑 Tools/init-tables-xlsx.py）" % TABLE_DIR)
@@ -196,6 +239,7 @@ def main():
     print("读表：%s（**一个表一个 xlsx**）" % os.path.relpath(TABLE_DIR, ROOT))
     files = sorted(f for f in os.listdir(TABLE_DIR)
                    if f.endswith(".xlsx") and not f.startswith("~$") and f != CATALOG_NAME)
+    sheets = {}
     for fname in files:
         path = os.path.join(TABLE_DIR, fname)
         stem = fname[:-5]
@@ -204,6 +248,13 @@ def main():
         if sheet != stem:
             fail(stem, 1, 1, "文件叫 %s.xlsx，但里面的 sheet 叫 %r——两者要一致" % (stem, sheet))
         name, cn_name, cols, rows = read_sheet(wb[sheet])
+        sheets[name] = {"cn": cn_name, "cols": cols, "rows": rows}
+
+    # ★ 先查完公式列再落盘（见文件头 FORMULA_LOOKUPS 的说明：表里是公式，导出侧解析）
+    resolve_formula_columns(sheets)
+
+    for name, t in sheets.items():
+        cn_name, cols, rows = t["cn"], t["cols"], t["rows"]
         with open(os.path.join(OUT_DATA, name + ".json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump({"rows": rows}, f, ensure_ascii=False, indent=2)
             f.write("\n")

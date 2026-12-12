@@ -19,6 +19,16 @@ namespace Game.Data
         public static TagColor TagColorOf(string tag)
             => !string.IsNullOrEmpty(tag) && TagColors.TryGetValue(tag, out var v) ? v : null;
 
+        /// <summary>item_kind：物品类型字典（`kind` → 中文名／说明）。**界面显示类型名只读这里，代码里不再写死**</summary>
+        public static readonly Dictionary<string, ItemKind> ItemKinds = new Dictionary<string, ItemKind>();
+
+        /// <summary>类型的中文名（读 `item_kind.cn`；没登记就退回原值，方便一眼看出是哪张表缺行）。</summary>
+        public static string KindCnOf(string kind)
+        {
+            if (string.IsNullOrEmpty(kind)) return "";
+            return ItemKinds.TryGetValue(kind, out var v) && !string.IsNullOrEmpty(v.Cn) ? v.Cn : kind;
+        }
+
         /// <summary>level：**店铺等级**（一行一个等级；`day_from` 决定从第几天起生效）——2026-12-10 替代逐天的 `day` 表</summary>
         public static readonly List<Level> Levels = new List<Level>();
         /// <summary>global：全局参数（key → value 字符串；房租的起点／递增比例／周期都在这）</summary>
@@ -99,12 +109,14 @@ namespace Game.Data
             Levels.Sort((a, b) => a.DayFrom.CompareTo(b.DayFrom));
             foreach (var r in TableLoader.Load<GlobalTable>("global").rows) Globals[r.Id] = r.Value;
             foreach (var r in TableLoader.Load<TagColorTable>("tag_color").rows) TagColors[r.Id] = r;
+            foreach (var r in TableLoader.Load<ItemKindTable>("item_kind").rows) ItemKinds[r.Kind] = r;
             foreach (var r in TableLoader.Load<UiThemeTable>("ui_theme").rows) Theme[r.Key] = r;
             foreach (var r in TableLoader.Load<UiLayoutTable>("ui_layout").rows) Layout[r.Key] = r;
             foreach (var r in TableLoader.Load<UiTextTable>("ui_text").rows) Text[r.Key] = r.Text;
 
             UnityEngine.Debug.Log($"[Tables] 载入完成：物品 {Items.Count} · 品质 {Qualities.Count} · 人物 {Npcs.Count} · " +
                                   $"事件 {Events.Count} · 等级 {Levels.Count} · 全局 {Globals.Count} · 标签色 {TagColors.Count} · " +
+                                  $"类型字典 {ItemKinds.Count} · " +
                                   $"使用配置 {ItemEffects.Count} · 主题 {Theme.Count} · 版式 {Layout.Count} · 文案 {Text.Count}");
         }
 

@@ -2796,6 +2796,10 @@ namespace Game.UI
             sb.Append(it.Name).Append("   ").Append(it.Shape.W).Append('×').Append(it.Shape.H).Append('\n');
             var tags = ItemRules.TagsOf(it.Def);
             if (tags.Length > 0) sb.Append(tags).Append('\n');
+            // 类型名：**读数据**（`item.kind_cn` ← `item_kind.cn`），台面与详情卡的显示都走这里（本人 2026-12-12）
+            var kindCn = KindName(it.Def);
+            if (!string.IsNullOrEmpty(kindCn))
+                sb.Append(Tables.T("lbl_kind", "类型")).Append(' ').Append(kindCn).Append('\n');
             sb.Append(Tables.T("lbl_price_base", "基础价格")).Append(' ').Append(it.Def.PriceBase).Append('\n');
             foreach (var e in Tables.EffectsOf(it.Def.Id))
                 sb.Append(UseLine(e)).Append('\n');
@@ -2823,7 +2827,7 @@ namespace Game.UI
         {
             var t = e.UseKind == "open" ? "打开" : e.UseKind == "use" ? "使用" : e.UseKind == "equip" ? "装备"
                   : e.UseKind == "enchant" ? "附魔" : e.UseKind == "place" ? "摆放" : e.UseKind == "hold" ? "持有" : e.UseKind;
-            var obj = string.IsNullOrEmpty(e.TargetKind) || e.TargetKind == "none" ? "" : "（对象：" + e.TargetKind + "）";
+            var obj = string.IsNullOrEmpty(e.TargetKind) || e.TargetKind == "none" ? "" : "（对象：" + TagCnOf(e.TargetKind) + "）";
             var cost = ItemRules.CostOf(e);
             // **不带 `desc`**：那一列是写给人和策划看的（表结构里写明"不参与判定"），不该出现在玩家卡片上
             return "· " + t + obj + (cost > 0 ? "  消耗 " + cost : "");
@@ -2850,7 +2854,7 @@ namespace Game.UI
                     if (val.Length == 0) continue;
                     if (key == "kind")
                         foreach (var k in val.Split(new[] { ',', '，' }, System.StringSplitOptions.RemoveEmptyEntries))
-                            parts.Add("kind=" + KindCn(k.Trim()));
+                            parts.Add("kind=" + Tables.KindCnOf(k.Trim()));
                     else if (key == "tags")
                         foreach (var t in val.Split(new[] { ',', '，' }, System.StringSplitOptions.RemoveEmptyEntries))
                             parts.Add("tags=" + TagCn(t.Trim()));
@@ -2864,33 +2868,24 @@ namespace Game.UI
         }
 
         /// <summary>标签的中文名（读 `tag_color`；没登记就用原值）。</summary>
-        public string TagCn(string tag)
+        public string TagCn(string tag) => TagCnOf(tag);
+
+        /// <summary>同上，静态版：详情卡的「对象：武器」也走它（**卡片上不留英文原始值**，本人 2026-12-12）。</summary>
+        public static string TagCnOf(string tag)
         {
-            TagColorOf(tag, out var cn);
-            return string.IsNullOrEmpty(cn) ? tag : cn;
+            var row = Tables.TagColorOf(tag);
+            return row != null && !string.IsNullOrEmpty(row.Cn) ? row.Cn : tag;
         }
 
         /// <summary>
-        /// 物品大类（`item.kind`）的中文名：`tag_color` 只登记标签，kind 在界面层补一张名字表
-        /// （05 篇只要求"用 cn 名"，没说这些名字表在哪张表里；add 了 ui_text 的键就优先用它）。
+        /// 物品类型的中文名：**读数据**——`item.kind_cn`（导出时由 `item_kind` 按 `kind` 解析，
+        /// 见 `Tools/export-tables.py` 的 `FORMULA_LOOKUPS`）；这一列为空再退回 `item_kind.cn`。
+        /// **代码里不再写一份 switch**（原来那份连带 `ui_text` 的 `kind_*` fallback，2026-12-12 删）。
         /// </summary>
-        public static string KindCn(string kind)
+        public static string KindName(Item def)
         {
-            switch (kind)
-            {
-                case "material": return Tables.T("kind_material", "材料");
-                case "product": return Tables.T("kind_product", "成品");
-                case "treasure": return Tables.T("kind_treasure", "宝物");
-                case "tool": return Tables.T("kind_tool", "工具");
-                case "signboard": return Tables.T("kind_signboard", "招牌");
-                case "display": return Tables.T("kind_display", "展示品");
-                case "station": return Tables.T("kind_station", "功能台");
-                case "certificate": return Tables.T("kind_certificate", "凭证");
-                case "recipe_book": return Tables.T("kind_recipe_book", "配方书");
-                case "bag": return Tables.T("kind_bag", "背包");
-                case "storage": return Tables.T("kind_storage", "储藏区");
-                default: return kind;
-            }
+            if (def == null) return "";
+            return string.IsNullOrEmpty(def.KindCn) ? Tables.KindCnOf(def.Kind) : def.KindCn;
         }
 
         void MoveTip(Vector2 screen)

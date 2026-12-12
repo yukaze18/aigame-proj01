@@ -18,16 +18,31 @@ namespace Game.Core
         public static bool HasTag(Item def, string tag)
             => def?.Tags != null && def.Tags.Contains(tag);
 
-        /// <summary>详情卡上的方括号标签（kind / sub_kind / tags 合成，可重叠多类）。</summary>
+        /// <summary>
+        /// 详情卡上的方括号标签——**只出 `tags`**：类型另有「类型 〈中文〉」一行，不再把 `kind` 塞进来重复一遍
+        /// （本人 2026-12-12：原来 `[signboard]` 与「类型 招牌」是同一件事写两遍）。
+        /// 名字读 `tag_color.cn`（`[magic]` → `[魔法]`）；没登记的标签按原值保留，
+        /// 但**没登记又正好是个 `item.kind` 的跳过**——卡片上不留英文原始值。
+        /// </summary>
         public static string TagsOf(Item def)
         {
-            if (def == null) return "";
-            var list = new List<string>();
-            void Add(string s) { if (!string.IsNullOrEmpty(s) && !list.Contains(s)) list.Add(s); }
-            if (def.Tags != null) foreach (var t in def.Tags) Add(t);
-            Add(def.Kind);
+            if (def?.Tags == null) return "";
             var sb = new System.Text.StringBuilder();
-            foreach (var t in list) sb.Append('[').Append(t).Append("] ");
+            var seen = new List<string>();
+            foreach (var t in def.Tags)
+            {
+                if (string.IsNullOrEmpty(t) || seen.Contains(t)) continue;
+                seen.Add(t);
+                if (t == def.Kind) continue;                                     // 类型已单独一行
+                var row = Tables.TagColorOf(t);
+                if (row != null && !string.IsNullOrEmpty(row.Cn))
+                {
+                    sb.Append('[').Append(row.Cn).Append("] ");
+                    continue;
+                }
+                if (Tables.ItemKinds.ContainsKey(t)) continue;                    // 是个 kind 却没登记中文 → 宁可不显示
+                sb.Append('[').Append(t).Append("] ");                            // 没登记的标签保留原值
+            }
             return sb.ToString().TrimEnd();
         }
 

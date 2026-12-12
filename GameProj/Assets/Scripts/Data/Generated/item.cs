@@ -59,6 +59,8 @@ namespace Game.Data
         [JsonProperty("is_container")] public bool IsContainer;
         /// <summary>拒收清单：命中即拒（优先于 accept_kind）；可写 kind/tags/container_kind</summary>
         [JsonProperty("reject_kind")] public List<string> RejectKind;
+        /// <summary>中文类型名（**导出列**：由本行 `kind` 查 `item_kind.cn`——表里是公式，改 kind 中文自动跟着变，**别手填死值**）</summary>
+        [JsonProperty("kind_cn")] public string KindCn;
     }
 
     public class ItemTable { public List<Item> rows; }

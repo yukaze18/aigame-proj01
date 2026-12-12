@@ -486,6 +486,14 @@
           "type": "array",
           "elem": null,
           "key": 1
+        },
+        {
+          "col": 26,
+          "field": "kind_cn",
+          "cn": "中文类型名（**导出列**：由本行 `kind` 查 `item_kind.cn`——表里是公式，改 kind 中文自动跟着变，**别手填死值**）",
+          "type": "string",
+          "elem": null,
+          "key": 0
         }
       ],
       "rows": 17
@@ -575,6 +583,44 @@
         }
       ],
       "rows": 10
+    },
+    "item_kind": {
+      "cn": "物品类型字典",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "编号（号段 33）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "kind",
+          "cn": "类型英文名（与 item.kind 的取值一一对应，唯一）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "cn",
+          "cn": "中文名（界面显示类型名读这一列）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 11
     },
     "level": {
       "cn": "店铺等级表",

@@ -32,7 +32,8 @@
       "accept_kind": [],
       "charge_max": 0,
       "is_container": false,
-      "reject_kind": []
+      "reject_kind": [],
+      "kind_cn": "成品"
     },
     {
       "id": 30002,
@@ -67,7 +68,8 @@
       "accept_kind": [],
       "charge_max": 0,
       "is_container": false,
-      "reject_kind": []
+      "reject_kind": [],
+      "kind_cn": "工具"
     },
     {
       "id": 30003,
@@ -104,7 +106,8 @@
       "accept_kind": [],
       "charge_max": 0,
       "is_container": false,
-      "reject_kind": []
+      "reject_kind": [],
+      "kind_cn": "宝物"
     },
     {
       "id": 30004,
@@ -136,7 +139,8 @@
       "accept_kind": [],
       "charge_max": 0,
       "is_container": false,
-      "reject_kind": []
+      "reject_kind": [],
+      "kind_cn": "材料"
     },
     {
       "id": 30005,
@@ -168,7 +172,8 @@
       "accept_kind": [],
       "charge_max": 0,
       "is_container": false,
-      "reject_kind": []
+      "reject_kind": [],
+      "kind_cn": "材料"
     },
     {
       "id": 30006,
@@ -204,7 +209,8 @@
       "accept_kind": [],
       "charge_max": 0,
       "is_container": false,
-      "reject_kind": []
+      "reject_kind": [],
+      "kind_cn": "宝物"
     },
     {
       "id": 30007,
@@ -238,7 +244,8 @@
       "is_container": true,
       "reject_kind": [
         "storage"
-      ]
+      ],
+      "kind_cn": "背包"
     },
     {
       "id": 30008,
@@ -272,7 +279,8 @@
       "accept_kind": [],
       "charge_max": 0,
       "is_container": false,
-      "reject_kind": []
+      "reject_kind": [],
+      "kind_cn": "成品"
     },
     {
       "id": 30009,
@@ -306,7 +314,8 @@
       "accept_kind": [],
       "charge_max": 5,
       "is_container": false,
-      "reject_kind": []
+      "reject_kind": [],
+      "kind_cn": "材料"
     },
     {
       "id": 30010,
@@ -342,7 +351,8 @@
       "is_container": true,
       "reject_kind": [
         "storage"
-      ]
+      ],
+      "kind_cn": "背包"
     },
     {
       "id": 30011,
@@ -374,7 +384,8 @@
       ],
       "charge_max": 0,
       "is_container": true,
-      "reject_kind": []
+      "reject_kind": [],
+      "kind_cn": "储藏区"
     },
     {
       "id": 30012,
@@ -408,7 +419,8 @@
       "accept_kind": [],
       "charge_max": 0,
       "is_container": false,
-      "reject_kind": []
+      "reject_kind": [],
+      "kind_cn": "宝物"
     },
     {
       "id": 30013,
@@ -443,7 +455,8 @@
       "accept_kind": [],
       "charge_max": 0,
       "is_container": false,
-      "reject_kind": []
+      "reject_kind": [],
+      "kind_cn": "宝物"
     },
     {
       "id": 30014,
@@ -475,7 +488,8 @@
       "accept_kind": [],
       "charge_max": 0,
       "is_container": false,
-      "reject_kind": []
+      "reject_kind": [],
+      "kind_cn": "材料"
     },
     {
       "id": 30015,
@@ -509,7 +523,8 @@
       "accept_kind": [],
       "charge_max": 0,
       "is_container": false,
-      "reject_kind": []
+      "reject_kind": [],
+      "kind_cn": "成品"
     },
     {
       "id": 30016,
@@ -540,7 +555,8 @@
       "accept_kind": [],
       "charge_max": 0,
       "is_container": false,
-      "reject_kind": []
+      "reject_kind": [],
+      "kind_cn": "招牌"
     },
     {
       "id": 30017,
@@ -571,7 +587,8 @@
       "accept_kind": [],
       "charge_max": 0,
       "is_container": false,
-      "reject_kind": []
+      "reject_kind": [],
+      "kind_cn": "招牌"
     }
   ]
 }
