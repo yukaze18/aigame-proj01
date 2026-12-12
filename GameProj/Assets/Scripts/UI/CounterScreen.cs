@@ -641,6 +641,33 @@ namespace Game.UI
             return true;
         }
 
+        /// <summary>
+        /// **Shift＋单击 ＝ 送到展示柜**（02 篇《快捷移动规则》的修饰键转移；本人 2026-12-12 要求恢复）。
+        /// 与 Alt（固定去处）、Ctrl（按当前位置流转）并列的第三条快捷边；放不下就弹回并说明。
+        /// </summary>
+        public bool ShiftToDisplay(ItemInstance it)
+        {
+            if (it == null) return false;
+            if (it.Zone == Zone.Display) { LastDropReason = Tables.T("toast_in_display", "已经在展示柜里"); return false; }
+            if (!_map.Allowed(it, Zone.Display))
+            {
+                LastDropReason = _map.LastReason ?? Tables.T("toast_cant_display", "这件放不进展示柜");
+                Refresh();
+                return false;
+            }
+            if (!_map.FindSpot(Zone.Display, it.Col, it.Row, it.W, it.H, it, out var c, out var r))
+            {
+                LastDropReason = Tables.T("toast_display_full", "展示柜放不下");
+                Refresh();
+                return false;
+            }
+            MoveItem(it, Zone.Display, c, r);
+            LastDropReason = null;
+            Refresh();
+            Debug.Log($"[柜台] Shift＋单击：{it.Name} → 展示柜 {c},{r}");
+            return true;
+        }
+
         /// <summary>按下/松开的即时反馈（描边）——让"按到了"马上看得见。</summary>
         readonly Dictionary<int, Color> _pressedTint = new Dictionary<int, Color>();
 

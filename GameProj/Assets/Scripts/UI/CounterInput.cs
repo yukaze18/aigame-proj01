@@ -131,6 +131,13 @@ namespace Game.UI
                     _pressed = null; _holding = false;
                     return;
                 }
+                var shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+                if (hit != null && shift)
+                {
+                    _screen.ShiftToDisplay(hit);            // Shift＋左键：送到展示柜（02 篇《快捷移动规则》）
+                    _pressed = null; _holding = false;
+                    return;
+                }
 
                 if (hit == null)
                 {

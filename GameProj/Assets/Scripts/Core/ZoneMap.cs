@@ -239,14 +239,19 @@ namespace Game.Core
             // 这里只管"谁能上墙、下了墙去哪"这两条边。
             if (it.Zone == Zone.Signboard)
             {
-                if (to != Zone.Floor) { LastReason = "招牌位上的招牌只能取回主物品栏"; return false; }
-                return true;
+                // 本人 2026-12-12：招牌位 ↔ **所有能放物品的场景区域**双向可放（仍只有挂在招牌位才生效）
+                if (to == Zone.Floor || to == Zone.Counter || to == Zone.Npc || to == Zone.Display || to == Zone.Signboard)
+                    return true;
+                LastReason = "招牌只能放到能放物品的区域";
+                return false;
             }
             if (to == Zone.Signboard)
             {
-                if (it.Zone != Zone.Floor) { LastReason = "招牌只从店铺主物品栏挂上来"; return false; }
                 if (!IsSignboard(it.Def)) { LastReason = Tables.T("toast_sign_only", "招牌位只挂收购招牌"); return false; }
-                return true;
+                if (it.Zone == Zone.Floor || it.Zone == Zone.Counter || it.Zone == Zone.Npc ||
+                    it.Zone == Zone.Display || it.Zone == Zone.Signboard) return true;
+                LastReason = "招牌只能从能放物品的区域挂上来";
+                return false;
             }
             if (it.Zone == Zone.Trash)                               // 垃圾桶 → 取回
                 return to == Zone.Floor || to == Zone.Display;
@@ -260,8 +265,11 @@ namespace Game.Core
                 return true;
             }
             if (it.Zone == Zone.Bag) return to == Zone.Floor || to == Zone.Display;
-            if (to == Zone.Display) return it.Zone == Zone.Floor || it.Zone == Zone.Counter || IsContainer(it);
-            if (it.Zone == Zone.Display) return to == Zone.Floor || to == Zone.Counter || IsContainer(it);
+            if (to == Zone.Display)
+                return it.Zone == Zone.Floor || it.Zone == Zone.Counter || it.Zone == Zone.Npc ||
+                       it.Zone == Zone.Signboard || IsContainer(it);
+            if (it.Zone == Zone.Display)
+                return to == Zone.Floor || to == Zone.Counter || to == Zone.Npc || to == Zone.Signboard || IsContainer(it);
             if (it.Zone == Zone.Counter) return to == it.Origin;
             if (to == Zone.Counter)
                 return it.Tag != "买走" && !(IsContainer(it) && HasBoxContent(it.Id));   // 装了东西的容器不上台面

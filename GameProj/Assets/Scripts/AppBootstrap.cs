@@ -243,6 +243,22 @@ public class AppBootstrap : MonoBehaviour
             yield return null;
         }
 
+        // 截图：① 从交易柜台拖招牌上墙（-stageCounterBoard）；② Shift＋单击把货送上展示柜（-stageShift）
+        if (System.Array.IndexOf(args, "-stageCounterBoard") >= 0)
+        {
+            var bc = state.Place(Zone.Counter, 0, 0, 30016);
+            screen.Refresh();
+            screen.BeginDrag(bc);
+            screen.DropAt(screen.CellScreenPoint(Zone.Signboard, 0, 0));
+            yield return null;
+        }
+        if (System.Array.IndexOf(args, "-stageShift") >= 0)
+        {
+            var sh = state.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30008);   // 长剑
+            if (sh != null) screen.ShiftToDisplay(sh);
+            yield return null;
+        }
+
         var idx = System.Array.IndexOf(args, "-screenshot");
         if (idx >= 0 && idx + 1 < args.Length)
         {
@@ -1159,6 +1175,9 @@ public class AppBootstrap : MonoBehaviour
         // ★ 2026-12-12 新口径：item_kind 12 行＋色、tag_color 删两行、阈值 0 买家、卖家到来台词
         SelfTestNewCaliber(scr, st, Check);
 
+        // ★ 2026-12-12：Shift＋单击 → 展示柜；招牌位 ↔ 所有能放物品的区域
+        SelfTestShiftAndSignboardMoves(scr, st, Check);
+
         Debug.Log($"[自测] 结果：PASS {pass} · FAIL {fail}");
     }
 
@@ -1485,6 +1504,62 @@ public class AppBootstrap : MonoBehaviour
               "阈值 0：空柜时三位都不来（总展示值档位＝0 拦住）");
         Check(!sMat.Today.Exists(e => e.Id == 61026 || e.Id == 61028),
               "阈值 0：柜里只有材料时，武器／药品买家都不进池（期望要对上）");
+    }
+
+    /// <summary>
+    /// 2026-12-12 的两条验收：① `Shift＋单击` ＝ 送到展示柜（任意区域都能送）；② 招牌位 ↔ 所有能放物品的区域双向可放，
+    /// 但**只有挂在招牌位才算数**（丢在台面/主物品栏时卖家池读不到它）。
+    /// </summary>
+    static void SelfTestShiftAndSignboardMoves(CounterScreen scr, DemoState st, System.Action<bool, string> Check)
+    {
+        // 先清空招牌位（前面那一段可能已经挂着东西），免得"同款只挂一块"挡住本段的搬动
+        st.Items.RemoveAll(i => i.Zone == Zone.Signboard);
+        scr.Refresh();
+        // ① Shift＋单击：主物品栏里的货 → 展示柜
+        var thing = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Kind != "signboard"
+                                       && i.Def.Kind != "bag" && i.Def.Kind != "storage");
+        if (thing != null)
+        {
+            var id = thing.Id;
+            var ok = scr.ShiftToDisplay(thing);
+            Check(ok && thing.Zone == Zone.Display && st.Items.Find(x => x.Id == id && x.Zone == Zone.Floor) == null,
+                  $"Shift＋单击：主物品栏的 {thing.Name} 落到展示柜（现在 Zone={thing.Zone}，主物品栏里已消失）");
+        }
+        // ② 不在展示柜里的货也一样：交易柜台上的东西 Shift＋单击 → 展示柜
+        var onCounter = st.Place(Zone.Counter, 20, 3, 30014);      // 空瓶 1×1
+        scr.Refresh();
+        var ok2 = scr.ShiftToDisplay(onCounter);
+        Check(ok2 && onCounter.Zone == Zone.Display,
+              "Shift＋单击：商品从交易柜台也能直接送进展示柜（不只从主物品栏）");
+
+        // ③ 招牌从**交易柜台**拖上招牌位 → 挂上
+        var boardC = st.Place(Zone.Counter, 0, 0, 30016);
+        scr.Refresh();
+        scr.BeginDrag(boardC);
+        scr.DropAt(scr.CellScreenPoint(Zone.Signboard, 0, 0));
+        Check(boardC.Zone == Zone.Signboard && st.Signboards().Exists(x => x.Id == boardC.Id),
+              "招牌：从**交易柜台**拖到招牌位 → 挂上（原来只许从主物品栏上来）");
+
+        // ④ 从招牌位拖回交易柜台 → 成功，而且该招牌**不再参与抽取**
+        scr.BeginDrag(boardC);
+        scr.DropAt(scr.CellScreenPoint(Zone.Counter, 2, 0));
+        Check(boardC.Zone == Zone.Counter, "招牌：从招牌位拖回**交易柜台** → 成功");
+        var stPool = DemoState.CreateDemo();
+        stPool.Items.Clear();
+        stPool.Day = 4;
+        stPool.Place(Zone.Counter, 0, 0, 30016);                    // 招牌丢在台面上，不在招牌位
+        stPool.BeginDay();
+        var selled = 0;
+        foreach (var e in stPool.Today)
+            if (e.Source == "feature" && (e.TradeKind == "sell" || e.TradeKind == "both")) selled++;
+        Check(selled == 0, $"招牌丢在交易柜台上时卖家池读不到它（今天卖家客 {selled} 位）——只有挂在招牌位才生效");
+
+        // ⑤ 从展示柜拖上招牌位也成立
+        var boardD = st.Place(Zone.Display, 4, 4, 30017);
+        scr.Refresh();
+        scr.BeginDrag(boardD);
+        scr.DropAt(scr.CellScreenPoint(Zone.Signboard, 2, 0));
+        Check(boardD.Zone == Zone.Signboard, "招牌：从**展示柜**拖到招牌位也挂得上（双向可放）");
     }
 
     static Canvas BuildCanvas()    {
