@@ -45,7 +45,7 @@
     {
       "id": 21006,
       "name": "商会干事",
-      "en_name": "Guild Clerk",
+      "en_name": "guild_clerk",
       "art": "",
       "art_variants": [],
       "desc": "本街商会的干事：每周日上门收管理费；首日先来提醒一次。没有立绘，用剪影占位。"
