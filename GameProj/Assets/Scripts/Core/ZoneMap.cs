@@ -5,7 +5,7 @@ namespace Game.Core
 {
     public static class Zones
     {
-        public static readonly Zone[] All = { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor, Zone.Trash };
+        public static readonly Zone[] All = { Zone.Display, Zone.Signboard, Zone.Npc, Zone.Counter, Zone.Floor, Zone.Trash };
         /// <summary>容器内网格不在 `Zones.All` 里：它由"哪件容器开着"决定（02 篇：**按容器分开**）。</summary>
         public static readonly Zone[] AllWithBag = { Zone.Display, Zone.Npc, Zone.Counter, Zone.Floor, Zone.Trash, Zone.Bag };
 
@@ -235,9 +235,19 @@ namespace Game.Core
             if (it.Zone == to && (to != Zone.Bag || it.Parent == parentId)) return true;
 
             if (to == Zone.Trash) return true;                       // 任意区域 → 垃圾桶：丢弃（单向）
-            // **招牌位 ↔ 店铺主物品栏**（05 篇《招牌摆放规则》：取下回主物品栏）——招牌位按"位"算，不走格子占位
-            if (it.Zone == Zone.Signboard) return to == Zone.Floor;
-            if (to == Zone.Signboard) return it.Zone == Zone.Floor && IsSignboard(it.Def);
+            // **招牌位 ↔ 店铺主物品栏**（05 篇《招牌摆放规则》）：招牌位现在是 4×2 的普通格子区，占位走通用逻辑；
+            // 这里只管"谁能上墙、下了墙去哪"这两条边。
+            if (it.Zone == Zone.Signboard)
+            {
+                if (to != Zone.Floor) { LastReason = "招牌位上的招牌只能取回主物品栏"; return false; }
+                return true;
+            }
+            if (to == Zone.Signboard)
+            {
+                if (it.Zone != Zone.Floor) { LastReason = "招牌只从店铺主物品栏挂上来"; return false; }
+                if (!IsSignboard(it.Def)) { LastReason = Tables.T("toast_sign_only", "招牌位只挂收购招牌"); return false; }
+                return true;
+            }
             if (it.Zone == Zone.Trash)                               // 垃圾桶 → 取回
                 return to == Zone.Floor || to == Zone.Display;
 

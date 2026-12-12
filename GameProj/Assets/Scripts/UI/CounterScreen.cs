@@ -801,10 +801,7 @@ namespace Game.UI
                 return Zone.Trash;
             if (_trashBtnRt != null && RectTransformUtility.RectangleContainsScreenPoint(_trashBtnRt, screen, null))
                 return Zone.Trash;                       // 丢到按钮上＝丢进桶里（找不到具体格就用 FindSpot）
-            // 招牌位不在 `Zones.All` 里（它按"位"算，不按格），单独命中
-            if (_zones.TryGetValue(Zone.Signboard, out var signRt) &&
-                RectTransformUtility.RectangleContainsScreenPoint(signRt, screen, null))
-                return Zone.Signboard;
+            // 招牌位与其它格子区一样参与命中（`Zones.All` 里已有；它现在就是一块 4×2 的普通区域）
             foreach (var z in Zones.All)
             {
                 if (z == Zone.Trash) continue;           // 关着的垃圾桶不参与命中
@@ -1192,22 +1189,18 @@ namespace Game.UI
             if (dragMembers.Count == 0) dragMembers.Add(it);
             var target = ItemUnder(screen, dragMembers);      // 光标下压着的那一件（排除被拖的）
 
-            // ⓪ **左墙招牌位**（05 篇《招牌摆放规则》《界面状态规则》）：拖到这一位放开＝挂上／替换。
-            //    招牌位按"位"算（每位 2×1 格），不走下面那套格子占位。
-            var slotZone = ZoneAt(screen);
-            if (slotZone == Zone.Signboard || (target != null && target.Zone == Zone.Signboard))
+            // 招牌位：**只收收购招牌、同款只挂一块**（落位本身仍走下面的通用格子占位，本人 2026-12-12 定）
+            var dropZone = ZoneAt(screen);
+            if (dropZone == Zone.Signboard)
             {
-                var slot = -1;
-                if (slotZone == Zone.Signboard) SignboardSlotAt(screen, out slot);
-                else if (target != null) slot = target.Col;
-                if (dragMembers.Count > 1)
-                    ShowToast(LastDropReason = Tables.T("toast_sign_one", "一次只挂一块招牌"));
-                else if (slot < 0)
-                    ShowToast(LastDropReason = Tables.T("toast_no_effect", "落在这里没有作用"));
-                else if (!DropOnSignboard(it, slot, out var signWhy) && !string.IsNullOrEmpty(signWhy))
-                    ShowToast(LastDropReason = signWhy);
-                FinishDrop();
-                return;
+                var dupWhy = SignboardDuplicateReason(it);
+                if (dupWhy != null) { ShowToast(LastDropReason = dupWhy); FinishDrop(); return; }
+                if (it.Def == null || it.Def.Kind != "signboard")
+                {
+                    ShowToast(LastDropReason = Tables.T("toast_sign_only", "招牌位只挂收购招牌"));
+                    FinishDrop();
+                    return;
+                }
             }
 
             // ① **拖到容器上松手＝放进那件容器**（本人 2026-12-08；支持批量，放不下的留在原处）
@@ -1231,7 +1224,8 @@ namespace Game.UI
             }
 
             // ② **物品间交互：拖 A 到 B 与拖 B 到 A 都算**（本人 2026-12-08；整组可以一次施加）
-            if (target != null)
+            //    招牌位上压着另一块招牌时也走通用格子逻辑（换位置），别当成"落在物品上没作用"
+            if (target != null && dropZone != Zone.Signboard)
             {
                 var applied = 0;
                 if (ItemRules.EnchantFor(target.Def, dragMembers[0].Def) != null)      // 目标是施加源
@@ -1253,6 +1247,12 @@ namespace Game.UI
             if (!TargetAt(screen, out var to, out var pid)) { FinishDrop(); return; }
             if (_map.Allowed(it, to, pid))
             {
+                // **同款只挂一块**（05 篇《招牌摆放规则》）：容量拦不住同款，这里单独判（本人 2026-12-12 定）
+                if (to == Zone.Signboard)
+                {
+                    var dupWhy = SignboardDuplicateReason(it);
+                    if (dupWhy != null) { ShowToast(LastDropReason = dupWhy); FinishDrop(); return; }
+                }
                 int c, r;
                 var okCell = to == Zone.Bag ? CellAtBox(pid, screen, out c, out r) : CellAt(to, screen, out c, out r);
                 if (!okCell)
@@ -1745,19 +1745,19 @@ namespace Game.UI
 
         // ------------------------------------------------------------------ 05 篇《界面 - 左墙的招牌位》
 
-        /// <summary>招牌位的位数（05 篇《招牌摆放规则》）：2 个位，每位 1 块招牌。</summary>
+        /// <summary>招牌位的位数（05 篇《招牌摆放规则》）：2 个位；**每个位＝一个 2×2 的招牌**（本人 2026-12-12 定）。</summary>
         public int SignboardSlotCount => 2;
 
-        /// <summary>**一位的宽度**：每位 2×1 格 → `2*cell+gap`（格数与 `ui_layout.signboard` 同规格，格 26 px）。</summary>
-        static float SlotWidth(UiLayout row) => 2f * row.Cell + row.Gap;
+        /// <summary>招牌位一共几格（自测用：4×2 ＝ 8 —— 它现在是普通格子区，走 `ZoneMap` 的通用占位）。</summary>
+        public int SignboardZoneCells => _zoneRows.TryGetValue(Zone.Signboard, out var r) ? r.Cols * r.Rows : 0;
 
         /// <summary>「已锁定」角标（营业中才有；05 篇《界面状态规则》）。</summary>
         readonly List<Text> _signLockLabels = new List<Text>();
         public int SignboardLockedLabels => _signLockLabels.Count;
 
         /// <summary>
-        /// 建左墙招牌位的外框与标题（坐标读 `ui_layout.signboard`）；**格子、空位虚线、角标都在 `Refresh` 里画**
-        /// （它们随"挂没挂、开业没有"变）。位置基准 1920×1080，与展示柜同规格（格 26 px）。
+        /// 建左墙招牌位（坐标读 `ui_layout.signboard`）：**就是一块 4×2 的普通格子区**（本人 2026-12-12 定），
+        /// 所以格子用 `BuildCells` 画、拖放走 `ZoneMap` 的通用占位——不再有"按位算"的那套特殊逻辑。
         /// </summary>
         void BuildSignboardZone()
         {
@@ -1767,133 +1767,45 @@ namespace Game.UI
             UiKit.Panel(_root, "frame-" + key, new Vector2(row.X - 3f, row.Y - 3f), new Vector2(row.W + 6f, row.H + 6f),
                         "zone_frame", new Color(0.29f, 0.34f, 0.28f));
             var rt = UiKit.Rect(_root, "zone-" + key, new Vector2(row.X, row.Y), new Vector2(row.W, row.H), new Vector2(0f, 1f));
-            // 标题放在**区域正上方**（y 上移到 166 后，上一行 144–166 是空的；右侧 228 起是状态卡、216 起是展示柜标题）
-            UiKit.Label(rt, "label", row.Cn + "  " + SignboardSlotCount + " " + Tables.T("lbl_slots", "位"),
+            // 标题放在**区域正上方**（132–152 那条空档；右侧 228 起是状态卡、216 起是展示柜标题）
+            UiKit.Label(rt, "label", row.Cn + "  " + row.Cols + "×" + row.Rows + " · " + SignboardSlotCount + " " +
+                        Tables.T("lbl_slots", "位"),
                         UiSkin.ThemePx("font_size_title", 15), new Color(0.85f, 0.87f, 0.78f),
-                        new Vector2(-2f, -22f), new Vector2(124f, 20f));
+                        new Vector2(-2f, -22f), new Vector2(150f, 20f));
+            BuildCells(rt, Zone.Signboard, row);                          // 4 列 × 2 行，格 26 px（与柜台同规格）
             _zones[Zone.Signboard] = rt;
             _zoneRows[Zone.Signboard] = row;
         }
 
-        /// <summary>空位虚线框：沿矩形四边排短划线（05 篇：空位画虚线边框、无文字）。</summary>
-        void DrawDashedRect(RectTransform parent, Vector2 pos, Vector2 size, Color col)
-        {
-            const float dash = 6f, gapLen = 4f, thick = 1.5f;
-            void Dash(float x, float y, float w, float h)
-            {
-                var img = UiKit.Panel(parent, "dash", new Vector2(pos.x + x, pos.y + y), new Vector2(w, h), "slot_bg", col);
-                img.color = col;                                   // 底色键会盖掉 fallback，所以直接定颜色
-                img.raycastTarget = false;
-                _dynamic.Add(img.gameObject);
-            }
-            for (var x = 0f; x < size.x; x += dash + gapLen)
-            {
-                var w = Mathf.Min(dash, size.x - x);
-                Dash(x, 0f, w, thick);                        // 上边
-                Dash(x, size.y - thick, w, thick);            // 下边
-            }
-            for (var y = 0f; y < size.y; y += dash + gapLen)
-            {
-                var h = Mathf.Min(dash, size.y - y);
-                Dash(0f, y, thick, h);                        // 左边
-                Dash(size.x - thick, y, thick, h);            // 右边
-            }
-        }
-
         /// <summary>
-        /// 画 2 个招牌位：底格 ＋ 空位虚线框；**开业后角上写「已锁定」**（05 篇《界面状态规则》）。
-        /// 挂着的招牌由 `DrawItem` 照自己的 `size` 画在上面。
+        /// 画「已锁定」角标（营业中才有；05 篇《界面状态规则》）——招牌位现在是普通格子区，
+        /// 格子由 `BuildCells` 画、招牌由 `DrawItem` 画，这里只补营业后的那一行字。
         /// </summary>
-        void DrawSignboardSlots()
+        void DrawSignboardLocked()
         {
             _signLockLabels.Clear();
+            if (!_state.Opened) return;
             if (!_zones.TryGetValue(Zone.Signboard, out var rt)) return;
             if (!_zoneRows.TryGetValue(Zone.Signboard, out var row)) return;
-            var line = new Color(0.66f, 0.70f, 0.58f, 0.85f);   // 空位虚线：要比 slot_bg 亮，否则看不见（05 篇：空位虚线框）
-            var bg = UiSkin.ThemeColor("slot_bg", new Color(0.17f, 0.20f, 0.17f));
-            var sw = SlotWidth(row);
-            for (var s = 0; s < SignboardSlotCount; s++)
-            {
-                var pos = new Vector2(s * (sw + row.Gap), 0f);
-                var taken = _state.Items.Exists(i => i.Zone == Zone.Signboard && i.Col == s);
-                var fill = taken ? bg : new Color(0.10f, 0.12f, 0.10f, 1f);   // 空位底色更深，一眼看得出"这是个空位"
-                var box = UiKit.Panel(rt, "sign-slot-" + s, pos, new Vector2(sw, row.H), "slot_bg", fill);
-                box.color = fill;                                  // 同上：底色键会盖掉 fallback
-                box.raycastTarget = false;
-                _dynamic.Add(box.gameObject);
-                if (!taken) DrawDashedRect(rt, pos + new Vector2(2f, 2f), new Vector2(sw - 4f, row.H - 4f), line);  // 空位：虚线框、无文字
-                if (_state.Opened)
-                {
-                    var lk = UiKit.Label(rt, "sign-locked-" + s, Tables.T("lbl_locked", "已锁定"), 12,
-                                         new Color(0.93f, 0.80f, 0.45f), new Vector2(pos.x, 1f),
-                                         new Vector2(sw - 2f, 14f), TextAnchor.UpperRight);
-                    lk.raycastTarget = false;
-                    _signLockLabels.Add(lk);
-                    _dynamic.Add(lk.gameObject);
-                }
-            }
-            // 两位之间画一条分隔线：4 个格＝2＋2，两位只差一个 gap，不画线一眼分不清"两个位"（本人 2026-12-12）
-            var divCol = new Color(0.55f, 0.60f, 0.50f, 0.9f);
-            var div = UiKit.Panel(rt, "sign-divider", new Vector2(sw, 0f), new Vector2(row.Gap, row.H), "slot_bg", divCol);
-            div.color = divCol;
-            div.raycastTarget = false;
-            _dynamic.Add(div.gameObject);
-        }
-
-        /// <summary>屏幕点落在**第几位**（0／1）——招牌位按"位"算，不按格（每位 2×1 格）。</summary>
-        public bool SignboardSlotAt(Vector2 screen, out int slot)
-        {
-            slot = -1;
-            if (!_zones.TryGetValue(Zone.Signboard, out var rt)) return false;
-            if (!_zoneRows.TryGetValue(Zone.Signboard, out var row)) return false;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, screen, null, out var local)) return false;
-            var sw = SlotWidth(row);
-            var x = local.x;
-            if (x < 0f || x >= SignboardSlotCount * (sw + row.Gap)) return false;
-            slot = Mathf.FloorToInt(x / (sw + row.Gap));
-            return slot >= 0 && slot < SignboardSlotCount;
-        }
-
-        /// <summary>第 `slot` 位的中心（屏幕坐标）——自测里模拟"拖到空位放开"。</summary>
-        public Vector2 SignboardSlotScreen(int slot)
-        {
-            if (!_zones.TryGetValue(Zone.Signboard, out var rt)) return Vector2.zero;
-            if (!_zoneRows.TryGetValue(Zone.Signboard, out var row)) return Vector2.zero;
-            var sw = SlotWidth(row);
-            var local = new Vector3(slot * (sw + row.Gap) + sw * 0.5f, -row.H * 0.5f, 0f);
-            return RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(local));
+            var lk = UiKit.Label(rt, "sign-locked", Tables.T("lbl_locked", "已锁定"), 12,
+                                 new Color(0.93f, 0.80f, 0.45f), new Vector2(2f, 1f),
+                                 new Vector2(row.W - 4f, 14f), TextAnchor.UpperRight);
+            lk.raycastTarget = false;
+            _signLockLabels.Add(lk);
+            _dynamic.Add(lk.gameObject);
         }
 
         /// <summary>
-        /// **挂上／替换**（05 篇《招牌摆放规则》《界面状态规则》）：拖到空位＝挂上；拖到已占用的位＝替换，
-        /// 被换下的回店铺主物品栏；**主物品栏放不下就整次不生效**；**同款只挂一块**。返回 false 时 `reason` 给飘字。
+        /// **同款招牌只挂一块**（05 篇《招牌摆放规则》）：同一个 `item.id` 已经挂在墙上时，这件不许再上墙。
+        /// 容量（4×2 只放得下两块 2×2）拦不住同款，所以这条单独判——返回非空就是拒收原因。
         /// </summary>
-        public bool DropOnSignboard(ItemInstance it, int slot, out string reason)
+        public string SignboardDuplicateReason(ItemInstance it)
         {
-            reason = null;
-            if (it?.Def == null || it.Def.Kind != "signboard")
-            { reason = Tables.T("toast_sign_only", "招牌位只挂收购招牌"); return false; }
-            if (slot < 0 || slot >= SignboardSlotCount)
-            { reason = Tables.T("toast_no_effect", "落在这里没有作用"); return false; }
-
-            // **同款只挂一块**：同一 `item.id` 已占另一个位 → 这一位拒收
+            if (it?.Def == null) return null;
             foreach (var b in _state.Signboards())
                 if (b != it && b.Def != null && b.Def.Id == it.Def.Id)
-                { reason = Tables.T("toast_sign_dup", "同款招牌只挂一块"); return false; }
-
-            if (it.Zone == Zone.Signboard && it.Col == slot) return true;      // 已经挂在这一位：不做事
-
-            // **替换**：先给被换下的找好主物品栏的位置，找不到就整次不生效
-            var old = _state.Items.Find(i => i.Zone == Zone.Signboard && i.Col == slot && i != it);
-            int c = 0, r = 0;
-            if (old != null && !_map.FindSpot(Zone.Floor, old.Col, old.Row, old.W, old.H, old, out c, out r))
-            { reason = Tables.T("toast_main_full", "主物品栏放不下"); return false; }
-            if (old != null) MoveItem(old, Zone.Floor, c, r);
-            MoveItem(it, Zone.Signboard, slot, 0);
-            LastDropReason = null;
-            Debug.Log($"[柜台] 挂招牌：{it.Name} → 第 {slot + 1} 位" +
-                      (old != null ? $"（换下 {old.Name}，回主物品栏 {c},{r}）" : ""));
-            return true;
+                    return Tables.T("toast_sign_dup", "同款招牌只挂一块");
+            return null;
         }
 
         /// <summary>自测用：往**店铺主物品栏**塞一件并重画（挑最近的连片空格）。</summary>
@@ -1957,7 +1869,7 @@ namespace Game.UI
             foreach (var go in _dynamic) Object.Destroy(go);
             _dynamic.Clear();
             _itemViews.Clear();
-            DrawSignboardSlots();                     // 05 篇：2 个招牌位（空位虚线／角上「已锁定」），挂在下面的物品由 DrawItem 画
+            DrawSignboardLocked();                    // 05 篇：营业中角上「已锁定」；格子与招牌本身走通用画法
             foreach (var it in _state.Items) DrawItem(it);
 
             if (_trashDot != null) _trashDot.gameObject.SetActive(TrashCount > 0);
@@ -2128,19 +2040,6 @@ namespace Game.UI
                 if (w == null || w.Grid == null) return;
                 zoneRt = w.Grid; cp = w.Cell; gap = w.Gap;
             }
-            else if (it.Zone == Zone.Signboard)
-            {
-                // 05 篇：招牌照自己的 `size` 占格、**在一位里居中**（一位＝2×1 格，坐标按"位"算）
-                if (!_zones.TryGetValue(Zone.Signboard, out var srt)) return;
-                if (!_zoneRows.TryGetValue(Zone.Signboard, out var srow)) return;
-                var sw = SlotWidth(srow);
-                var ssize = new Vector2(it.W * srow.Cell + (it.W - 1) * srow.Gap,
-                                        it.H * srow.Cell + (it.H - 1) * srow.Gap);
-                var spos = new Vector2(it.Col * (sw + srow.Gap) + Mathf.Max(0f, (sw - ssize.x) * 0.5f),
-                                       Mathf.Max(0f, (srow.H - ssize.y) * 0.5f));
-                DrawItemView(it, srt, spos, ssize, srow.Cell, srow.Gap);
-                return;
-            }
             else
             {
                 if (it.Zone == Zone.Trash && !_trashOpen) return;     // 垃圾桶关着＝看不见（东西还在桶里）
@@ -2206,6 +2105,23 @@ namespace Game.UI
             _dynamic.Add(img.gameObject);
             if (t != null) _dynamic.Add(t.gameObject);
 
+            // 招牌位＝普通格子区：把格线补画在招牌上，一眼看出 4×2 的格子（本人 2026-12-12 的验收要求）
+            if (it.Zone == Zone.Signboard)
+            {
+                var gridCol = new Color(0.09f, 0.11f, 0.09f, 0.55f);
+                for (var gc = 1; gc < it.Shape.W; gc++)
+                {
+                    var ln = UiKit.Panel(img.transform, "cellline-v", new Vector2(gc * (cp + gap) - gap, 0f),
+                                         new Vector2(gap, size.y), "slot_bg", gridCol);
+                    ln.color = gridCol; ln.raycastTarget = false; _dynamic.Add(ln.gameObject);
+                }
+                for (var gr = 1; gr < it.Shape.H; gr++)
+                {
+                    var ln = UiKit.Panel(img.transform, "cellline-h", new Vector2(0f, gr * (cp + gap) - gap),
+                                         new Vector2(size.x, gap), "slot_bg", gridCol);
+                    ln.color = gridCol; ln.raycastTarget = false; _dynamic.Add(ln.gameObject);
+                }
+            }
             // 掏空的格子：把底色画回来，形状一眼能看出来（02 篇《入格规则》）
             for (var r = 0; r < it.Shape.H; r++)
                 for (var c = 0; c < it.Shape.W; c++)
@@ -2854,10 +2770,10 @@ namespace Game.UI
                     if (val.Length == 0) continue;
                     if (key == "kind")
                         foreach (var k in val.Split(new[] { ',', '，' }, System.StringSplitOptions.RemoveEmptyEntries))
-                            parts.Add("kind=" + Tables.KindCnOf(k.Trim()));
+                            parts.Add(Tables.KindCnOf(k.Trim()));
                     else if (key == "tags")
                         foreach (var t in val.Split(new[] { ',', '，' }, System.StringSplitOptions.RemoveEmptyEntries))
-                            parts.Add("tags=" + TagCn(t.Trim()));
+                            parts.Add(TagCn(t.Trim()));
                     else if (key == "count" && int.TryParse(val, out var n)) count = n < 0 ? 0 : n;
                 }
                 var body = parts.Count > 0 ? string.Join(" · ", parts) : Tables.T("sign_no_kind", "没写收哪几类");

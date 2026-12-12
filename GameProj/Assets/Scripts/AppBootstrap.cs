@@ -186,11 +186,13 @@ public class AppBootstrap : MonoBehaviour
             yield return null;
         }
 
-        // 05 篇《界面 - 左墙的招牌位》：把一块招牌挂到第 1 位，第 2 位留空（空位画虚线框）——截图看落位与画法
+        // 05 篇《界面 - 左墙的招牌位》：招牌位现在就是一块 4×2 的普通格子区，把两块 2×2 招牌并排挂上去
         if (System.Array.IndexOf(args, "-stageSignboard") >= 0)
         {
-            var s1 = screen.PlaceInMainInventory(30016);
-            if (s1 != null) { screen.BeginDrag(s1); screen.DropAt(screen.SignboardSlotScreen(0)); }
+            var boards = state.Items.FindAll(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Kind == "signboard");
+            boards.Sort((a, b) => a.Id.CompareTo(b.Id));
+            if (boards.Count > 0) { screen.BeginDrag(boards[0]); screen.DropAt(screen.CellScreenPoint(Zone.Signboard, 0, 0)); }
+            if (boards.Count > 1) { screen.BeginDrag(boards[1]); screen.DropAt(screen.CellScreenPoint(Zone.Signboard, 2, 0)); }
             yield return null;
         }
 
@@ -200,9 +202,9 @@ public class AppBootstrap : MonoBehaviour
         {
             input.enabled = false;                                  // 停掉悬停逻辑，详情卡才定得住
             var s2 = screen.PlaceInMainInventory(30016);
-            if (s2 != null) { screen.BeginDrag(s2); screen.DropAt(screen.SignboardSlotScreen(0)); }
+            if (s2 != null) { screen.BeginDrag(s2); screen.DropAt(screen.CellScreenPoint(Zone.Signboard, 0, 0)); }
             yield return null;
-            if (s2 != null) screen.ShowTipAt(s2, screen.SignboardSlotScreen(0));
+            if (s2 != null) screen.ShowTipAt(s2, screen.CellScreenPoint(Zone.Signboard, 0, 0));
             yield return null;
         }
 
@@ -268,8 +270,9 @@ public class AppBootstrap : MonoBehaviour
               "界面：物品的类型名取数据（附魔石 → `item.kind_cn` ＝ " + matKind + "，代码里没有第二份名字表）");
         Check(matItem != null && scr.TipText(matItem).Contains("类型 " + matKind),
               "界面：物品详情卡正文里能看见「类型 " + matKind + "」");
-        Check(scr.SignboardLine(signItem).Contains("kind=" + matKind),
-              "界面：招牌详情卡的「收购 …」那行用 `item_kind.cn`（kind=" + matKind + "）");
+        Check(scr.SignboardLine(signItem).Contains(matKind) && !scr.SignboardLine(signItem).Contains("kind="),
+              "界面：招牌详情卡的「收购 …」那行用 `item_kind.cn` 且**不带 `kind=` 字段名**（现在＝"
+              + scr.SignboardLine(signItem) + "）");
         // 详情卡去重：类型只留「类型 〈中文〉」一行；标签走 tag_color.cn；正文不留英文原始值（本人 2026-12-12）
         Check(ItemRules.TagsOf(signItem) == "",
               "详情卡：招牌卡不再重复原始 [signboard]（类型只留「类型 " + signKind + "」一行，现在标签＝"
@@ -1250,61 +1253,86 @@ public class AppBootstrap : MonoBehaviour
     /// </summary>
     static void SelfTestSignboardUi(CounterScreen scr, DemoState st, System.Action<bool, string> Check)
     {
-        // ① 版面：`ui_layout` 的 signboard 行与算式（2 个位 · 每位 2×1）
+        // ① 版面：`ui_layout` 的 signboard 行与算式（4×2 格 ＝ 2 个位 · 每位 2×2 的招牌）
         UiLayout row = null;
         Tables.Layout.TryGetValue("signboard", out row);
         var geoOk = row != null
                     && row.W == row.Cols * row.Cell + (row.Cols - 1) * row.Gap
                     && row.H == row.Rows * row.Cell + (row.Rows - 1) * row.Gap;
-        Check(geoOk && row.X == 100 && row.Y == 166 && row.W == 110 && row.H == 26
-              && row.Cols == 4 && row.Rows == 1 && row.Cell == 26 && row.Gap == 2
+        Check(geoOk && row.X == 100 && row.Y == 154 && row.W == 110 && row.H == 54
+              && row.Cols == 4 && row.Rows == 2 && row.Cell == 26 && row.Gap == 2
               && row.Scene == Tables.SceneShop,
-              "版面：`ui_layout.signboard` ＝ 100 · 166 ／ 110 × 26（4×1 格、2 个位各 2×1）；" +
-              "w=cols*cell+(cols-1)*gap=4*26+3*2=110、h=rows*cell+(rows-1)*gap=26 —— 现在 " +
+              "版面：`ui_layout.signboard` ＝ 100 · 154 ／ 110 × 54（4×2 格）；" +
+              "w=cols*cell+(cols-1)*gap=4*26+3*2=110、h=rows*cell+(rows-1)*gap=2*26+1*2=54 —— 现在 " +
               (row == null ? "**缺这一行**" : $"{row.X}·{row.Y}／{row.W}×{row.H}（{row.Cols}×{row.Rows}、格 {row.Cell}）"));
 
-        // ② 空位挂上：主物品栏的 30016 拖到第 1 位放开
+        // ② 招牌本身改成 2×2，且首日主物品栏里就有两块（本人的验收前提）
+        var d16 = Tables.Item(30016);
+        var d17 = Tables.Item(30017);
+        Check(d16 != null && d17 != null && d16.Size == "2x2" && d17.Size == "2x2",
+              $"表：招牌物品尺寸改成 2×2（30016＝{(d16 == null ? "缺" : d16.Size)}、30017＝{(d17 == null ? "缺" : d17.Size)}）");
+        var dayStartBoards = st.Items.FindAll(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Kind == "signboard");
+        Check(dayStartBoards.Count >= 2,
+              $"首日：主物品栏里就有收购招牌，玩家开局拿得到（现在 {dayStartBoards.Count} 块）");
+
+        // ③ 招牌位是**普通格子区**（在 Zones.All 里，尺寸 4×2），占位走通用逻辑
+        Check(System.Array.IndexOf(Zones.All, Zone.Signboard) >= 0 && scr.SignboardZoneCells == 8,
+              $"招牌位进 `Zones.All`／`ZoneMap`：4 列 × 2 行 ＝ 8 格，走通用占位（现在 {scr.SignboardZoneCells} 格）");
+
+        // ④ 挂第 1 块：主物品栏的 30016 拖到左上角那格
         var b1 = scr.PlaceInMainInventory(30016);
         var b2 = scr.PlaceInMainInventory(30017);
         Check(b1 != null && b2 != null, "自测准备：两块招牌（30016／30017）在店铺主物品栏里");
         if (b1 == null || b2 == null) return;
 
         scr.BeginDrag(b1);
-        scr.DragTo(scr.SignboardSlotScreen(0));
-        scr.DropAt(scr.SignboardSlotScreen(0));
+        scr.DragTo(scr.CellScreenPoint(Zone.Signboard, 0, 0));
+        scr.DropAt(scr.CellScreenPoint(Zone.Signboard, 0, 0));
         var h0 = st.Signboards().Find(x => x.Col == 0);
-        Check(h0 != null && h0.Def != null && h0.Def.Id == 30016,
-              $"挂上：招牌从主物品栏**长按拖**到第 1 位放开 → 该位有物品（现在 {(h0 == null ? "空" : h0.Name)}）");
+        Check(h0 != null && h0.Def != null && h0.Def.Id == 30016 && h0.W == 2 && h0.H == 2,
+              $"挂上：招牌拖到招牌位放开 → 左上角那块格子被占住（现在 {(h0 == null ? "空" : h0.Name + " · " + h0.W + "×" + h0.H)}）");
         Check(string.IsNullOrEmpty(scr.LastDropReason), $"挂上：不报错（现在 {scr.LastDropReason ?? "—"}）");
 
-        // ③ 同款只挂一块：第二块同 id 拖到第 2 位 → 拒收 ＋ 飘字
+        // ⑤ 挂第 2 块：右侧那两列插进去 —— 4×2 恰好两块 2×2（"最多两块"由容量自然成立）
+        scr.BeginDrag(b2);
+        scr.DropAt(scr.CellScreenPoint(Zone.Signboard, 2, 0));
+        var h2 = st.Signboards().Find(x => x.Col == 2);
+        Check(h2 != null && h2.Def != null && h2.Def.Id == 30017,
+              $"挂上第 2 块：4×2 的招牌位里并排两块（现在 {(h2 == null ? "空" : h2.Name)}）");
+        Check(st.Signboards().Count == 2 && h0.Col + h0.W == 2 && h2.Col + h2.W == 4,
+              $"容量：两块 2×2 正好铺满 4×2（总数 {st.Signboards().Count}）");
+
+        // ⑥ 同款只挂一块：容量拦不住同款，这条是单独判定（第二次拖同款进来要拒收 ＋ 飘字）
         var dup = scr.PlaceInMainInventory(30016);
         scr.BeginDrag(dup);
-        scr.DropAt(scr.SignboardSlotScreen(1));
-        Check(st.Signboards().Find(x => x.Col == 1) == null,
-              "同款：第二块 30016 拖到第 2 位 → 那一位**仍然空着**（拒收）");
+        scr.DropAt(scr.CellScreenPoint(Zone.Signboard, 0, 0));
+        Check(st.Signboards().Count == 2 && st.Signboards().FindAll(x => x.Def != null && x.Def.Id == 30016).Count == 1,
+              "同款：墙上仍只有一块 30016（第二块被拒收）");
         Check(scr.LastDropReason == "同款招牌只挂一块" && scr.ToastNow == "同款招牌只挂一块",
               $"同款：飘字「同款招牌只挂一块」（现在＝{scr.ToastNow}）");
-        if (dup != null) { st.Items.Remove(dup); scr.Refresh(); }      // 清掉多余的样板，别影响后面的同款判定
+        if (dup != null) { st.Items.Remove(dup); scr.Refresh(); }
 
-        // ④ 替换：另一块招牌拖到**已占用**的第 1 位 → 换上新的，旧的回店铺主物品栏
+        // ⑦ 不是招牌的东西拖上来 → 拒收（招牌位只挂收购招牌）
+        var notSign = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Kind != "signboard");
+        if (notSign != null)
+        {
+            scr.BeginDrag(notSign);
+            scr.DropAt(scr.CellScreenPoint(Zone.Signboard, 0, 0));
+            Check(st.Signboards().Count == 2 && scr.LastDropReason == "招牌位只挂收购招牌",
+                  $"非招牌物品拖到招牌位：整次不生效 ＋ 飘字（现在 {scr.LastDropReason ?? "—"}）");
+        }
+
+        // ⑧ Ctrl＋左键取下：回店铺主物品栏（去处表读 02 篇《快捷移动规则》）
+        var okCtrl = scr.CtrlMove(h2);
+        Check(okCtrl && st.Signboards().Count == 1 && h2.Zone == Zone.Floor,
+              "取下：Ctrl＋左键 → 招牌回店铺主物品栏，墙上剩一块");
+
+        // ⑨ 开业后：角上写「已锁定」；营业中挂／取都照做，但**当天判定不变**
         scr.BeginDrag(b2);
-        scr.DropAt(scr.SignboardSlotScreen(0));
-        var h0b = st.Signboards().Find(x => x.Col == 0);
-        Check(h0b != null && h0b.Def != null && h0b.Def.Id == 30017, "替换：第 1 位换成新拖来的 30017");
-        Check(b1.Zone == Zone.Floor, $"替换：被换下的 30016 回到**店铺主物品栏**（现在 Zone={b1.Zone}）");
-
-        // ⑤ Ctrl＋左键取下：回店铺主物品栏（去处表读 02 篇《快捷移动规则》）
-        var okCtrl = scr.CtrlMove(h0b);
-        Check(okCtrl && st.Signboards().Find(x => x.Col == 0) == null && h0b.Zone == Zone.Floor,
-              "取下：Ctrl＋左键 → 招牌回店铺主物品栏，第 1 位空出来");
-
-        // ⑥ 开业后：角上写「已锁定」；营业中替换**不改当天判定**
-        scr.BeginDrag(b1);
-        scr.DropAt(scr.SignboardSlotScreen(0));                        // 先把 30016 挂回去
+        scr.DropAt(scr.CellScreenPoint(Zone.Signboard, 2, 0));
         if (!st.Opened) scr.ClickShop();
-        Check(st.Opened && scr.SignboardLockedLabels == 2,
-              $"开业后：两个招牌位角上都写「已锁定」（现在 {scr.SignboardLockedLabels} 处）");
+        Check(st.Opened && scr.SignboardLockedLabels == 1,
+              $"开业后：招牌位角上写「已锁定」（现在 {scr.SignboardLockedLabels} 处）");
 
         string SellerIds()
         {
@@ -1315,15 +1343,18 @@ public class AppBootstrap : MonoBehaviour
             return string.Join(",", list);
         }
         var sellersAtOpen = SellerIds();
-        var boardsAtOpen = st.Signboards().Count;
-        scr.BeginDrag(b2);                                             // 营业中把 30017 换上去
-        scr.DropAt(scr.SignboardSlotScreen(0));
-        var live0 = st.Signboards().Find(x => x.Col == 0);
-        Check(live0 != null && live0.Def != null && live0.Def.Id == 30017,
-              "营业中：挂与换照做（界面立刻变成新招牌，05 篇《界面状态规则》）");
-        Check(SellerIds() == sellersAtOpen && boardsAtOpen == 1,
-              $"营业中替换**不改当天**：今天的卖家池还是开业那一刻抽的（{sellersAtOpen} → {SellerIds()}）");
-        Check(b1.Zone == Zone.Floor, "营业中替换：被换下的那块照样回店铺主物品栏");
+        scr.CtrlMove(h0);                                              // 营业中把 30016 取下来
+        Check(st.Signboards().Count == 1,
+              "营业中：取下照做（墙上立刻少一块，05 篇《界面状态规则》）");
+        Check(SellerIds() == sellersAtOpen,
+              $"营业中改动**不改当天**：今天的卖家池还是开业那一刻抽的（{sellersAtOpen} → {SellerIds()}）");
+        Check(h0.Zone == Zone.Floor, "营业中取下：招牌回店铺主物品栏");
+
+        // ⑩ 详情卡：写明收哪几类、招几位，且**不出现 `kind=` 这种字段名**
+        var tip = scr.TipText(b2);
+        var tipLines = tip.Split('\n');
+        Check(tip.Contains("收购") && tip.Contains("魔法") && !tip.Contains("kind="),
+              $"详情卡：写成「收购 魔法 · 每块招 1 位」这种中文（现在末行＝{tipLines[tipLines.Length - 1]}）");
     }
 
     static Canvas BuildCanvas()    {

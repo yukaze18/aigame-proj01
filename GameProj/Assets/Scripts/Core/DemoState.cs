@@ -140,6 +140,9 @@ namespace Game.Core
             s.Place(Zone.Floor, 9, 5, 30013);    // 魔法水晶 1×2（magic → 只能进魔法口袋）
             s.Place(Zone.Floor, 3, 5, 30014);    // 空瓶 1×1
             s.Place(Zone.Floor, 12, 5, 30015);   // 皮甲 2×2（附魔对象：armor）
+            // **首日就能验收招牌**（本人 2026-12-12）：两块收购招牌直接放在店铺主物品栏（2×2，第 8–9 行最空）
+            s.Place(Zone.Floor, 0, 8, 30016);    // 收购招牌·材料（kind=material）
+            s.Place(Zone.Floor, 3, 8, 30017);    // 收购招牌·魔法宝物（tags=magic）
             return s;
         }
 
@@ -197,11 +200,14 @@ namespace Game.Core
             return list;
         }
 
-        /// <summary>把招牌挂到第 `slot` 位（0／1）：同一位先取下旧的。**同款只挂一块**由界面挡，这里只落状态。</summary>
+        /// <summary>
+        /// 把招牌挂到第 `slot` 位（0／1）：同一位先取下旧的。**招牌位是 4×2 的普通格子区**（本人 2026-12-12 定），
+        /// 一块招牌 2×2，所以位 0 落在 0–1 列、位 1 落在 2–3 列。**同款只挂一块**由界面挡，这里只落状态。
+        /// </summary>
         public ItemInstance PlaceSignboard(int slot, int itemId)
         {
-            Items.RemoveAll(i => i.Zone == Zone.Signboard && i.Col == slot);
-            return Place(Zone.Signboard, slot, 0, itemId);
+            Items.RemoveAll(i => i.Zone == Zone.Signboard && i.Col == slot * 2);
+            return Place(Zone.Signboard, slot * 2, 0, itemId);
         }
 
         /// <summary>这次到访**明确拒收**的东西（`reject_*` 命中任一即拒）——**拒收优先于期望**（本人 2026-12-10）</summary>
