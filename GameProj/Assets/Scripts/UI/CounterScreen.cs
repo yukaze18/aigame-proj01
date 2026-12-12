@@ -65,10 +65,17 @@ namespace Game.UI
             public ItemInstance Container;
             public Image Frame; public RectTransform Rt; public RectTransform TitleBar; public Text Title;
             public RectTransform Grid; public int Cols, Rows;
-            public float Cell = 34f, Gap = 2f;
+            public float Cell = BagCell, Gap = 2f;                    // 全场景格径唯一：26 px、间距 2 px（02 篇《区域与格子配置》）
             public int Id => Container != null ? Container.Id : 0;
         }
         readonly List<BagWin> _wins = new List<BagWin>();
+
+        /// <summary>
+        /// **弹出容器窗口的格径**：与场景格子同一个数（26 px／gap 2，02 篇《区域与格子配置》“格径唯一”）。
+        /// 本人 2026-12-12 定的规则：弹窗也算"格子区"，不许另设格径。
+        /// </summary>
+        public const float BagCell = 26f;
+        public const float BagGap = 2f;
         /// <summary>容器实例 id → 窗口位置（**位置记忆**：关掉再打开回到上次的位置）。</summary>
         readonly Dictionary<int, Vector2> _winPos = new Dictionary<int, Vector2>();
         int _winSeq;
@@ -426,8 +433,11 @@ namespace Game.UI
         {
             Tables.ParseSize(it.Def.InnerGrid, out var cols, out var rows);
             var mp = LayoutOr("bag_modal", 810f, 410f, 300f, 260f);
-            var w = Mathf.Max(mp.w, cols * 34f + 26f);
-            var h = 40f + rows * 34f + 20f;
+            // 窗口尺寸按**内容**算（格径 26）：宽 = 列*26+(列-1)*2 + 两侧留白 24；高 = 标题 42 + 行*26+(行-1)*2 + 底留白 12
+            var gw = cols * BagCell + (cols - 1) * BagGap;
+            var gh = rows * BagCell + (rows - 1) * BagGap;
+            var w = Mathf.Max(mp.w, gw + 24f);
+            var h = 42f + gh + 12f;
             var pos = _winPos.TryGetValue(it.Id, out var p) ? p : new Vector2(mp.x + _winSeq * 24f, mp.y + _winSeq * 24f);
             _winSeq++;
             var frame = UiKit.Panel(_root, "bag-" + it.Id, pos, new Vector2(w, h),

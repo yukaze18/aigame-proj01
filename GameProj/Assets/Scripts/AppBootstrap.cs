@@ -440,6 +440,17 @@ public class AppBootstrap : MonoBehaviour
         Check(bag != null, "主物品栏里有容器物品（旅行背包）");
         Check(scr.OpenContainer(bag) && scr.BagOpen, "单击容器：打开内网格");
         Check(scr.BagCells == 9, $"内网格格数 = {scr.BagCells}（按这件容器自己的 3×3）");
+        // 弹窗也算格子区：格径与场景一致（26 px／gap 2），窗口尺寸按内容算（本人 2026-12-12）
+        Check(Mathf.Approximately(CounterScreen.BagCell, 26f) && Mathf.Approximately(CounterScreen.BagGap, 2f),
+              $"弹窗格径：容器窗口内网格也是 {CounterScreen.BagCell} px／间距 {CounterScreen.BagGap}（全场景格径唯一）");
+        var bmRow = Tables.Layout.ContainsKey("bag_modal") ? Tables.Layout["bag_modal"] : null;
+        var twRow = Tables.Layout.ContainsKey("trash_win") ? Tables.Layout["trash_win"] : null;
+        Check(bmRow != null && twRow != null
+              && bmRow.W == 4 * 26 + 3 * 2 + 24 && bmRow.H == 42 + (4 * 26 + 3 * 2) + 12
+              && twRow.W == 8 * 26 + 7 * 2 + 24 && twRow.H == 42 + (8 * 26 + 7 * 2) + 12,
+              "弹窗尺寸按新格径重算：`bag_modal` 4×4 → 134×164、`trash_win` 8×8 → 246×276（现在 " +
+              (bmRow == null ? "缺行" : bmRow.W + "×" + bmRow.H) + " / " +
+              (twRow == null ? "缺行" : twRow.W + "×" + twRow.H) + "）");
         var into = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("银锭"));
         scr.BeginDrag(into);
         scr.DropAt(scr.BoxCenterScreen(bag));
