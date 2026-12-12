@@ -177,6 +177,11 @@ k2-pixel64@1.0  ＋  内容词里写「成人比例、八头身、身形修长�
 `GET /api/experiment/models` **能给真实物理路径**（据此确认 `unet_gguf`/`clip_gguf` 不是目录，而是"同一批路径＋只看 `.gguf`"的视图），
 但**它会滞后**——**判断"文件到位没有"以 `GET /object_info` 的 `unet_name`/`clip_name` 列表为准，或直接 `dir`。**
 
+### 4.11 ★ `gen_variants.py` 现版本漏传 `--no-style`（2026-12-12 发现，待修）
+`gen_variants.py` 调 `gen.py` 的那行只有 `--zh/--en/--size/--seed/--tag`，**没有 `--no-style`**（12-12 逐行核过源码）
+→ 用它批量出**立绘**会追加风格尾缀、丢像素感（＝ §4.8 那条坑的自动化版本）；而且它会**顺手跑抠图**，与"出图先给人看"的闸门不是一路。
+→ **修好之前，多张立绘用 `gen.py --no-style` 循环跑**，再自己拼「选图」（样板见 `_linkcheck/run_gen_beggar_p3.py`）。
+
 ---
 
 ## 五、画风与资产规格
