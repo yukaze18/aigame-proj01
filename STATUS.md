@@ -1240,3 +1240,14 @@ powershell -ExecutionPolicy Bypass -File .\Tools\checkin.ps1
 3. 不碰 `push --force`、`reset --hard`、`clean -fd`，除非确定要丢东西
 4. **公司机器是唯一工作副本**。重要节点（引擎选定、可玩里程碑）额外留一份
    离线备份（`git bundle` 或整目录压缩包），别只依赖 GitHub 一处
+
+---
+
+## 九、2026-12-15 代码审查修复记录（只读审查后的整批修正）
+
+- 计价：方向基准价乘 `quality.multiplier`；新增 `global.shop_markup=1.15` 并由代码读取；价格来源条按实际品质、加价、事件 `want_rate` 显示。
+- 区域：`ZoneMap` 接入 `slot_kinds`；修复 NPC 货经柜台进入展示柜；垃圾桶取回支持任意合法区域，过夜清空级联删除容器内容。
+- 流程：付清管理费不清 `OweCount`（保持“一局只欠一次”）；本局结束后各按钮处理函数拦截；Ctrl 对已关闭容器重新登记格径并禁止自包含；满仓买入留在台面的货保留 `Origin=Floor`。
+- 交互：卖出/离场清理装备态与附魔源；框选批量附魔改为整批预检后一次生效；整组拖动按被拖件对齐并逐件校验落点；修复双击吞下一次单击。
+- 工具：`SmokeCheck` 改为同步执行真实初始化；自测 FAIL 时进程以非 0 退出；`init-tables-xlsx.py` 从 `Tools/table-templates/` 恢复当前 13 张表与目录。
+- 验证：`ProjectTools.SmokeCheck` 通过；`GenerateSceneAndBuild` Succeeded；`-selftest` **PASS 321 · FAIL 0**，退出码 0。

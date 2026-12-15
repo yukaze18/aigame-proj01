@@ -149,9 +149,22 @@ namespace Game.Core
         /// <summary>过夜：**垃圾桶清空**（02 篇《丢弃规则》——进新的一天那一刻永久移除，不可取回）。返回清掉几件。</summary>
         public int ClearTrash()
         {
-            var doomed = Items.FindAll(i => i.Zone == Zone.Trash);
-            foreach (var it in doomed) Items.Remove(it);
-            return doomed.Count;
+            // 容器被丢进桶时，里面的东西仍是 Zone.Bag / Parent=容器id，并不在 Trash 区。
+            // 清空必须把桶内容器以及它们的全部后代一起移除，不能留下不可见的孤儿。
+            var doomed = new HashSet<int>();
+            foreach (var it in Items) if (it.Zone == Zone.Trash) doomed.Add(it.Id);
+            if (doomed.Count == 0) return 0;
+            var changed = true;
+            while (changed)
+            {
+                changed = false;
+                foreach (var it in Items)
+                    if (it.Zone == Zone.Bag && doomed.Contains(it.Parent) && doomed.Add(it.Id)) changed = true;
+            }
+            var n = 0;
+            foreach (var it in Items) if (doomed.Contains(it.Id)) n++;
+            Items.RemoveAll(i => doomed.Contains(i.Id));
+            return n;
         }
 
         public ItemInstance Place(Zone zone, int col, int row, int itemId)
@@ -234,13 +247,40 @@ namespace Game.Core
             return false;
         }
 
-        /// <summary>卖出报价：① 基础价格（price_sell）× ② 商店默认加价（**只对卖出有效**）。</summary>
-        public int PriceSellOf(ItemInstance it)
-            => it?.Def == null ? 0 : UnityEngine.Mathf.RoundToInt(it.Def.PriceSell * 1.15f);
+        /// <summary>品质倍率（`quality.multiplier`）；没配品质的按 1 计。</summary>
+        public float QualityMultiplierOf(ItemInstance it)
+        {
+            var q = it?.Def != null ? Tables.Quality(it.Def.QualityId) : null;
+            return q != null && q.Multiplier > 0f ? q.Multiplier : 1f;
+        }
 
-        /// <summary>买入报价：① 基础价格（price_buy）——**② 不参与**（01 篇《价格规则》方向）。</summary>
+        /// <summary>① 方向基准价：方向价 × 品质倍率（不含商店加价、不含需求倍率）。</summary>
+        public int DirectionBasePrice(ItemInstance it, bool sell)
+        {
+            if (it?.Def == null) return 0;
+            var raw = (sell ? it.Def.PriceSell : it.Def.PriceBuy) * QualityMultiplierOf(it);
+            return UnityEngine.Mathf.RoundToInt(raw);
+        }
+
+        /// <summary>② 商店默认加价（读 `global.shop_markup`，只对卖出有效）。</summary>
+        public float ShopMarkup => Tables.GFloat("shop_markup", 1.15f);
+
+        /// <summary>这次到访的 ③ 层需求倍率是否作用于这件货。</summary>
+        public bool WantRateApplies(ItemInstance it)
+        {
+            var e = CurrentEvent;
+            return e != null && UnityEngine.Mathf.Abs(e.WantRate - 1f) > 0.0001f
+                   && UnityEngine.Mathf.Abs(e.WantRate) > 0.0001f
+                   && it != null && IsWanted(it);
+        }
+
+        /// <summary>卖出报价：① 方向基准价 × ② 商店默认加价。</summary>
+        public int PriceSellOf(ItemInstance it)
+            => it?.Def == null ? 0 : UnityEngine.Mathf.RoundToInt(DirectionBasePrice(it, true) * ShopMarkup);
+
+        /// <summary>买入报价：① 方向基准价——**② 不参与**（01 篇《价格规则》方向）。</summary>
         public int PriceBuyOf(ItemInstance it)
-            => it?.Def == null ? 0 : it.Def.PriceBuy;
+            => DirectionBasePrice(it, false);
 
         /// <summary>按当前面板方向取价：sell=true 表示"卖出方向"。
         /// **③ 层需求倍率来自这次到访的事件**（`event.want_rate`，01 篇《价格规则》）：**命中期望才乘**，
@@ -249,12 +289,8 @@ namespace Game.Core
         {
             var basePrice = sell ? PriceSellOf(it) : PriceBuyOf(it);
             if (it == null || it.Def == null) return basePrice;
-            var e = CurrentEvent;
-            if (e == null) return basePrice;
-            var rate = e.WantRate;
-            if (rate == 0f || rate == 1f) return basePrice;   // 没配（0）或默认 1 → 不加修正
-            if (!IsWanted(it)) return basePrice;               // ③ 层只作用于他想要的货
-            return UnityEngine.Mathf.RoundToInt(basePrice * rate);
+            if (!WantRateApplies(it)) return basePrice;
+            return UnityEngine.Mathf.RoundToInt(basePrice * CurrentEvent.WantRate);
         }
 
         /// <summary>

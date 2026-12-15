@@ -621,6 +621,17 @@ namespace Game.UI
                 if (_lastContainer == null || !_state.Items.Contains(_lastContainer)) to = Zone.Counter;
                 else pid = _lastContainer.Id;
             }
+            if (to == Zone.Bag)
+            {
+                if (pid == it.Id)
+                {
+                    LastDropReason = "不能把容器放进它自己";
+                    Debug.Log("[柜台] " + LastDropReason);
+                    return false;
+                }
+                // 关掉窗口只销毁视图；最近打开记录仍在，格子尺寸要按配置重新登记
+                EnsureBoxSize(_lastContainer);
+            }
             if (to == it.Zone && (to != Zone.Bag || pid == it.Parent)) { LastDropReason = why; return false; }
 
             if (!_map.Allowed(it, to, pid)) { LastDropReason = _map.LastReason ?? why; Debug.Log("[柜台] " + LastDropReason); Refresh(); return false; }
@@ -1206,12 +1217,13 @@ namespace Game.UI
         string _planWhy = "";
 
         /// <summary>按"锚点 + 相对偏移"试着给整组排位；成功返回 true 并把结果放 _lastPlan。</summary>
-        bool TryPlan(Zone to, int parentId, ref int anchorC, ref int anchorR, List<ItemInstance> members, List<int> groupIds)
+        bool TryPlan(Zone to, int parentId, ref int anchorC, ref int anchorR, List<ItemInstance> members, List<int> groupIds,
+                     ItemInstance anchor)
         {
             _lastPlan = new List<(ItemInstance it, int col, int row)>();
             _planWhy = "";
-            var baseIt = members.Count > 0 ? members[0] : null;
-            if (baseIt == null) return false;
+            var baseIt = anchor;
+            if (baseIt == null || !_dragOffset.ContainsKey(baseIt.Id)) return false;
             var bOff = _dragOffset[baseIt.Id];
             foreach (var m in members)
             {
@@ -1325,9 +1337,20 @@ namespace Game.UI
                     var m = _state.Items.Find(x => x.Id == kv.Key);
                     if (m != null) members.Add(m);
                 }
+                // 整批每一件都要过落点规则（不能只看被拖的那一件）
+                foreach (var m in members)
+                {
+                    if (!_map.Allowed(m, to, pid))
+                    {
+                        LastDropReason = _map.LastReason ?? Tables.T("toast_region_not_allowed", "这里放不下这个东西");
+                        ShowToast(LastDropReason);
+                        FinishDrop();
+                        return;
+                    }
+                }
                 List<(ItemInstance it, int col, int row)> plan = null;
                 int anchorC = c, anchorR = r;
-                if (TryPlan(to, pid, ref anchorC, ref anchorR, members, groupIds)) plan = _lastPlan;
+                if (TryPlan(to, pid, ref anchorC, ref anchorR, members, groupIds, it)) plan = _lastPlan;
                 var (gcols, grows) = to == Zone.Bag ? _map.BoxSize(pid) : _map.Size(to);
                 if (plan == null && gcols > 0)
                 {
@@ -1336,7 +1359,7 @@ namespace Game.UI
                     for (var cc = 0; cc < gcols; cc++)
                     {
                         var ac = cc; var ar = rr;
-                        if (!TryPlan(to, pid, ref ac, ref ar, members, groupIds)) continue;
+                        if (!TryPlan(to, pid, ref ac, ref ar, members, groupIds, it)) continue;
                         var d = (cc - c) * (cc - c) + (rr - r) * (rr - r);
                         if (d >= best) continue;
                         best = d; plan = new List<(ItemInstance it, int col, int row)>(_lastPlan);
@@ -1566,7 +1589,9 @@ namespace Game.UI
             var bill = _state.FeeBill;
             if (_state.Cash >= bill)
             {
-                _state.Cash -= bill; _state.Owed = 0; _state.OweCount = 0;
+                _state.Cash -= bill; _state.Owed = 0;
+                // 注意：OweCount 是“本局是否已经欠过一次”的历史标记，不随付清清零；
+                // 否则付清后又能重新欠一次，破坏 04 篇《欠费规则》“一局只允许欠 1 次”。
                 Bubble(F("fee_paid_bubble", "「本周管理费 {0} μ，收下了。」", bill));
                 ShowToast(F("fee_paid_toast", "已缴商会管理费 {0} μ", bill));
                 Debug.Log($"[收费] 付清第 {_state.FeeNo} 期 {bill} μ → 余 {_state.Cash} μ");
@@ -2326,13 +2351,12 @@ namespace Game.UI
 
         // ------------------------------------------------------------------ 交互（先接三个，证明"代码生成的界面点得动"）
         // ---- 价格来源（照 HTML 的 priceBreakdown 逐条搬过来）----
-        /// <summary>基础价格（不含加价的原始价）。</summary>
-        int BasePriceOf(ItemInstance it) => it?.Def == null ? 0 : it.Def.PriceSell;
+        /// <summary>① 方向基准价（已含品质倍率，不含商店加价与需求倍率）。</summary>
+        int BasePriceOf(ItemInstance it, bool sell) => _state.DirectionBasePrice(it, sell);
 
         /// <summary>商店默认加价（只对卖出有效）。</summary>
-        float ShopMarkup => 1.15f;
+        float ShopMarkup => _state.ShopMarkup;
 
-        const float Demand = 1f;                       // 这次到访的需求倍率（默认 1 → 不显示）
         static readonly List<string> EnvMods = new List<string>();   // 环境事件（默认空 → 不显示）
 
         /// <summary>来源条 + 修正行。**值为默认的不写、方向不对的不写**（照 01 篇）。</summary>
@@ -2340,10 +2364,11 @@ namespace Game.UI
         {
             var src = sell ? Tables.T("src_market", "市场与商人")
                            : (_state.CurrentNpc != null ? _state.CurrentNpc.Name + " 的开价" : "客人开价");
-            var mods = new List<string> { "基础价格 " + BasePriceOf(it) + " μ" };
+            var mods = new List<string> { "基础价格 " + BasePriceOf(it, sell) + " μ" };
             if (sell && Mathf.Abs(ShopMarkup - 1f) > 0.0001f)
                 mods.Add("− " + Tables.T("mod_markup", "商店默认加价") + " (+" + Mathf.RoundToInt((ShopMarkup - 1f) * 100f) + "%)");
-            if (Mathf.Abs(Demand - 1f) > 0.0001f) mods.Add("× 客人需求 (" + Demand + ")");
+            if (_state.WantRateApplies(it))
+                mods.Add("× 客人需求 (" + _state.CurrentEvent.WantRate.ToString("0.##") + ")");
             if (EnvMods.Count > 0) mods.Add("− 环境事件 (" + string.Join(" / ", EnvMods) + ")");
             return (src, mods, mods.Count > 1);
         }
@@ -2439,6 +2464,7 @@ namespace Game.UI
 
         void OnShopButton()
         {
+            if (_state.GameOver) return;
             if (!_state.Opened)
             {
                 _state.Opened = true;
@@ -2465,6 +2491,7 @@ namespace Game.UI
         /// <summary>【赶走】按钮：**台上有人就赶走，没人就请下一位**（本人 2026-12-10 把【下一位】并进来了）</summary>
         void OnLeaveOrNext()
         {
+            if (_state.GameOver) return;
             if (_state.CustomerPresent) OnLeaveClick();
             else OnNextCustomerClick();
         }
@@ -2475,6 +2502,7 @@ namespace Game.UI
         /// <summary>对话：走《对话与选项》（SY-09）。现在只回一句，等那个系统落地。</summary>
         void OnDialogClick()
         {
+            if (_state.GameOver) return;
             // 到来对话有多句：点【窗口与立绘】这片区域往下翻一句（对话篇落地前的最小可用做法）
             if (_bubbleIdx + 1 < _bubbleLines.Count) { _bubbleIdx++; Bubble(_bubbleLines[_bubbleIdx]); return; }
             Debug.Log(_state.CurrentNpc != null
@@ -2485,6 +2513,7 @@ namespace Game.UI
         /// <summary>睡袋：结束一天。夜里那两段（夜间行动／夜间生产）还没接。</summary>
         void OnSleepClick()
         {
+            if (_state.GameOver) return;
             if (_state.Opened) { Debug.Log("[柜台] 睡袋：先【结束营业】再睡。"); return; }
             // 新的一天：**清掉今天的计划**——今天演哪几件事，**次日【开业】那一刻再抽**（03 篇）
             _state.Day++;
@@ -2649,7 +2678,14 @@ namespace Game.UI
             }
             HideCustomer();                       // 立绘隐藏 ＋ 名字回「柜台空闲」＋ 离场台词
             // **他把自己货架上剩下的、以及他买走的，全部带走**（01 篇《客人离开规则》）
-            foreach (var it in _state.Items.FindAll(i => i.Zone == Zone.Npc)) _state.Items.Remove(it);
+            foreach (var it in _state.Items.FindAll(i => i.Zone == Zone.Npc))
+            {
+                // 被买走/带走的货不再参与任何交互（包括装备态附魔源）
+                if (it.Equipped) it.Equipped = false;
+                if (_source == it) _source = null;
+                Selected.Remove(it);
+                _state.Items.Remove(it);
+            }
             _state.CustomersDone++;    // 这位已经结束交易（右上角的数字减一）
             Debug.Log("[柜台] 客人离场");
             Refresh();
@@ -2657,6 +2693,7 @@ namespace Game.UI
 
         void OnPrimary()
         {
+            if (_state.GameOver) return;
             _budgetBefore = _state.Budget;        // 记下交易前的预算，供交易记录算"超出折算"
             var mode = CurrentMode();
             var batch = Settleable(mode);
@@ -2678,9 +2715,16 @@ namespace Game.UI
                 {
                     // **主物品栏满不影响买入**（本人 2026-12-07）：成交照常，放不下的**留在交易柜台**
                     if (_map.FindSpot(Zone.Floor, it.Col, it.Row, it.Shape.W, it.Shape.H, it, out var c, out var r))
+                    {
                         MoveItem(it, Zone.Floor, c, r);
-                    else kept = true;
-                    it.Origin = null;
+                        it.Origin = null;
+                    }
+                    else
+                    {
+                        // 已经买下＝玩家的货；留在台面也必须可拖回/Ctrl 回主物品栏，不能 Origin=null 卡死。
+                        kept = true;
+                        it.Origin = Zone.Floor;
+                    }
                 }
                 if (kept) ShowToast(Tables.T("toast_floor_full_kept", "主物品栏满了，货先留在台面"));
             }
@@ -2695,6 +2739,9 @@ namespace Game.UI
                     {
                         MoveItem(it, Zone.Npc, c, r);
                         it.Tag = "买走";     // **只有"结算卖出"这一条路**会给货打上"买走"（本人 2026-12-10 修）
+                        if (it.Equipped) it.Equipped = false;
+                        if (_source == it) _source = null;
+                        Selected.Remove(it);
                     }
                     else
                     {
@@ -3241,18 +3288,34 @@ namespace Game.UI
         /// <summary>框选一批对象：对框住的每一件各施加一次（**任一件不合法就整批不动**）。</summary>
         public int ApplyToSelection()
         {
-            if (_source == null) return 0;
-            var targets = new List<ItemInstance>();
-            foreach (var it in Selected) if (it != _source && ItemRules.EnchantFor(_source.Def, it.Def) != null) targets.Add(it);
-            if (targets.Count == 0) { ShowToast(Tables.T("toast_enchant_bad", "这个只能附在武器或护甲上")); return 0; }
-            var e = ItemRules.EnchantFor(_source.Def, targets[0].Def);
-            foreach (var t in targets)
-                if (!ItemRules.HasChargeFor(_source, e)) { ShowToast(Tables.T("toast_shell", "空壳（要先充能才能再附魔）")); return 0; }
-            var n = 0;
-            foreach (var t in targets) { if (!TryApply(_source, t)) break; n++; }
+            if (_source?.Def == null) return 0;
+            var plan = new List<(ItemInstance t, ItemEffect e)>();
+            var totalCost = 0;
+            foreach (var it in Selected)
+            {
+                if (it == _source || it?.Def == null) continue;
+                var e = ItemRules.EnchantFor(_source.Def, it.Def);
+                if (e == null) continue;
+                if (it.Enchanted) { ShowToast(Tables.T("toast_enchant_dup", "这件已经附过魔了")); return 0; }
+                plan.Add((it, e));
+                totalCost += Mathf.Max(0, ItemRules.CostOf(e));
+            }
+            if (plan.Count == 0) { ShowToast(Tables.T("toast_enchant_bad", "这个只能附在武器或护甲上")); return 0; }
+            if (_source.Charge < totalCost)
+            {
+                ShowToast(Tables.T("toast_shell", "空壳（要先充能才能再附魔）"));
+                return 0;
+            }
+            foreach (var p in plan)
+            {
+                ItemRules.SpendCharge(_source, p.e);
+                ItemRules.ApplyEffect(p.e, p.t);
+                p.t.Enchanted = true;
+            }
+            ShowToast($"{_source.Name} → {plan.Count} 件（各按配置扣容量）");
             _source = _source.Equipped ? _source : null;
             Refresh();
-            return n;
+            return plan.Count;
         }
 
         /// <summary>丢弃（Delete 或拖进垃圾桶）：进桶、不弹确认；桶满就弹回。</summary>

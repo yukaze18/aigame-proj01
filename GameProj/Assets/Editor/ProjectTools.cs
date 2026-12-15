@@ -108,7 +108,8 @@ namespace Game.EditorTools
             var go = new GameObject("SmokeCheck");
             var boot = go.AddComponent<AppBootstrap>();
             boot.LogTableSummary = true;
-            boot.SendMessage("Start");          // 手动跑一遍 Start（无头环境不会自动跑）
+            boot.SmokeCheckInit();              // 同步真正跑完初始化（协程 Start 不能用 SendMessage 执行）
+            if (boot.RuntimeCanvas != null) Object.DestroyImmediate(boot.RuntimeCanvas);
             Object.DestroyImmediate(go);
             Debug.Log("[ProjectTools] SmokeCheck 通过：表读到了、界面建起来了");
         }

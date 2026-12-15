@@ -24,7 +24,6 @@ namespace Game.UI
         Vector2 _pressPos;
         ItemInstance _lastClicked;
         float _lastClickAt = -9f;
-        bool _doubleHandled;
         bool _winDrag;
         bool _trashDrag;
 
@@ -108,7 +107,6 @@ namespace Game.UI
                 // **双击＝主交互**（02 篇：使用／装备／开容器；容器双击＝一次开关，靠去抖保证只算一次）
                 if (hit != null && hit == _lastClicked && Time.unscaledTime - _lastClickAt <= DoubleClickSeconds)
                 {
-                    _doubleHandled = true;
                     _lastClicked = null;
                     _screen.UsePrimary(hit);
                     _pressed = null; _holding = false;
@@ -173,8 +171,7 @@ namespace Game.UI
                 {
                     _screen.SetPressed(_pressed, false);
                     // **单击＝打开或选中**（02 篇）：容器单击就打开；其余＝选中并配成"施加源＋对象"再执行
-                    if (_doubleHandled) _doubleHandled = false;
-                    else _screen.ClickItem(_pressed);
+                    _screen.ClickItem(_pressed);
                     _holding = false; _pressed = null;
                 }
             }

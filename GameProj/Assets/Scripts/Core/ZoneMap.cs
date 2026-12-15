@@ -100,12 +100,21 @@ namespace Game.Core
             return col >= 0 && row >= 0 && col + w <= cols && row + h <= rows;
         }
 
+        /// <summary>`item.slot_kinds`：区域落点白名单（垃圾桶全收；容器内部看接收方的 accept/reject，不看这里）。</summary>
+        static bool SlotAllows(Item def, Zone zone)
+        {
+            if (def == null) return false;
+            if (def.SlotKinds == null || def.SlotKinds.Count == 0) return true;
+            return def.SlotKinds.Contains(Zones.Key(zone));
+        }
+
         /// <summary>
         /// 落点判定（**含容器内部**）：`parentId != 0` 表示要落在"那件容器"里面。
         /// </summary>
         public bool CanPlace(Zone z, int col, int row, ItemInstance it, ItemInstance ignore = null, int parentId = 0)
         {
             if (it == null) return false;
+            if (z != Zone.Bag && z != Zone.Trash && !SlotAllows(it.Def, z)) return false;
             var ig = ignore ?? it;
             if (z == Zone.Bag)
             {
@@ -122,6 +131,7 @@ namespace Game.Core
         public bool CanPlaceIgnoring(Zone z, int col, int row, ItemInstance it, ICollection<int> ignoreIds, int parentId = 0)
         {
             if (it == null) return false;
+            if (z != Zone.Bag && z != Zone.Trash && !SlotAllows(it.Def, z)) return false;
             if (z == Zone.Bag)
             {
                 var (bc, br) = BoxSize(parentId);
@@ -235,30 +245,41 @@ namespace Game.Core
             if (it.Zone == to && (to != Zone.Bag || it.Parent == parentId)) return true;
 
             if (to == Zone.Trash) return true;                       // 任意区域 → 垃圾桶：丢弃（单向）
+            // 区域对不对由 slot_kinds 决定（02 篇《入格规则》）；容器内部另走 accept_kind / reject_kind。
+            // 客人的货本来就不配 npc 白名单：从台面放回 Origin=Npc 是他的退货路径，只走归属规则。
+            var returningNpcGoods = to == Zone.Npc && it.Origin == Zone.Npc
+                                    && (it.Zone == Zone.Counter || it.Zone == Zone.Npc || it.Zone == Zone.Trash);
+            if (to != Zone.Bag && to != Zone.Trash && !returningNpcGoods && !SlotAllows(it.Def, to))
+            {
+                LastReason = Tables.T("toast_region_not_allowed", "这里放不下这个东西");
+                return false;
+            }
             // **招牌位 ↔ 店铺主物品栏**（05 篇《招牌摆放规则》）：招牌位现在是 4×2 的普通格子区，占位走通用逻辑；
             // 这里只管"谁能上墙、下了墙去哪"这两条边。
-            if (it.Zone == Zone.Signboard)
+            if (it.Zone == Zone.Signboard && to != Zone.Bag)
             {
-                // 本人 2026-12-12：招牌位 ↔ **所有能放物品的场景区域**双向可放（仍只有挂在招牌位才生效）
-                if (to == Zone.Floor || to == Zone.Counter || to == Zone.Npc || to == Zone.Display || to == Zone.Signboard)
-                    return true;
-                LastReason = "招牌只能放到能放物品的区域";
-                return false;
+                // 从招牌位取下：能去哪由物品自己的 `slot_kinds` 决定（当前招牌＝主物品栏）。
+                return to == Zone.Floor || SlotAllows(it.Def, to);
             }
             if (to == Zone.Signboard)
             {
                 if (!IsSignboard(it.Def)) { LastReason = Tables.T("toast_sign_only", "招牌位只挂收购招牌"); return false; }
                 if (it.Zone == Zone.Floor || it.Zone == Zone.Counter || it.Zone == Zone.Npc ||
-                    it.Zone == Zone.Display || it.Zone == Zone.Signboard) return true;
+                    it.Zone == Zone.Display || it.Zone == Zone.Signboard || it.Zone == Zone.Trash) return true;
                 LastReason = "招牌只能从能放物品的区域挂上来";
                 return false;
             }
-            if (it.Zone == Zone.Trash)                               // 垃圾桶 → 取回
-                return to == Zone.Floor || to == Zone.Display;
+            if (it.Zone == Zone.Trash)                               // 垃圾桶 → 取回（02 篇：拖到任意合法区域）
+            {
+                if (to == Zone.Counter)
+                    return it.Tag != "买走" && !(IsContainer(it) && HasBoxContent(it.Id));
+                if (to == Zone.Floor || to == Zone.Display || to == Zone.Npc) return true;
+                // to == Bag / Signboard：继续走下面的容器收容、招牌类型判定
+            }
 
             if (to == Zone.Bag)
             {
-                if (it.Zone != Zone.Floor && it.Zone != Zone.Display && it.Zone != Zone.Bag)
+                if (it.Zone != Zone.Floor && it.Zone != Zone.Display && it.Zone != Zone.Bag && it.Zone != Zone.Trash)
                 { LastReason = "这里放不下这个东西"; return false; }
                 var ci = _s.Items.Find(x => x.Id == parentId);          // parentId 是"容器实例"的 id
                 if (!ItemRules.TryEnter(ci?.Def, it.Def, out var why)) { LastReason = why; return false; }
@@ -266,10 +287,17 @@ namespace Game.Core
             }
             if (it.Zone == Zone.Bag) return to == Zone.Floor || to == Zone.Display;
             if (to == Zone.Display)
-                return it.Zone == Zone.Floor || it.Zone == Zone.Counter || it.Zone == Zone.Npc ||
-                       it.Zone == Zone.Signboard || IsContainer(it);
+            {
+                // NPC 的货只能通过结算买下，不能直接搬进展示柜（01 篇《归属矩阵》）。
+                if (it.Origin == Zone.Npc || it.Tag == "买走")
+                {
+                    LastReason = "客人的货只能买下后才能放进展示柜";
+                    return false;
+                }
+                return it.Zone == Zone.Floor || it.Zone == Zone.Counter || it.Zone == Zone.Signboard;
+            }
             if (it.Zone == Zone.Display)
-                return to == Zone.Floor || to == Zone.Counter || to == Zone.Npc || to == Zone.Signboard || IsContainer(it);
+                return to == Zone.Floor || to == Zone.Counter || to == Zone.Signboard;
             if (it.Zone == Zone.Counter) return to == it.Origin;
             if (to == Zone.Counter)
                 return it.Tag != "买走" && !(IsContainer(it) && HasBoxContent(it.Id));   // 装了东西的容器不上台面

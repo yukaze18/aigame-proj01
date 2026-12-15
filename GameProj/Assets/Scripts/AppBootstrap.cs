@@ -20,21 +20,35 @@ using Game.UI;
 public class AppBootstrap : MonoBehaviour
 {
     public bool LogTableSummary = true;
+    /// <summary>运行时由 BootstrapRuntime 创建的界面根（SmokeCheck 用来清理编辑器对象）。</summary>
+    public GameObject RuntimeCanvas { get; private set; }
 
     void Awake()
     {
         Application.targetFrameRate = 60;
     }
 
-    IEnumerator Start()
+    /// <summary>同步初始化：读表 → 建状态 → 建界面 → 接输入。Start 与编辑器 SmokeCheck 共用这一份。</summary>
+    CounterScreen BootstrapRuntime(out DemoState state)
     {
-        var watch = System.Diagnostics.Stopwatch.StartNew();
         Tables.LoadAll();                                  // 1) 读表（xlsx → JSON → POCO）
-        var state = DemoState.CreateDemo();                // 2) 建状态（现在用表里的种子货）
+        state = DemoState.CreateDemo();                    // 2) 建状态（现在用表里的种子货）
         var canvas = BuildCanvas();                        // 3) 代码生成界面
+        RuntimeCanvas = canvas.gameObject;
         var screen = CounterScreen.Build(canvas.transform, state);
         var input = canvas.gameObject.AddComponent<CounterInput>();
         input.Init(screen, canvas);                        // 4) 接上操作（长按拖 / Alt / Q·E）
+        return screen;
+    }
+
+    /// <summary>编辑器/命令行 SmokeCheck 入口：真正同步跑完初始化；出错会直接抛出。</summary>
+    public void SmokeCheckInit() { BootstrapRuntime(out _); }
+
+    IEnumerator Start()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var screen = BootstrapRuntime(out var state);
+        var input = RuntimeCanvas.GetComponent<CounterInput>();
         watch.Stop();
         Debug.Log($"[AppBootstrap] 就绪：{watch.ElapsedMilliseconds} ms（表 → 状态 → 界面）");
 
@@ -43,10 +57,10 @@ public class AppBootstrap : MonoBehaviour
         // 自测：命令行传 -selftest → 把这条买卖链跑一遍并打印 PASS/FAIL（无窗口也能跑）
         if (System.Array.IndexOf(args, "-selftest") >= 0)
         {
-            SelfTest(screen, state);
+            var fails = SelfTest(screen, state);
             yield return null;
 #if !UNITY_EDITOR
-            Application.Quit(0);
+            Application.Quit(fails > 0 ? 1 : 0);
             yield return new WaitForSeconds(2f);
             System.Diagnostics.Process.GetCurrentProcess().Kill();
 #endif
@@ -292,7 +306,7 @@ public class AppBootstrap : MonoBehaviour
     /// 命令行自测：把"开业 → 买入 → 结算 → 卖出 → 结算 → 不可交易 → 面板开关 → 赶走 → 结束营业"
     /// 整条链跑一遍，打 PASS/FAIL。**无窗口也能跑**（-batchmode），所以我不用打扰本人就能验证。
     /// </summary>
-    static void SelfTest(CounterScreen scr, DemoState st)
+    static int SelfTest(CounterScreen scr, DemoState st)
     {
         int pass = 0, fail = 0;
         scr.ToggleDebounce = 0f;        // 自测里连续调用要都能生效（真实游戏里靠它把双击吃成一次）
@@ -400,7 +414,7 @@ public class AppBootstrap : MonoBehaviour
         Check(npcItem.Zone == Zone.Counter, "Alt＋左键：客人的货上了台面");
         Check(scr.ModeNow == CounterScreen.Mode.Buy, "买入优先：面板进买入态");
         var buyTotal = scr.TotalNow;
-        Check(buyTotal == 70, $"买入态：1 件可结算，总计 {buyTotal} μ（= price_buy 70，**②商店加价不参与买入**）");
+        Check(buyTotal == 42, $"买入态：1 件可结算，总计 {buyTotal} μ（= price_buy 70 × 品质 0.6，**②商店加价不参与买入**）");
         Check(scr.ListText.Contains("旧匕首"), "面板清单：列出了这件货的名称");
         Check(!scr.ListText.Contains("商店默认加价"), "面板清单：买入态**不列**「商店默认加价」（方向不对不写）");
 
@@ -419,7 +433,7 @@ public class AppBootstrap : MonoBehaviour
         var sellTotal = scr.TotalNow;
         var budget0 = st.Budget;
         var cash1 = st.Cash;
-        Check(sellTotal == 207, $"卖出态：总计 {sellTotal} μ（= 180 × 1.15）");
+        Check(sellTotal == 207, $"卖出态：总计 {sellTotal} μ（= 180 × 品质 1.0 × 商店加价 1.15）");
         Check(scr.ListText.Contains("市场与商人"), "面板清单：卖出态有来源条「市场与商人」");
         Check(scr.ListText.Contains("基础价格 180 μ"), "面板清单：列出「基础价格 180 μ」");
         Check(scr.ListText.Contains("商店默认加价"), "面板清单：列出「商店默认加价 (+15%)」");
@@ -477,7 +491,7 @@ public class AppBootstrap : MonoBehaviour
         var p1 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("药水"));
         var p2 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("匕首"));
         Check(p1 != null && p2 != null, "主物品栏里有两件可以框选的货（药水＋匕首）");
-        if (p1 == null || p2 == null) { Debug.Log("[自测] 结果：PASS " + pass + " · FAIL " + fail); return; }
+        if (p1 == null || p2 == null) { Debug.Log("[自测] 结果：PASS " + pass + " · FAIL " + fail); return fail; }
         var rectA = scr.ItemScreenPoint(p1);
         var rectB = scr.ItemScreenPoint(p2);
         var picked = scr.SelectInRect(new Vector2(rectA.x - 6, rectA.y - 6), new Vector2(rectB.x + 6, rectB.y + 6));
@@ -1169,6 +1183,10 @@ public class AppBootstrap : MonoBehaviour
         st.Cash = 0;
         for (var i = 0; i < 14 && scr.LeftCountNow > 0 && !st.GameOver; i++) { scr.ClickNext(); scr.ClickLeave(); }
         Check(st.GameOver && scr.SettleVisible, "第二次付不出：本局结束，结算画面出现");
+        var endDay = st.Day;
+        scr.ClickShop();
+        scr.ClickSleep();
+        Check(st.Day == endDay && !st.Opened && st.GameOver, "本局结束后：【开业】与【睡袋】都不能再改变状态");
         scr.JumpToDay(1);
         Check(!st.GameOver && !scr.SettleVisible, "GM 跳回第 1 天：本局结束状态复位");
 
@@ -1184,7 +1202,31 @@ public class AppBootstrap : MonoBehaviour
         // ★ 2026-12-12：Shift＋单击 → 展示柜；招牌位 ↔ 所有能放物品的区域
         SelfTestShiftAndSignboardMoves(scr, st, Check);
 
+        // ★ 规则回归：slot_kinds 生效、NPC 货不得进展示柜、垃圾桶级联清空
+        var mapState = DemoState.CreateDemo();
+        var sizes = new Dictionary<Zone, (int, int)>
+        {
+            { Zone.Npc, (18, 4) }, { Zone.Counter, (18, 4) }, { Zone.Display, (10, 6) },
+            { Zone.Floor, (24, 10) }, { Zone.Bag, (3, 3) }, { Zone.Trash, (8, 8) },
+        };
+        var ruleMap = new ZoneMap(mapState, sizes);
+        var bagItem = mapState.Items.Find(i => i.Def != null && i.Def.Id == 30007);
+        Check(bagItem != null && !ruleMap.Allowed(bagItem, Zone.Counter),
+              "slot_kinds：旅行背包只允许主物品栏，不能放上交易柜台");
+        var guestGoods = mapState.Items.Find(i => i.Def != null && i.Def.Id == 30001);
+        guestGoods.Origin = Zone.Npc; guestGoods.Zone = Zone.Counter;
+        Check(!ruleMap.Allowed(guestGoods, Zone.Display),
+              "归属矩阵：客人的货（Origin=NPC）即使先摆上台面，也不能再搬进展示柜");
+        var trashBag = mapState.Items.Find(i => i.Def != null && i.Def.Id == 30007);
+        var inner = mapState.Items.Find(i => i.Def != null && i.Def.Id == 30001);
+        inner.Zone = Zone.Bag; inner.Parent = trashBag.Id;
+        trashBag.Zone = Zone.Trash;
+        var removed = mapState.ClearTrash();
+        Check(removed >= 2 && !mapState.Items.Contains(trashBag) && !mapState.Items.Contains(inner),
+              "垃圾桶过夜：容器与其内部物品一并永久移除，不留孤儿");
+
         Debug.Log($"[自测] 结果：PASS {pass} · FAIL {fail}");
+        return fail;
     }
 
     /// <summary>
@@ -1567,10 +1609,13 @@ public class AppBootstrap : MonoBehaviour
         Check(boardC.Zone == Zone.Signboard && st.Signboards().Exists(x => x.Id == boardC.Id),
               "招牌：从**交易柜台**拖到招牌位 → 挂上（原来只许从主物品栏上来）");
 
-        // ④ 从招牌位拖回交易柜台 → 成功，而且该招牌**不再参与抽取**
+        // ④ 从招牌位取下：slot_kinds 只允许回主物品栏；交易柜台不是招牌的合法落点
         scr.BeginDrag(boardC);
         scr.DropAt(scr.CellScreenPoint(Zone.Counter, 2, 0));
-        Check(boardC.Zone == Zone.Counter, "招牌：从招牌位拖回**交易柜台** → 成功");
+        Check(boardC.Zone == Zone.Signboard, "招牌：从招牌位拖到**交易柜台** → 被 slot_kinds 拒收，仍在招牌位");
+        var tookDown = scr.CtrlMove(boardC);
+        Check(tookDown && boardC.Zone == Zone.Floor, "招牌：从招牌位取下 → 回主物品栏");
+        Check(!st.Signboards().Exists(x => x.Id == boardC.Id), "招牌：取下后不再参与招牌位抽取");
         var stPool = DemoState.CreateDemo();
         stPool.Items.Clear();
         stPool.Day = 4;

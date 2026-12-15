@@ -13,6 +13,7 @@
 用法：python Tools/init-tables-xlsx.py
 """
 import os
+import shutil
 import sys
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
@@ -26,6 +27,7 @@ except Exception:
     pass
 TABLE_DIR = os.path.join(ROOT, "GameProj", "DataTables")   # ★ 一个表一个 xlsx
 CATALOG = os.path.join(TABLE_DIR, "目录.xlsx")               # 检索用的目录
+TEMPLATE_DIR = os.path.join(ROOT, "Tools", "table-templates")  # 当前配表的完整模板快照（新表/新列以这里为准）
 HEADER_ROWS = 5
 
 # ---------------------------------------------------------------- 表定义
@@ -373,10 +375,24 @@ def ensure_catalog():
 def main():
     os.makedirs(TABLE_DIR, exist_ok=True)
     print("表目录：%s（一个表一个 xlsx）" % os.path.relpath(TABLE_DIR, ROOT))
+    # 下方 TABLES 是早期种子定义，已落后于 12 月新增的表与列。
+    # 用当前配表的模板快照先补齐缺失文件（以及可重建的目录），避免空目录重建出缺表/缺列的旧结构。
+    restored = 0
+    if os.path.isdir(TEMPLATE_DIR):
+        for fn in sorted(os.listdir(TEMPLATE_DIR)):
+            if not fn.lower().endswith(".xlsx"):
+                continue
+            src = os.path.join(TEMPLATE_DIR, fn)
+            dst = os.path.join(TABLE_DIR, fn)
+            if fn == "目录.xlsx" or not os.path.exists(dst):
+                shutil.copy2(src, dst)
+                restored += 1
     for name, cn, fields in TABLES:
         ensure_table_file(name, cn, fields)
-    ensure_catalog()
-    print("完成：%d 张表 ＋ 1 个目录" % len(TABLES))
+    if not os.path.exists(CATALOG):
+        ensure_catalog()
+    print("完成：模板补齐 %d 个文件，当前 %d 张表 ＋ 1 个目录"
+          % (restored, len([f for f in os.listdir(TABLE_DIR) if f.lower().endswith(".xlsx")]) - 1))
     return 0
 
 
