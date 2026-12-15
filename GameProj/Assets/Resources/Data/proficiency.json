@@ -1,0 +1,48 @@
+{
+  "rows": [
+    {
+      "id": 160001,
+      "skill": "produce",
+      "craft_id": 110001,
+      "level": 1,
+      "effect_kind": "unlock",
+      "effect_value": "1",
+      "exp_to_next": 6,
+      "unlock_item_id": 0,
+      "source_kind": "night"
+    },
+    {
+      "id": 160002,
+      "skill": "produce",
+      "craft_id": 110001,
+      "level": 2,
+      "effect_kind": "unlock",
+      "effect_value": "2",
+      "exp_to_next": 10,
+      "unlock_item_id": 0,
+      "source_kind": "night"
+    },
+    {
+      "id": 160003,
+      "skill": "produce",
+      "craft_id": 110001,
+      "level": 3,
+      "effect_kind": "unlock",
+      "effect_value": "3",
+      "exp_to_next": 14,
+      "unlock_item_id": 0,
+      "source_kind": "night"
+    },
+    {
+      "id": 160004,
+      "skill": "produce",
+      "craft_id": 110001,
+      "level": 4,
+      "effect_kind": "unlock",
+      "effect_value": "4",
+      "exp_to_next": 0,
+      "unlock_item_id": 0,
+      "source_kind": "night"
+    }
+  ]
+}

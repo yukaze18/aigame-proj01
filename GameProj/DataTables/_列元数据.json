@@ -1,5 +1,319 @@
 {
   "tables": {
+    "alchemy": {
+      "cn": "alchemy",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "编号（号段 13）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "name",
+          "cn": "药水名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "craft_id",
+          "cn": "属于哪个玩法",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "base_item_id",
+          "cn": "主药 item.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "aux_items",
+          "cn": "辅料 {item_id,count} 数组",
+          "type": "json",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "output_item_id",
+          "cn": "产出物",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "output_count",
+          "cn": "产出件数",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "work_need",
+          "cn": "累计工作量（0＝立即）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "heat_level",
+          "cn": "火候档",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 9,
+          "field": "fail_item_id",
+          "cn": "失败产物",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 10,
+          "field": "quality_rules",
+          "cn": "品质规则 {cond_key,quality_id} 数组",
+          "type": "json",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 11,
+          "field": "unlock_item_id",
+          "cn": "解锁物",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 12,
+          "field": "visible_from_day",
+          "cn": "第几天可见",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 13,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 0
+    },
+    "cook": {
+      "cn": "cook",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "编号（号段 12）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "name",
+          "cn": "菜名／处理名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "craft_id",
+          "cn": "属于哪个玩法",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "inputs",
+          "cn": "输入：{item_id,count} 数组（液体 count＝份数，1 份 10 ml）",
+          "type": "json",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "seasoning_ids",
+          "cn": "调味 id 数组（每种 1 件）",
+          "type": "array",
+          "elem": "int",
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "output_item_id",
+          "cn": "产出物 item.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "output_count",
+          "cn": "产出件数",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "heat_level",
+          "cn": "标准火候档 1–4",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "work_need",
+          "cn": "一次出产累计工作量（0＝立即）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 9,
+          "field": "quality_rules",
+          "cn": "品质规则 {cond_key,quality_id} 数组",
+          "type": "json",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 10,
+          "field": "unlock_item_id",
+          "cn": "解锁配方书 item.id（0＝初始可用）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 11,
+          "field": "visible_from_day",
+          "cn": "第几天可见（0/空＝第 1 天）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 12,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 44
+    },
+    "craft": {
+      "cn": "craft",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "玩法编号（号段 11）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "name",
+          "cn": "玩法名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "rule_table",
+          "cn": "规则表 sheet",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "level_max",
+          "cn": "最高等级",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "growth_source",
+          "cn": "成长来源",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "skill_ids",
+          "cn": "技能档位数组",
+          "type": "array",
+          "elem": "int",
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "machine_item_id",
+          "cn": "机械 item.id（原 station_item_id 改名）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "unlock_item_id",
+          "cn": "开线所需物品",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "maintenance_cost",
+          "cn": "每夜维护费",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 9,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 4
+    },
     "dialogue": {
       "cn": "对话表（骨架）",
       "columns": [
@@ -324,6 +638,242 @@
       ],
       "rows": 21
     },
+    "forge": {
+      "cn": "forge",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "编号（号段 14）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "name",
+          "cn": "装备名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "craft_id",
+          "cn": "属于哪个玩法",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "main_item_id",
+          "cn": "主材",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "addon_items",
+          "cn": "附加材 {item_id,count} 数组",
+          "type": "json",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "output_item_id",
+          "cn": "产出物",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "output_count",
+          "cn": "产出件数",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "strike_times",
+          "cn": "锻打次数／阶段",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "work_need",
+          "cn": "累计工作量（0＝立即）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 9,
+          "field": "tool_item_id",
+          "cn": "依赖工具",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 10,
+          "field": "quality_rules",
+          "cn": "品质规则 {cond_key,quality_id} 数组",
+          "type": "json",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 11,
+          "field": "unlock_item_id",
+          "cn": "解锁物",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 12,
+          "field": "visible_from_day",
+          "cn": "第几天可见",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 13,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 0
+    },
+    "garden": {
+      "cn": "garden",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "编号（号段 15）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "name",
+          "cn": "植物名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "craft_id",
+          "cn": "属于哪个玩法",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "seed_item_id",
+          "cn": "种子",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "soil_item_id",
+          "cn": "土／肥料",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "output_item_id",
+          "cn": "收获物",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "output_count",
+          "cn": "收获件数",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "work_need",
+          "cn": "累计工作量（0＝立即）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "harvest_times",
+          "cn": "可收获几次",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 9,
+          "field": "env_cond",
+          "cn": "环境条件（文字）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 10,
+          "field": "quality_rules",
+          "cn": "品质规则 {cond_key,quality_id} 数组",
+          "type": "json",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 11,
+          "field": "unlock_item_id",
+          "cn": "解锁物",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 12,
+          "field": "visible_from_day",
+          "cn": "第几天可见",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 13,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 0
+    },
     "global": {
       "cn": "全局参数表",
       "columns": [
@@ -575,6 +1125,62 @@
         },
         {
           "col": 26,
+          "field": "liquid_ml",
+          "cn": "这件东西是多少 ml 的液体（0＝不是液体；1 份＝10 ml）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 27,
+          "field": "input_area",
+          "cn": "输入区尺寸（默认 8x6；为空＝不是机械）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 28,
+          "field": "output_area",
+          "cn": "输出区尺寸（默认 8x6）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 29,
+          "field": "rune_area",
+          "cn": "符文区尺寸（默认 8x6）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 30,
+          "field": "energy_kinds",
+          "cn": "能吃的能量类型：magic/fire/nutrient，逗号分隔；留空＝三类都收",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 31,
+          "field": "work_per_night",
+          "cn": "每晚产出的工作量（默认 12）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 32,
+          "field": "liquid_capacity",
+          "cn": "液体容器容量 ml（0＝不是液体容器）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 33,
           "field": "kind_cn",
           "cn": "中文类型名（**导出列**：由本行 `kind` 查 `item_kind.cn`——表里是公式，改 kind 中文自动跟着变，**别手填死值**）",
           "type": "string",
@@ -582,7 +1188,7 @@
           "key": 0
         }
       ],
-      "rows": 17
+      "rows": 86
     },
     "item_effect": {
       "cn": "使用配置与效果",
@@ -598,7 +1204,7 @@
         {
           "col": 1,
           "field": "item_id",
-          "cn": "属于哪件物品 item.id",
+          "cn": "属于哪件物品",
           "type": "int",
           "elem": null,
           "key": 0
@@ -606,7 +1212,7 @@
         {
           "col": 2,
           "field": "use_kind",
-          "cn": "使用类型：open/use/equip/enchant/place/hold/settle/night",
+          "cn": "使用类型：open/use/equip/enchant/place/hold/settle/night/socket/read",
           "type": "string",
           "elem": null,
           "key": 0
@@ -614,7 +1220,7 @@
         {
           "col": 3,
           "field": "target_kind",
-          "cn": "对象物品类型（标签或 kind；留空=不需要对象）",
+          "cn": "对象物品类型",
           "type": "string",
           "elem": null,
           "key": 0
@@ -622,7 +1228,7 @@
         {
           "col": 4,
           "field": "effect_type",
-          "cn": "干什么（见效果字典）",
+          "cn": "效果类型（含 efficiency/sublimation/amplify）",
           "type": "string",
           "elem": null,
           "key": 0
@@ -638,7 +1244,7 @@
         {
           "col": 6,
           "field": "cond_kind",
-          "cn": "条件枚举（可空）",
+          "cn": "条件枚举",
           "type": "string",
           "elem": null,
           "key": 0
@@ -668,7 +1274,7 @@
           "key": 0
         }
       ],
-      "rows": 10
+      "rows": 16
     },
     "item_kind": {
       "cn": "物品类型字典（item.kind → 中文名 + 颜色）",
@@ -684,7 +1290,7 @@
         {
           "col": 1,
           "field": "kind",
-          "cn": "类型英文名（与 item.kind 一一对应，唯一）",
+          "cn": "类型英文名",
           "type": "string",
           "elem": null,
           "key": 0
@@ -692,7 +1298,7 @@
         {
           "col": 2,
           "field": "cn",
-          "cn": "中文名（详情卡的「类型 …」读这一列）",
+          "cn": "中文名",
           "type": "string",
           "elem": null,
           "key": 0
@@ -700,7 +1306,7 @@
         {
           "col": 3,
           "field": "color",
-          "cn": "颜色（十六进制，详情卡上色用）",
+          "cn": "#RRGGBB",
           "type": "string",
           "elem": null,
           "key": 0
@@ -714,7 +1320,7 @@
           "key": 0
         }
       ],
-      "rows": 12
+      "rows": 14
     },
     "level": {
       "cn": "店铺等级表",
@@ -848,6 +1454,84 @@
       ],
       "rows": 17
     },
+    "proficiency": {
+      "cn": "proficiency",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "编号（号段 16）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "skill",
+          "cn": "appraise/produce",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "craft_id",
+          "cn": "玩法 craft.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "level",
+          "cn": "1–4",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "effect_kind",
+          "cn": "效果种类",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "effect_value",
+          "cn": "效果参数",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "exp_to_next",
+          "cn": "涨到下一档要几次",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "unlock_item_id",
+          "cn": "涨满后要买的东西",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "source_kind",
+          "cn": "来源",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 4
+    },
     "quality": {
       "cn": "品质表",
       "columns": [
@@ -886,24 +1570,8 @@
         {
           "col": 4,
           "field": "multiplier",
-          "cn": "价值倍率（属于①基础价格那一层）",
+          "cn": "价值倍率",
           "type": "float",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 5,
-          "field": "weight",
-          "cn": "出现权重",
-          "type": "float",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 6,
-          "field": "cond",
-          "cn": "出现条件",
-          "type": "string",
           "elem": null,
           "key": 0
         }
@@ -916,7 +1584,7 @@
         {
           "col": 0,
           "field": "id",
-          "cn": "标签名（与 item.tags／event.want_tags 里的值一致）",
+          "cn": "标签名",
           "type": "string",
           "elem": null,
           "key": 1
@@ -924,7 +1592,7 @@
         {
           "col": 1,
           "field": "cn",
-          "cn": "中文名（面板上显示这个）",
+          "cn": "中文名",
           "type": "string",
           "elem": null,
           "key": 0
@@ -946,7 +1614,7 @@
           "key": 0
         }
       ],
-      "rows": 5
+      "rows": 8
     },
     "ui_layout": {
       "cn": "界面版式表",

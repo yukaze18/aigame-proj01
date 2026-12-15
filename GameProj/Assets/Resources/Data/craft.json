@@ -1,0 +1,57 @@
+{
+  "rows": [
+    {
+      "id": 110001,
+      "name": "魔法烹饪",
+      "rule_table": "cook",
+      "level_max": 4,
+      "growth_source": "output",
+      "skill_ids": [
+        160001,
+        160002,
+        160003,
+        160004
+      ],
+      "machine_item_id": 30018,
+      "unlock_item_id": 30019,
+      "maintenance_cost": 15,
+      "desc": "魔锅 + 家常菜谱；共 4 级；正式菜当场出，镇魔处理过夜"
+    },
+    {
+      "id": 110002,
+      "name": "炼金术",
+      "rule_table": "alchemy",
+      "level_max": 4,
+      "growth_source": "output",
+      "skill_ids": [],
+      "machine_item_id": 0,
+      "unlock_item_id": 0,
+      "maintenance_cost": 25,
+      "desc": "骨架：08 篇不在本轮范围"
+    },
+    {
+      "id": 110003,
+      "name": "锻造",
+      "rule_table": "forge",
+      "level_max": 4,
+      "growth_source": "output",
+      "skill_ids": [],
+      "machine_item_id": 0,
+      "unlock_item_id": 0,
+      "maintenance_cost": 40,
+      "desc": "骨架：09 篇不在本轮范围"
+    },
+    {
+      "id": 110004,
+      "name": "魔法植物培育",
+      "rule_table": "garden",
+      "level_max": 4,
+      "growth_source": "output",
+      "skill_ids": [],
+      "machine_item_id": 0,
+      "unlock_item_id": 0,
+      "maintenance_cost": 60,
+      "desc": "骨架：10 篇不在本轮范围"
+    }
+  ]
+}

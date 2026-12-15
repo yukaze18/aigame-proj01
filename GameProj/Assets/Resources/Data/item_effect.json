@@ -119,6 +119,78 @@
       "cond_subject": "",
       "cond_value": 0.0,
       "desc": "收购招牌：收带 `magic` 标签的货（命中 `item.tags`），每块招 1 位卖家客"
+    },
+    {
+      "id": 31011,
+      "item_id": 30019,
+      "use_kind": "read",
+      "target_kind": "",
+      "effect_type": "unlock_entries",
+      "effect_params": "craft_id=110001",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "配方书《家常菜谱》：按 cook.unlock_item_id 倒查它包含的配方"
+    },
+    {
+      "id": 31012,
+      "item_id": 30020,
+      "use_kind": "read",
+      "target_kind": "",
+      "effect_type": "unlock_entries",
+      "effect_params": "craft_id=110001",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "配方书《魔物采食图鉴》：按 cook.unlock_item_id 倒查它包含的配方"
+    },
+    {
+      "id": 31013,
+      "item_id": 30040,
+      "use_kind": "socket",
+      "target_kind": "",
+      "effect_type": "amplify",
+      "effect_params": "value=50",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "符文·增幅：每晚工作量 +50%"
+    },
+    {
+      "id": 31014,
+      "item_id": 30041,
+      "use_kind": "socket",
+      "target_kind": "",
+      "effect_type": "efficiency",
+      "effect_params": "value=20",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "符文·效率：维护费 −20%，每满 100 少扣 1 件能量"
+    },
+    {
+      "id": 31015,
+      "item_id": 30042,
+      "use_kind": "socket",
+      "target_kind": "",
+      "effect_type": "sublimation",
+      "effect_params": "value=100",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "符文·升华：品质 +1 档"
+    },
+    {
+      "id": 31016,
+      "item_id": 30043,
+      "use_kind": "socket",
+      "target_kind": "",
+      "effect_type": "amplify",
+      "effect_params": "value=100",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "符文·增幅：每晚工作量 +100%"
     }
   ]
 }

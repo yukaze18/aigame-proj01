@@ -10,7 +10,7 @@ namespace Game.UI
     /// 柜台屏：**全部由代码生成**，坐标与格子数来自 `ui_layout` 表、颜色字号来自 `ui_theme` 表、
     /// 界面原文来自 `ui_text` 表。改这三张表就能改界面；填上 sprite 名就能换正式美术资源。
     /// </summary>
-    public class CounterScreen
+    public partial class CounterScreen
     {
         public enum Mode { Closed, None, Blocked, Buy, Sell }
 
@@ -222,6 +222,7 @@ namespace Game.UI
                           "list_bg", new Color(0.5f, 0.44f, 0.38f));
             }
 
+            BuildMachineOverlay();      // 06/07 机械功能弹窗（五区＋右侧按钮；默认隐藏）
             BuildOverlays02();          // 飘字 / 详情卡 / 右键菜单（最后加 = 在最上层）
         }
 
@@ -935,8 +936,11 @@ namespace Game.UI
 
         public ItemInstance ItemAt(Vector2 screen)
         {
+            bool inMachine = MachineWindowContains(screen);
             foreach (var it in _state.Items)
             {
+                if (inMachine && it.Zone != Zone.Machine) continue;
+                if (!inMachine && it.Zone == Zone.Machine) continue;
                 if (!_itemViews.TryGetValue(it.Id, out var rt)) continue;
                 if (RectTransformUtility.RectangleContainsScreenPoint(rt, screen, null)) return it;
             }
@@ -1255,6 +1259,7 @@ namespace Game.UI
                 if (dm != null) dragMembers.Add(dm);
             }
             if (dragMembers.Count == 0) dragMembers.Add(it);
+            if (TryMachineDropPre(screen, it, dragMembers)) { FinishDrop(); return; }
             var target = ItemUnder(screen, dragMembers);      // 光标下压着的那一件（排除被拖的）
 
             // 招牌位：**只收收购招牌、同款只挂一块**（落位本身仍走下面的通用格子占位，本人 2026-12-12 定）
@@ -1440,6 +1445,7 @@ namespace Game.UI
                 case Zone.Bag: return "bag";
                 case Zone.Trash: return "trash";
                 case Zone.Signboard: return "signboard";
+                case Zone.Machine: return "machine";
                 default: return "display";
             }
         }
@@ -2027,6 +2033,8 @@ namespace Game.UI
                     : Tables.T("btn_next", "下一位"));
             // **当前客人**（03 篇《界面规则》）：开业那一刻才有数（＝**今日客人**＝抽到的事件数），开业前不显示，之后随离场递减
             _leftCount.text = _state.Opened ? LeftCount() + "\n" + Tables.T("left_count_cap", "客人") : "";
+            RefreshMachineWindow();
+            RefreshBookWindow();
         }
 
         /// <summary>
@@ -2521,6 +2529,9 @@ namespace Game.UI
             if (_bubble != null) _bubble.text = $"第 {_state.Day} 天。点【开业】看今天要来几位。";
             // **过夜：垃圾桶清空**（02 篇《丢弃规则》——进新的一天那一刻永久移除）
             var cleared = _state.ClearTrash();
+            // ★ 06《每晚工作量与进度规则》：过夜时在制活件推进一夜、扣维护费、满额当夜出品（07：处理过夜）
+            var craftLog = CraftEngine.OnNight(_state);
+            if (!string.IsNullOrEmpty(craftLog)) Debug.Log("[机械] 过夜：" + craftLog);
             if (_source != null && !_state.Items.Contains(_source)) _source = null;
             Selected.RemoveAll(x => !_state.Items.Contains(x));
             if (cleared > 0) ShowToast(Tables.T("toast_trash_cleared", "垃圾桶已清空"));
@@ -2920,6 +2931,19 @@ namespace Game.UI
                 tagParts.Add(string.IsNullOrEmpty(tr?.Color) ? cn : "<color=" + tr.Color + ">" + cn + "</color>");
             }
             if (tagParts.Count > 0) sb.Append(string.Join("   ", tagParts)).Append('\n');
+            // ★ 07 界面：悬停生料显示「魔性：炽性（配霜晶）」；品质档位也显示
+            var desc = it.Def.Desc ?? "";
+            int mi = desc.IndexOf("魔性：", System.StringComparison.Ordinal);
+            if (mi >= 0)
+            {
+                int end = desc.IndexOf('。', mi);
+                if (end < 0) end = desc.IndexOf('\n', mi);
+                var line = end > mi ? desc.Substring(mi, end - mi) : desc.Substring(mi);
+                sb.Append(line.Trim()).Append('\n');
+            }
+            var qrow = Tables.QualityByLevel(it.Quality > 0 ? it.Quality : 1);
+            sb.Append("品质：").Append(it.Quality > 0 ? it.Quality : 1).Append(" 档")
+              .Append(qrow != null ? "（" + qrow.Name + "）" : "").Append('\n');
             sb.Append(Tables.T("lbl_price_base", "基础价格")).Append(' ').Append(it.Def.PriceBase).Append('\n');
             foreach (var e in Tables.EffectsOf(it.Def.Id))
                 sb.Append(UseLine(e)).Append('\n');
@@ -3140,6 +3164,8 @@ namespace Game.UI
         public bool UsePrimary(ItemInstance it)
         {
             if (it?.Def == null) return false;
+            if (it.Def.Kind == "recipe_book") { OpenRecipeBook(it); return true; }
+            if (CraftEngine.IsMachine(it.Def)) { ToggleMachine(it); return true; }
             // **主交互按 use_kind 顺序取第一个：use → enchant → open → equip**（02 篇《单击与双击规则》）
             var use = ItemRules.EffectOf(it.Def.Id, "use");
             if (use != null) { ApplyUse(it, use); return true; }
@@ -3239,6 +3265,8 @@ namespace Game.UI
         public bool ClickItem(ItemInstance it)
         {
             if (it?.Def == null) return false;
+            if (CraftEngine.IsMachine(it.Def)) { ToggleMachine(it); return true; }
+            if (it.Def.Kind == "recipe_book") { OpenRecipeBook(it); return true; }
             if (ItemRules.IsContainer(it.Def)) { ToggleContainer(it); return true; }   // 单击＝开关（本人 2026-12-07）
             if (_source == null) { SelectSource(it); return true; }
             if (_source == it)

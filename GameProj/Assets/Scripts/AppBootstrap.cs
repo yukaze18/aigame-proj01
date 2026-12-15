@@ -17,7 +17,7 @@ using Game.UI;
 ///   <c>DeepSpacePawnshop.exe -screenshot "G:/…/shot.png" -quitAfterShot</c>
 ///   —— 建完界面后截一张图再退出，用来在没有人盯屏幕时验证"画面到底画出来了没有"。
 /// </summary>
-public class AppBootstrap : MonoBehaviour
+public partial class AppBootstrap : MonoBehaviour
 {
     public bool LogTableSummary = true;
     /// <summary>运行时由 BootstrapRuntime 创建的界面根（SmokeCheck 用来清理编辑器对象）。</summary>
@@ -185,7 +185,7 @@ public class AppBootstrap : MonoBehaviour
         {
             screen.ClickShop();
             foreach (var it in state.Items)
-                if (it.Zone == Zone.Floor && it.Def != null && (it.Name.Contains("药水") || it.Name.Contains("匕首")))
+                if (it.Zone == Zone.Floor && it.Def != null && (it.Def.Id == 30001 || it.Def.Id == 30002))
                     screen.QuickMove(it);
             yield return null;
         }
@@ -276,6 +276,52 @@ public class AppBootstrap : MonoBehaviour
         {
             var sh2 = state.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30008);
             if (sh2 != null) { screen.ShiftToDisplay(sh2); screen.ShiftToDisplay(sh2); }   // 先进柜、再取出
+            yield return null;
+        }
+
+        // 2026-12-15 魔法烹饪验收截图：选好菜的机械窗 / 处理在制 / 次日出品 / 配方书制作说明
+        if (System.Array.IndexOf(args, "-stageCooking") >= 0 || System.Array.IndexOf(args, "-stageCookingDone") >= 0
+            || System.Array.IndexOf(args, "-stageCookingProc") >= 0 || System.Array.IndexOf(args, "-stageRecipeBook") >= 0)
+        {
+            input.enabled = false;
+            state.SetCraftLevel(CraftEngine.CookCraftId, 4);
+            foreach (var r in Tables.Cooks) if (r.UnlockItemId > 0) state.ReadRecipes.Add(r.Id);
+            if (System.Array.IndexOf(args, "-stageRecipeBook") >= 0)
+            {
+                var bk = state.Items.Find(i => i.Zone != Zone.Machine && i.Def != null && i.Def.Id == 30020);
+                if (bk != null) { screen.UsePrimary(bk); screen.ShowRecipeDetailForStage(120101); }
+            }
+            else
+            {
+                var pot = PotOf(state);
+                if (pot != null)
+                {
+                    screen.UsePrimary(pot);
+                    if (System.Array.IndexOf(args, "-stageCookingProc") >= 0)
+                    {
+                        screen.MachineTestSelect(pot, 120101, out _);
+                        AddLiq(state, pot, 30027, 2, out _);
+                        PutIn(state, pot, 30101, "input", out _);
+                        PutIn(state, pot, 30033, "input", out _);
+                        PutIn(state, pot, 30038, "energy", out _);
+                        screen.MachineTestExecute(pot);
+                    }
+                    else
+                    {
+                        screen.MachineTestSelect(pot, 120001, out _);
+                        AddLiq(state, pot, 30027, 4, out _);
+                        PutIn(state, pot, 30021, "input", out _);
+                        PutIn(state, pot, 30025, "input", out _);
+                        PutIn(state, pot, 30029, "input", out _);
+                        PutIn(state, pot, 30039, "energy", out _);
+                        if (System.Array.IndexOf(args, "-stageCookingDone") >= 0)
+                        {
+                            screen.MachineTestExecute(pot);
+                        }
+                    }
+                    screen.Refresh();
+                }
+            }
             yield return null;
         }
 
@@ -414,7 +460,7 @@ public class AppBootstrap : MonoBehaviour
         Check(npcItem.Zone == Zone.Counter, "Alt＋左键：客人的货上了台面");
         Check(scr.ModeNow == CounterScreen.Mode.Buy, "买入优先：面板进买入态");
         var buyTotal = scr.TotalNow;
-        Check(buyTotal == 42, $"买入态：1 件可结算，总计 {buyTotal} μ（= price_buy 70 × 品质 0.6，**②商店加价不参与买入**）");
+        Check(buyTotal == 49, $"买入态：1 件可结算，总计 {buyTotal} μ（= price_buy 70 × 品质 0.7，**②商店加价不参与买入**）");
         Check(scr.ListText.Contains("旧匕首"), "面板清单：列出了这件货的名称");
         Check(!scr.ListText.Contains("商店默认加价"), "面板清单：买入态**不列**「商店默认加价」（方向不对不写）");
 
@@ -426,7 +472,7 @@ public class AppBootstrap : MonoBehaviour
         Check(st.Budget == 400 + buyTotal, $"**预算是动态的**（03 篇）：玩家买走他的货 → 他的预算按成交额**增加**（400 → {st.Budget}）");
 
         // ④ 卖出：自己的药水（客人要「药品」）上台面 → 切卖出态 → 结算
-        var potion = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("药水"));
+        var potion = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30001);
         scr.QuickMove(potion);
         Check(potion.Zone == Zone.Counter, "Alt＋左键：自己的货上了台面");
         Check(scr.ModeNow == CounterScreen.Mode.Sell, "台面没有客人的货 → 自动切卖出态");
@@ -488,14 +534,15 @@ public class AppBootstrap : MonoBehaviour
 
         // ⑦ 框选多选 + 整组拖动（照原型：选中 2 件 → 整组落下 2 件）
         if (hide2 != null) { scr.BeginDrag(hide2); scr.DropAt(scr.ZoneCenterScreen(Zone.Floor)); }   // 银锭先回物品栏
-        var p1 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("药水"));
-        var p2 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("匕首"));
+        var p1 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30001);
+        var p2 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30002);
         Check(p1 != null && p2 != null, "主物品栏里有两件可以框选的货（药水＋匕首）");
         if (p1 == null || p2 == null) { Debug.Log("[自测] 结果：PASS " + pass + " · FAIL " + fail); return fail; }
         var rectA = scr.ItemScreenPoint(p1);
         var rectB = scr.ItemScreenPoint(p2);
         var picked = scr.SelectInRect(new Vector2(rectA.x - 6, rectA.y - 6), new Vector2(rectB.x + 6, rectB.y + 6));
         Check(picked >= 2, $"框选：选中 {picked} 件（≥2）");
+        scr.SetSelected(new List<ItemInstance> { p1, p2 });     // 2026-12-15：附近新增了烹饪演示套件；本段只验这两件的整组拖动
         // 整组拖到交易柜台
         scr.BeginDrag(p1);
         Check(scr.DragOffsets == 2, $"整组拖动：带着 {scr.DragOffsets} 件的相对位置");
@@ -750,6 +797,7 @@ public class AppBootstrap : MonoBehaviour
                 scr.SelectInRect(new Vector2(Mathf.Min(sa.x, sb.x) - 10f, Mathf.Min(sa.y, sb.y) - 10f),
                                  new Vector2(Mathf.Max(sa.x, sb.x) + 40f, Mathf.Max(sa.y, sb.y) + 40f));
                 Check(scr.SelectedCount >= 2, $"框选：选中 {scr.SelectedCount} 件（要 ≥2）");
+                scr.SetSelected(new List<ItemInstance> { sw12, ar12 });   // 2026-12-15：只把剑与皮甲交给批量施加（烹饪套件也在附近）
                 scr.BeginDrag(sw12);
                 Check(scr.DragMemberCount >= 2 && scr.GhostCount >= 2, $"整组跟手：{scr.DragMemberCount} 件一起拖、{scr.GhostCount} 个剪影");
                 scr.DragTo(scr.ItemScreenPoint(st12));
@@ -1103,7 +1151,7 @@ public class AppBootstrap : MonoBehaviour
               "细类合并进 tags：长明灯（宝物）带 `antique` 标签——原来那是 `item.sub_kind`");
         Check(scr.PortraitVisible, "客人上场：立绘（剪影）可见");
         var log0 = scr.TradeLogCount;
-        var potion3 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("药水"));
+        var potion3 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30001);
         if (potion3 != null) scr.QuickMove(potion3);
         Check(scr.PanelOpen, "台面从空变有货：面板自动展开");
         scr.ClickPrimary();
@@ -1201,6 +1249,9 @@ public class AppBootstrap : MonoBehaviour
 
         // ★ 2026-12-12：Shift＋单击 → 展示柜；招牌位 ↔ 所有能放物品的区域
         SelfTestShiftAndSignboardMoves(scr, st, Check);
+
+        // ★ 2026-12-15：06/07 生产总纲 + 魔法烹饪（表改动、两条流程、七道校验、火候/魔火、锅底液体 10 ml、品质五键）
+        SelfTestCrafting(scr, st, Check);
 
         // ★ 规则回归：slot_kinds 生效、NPC 货不得进展示柜、垃圾桶级联清空
         var mapState = DemoState.CreateDemo();
@@ -1489,9 +1540,11 @@ public class AppBootstrap : MonoBehaviour
         var missing = new List<string>();
         foreach (var it in Tables.Items.Values)
             if (it != null && !string.IsNullOrEmpty(it.Kind) && !Tables.ItemKinds.ContainsKey(it.Kind)) missing.Add(it.Kind);
-        Check(Tables.ItemKinds.Count == 12 && !Tables.ItemKinds.ContainsKey("product")
-              && !Tables.ItemKinds.ContainsKey("certificate") && missing.Count == 0,
-              $"表：`item_kind` 12 行（删 product／certificate，加 equip／medicine／document），物品 kind 全在表里（缺 {missing.Count}）");
+        Check(Tables.ItemKinds.Count == 14 && !Tables.ItemKinds.ContainsKey("product")
+              && !Tables.ItemKinds.ContainsKey("certificate") && !Tables.ItemKinds.ContainsKey("station")
+              && Tables.ItemKinds.ContainsKey("machine") && Tables.ItemKinds.ContainsKey("food")
+              && Tables.ItemKinds.ContainsKey("rune") && missing.Count == 0,
+              $"表：`item_kind` 14 行（功能台→机械；新增食物 34013／符文 34014），物品 kind 全在表里（缺 {missing.Count}）");
         Check(Tables.Item(30001).Kind == "medicine" && Tables.Item(30008).Kind == "equip" && Tables.Item(30015).Kind == "equip",
               "表：醒神药水 → medicine；长剑／皮甲 → equip（tags 未动）");
         Check(!string.IsNullOrEmpty(Tables.ItemKinds["medicine"].Color) && !string.IsNullOrEmpty(Tables.ItemKinds["storage"].Color),
@@ -1499,8 +1552,9 @@ public class AppBootstrap : MonoBehaviour
               " · 储藏区 " + Tables.ItemKinds["storage"].Color + "）");
 
         // ② 标签表：medicine／tool 已删（它们升成 kind 了）
-        Check(!Tables.TagColors.ContainsKey("medicine") && !Tables.TagColors.ContainsKey("tool") && Tables.TagColors.Count == 5,
-              $"表：`tag_color` 删掉 medicine／tool（现在 {Tables.TagColors.Count} 行：antique／relic／magic／weapon／armor）");
+        Check(!Tables.TagColors.ContainsKey("medicine") && !Tables.TagColors.ContainsKey("tool") && Tables.TagColors.Count == 8
+              && Tables.TagColors.ContainsKey("liquid") && Tables.TagColors.ContainsKey("fire") && Tables.TagColors.ContainsKey("nutrient"),
+              $"表：`tag_color` 删掉 medicine／tool、新增 liquid／fire／nutrient（现在 {Tables.TagColors.Count} 行）");
 
         // ③ 详情卡：类型带 kind 色、标签带 tag 色，同时显示，且不留英文原值
         var inst = st.Items.Find(i => i.Def != null && i.Def.Id == 30013);

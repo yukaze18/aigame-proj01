@@ -4,7 +4,7 @@ using Game.Data;
 namespace Game.Core
 {
     /// <summary>格子区。`Signboard`＝05 篇的左墙招牌位（2 个位，每块招牌占 1 位）。</summary>
-    public enum Zone { Npc, Counter, Floor, Display, Bag, Trash, Signboard }
+    public enum Zone { Npc, Counter, Floor, Display, Bag, Trash, Signboard, Machine }
 
     /// <summary>摆在某个格子区里的一件货。</summary>
     public class ItemInstance
@@ -32,6 +32,11 @@ namespace Game.Core
         /// <summary>**待交付的赠品**（03 篇《赠送事件规则》）：先摆在他的柜台上，交付那一刻移到交易柜台；
         /// **台面放不下就先挂着**，玩家腾出连片空格后立刻挪。</summary>
         public bool GiftPending;
+        /// <summary>品质档位（1–4；06 篇：品质是物品实例上的一个值）。</summary>
+        public int Quality = 1;
+        /// <summary>在机械里时：哪台机械（machine 实例 Id）＋ 哪个区（energy/rune/input/output/container）。</summary>
+        public int MachineId;
+        public string MachineArea = "";
 
         public string Name => Def != null ? Def.Name : ("#" + Id);
 
@@ -103,6 +108,20 @@ namespace Game.Core
         public readonly HashSet<string> Flags = new HashSet<string>();
         /// <summary>每件事整局演了几次（`event.cap` 按它判）</summary>
         public readonly Dictionary<int, int> EventPlays = new Dictionary<int, int>();
+        // ---------- 06/07 生产：机械运行态、已读配方、玩法熟练度 ----------
+        public readonly Dictionary<int, MachineState> Machines = new Dictionary<int, MachineState>();
+        public readonly HashSet<int> ReadRecipes = new HashSet<int>();
+        public readonly Dictionary<int, int> CraftLevels = new Dictionary<int, int>();
+        public readonly Dictionary<int, int> CraftExps = new Dictionary<int, int>();
+        public readonly List<string> CraftLog = new List<string>();
+        public string LastCraftNightLog = "";
+
+        public int CraftLevelOf(int craftId) => CraftLevels.TryGetValue(craftId, out var lv) && lv > 0 ? lv : 1;
+        public void SetCraftLevel(int craftId, int level) => CraftLevels[craftId] = UnityEngine.Mathf.Clamp(level, 1, 4);
+        public void AddCraftExp(int craftId, int n)
+        {
+            CraftExps[craftId] = (CraftExps.TryGetValue(craftId, out var e) ? e : 0) + n;
+        }
         /// <summary>这次到访的期望：**大类**（`event.want_kind`，如 treasure；留空＝不限）——本人 2026-12-10</summary>
         public string WantKind = "";
         /// <summary>这次到访**拒收**的东西（与期望同一套写法；命中即"不要"）——本人 2026-12-10</summary>
@@ -143,7 +162,50 @@ namespace Game.Core
             // **首日就能验收招牌**（本人 2026-12-12）：两块收购招牌直接放在店铺主物品栏（2×2，第 8–9 行最空）
             s.Place(Zone.Floor, 0, 8, 30016);    // 收购招牌·材料（kind=material）
             s.Place(Zone.Floor, 3, 8, 30017);    // 收购招牌·魔法宝物（tags=magic）
+            // ★ 2026-12-15 魔法烹饪演示套件（首日教学菜与 1–4 级各至少一条可直接跑）
+            s.SeedCookingKit();
             return s;
+        }
+
+        /// <summary>魔法烹饪演示用货：魔锅、两本配方书、食材、辅料、调味、液体、火源、符文、镇魔后食材。</summary>
+        void SeedCookingKit()
+        {
+            PlaceFree(Zone.Floor, 30018);                  // 魔锅 3×2
+            PlaceFree(Zone.Floor, 30019);                  // 家常菜谱
+            PlaceFree(Zone.Floor, 30020);                  // 魔物采食图鉴
+            foreach (var id in new[] { 30021, 30022, 30023, 30024, 30025, 30026 }) PlaceFree(Zone.Floor, id);
+            foreach (var id in new[] { 30027, 30027, 30027, 30027, 30027, 30027, 30028, 30028, 30028, 30028 }) PlaceFree(Zone.Floor, id);
+            foreach (var id in new[] { 30029, 30029, 30030, 30030, 30031, 30031 }) PlaceFree(Zone.Floor, id);
+            foreach (var id in new[] { 30033, 30033, 30034, 30034, 30035, 30035, 30036, 30036, 30037, 30037 }) PlaceFree(Zone.Floor, id);
+            foreach (var id in new[] { 30038, 30038, 30039, 30039 }) PlaceFree(Zone.Floor, id);
+            foreach (var id in new[] { 30040, 30041, 30042, 30043 }) PlaceFree(Zone.Floor, id);
+            // 13 种生料各 1 份（可演示处理流程）
+            foreach (var id in new[] { 30101, 30103, 30105, 30107, 30109, 30111, 30113, 30115, 30117, 30119, 30121, 30123, 30125 })
+                PlaceFree(Zone.Floor, id);
+            // 镇魔后食材各 2 份（4 级液体另多给，足够 4 级菜与处理产物演示）
+            foreach (var id in new[] { 30102, 30104, 30106, 30108, 30110, 30112, 30114, 30116, 30118, 30120, 30122 })
+                for (var i = 0; i < 2; i++) PlaceFree(Zone.Floor, id);
+            for (var i = 0; i < 4; i++) { PlaceFree(Zone.Floor, 30124); PlaceFree(Zone.Floor, 30126); }
+        }
+
+        /// <summary>在主物品栏里按行扫描找一个连片空格放一件（用于演示套件）。</summary>
+        public ItemInstance PlaceFree(Zone zone, int itemId, int cols = 24, int rows = 10)
+        {
+            var def = Tables.Item(itemId);
+            if (def == null) return null;
+            var shape = ItemShape.Of(def);
+            for (var r = 0; r + shape.H <= rows; r++)
+                for (var c = 0; c + shape.W <= cols; c++)
+                {
+                    var clash = false;
+                    foreach (var it in Items)
+                    {
+                        if (it.Zone != zone) continue;
+                        if (shape.Hits(it.Shape, it.Col - c, it.Row - r)) { clash = true; break; }
+                    }
+                    if (!clash) return Place(zone, c, r, itemId);
+                }
+            return null;
         }
 
         /// <summary>过夜：**垃圾桶清空**（02 篇《丢弃规则》——进新的一天那一刻永久移除，不可取回）。返回清掉几件。</summary>
@@ -171,11 +233,13 @@ namespace Game.Core
         {
             var def = Tables.Item(itemId);
             var shape = ItemShape.Of(def);
+            var qlv = def?.QualityId > 0 ? (Tables.Quality(def.QualityId)?.Level ?? 1) : 1;
             var it = new ItemInstance
             {
                 Id = ++Seq, Def = def, Zone = zone, Col = col, Row = row,
                 W = shape.W, H = shape.H, Shape = shape,
                 Charge = def != null ? def.ChargeMax : 0,
+                Quality = qlv > 0 ? qlv : 1,
             };
             Items.Add(it);
             return it;
@@ -250,7 +314,9 @@ namespace Game.Core
         /// <summary>品质倍率（`quality.multiplier`）；没配品质的按 1 计。</summary>
         public float QualityMultiplierOf(ItemInstance it)
         {
-            var q = it?.Def != null ? Tables.Quality(it.Def.QualityId) : null;
+            if (it?.Def == null) return 1f;
+            var lv = it.Quality > 0 ? it.Quality : (Tables.Quality(it.Def.QualityId)?.Level ?? 1);
+            var q = Tables.QualityByLevel(lv);
             return q != null && q.Multiplier > 0f ? q.Multiplier : 1f;
         }
 
