@@ -334,6 +334,9 @@ namespace Game.Core
 
         /// <summary>锅底液体规则：只能加配方内液体；持有不足 / 锅满 / 未选配方都返回原因。</summary>
         public static string LiquidAddReason(DemoState st, ItemInstance machine, MachineState ms, int liquidId)
+            => LiquidAddReason(st, machine, ms, liquidId, 10);
+
+        public static string LiquidAddReason(DemoState st, ItemInstance machine, MachineState ms, int liquidId, int amountMl)
         {
             if (machine?.Def == null || ms == null) return "先选一个配方";
             if (ms.InProgress) return "这台还在用";
@@ -346,10 +349,22 @@ namespace Game.Core
             foreach (var s in Stacks(recipe)) if (s.ItemId == liquidId) { inRecipe = true; break; }
             if (!inRecipe) return "不是这道配方的料";
             int cap = machine.Def.LiquidCapacity > 0 ? machine.Def.LiquidCapacity : 600;
-            if (TotalLiquidMl(ms) + 10 > cap) return "锅满了";
-            foreach (var it in st.Items)
-                if (it.Zone != Zone.Machine && it.Def != null && it.Def.Id == liquidId && it.Def.LiquidMl > 0) return null;
+            if (TotalLiquidMl(ms) + amountMl > cap) return "锅满了";
+            if (LiquidStockMl(st, machine, liquidId) >= amountMl) return null;
             return "液体不够";
+        }
+
+        /// <summary>玩家持有（不在本机内）的该种液体总 ml。</summary>
+        public static int LiquidStockMl(DemoState st, ItemInstance machine, int liquidId)
+        {
+            int total = 0;
+            if (st == null) return 0;
+            var ms = machine != null ? MachineOf(st, machine) : null;
+            foreach (var it in st.Items)
+                if (it?.Def != null && it.Def.Id == liquidId && IsLiquid(it.Def)
+                    && (ms == null || it.Zone != Zone.Machine || it.MachineId != ms.MachineId))
+                    total += it.Def.LiquidMl;
+            return total;
         }
 
         public static int TotalLiquidMl(MachineState ms)
@@ -362,25 +377,65 @@ namespace Game.Core
 
         /// <summary>单击一次液体按钮：从玩家持有物扣 1 份，锅底 +10 ml。成功返回 true。</summary>
         public static bool AddLiquid(DemoState st, ItemInstance machine, int liquidId, out string msg)
+            => AddLiquidAmount(st, machine, liquidId, 10, out msg);
+
+        /// <summary>从一件液体物品取指定 ml 注入锅底；ml 必须为 10 的倍数。</summary>
+        public static bool AddLiquidAmount(DemoState st, ItemInstance machine, int liquidId, int amountMl, out string msg)
         {
             msg = "";
+            if (amountMl <= 0 || amountMl % 10 != 0) { msg = "用量必须是 10 ml 的倍数"; return false; }
             var ms = MachineOf(st, machine);
-            var why = LiquidAddReason(st, machine, ms, liquidId);
+            var why = LiquidAddReason(st, machine, ms, liquidId, amountMl);
             if (why != null) { msg = why; return false; }
-            ItemInstance src = null;
-            foreach (var it in st.Items)
-                if (it.Zone != Zone.Machine && it.Def != null && it.Def.Id == liquidId && it.Def.LiquidMl > 0) { src = it; break; }
-            if (src == null) { msg = "液体不够"; return false; }
-            int quality = src.Quality > 0 ? src.Quality : 1;
-            st.Items.Remove(src);
-            ms.LiquidMl[liquidId] = (ms.LiquidMl.TryGetValue(liquidId, out var old) ? old : 0) + 10;
             if (!ms.LiquidQuality.TryGetValue(liquidId, out var qs))
             {
                 qs = new List<int>();
                 ms.LiquidQuality[liquidId] = qs;
             }
-            qs.Add(quality);
+            int need = amountMl;
+            while (need > 0)
+            {
+                var src = FindLiquidSource(st, machine, liquidId);
+                if (src == null) { msg = "液体不够"; return false; }
+                int stockMl = src.Def.LiquidMl > 0 ? src.Def.LiquidMl : 0;
+                int take = Math.Min(stockMl, need);
+                int quality = src.Quality > 0 ? src.Quality : 1;
+                int remaining = stockMl - take;
+                if (remaining == 0) st.Items.Remove(src);
+                else src.Def = CloneLiquidDef(src.Def, remaining);
+                ms.LiquidMl[liquidId] = (ms.LiquidMl.TryGetValue(liquidId, out var old) ? old : 0) + take;
+                for (int i = 0; i < take / 10; i++) qs.Add(quality);
+                need -= take;
+            }
             return true;
+        }
+
+        public static ItemInstance FindLiquidSource(DemoState st, ItemInstance machine, int liquidId)
+        {
+            if (st == null) return null;
+            var ms = machine != null ? MachineOf(st, machine) : null;
+            foreach (var it in st.Items)
+                if (it != null && it.Def != null && it.Def.Id == liquidId && IsLiquid(it.Def)
+                    && (ms == null || (it.Zone != Zone.Machine || it.MachineId != ms.MachineId))) return it;
+            return null;
+        }
+
+        static Item CloneLiquidDef(Item source, int remainingMl)
+        {
+            return new Item
+            {
+                Id = source.Id, Name = source.Name, EnName = source.EnName, Kind = source.Kind, KindCn = source.KindCn,
+                Tags = source.Tags != null ? new List<string>(source.Tags) : new List<string>(), CraftId = source.CraftId,
+                Level = source.Level, Size = source.Size, InnerGrid = source.InnerGrid, SlotKinds = source.SlotKinds,
+                PriceSell = source.PriceSell, PriceBuy = source.PriceBuy, PriceFake = source.PriceFake, QualityId = source.QualityId,
+                TellIds = source.TellIds != null ? new List<int>(source.TellIds) : new List<int>(),
+                UnlockProficiencyId = source.UnlockProficiencyId, Stack = source.Stack, Art = source.Art, Desc = source.Desc,
+                PriceBase = source.PriceBase, ShapeHoles = source.ShapeHoles, ContainerKind = source.ContainerKind,
+                AcceptKind = source.AcceptKind, ChargeMax = source.ChargeMax, IsContainer = source.IsContainer,
+                RejectKind = source.RejectKind, LiquidMl = remainingMl, InputArea = source.InputArea,
+                OutputArea = source.OutputArea, RuneArea = source.RuneArea, EnergyKinds = source.EnergyKinds,
+                WorkPerNight = source.WorkPerNight, LiquidCapacity = source.LiquidCapacity
+            };
         }
 
         public static void EmptyPot(MachineState ms)
@@ -813,6 +868,8 @@ namespace Game.Core
             {
                 if (EnergyItemOf(st, ms.MachineId) != null) return "一次只用一件能量";
                 if (!EnergyKindsAllow(machine.Def, item.Def)) return "这件能量不合这台机器";
+                if (item.Def.Kind == "material" && HasTag(item.Def, "fire") && (item.Shape.W != 1 || item.Shape.H != 2))
+                    return "火源需要 1×2 的火源物品";
                 return null;
             }
             if (area == "rune")
@@ -829,13 +886,20 @@ namespace Game.Core
             var ms = MachineOf(st, machine);
             var why = PlaceIntoReason(st, machine, ms, item, area);
             if (why != null) { msg = why; return false; }
+            // Energy is one logical item in a 1×2 slot rendered as 2×3 cells.
             if (area == "energy") { col = 0; row = 0; }
             int cols = 8, rows = 6;
             if (area == "rune") { cols = MachineCols(machine.Def, "rune"); rows = MachineRows(machine.Def, "rune"); }
             else if (area == "input") { cols = MachineCols(machine.Def, "input"); rows = MachineRows(machine.Def, "input"); }
             List<ItemInstance> existing;
             existing = ItemsIn(st, ms.MachineId, area);
-            if (!CanPlace(area, existing, item.Shape, col, row, cols, rows, item))
+            if (area == "energy")
+            {
+                if (ItemsIn(st, ms.MachineId, "energy").Count > 0) { msg = "一次只用一件能量"; return false; }
+                if (item.W != 1 || item.H != 2) { msg = "火源需要 1×2 的火源物品"; return false; }
+                col = 0; row = 0;
+            }
+            else if (!CanPlace(area, existing, item.Shape, col, row, cols, rows, item))
             {
                 if (!FindSpot(area, existing, item.Shape, cols, rows, out col, out row, item))
                 {

@@ -37,6 +37,11 @@ namespace Game.UI
         readonly List<GameObject> _recipeDyn = new List<GameObject>();
         readonly List<(RectTransform rt, int id)> _recipeCards = new List<(RectTransform rt, int id)>();
         bool _recipePickerOpen;
+        int _liquidDialogMachineId, _liquidDialogItemId, _liquidDialogAmountMl = 10;
+        RectTransform _liquidDialog;
+        readonly List<GameObject> _liquidDialogDyn = new List<GameObject>();
+        Text _liquidAmountText;
+        int _liquidDialogMaxMl;
 
         const int MCell = 26, MGap = 2, MAreaCols = 8, MAreaRows = 6;
 
@@ -61,6 +66,151 @@ namespace Game.UI
         public bool MachineWindowContains(Vector2 screen)
             => MachineWindowOpen && RectTransformUtility.RectangleContainsScreenPoint(_machineWin, screen, null);
 
+        bool TrySelectLiquidForMachine(ItemInstance liquid)
+        {
+            if (!MachineWindowOpen || liquid?.Def == null || !CraftEngine.IsLiquid(liquid.Def)) return false;
+            var machine = OpenMachineItem();
+            var ms = CraftEngine.MachineOf(_state, machine);
+            if (ms.Job != null) { ShowToast("这台还在用"); return true; }
+            if (!ms.SelectedRecipeId.HasValue) { ShowToast("先选一个配方"); return true; }
+            var recipe = Tables.Cook(ms.SelectedRecipeId.Value);
+            bool allowed = false;
+            foreach (var stack in CraftEngine.Stacks(recipe))
+                if (stack.ItemId == liquid.Def.Id && CraftEngine.IsLiquid(Tables.Item(stack.ItemId))) { allowed = true; break; }
+            if (!allowed) { ShowToast("这道配方不需要这种液体"); return true; }
+            ShowToast(liquid.Name + " 已选中，点锅选择用量");
+            return true;
+        }
+
+        void OpenLiquidAmountDialog(ItemInstance liquid)
+        {
+            if (!MachineWindowOpen || liquid?.Def == null || !CraftEngine.IsLiquid(liquid.Def)) return;
+            var machine = OpenMachineItem();
+            if (machine == null) return;
+            _liquidDialogMachineId = machine.Id;
+            _liquidDialogItemId = liquid.Def.Id;
+            _liquidDialogAmountMl = 10;
+            _liquidDialogMaxMl = 10;
+            RefreshLiquidDialog();
+            _liquidDialog.gameObject.SetActive(true);
+        }
+
+        void CloseLiquidDialog()
+        {
+            _liquidDialogMachineId = 0;
+            _liquidDialogItemId = 0;
+            if (_liquidDialog != null) _liquidDialog.gameObject.SetActive(false);
+            foreach (var go in _liquidDialogDyn) if (go != null) UnityEngine.Object.Destroy(go);
+            _liquidDialogDyn.Clear();
+            _liquidAmountText = null;
+        }
+
+        void RefreshLiquidDialog()
+        {
+            if (_liquidDialog == null || _liquidDialogMachineId == 0 || _liquidDialogItemId == 0) return;
+            var machine = OpenMachineItem();
+            if (machine == null) { CloseLiquidDialog(); return; }
+            int stock = CraftEngine.LiquidStockMl(_state, machine, _liquidDialogItemId);
+            if (stock <= 0) { CloseLiquidDialog(); return; }
+            var ms = CraftEngine.MachineOf(_state, machine);
+            int cap = machine.Def.LiquidCapacity > 0 ? machine.Def.LiquidCapacity : 600;
+            int freeMl = Math.Max(0, cap - CraftEngine.TotalLiquidMl(ms));
+            _liquidDialogMaxMl = Math.Max(0, Math.Min(stock, freeMl) / 10 * 10);
+            if (_liquidDialogAmountMl > _liquidDialogMaxMl) _liquidDialogAmountMl = Math.Max(10, _liquidDialogMaxMl);
+            if (_liquidDialogDyn.Count > 0)
+            {
+                if (_liquidAmountText != null)
+                    _liquidAmountText.text = "本次加入 " + _liquidDialogAmountMl + " ml（每次 10 ml；可用 " + stock + " ml）";
+                return;
+            }
+            var ldef = Tables.Item(_liquidDialogItemId);
+            var title = UiKit.Label(_liquidDialog, "liquid-title", "加入锅底 · " + (ldef != null ? ldef.Name : "液体"), 18, MachineFg(),
+                                    new Vector2(20f, 12f), new Vector2(330f, 30f));
+            _liquidDialogDyn.Add(title.gameObject);
+            _liquidAmountText = UiKit.Label(_liquidDialog, "liquid-amount", "本次加入 " + _liquidDialogAmountMl + " ml（每次 10 ml；可用 " + stock + " ml）", 17, MachineGold(),
+                                            new Vector2(20f, 58f), new Vector2(360f, 32f), TextAnchor.MiddleCenter);
+            _liquidDialogDyn.Add(_liquidAmountText.gameObject);
+            var minus = UiKit.Btn(_liquidDialog, "liquid-minus", "− 10 ml", 16, new Vector2(30f, 106f), new Vector2(110f, 38f),
+                                  () => { _liquidDialogAmountMl = Math.Max(10, _liquidDialogAmountMl - 10); RefreshLiquidDialog(); },
+                                  "mode_bar_bg", new Color(0.26f, 0.24f, 0.20f));
+            var plus = UiKit.Btn(_liquidDialog, "liquid-plus", "+ 10 ml", 16, new Vector2(260f, 106f), new Vector2(110f, 38f),
+                                 () => { _liquidDialogAmountMl = Math.Min(Math.Max(10, _liquidDialogMaxMl), _liquidDialogAmountMl + 10); RefreshLiquidDialog(); },
+                                 "mode_bar_bg", new Color(0.26f, 0.24f, 0.20f));
+            _liquidDialogDyn.Add(minus.gameObject);
+            _liquidDialogDyn.Add(plus.gameObject);
+            var ok = UiKit.Btn(_liquidDialog, "liquid-confirm", "加入锅中", 16, new Vector2(75f, 164f), new Vector2(130f, 38f),
+                               () =>
+                               {
+                                   machine = OpenMachineItem();
+                                   if (machine == null) { CloseLiquidDialog(); return; }
+                                   if (CraftEngine.AddLiquidAmount(_state, machine, _liquidDialogItemId, _liquidDialogAmountMl, out var msg))
+                                   {
+                                       ShowToast("已加入 " + _liquidDialogAmountMl + " ml");
+                                       CloseLiquidDialog();
+                                       Refresh();
+                                   }
+                                   else
+                                   {
+                                       ShowToast(msg);
+                                       if (msg == "液体不够") { CloseLiquidDialog(); Refresh(); }
+                                   }
+                               }, "mode_bar_bg", new Color(0.33f, 0.44f, 0.30f));
+            var cancel = UiKit.Btn(_liquidDialog, "liquid-cancel", "取消", 16, new Vector2(210f, 164f), new Vector2(110f, 38f),
+                                   () => CloseLiquidDialog(), "mode_bar_bg", new Color(0.26f, 0.24f, 0.20f));
+            _liquidDialogDyn.Add(ok.gameObject);
+            _liquidDialogDyn.Add(cancel.gameObject);
+        }
+
+        public bool LiquidDialogOpen => _liquidDialog != null && _liquidDialog.gameObject.activeSelf;
+        public bool CloseLiquidDialogOnEscape()
+        {
+            if (!LiquidDialogOpen) return false;
+            CloseLiquidDialog();
+            return true;
+        }
+        public bool TryHandleLiquidDialogClick(Vector2 screen)
+        {
+            if (!LiquidDialogOpen) return false;
+            if (RectTransformUtility.RectangleContainsScreenPoint(_liquidDialog, screen, null)) return true;
+            CloseLiquidDialog();
+            return true;
+        }
+
+        public bool TryHandleMachinePotClick(Vector2 screen)
+        {
+            if (!MachineWindowOpen || _mContainerRt == null || RecipePickerUnder(screen) || LiquidDialogOpen) return false;
+            if (!RectTransformUtility.RectangleContainsScreenPoint(_mContainerRt, screen, null)) return false;
+            if (_selectedLiquidForPot != null && _state.Items.Contains(_selectedLiquidForPot))
+            {
+                var machine = OpenMachineItem();
+                var selected = _selectedLiquidForPot;
+                var ms = CraftEngine.MachineOf(_state, machine);
+                if (ms.Job != null) { ShowToast("这台还在用"); return true; }
+                if (!ms.SelectedRecipeId.HasValue) { ShowToast("先选一个配方"); return true; }
+                var recipe = Tables.Cook(ms.SelectedRecipeId.Value);
+                bool allowed = false;
+                foreach (var stack in CraftEngine.Stacks(recipe))
+                    if (stack.ItemId == selected.Def.Id && CraftEngine.IsLiquid(Tables.Item(stack.ItemId))) { allowed = true; break; }
+                if (!allowed) { ShowToast("这道配方不需要这种液体"); return true; }
+                OpenLiquidAmountDialog(_selectedLiquidForPot);
+                return true;
+            }
+            ShowToast("先单击一份液体，再点锅加入");
+            return true;
+        }
+
+        public bool TrySelectLiquidOnMachineClick(ItemInstance it, Vector2 screen)
+        {
+            if (!MachineWindowOpen || it?.Def == null || !CraftEngine.IsLiquid(it.Def)) return false;
+            if (!TrySelectLiquidForMachine(it)) return false;
+            _selectedLiquidForPot = it;
+            Refresh();
+            return true;
+        }
+
+        public int LiquidDialogAmountMl => _liquidDialogAmountMl;
+        public int LiquidDialogMaxMl => _liquidDialogMaxMl;
+
         void BuildMachineOverlay()
         {
             _machineWin = UiKit.Panel(_root, "machine-win", LoadMachineWindowPos(), new Vector2(MWinW, MWinH),
@@ -72,6 +222,9 @@ namespace Game.UI
             _recipeWin = UiKit.Panel(_root, "recipe-win", new Vector2(700f, 560f), new Vector2(RWinW, RWinH),
                                      "menu_bg", new Color(0.11f, 0.10f, 0.09f, 0.98f)).rectTransform;
             _recipeWin.gameObject.SetActive(false);
+            _liquidDialog = UiKit.Panel(_root, "liquid-dialog", new Vector2(740f, 400f), new Vector2(400f, 220f),
+                                        "menu_bg", new Color(0.11f, 0.10f, 0.09f, 0.98f)).rectTransform;
+            _liquidDialog.gameObject.SetActive(false);
         }
 
         Vector2 LoadMachineWindowPos()
@@ -296,30 +449,8 @@ namespace Game.UI
             int cap = def.LiquidCapacity > 0 ? def.LiquidCapacity : 600;
             bool potFull = CraftEngine.TotalLiquidMl(ms) >= cap;
             MDynLabel("m-pot", potLine, 24, 46, 600, 28, 16, potFull ? new Color(0.95f, 0.45f, 0.38f) : MachineGold());
-
-            // 锅底液体按钮（按选中配方的液体种类生成）
-            float lx = 640f;
-            if (sel != null)
-            {
-                var seenLiquids = new HashSet<int>();
-                foreach (var s in CraftEngine.Stacks(sel))
-                {
-                    var ldef = Tables.Item(s.ItemId);
-                    if (!CraftEngine.IsLiquid(ldef) || !seenLiquids.Add(s.ItemId)) continue;
-                    if (lx + 142f > 1336f) break;
-                    var lid = s.ItemId;
-                    var why = CraftEngine.LiquidAddReason(_state, machine, ms, lid);
-                    bool can = why == null;
-                    var lb = MButton("m-liq-" + lid, ldef.Name + " ＋10 ml", lx, 48, 142, 30, () =>
-                    {
-                        if (CraftEngine.AddLiquid(_state, machine, lid, out var msg)) ShowToast(msg.Length > 0 ? msg : "＋10 ml " + ldef.Name);
-                        else ShowToast(msg);
-                        Refresh();
-                    }, can);
-                    if (!can) lb.GetComponent<Button>().onClick.AddListener(() => ShowToast(why));
-                    lx += 148f;
-                }
-            }
+            if (_selectedLiquidForPot != null && _state.Items.Contains(_selectedLiquidForPot))
+                MDynLabel("m-liquid-sel", "已选液体：" + _selectedLiquidForPot.Name + " · 点击锅设置用量", 640f, 48f, 600f, 28f, 14, MachineGold());
 
             // 横向一排功能区：输入区 → 符文区 → 锅 → 能量 → 配方按钮 → 输出区 → 火候调整 → 执行按钮
             const float inputX = 22f, runeX = 260f, potX = 470f, energyX = 568f, recipeX = 638f, outputX = 782f, heatX = 1020f, execX = 1198f;
@@ -350,11 +481,12 @@ namespace Game.UI
                 if (ekindCn.Length > 0) ekindCn += "/";
                 ekindCn += TagCnOf(raw.Trim());
             }
-            MDynLabel("m-energy-lbl", "能量·" + (ekindCn.Length > 0 ? ekindCn : "任意"), energyX, labelY, energyW, 22, 12, fg);
-            MDynPanel("m-energy-bg", energyX + 10f, areaTop, 42f, 42f, new Color(0.18f, 0.21f, 0.19f));
-            _mEnergyRt = UiKit.Rect(_machineWin, "m-energy", new Vector2(energyX + 18f, areaTop + 8f), new Vector2(26f, 26f), new Vector2(0f, 1f));
+            MDynLabel("m-energy-lbl", "火源槽 1×2", energyX, labelY, energyW, 22, 12, fg);
+            MDynPanel("m-energy-bg", energyX + 16f, areaTop, 30f, 58f, new Color(0.18f, 0.21f, 0.19f));
+            _mEnergyRt = UiKit.Rect(_machineWin, "m-energy", new Vector2(energyX + 18f, areaTop + 2f), new Vector2(26f, 54f), new Vector2(0f, 1f));
             _machineDyn.Add(_mEnergyRt.gameObject);
-            foreach (var e in CraftEngine.ItemsIn(_state, ms.MachineId, "energy")) DrawMachineItem(e, _mEnergyRt, 26f, 0f, 1, 1);
+            MDynLabel("m-energy-kind", ekindCn.Length > 0 ? "仅收" + ekindCn : "收任意能量", energyX, areaTop + 60f, 66f, 28f, 11, MachineDim(), TextAnchor.MiddleCenter);
+            foreach (var e in CraftEngine.ItemsIn(_state, ms.MachineId, "energy")) DrawMachineItem(e, _mEnergyRt, MCell, MGap, 1, 2);
 
             // 配方按钮（点开已解锁配方列表）
             var recipeBtn = MButton("m-recipe-open", "配方", recipeX, areaTop, recipeW, 174f, () =>
@@ -461,7 +593,8 @@ namespace Game.UI
                         if (sd != null) sb.Append(sd.Name).Append("、");
                     }
                 }
-                var det = MDynLabel("m-detail", sb.ToString(), 24f, 316f, 1000f, 56f, 13, MachineDim(), TextAnchor.UpperLeft);
+                sb.Append("；").Append(RecipeQualityText(sel));
+                var det = MDynLabel("m-detail", sb.ToString(), 24f, 316f, 1300f, 56f, 13, MachineDim(), TextAnchor.UpperLeft);
                 det.horizontalOverflow = HorizontalWrapMode.Wrap;
                 det.verticalOverflow = VerticalWrapMode.Overflow;
             }
@@ -663,6 +796,38 @@ namespace Game.UI
             return sb.ToString().TrimEnd((char)10);
         }
 
+        public string RecipeQualityText(Cook r)
+        {
+            if (r == null) return "品质条件：无（默认 1 档）";
+            var lines = new List<string>();
+            foreach (var rule in CraftEngine.Rules(r))
+            {
+                var clauses = new List<string>();
+                foreach (var raw in (rule.CondKey ?? "").Split('&'))
+                {
+                    var c = raw.Trim();
+                    if (c.Length == 0) continue;
+                    string op = c.Contains(">=") ? ">=" : c.Contains("<=") ? "<=" : c.Contains("=") ? "=" : "";
+                    var parts = op.Length > 0 ? c.Split(new[] { op }, StringSplitOptions.None) : new string[0];
+                    if (parts.Length != 2 || !int.TryParse(parts[1].Trim(), out var val)) { clauses.Add(c); continue; }
+                    string comp = op == ">=" ? "至少" : op == "<=" ? "至多" : "等于";
+                    string key;
+                    switch (parts[0].Trim())
+                    {
+                        case "magic": key = "使用魔火"; clauses.Add(val == 1 ? key : "不使用魔火"); break;
+                        case "heat": key = "火候"; clauses.Add(key + comp + val + "档"); break;
+                        case "input_quality": key = "输入最低品质"; clauses.Add(key + comp + val + "档"); break;
+                        case "input_magic": key = "不同魔物素材"; clauses.Add(key + comp + val + "种"); break;
+                        case "portion": key = "投料比例"; clauses.Add(key + comp + val + "倍"); break;
+                        default: clauses.Add(c); break;
+                    }
+                }
+                var cond = clauses.Count == 0 ? "无附加条件" : string.Join("且", clauses);
+                lines.Add(cond + " → " + CraftEngine.QualityLevelOfId(rule.QualityId) + "档");
+            }
+            return lines.Count == 0 ? "品质条件：无（默认 1 档）" : "品质条件：" + string.Join("；", lines);
+        }
+
         // ------------------------------------------------------------------ 机械窗拖动 ＋ 位置记忆
         Vector2 ScreenFromRootTopLeft(Vector2 canvasPt)
         {
@@ -753,6 +918,7 @@ namespace Game.UI
             var def = machine.Def;
             if (_mEnergyRt != null && RectTransformUtility.RectangleContainsScreenPoint(_mEnergyRt, screen, null))
             {
+                if (!AreaCell(_mEnergyRt, screen, 1, 2, out var ec, out var er)) { handledMsg = "火源槽只能放进 1×2 火源"; return true; }
                 if (!CraftEngine.PlaceInto(_state, machine, item, "energy", 0, 0, out var why)) { handledMsg = why; return true; }
                 handledMsg = why;
                 return true;
@@ -889,8 +1055,7 @@ namespace Game.UI
             sb.Append("\n产出物与件数：").Append(od != null ? od.Name : r.OutputItemId.ToString()).Append(" ×").Append(r.OutputCount);
             if (od != null && od.LiquidMl > 0) sb.Append("（每件 " + od.LiquidMl + " ml）");
             sb.Append("\n是否要自备容器：").Append(od != null && od.LiquidMl > 0 ? "否（液体产物直接留在锅里，共 " + (r.OutputCount * od.LiquidMl) + " ml）" : "否");
-            sb.Append("\n品质条件：");
-            foreach (var q in CraftEngine.Rules(r)) sb.Append(q.CondKey).Append(" → ").Append(CraftEngine.QualityLevelOfId(q.QualityId)).Append(" 档；");
+            sb.Append("\n").Append(RecipeQualityText(r));
             return sb.ToString();
         }
 

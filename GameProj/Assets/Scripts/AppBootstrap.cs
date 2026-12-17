@@ -282,7 +282,8 @@ public partial class AppBootstrap : MonoBehaviour
         // 2026-12-15 魔法烹饪验收截图：选好菜的机械窗 / 处理在制 / 次日出品 / 配方书制作说明
         if (System.Array.IndexOf(args, "-stageCooking") >= 0 || System.Array.IndexOf(args, "-stageCookingDone") >= 0
             || System.Array.IndexOf(args, "-stageCookingProc") >= 0 || System.Array.IndexOf(args, "-stageRecipeBook") >= 0
-            || System.Array.IndexOf(args, "-stageRecipePick") >= 0 || System.Array.IndexOf(args, "-stagePotTip") >= 0)
+            || System.Array.IndexOf(args, "-stageRecipePick") >= 0 || System.Array.IndexOf(args, "-stagePotTip") >= 0
+            || System.Array.IndexOf(args, "-stageLiquidDialog") >= 0)
         {
             input.enabled = false;
             screen.ResetMachineWindowPos();
@@ -324,6 +325,12 @@ public partial class AppBootstrap : MonoBehaviour
                     screen.Refresh();
                     if (System.Array.IndexOf(args, "-stageRecipePick") >= 0) screen.PressButton("m-recipe-open");
                     if (System.Array.IndexOf(args, "-stagePotTip") >= 0) screen.ShowTipAt(pot, screen.MachinePotScreenPoint);
+                    if (System.Array.IndexOf(args, "-stageLiquidDialog") >= 0)
+                    {
+                        var liq = state.Items.Find(it => it.Zone != Zone.Machine && it.Def != null && it.Def.Id == 30027);
+                        if (liq != null && screen.TrySelectLiquidOnMachineClick(liq, Vector2.zero))
+                            screen.TryHandleMachinePotClick(screen.MachinePotScreenPoint);
+                    }
                 }
             }
             yield return null;
@@ -686,7 +693,19 @@ public partial class AppBootstrap : MonoBehaviour
             Check(scr.WouldHighlightAsTarget(sword8), "拖着附魔石：长剑（weapon）会被描绿边");
             Check(scr.WouldHighlightAsTarget(armor8), "拖着附魔石：皮甲（armor）也会被描绿边");
             Check(!scr.WouldHighlightAsTarget(stone8), "附魔石自己不算目标");
+            var broth8 = st.Items.Find(i => i.Def != null && i.Def.Id == 30126);
+            if (broth8 != null)
+            {
+                Check(!scr.WouldHighlightAsTarget(broth8), "拖着附魔石：兽骨高汤不是附魔目标");
+            }
             scr.DropAt(scr.ZoneCenterScreen(Zone.Floor));
+            if (broth8 != null)
+            {
+                scr.ClearSource();
+                scr.ClickItem(broth8);
+                Check(!broth8.Enchanted && broth8.Attrs.Count == 0, "交互：点兽骨高汤不会附魔或改属性");
+                scr.ClearSource();
+            }
         }
 
         // ⑧e 02 篇第十版：拖完取消选中 · 点自己取消（含取消装备）· 双击容器＝一次开关 · 右键任意位置取消

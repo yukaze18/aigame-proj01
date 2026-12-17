@@ -218,9 +218,11 @@ namespace Game.Core
         public static ItemEffect EnchantFor(Item source, Item target)
         {
             if (source == null || target == null) return null;
+            // 附魔只能由明确配置了 enchant 效果的附魔道具发起，目标只按该效果的 target_kind 匹配
+            // （附魔石配的是 weapon／armor）；use 效果和普通食材、料理不能因此变成附魔。
             foreach (var e in Tables.EffectsOf(source.Id))
             {
-                if (e.UseKind != "enchant" && e.UseKind != "use") continue;
+                if (e.UseKind != "enchant") continue;
                 if (TargetMatches(e.TargetKind, target)) return e;
             }
             return null;

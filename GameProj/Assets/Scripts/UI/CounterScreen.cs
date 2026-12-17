@@ -30,6 +30,7 @@ namespace Game.UI
         readonly Dictionary<Zone, UiLayout> _zoneRows = new Dictionary<Zone, UiLayout>();
         public bool PanelOpen = false;          // 台面空 → 初始收起（照 01 篇 + HTML 原型）
         public readonly List<ItemInstance> Selected = new List<ItemInstance>();
+        ItemInstance _selectedLiquidForPot;
         /// <summary>交易记录：每次结算记一条（天数／客人／买入件与卖出件／合计／超出折算）——01 篇《交易记录规则》</summary>
         public readonly List<string> TradeLog = new List<string>();
         int _prevStaged;
@@ -1414,6 +1415,8 @@ namespace Game.UI
         int ApplyBatch(ItemInstance src, List<ItemInstance> targets)
         {
             if (src?.Def == null || targets == null) return 0;
+            if (!Tables.HasUse(src.Def.Id, "enchant"))
+            { ShowToast(LastDropReason = "这件物品不能作为附魔源"); return 0; }
             var n = 0; string firstWhy = null; string detail = null;
             foreach (var t in targets)
             {
@@ -2964,6 +2967,7 @@ namespace Game.UI
               .Append(qrow != null ? "（" + qrow.Name + "）" : "").Append('\n');
             sb.Append(Tables.T("lbl_price_base", "基础价格")).Append(' ').Append(it.Def.PriceBase).Append('\n');
             if (it.Def.LiquidCapacity > 0) sb.Append("液体容量：").Append(it.Def.LiquidCapacity).Append(" ml\n");
+            if (it.Def.LiquidMl > 0) sb.Append("剩余液体：").Append(it.Def.LiquidMl).Append(" ml\n");
             if (it.Def.WorkPerNight > 0) sb.Append("每晚工作量：").Append(it.Def.WorkPerNight).Append(" 点\n");
             foreach (var e in Tables.EffectsOf(it.Def.Id))
                 sb.Append(UseLine(e)).Append('\n');
@@ -3242,7 +3246,9 @@ namespace Game.UI
             _source = it;
             if (it.Equipped) { it.Equipped = false; }        // 「使用」不占装备态
             SetSelected(new List<ItemInstance> { it });
-            ShowToast(Tables.T("hint_select_target", "再点一件要作用的对象"));
+            ShowToast(Tables.HasUse(it.Def.Id, "enchant")
+                ? Tables.T("hint_select_target", "再点一件要作用的对象")
+                : "已选中");
             Refresh();
         }
 
@@ -3285,6 +3291,15 @@ namespace Game.UI
         public bool ClickItem(ItemInstance it)
         {
             if (it?.Def == null) return false;
+            if (CraftEngine.IsLiquid(it.Def))
+            {
+                if (MachineWindowOpen && TrySelectLiquidForMachine(it))
+                { _selectedLiquidForPot = it; Refresh(); return true; }
+                _selectedLiquidForPot = it;
+                ShowToast(it.Name + " 已选中，点击锅设置用量");
+                Refresh();
+                return true;
+            }
             if (CraftEngine.IsMachine(it.Def)) { ToggleMachine(it); return true; }
             if (it.Def.Kind == "recipe_book") { OpenRecipeBook(it); return true; }
             if (ItemRules.IsContainer(it.Def)) { ToggleContainer(it); return true; }   // 单击＝开关（本人 2026-12-07）
@@ -3321,6 +3336,8 @@ namespace Game.UI
         public bool TryApply(ItemInstance src, ItemInstance dst)
         {
             if (src?.Def == null || dst?.Def == null || src == dst) return false;
+            if (!Tables.HasUse(src.Def.Id, "enchant"))
+            { ShowToast("这件物品不能作为附魔源"); return false; }
             if (dst.Enchanted) { ShowToast(Tables.T("toast_enchant_dup", "这件已经附过魔了")); return false; }
             var e = ItemRules.EnchantFor(src.Def, dst.Def);
             if (e == null) { ShowToast(Tables.T("toast_enchant_bad", "这个只能附在武器或护甲上")); return false; }
@@ -3337,6 +3354,8 @@ namespace Game.UI
         public int ApplyToSelection()
         {
             if (_source?.Def == null) return 0;
+            if (!Tables.HasUse(_source.Def.Id, "enchant"))
+            { ShowToast("这件物品不能作为附魔源"); return 0; }
             var plan = new List<(ItemInstance t, ItemEffect e)>();
             var totalCost = 0;
             foreach (var it in Selected)

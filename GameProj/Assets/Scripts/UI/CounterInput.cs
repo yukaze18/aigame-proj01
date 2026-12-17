@@ -53,6 +53,14 @@ namespace Game.UI
             }
             if (_screen.GameOver) return;          // 本局结束：不再响应任何操作
 
+            // 液体用量弹窗为模态：先交给弹窗按钮；点外面只关闭弹窗，不触发下层操作。
+            if (_screen.LiquidDialogOpen)
+            {
+                if (Input.GetMouseButtonDown(0)) _screen.TryHandleLiquidDialogClick(screen);
+                if (Input.GetKeyDown(KeyCode.Escape)) _screen.CloseLiquidDialogOnEscape();
+                return;
+            }
+
             _screen.TickHover(screen);            // 详情卡 0.4 秒延迟 + 飘字到期
 
             // ---- 拖垃圾桶窗口标题栏（02 篇：垃圾桶也是容器窗口）----
@@ -100,6 +108,7 @@ namespace Game.UI
             // ---- 左键按下 ----
             if (Input.GetMouseButtonDown(0))
             {
+                if (_screen.TryHandleMachinePotClick(screen)) return;
                 // 先看是不是压在垃圾桶窗口的标题栏上（02 篇：垃圾桶也是容器窗口）
                 if (_screen.StartTrashDrag(screen)) { _trashDrag = true; _pressPos = screen; return; }
                 // 再看不压容器窗口的标题栏上（那是拖窗口，不是点物品）
@@ -108,6 +117,8 @@ namespace Game.UI
                 if (_screen.StartMachineWindowDrag(screen)) { _machineWinDrag = true; _pressPos = screen; return; }
 
                 var hit = _screen.ItemAt(screen);
+                if (hit != null && _screen.TrySelectLiquidOnMachineClick(hit, screen))
+                { _pressed = null; _holding = false; return; }
                 // **压在菜单上的左键要交给按钮**（按钮在"松开"时才 onClick；一按下就藏菜单 = 永远点不到，本人 2026-12-08）
                 if (_screen.MenuOpen)
                 {

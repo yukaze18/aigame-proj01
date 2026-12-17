@@ -68,6 +68,11 @@ public partial class AppBootstrap
               "表：item 六列＋liquid_ml 落地（魔锅：输入/输出 8x6、符文区 7x5、energy_kinds=fire、每晚 12 点、600 ml）");
         Check(Tables.Item(30027) != null && Tables.Item(30027).LiquidMl == 10 && Tables.Item(30014).LiquidCapacity == 100,
               "表：液体按 liquid_ml>0 识别（净水 10 ml/件）；空瓶 liquid_capacity=100");
+        Check(Tables.Item(30038)?.Size == "1x2" && Tables.Item(30039)?.Size == "1x2",
+              "表：凡火与魔火均为 1×2 火源物品");
+        Check(ItemRules.EnchantFor(Tables.Item(30009), Tables.Item(30126)) == null
+              && ItemRules.EnchantFor(Tables.Item(30009), Tables.Item(30008)) != null,
+              "附魔规则：附魔石可附武器；兽骨高汤不能作为附魔目标");
         Check(Tables.ItemKinds.Count == 14 && Tables.ItemKinds.ContainsKey("machine") && Tables.ItemKinds["machine"].Id == 34009
               && Tables.ItemKinds["food"].Id == 34013 && Tables.ItemKinds["rune"].Id == 34014
               && !Tables.ItemKinds.ContainsKey("station"),
@@ -120,8 +125,8 @@ public partial class AppBootstrap
         Check(Tables.Cook(120101) != null && Tables.Cook(120101).Name == "镇魔·霜晶·烈焰蜥尾肉"
               && Tables.Cook(120201) != null && Tables.Cook(120201).Name == "镇魔·万能精华药水·烈焰蜥尾肉"
               && Tables.Cook(120017) != null && Tables.Cook(120017).Name == "红龙全席"
-              && Tables.Cook(120001).WorkNeed == 0 && Tables.Cook(120001).OutputItemId == 30201 && Tables.Cook(120001).HeatLevel == 2,
-              "表：处理法命名「镇魔·〈辅料〉·〈生料名〉」＋万能精华药水行；红龙全席等 18 道菜已配");
+              && Tables.Cook(120006).WorkNeed == 0 && Tables.Cook(120006).OutputItemId == 30206 && Tables.Cook(120006).HeatLevel == 3,
+              "表：处理法命名「镇魔·〈辅料〉·〈生料名〉」＋万能精华药水行；首日菜用红莓果煎饼（火候 3）");
         Check(Tables.Item(30037) != null && Tables.Item(30037).Name == "万能精华药水",
               "表：魔法药水已改名「万能精华药水」");
         bool liqPotionNoWater = true;
@@ -366,6 +371,25 @@ public partial class AppBootstrap
         PutIn(sPotion2, potPotion2, 30039, "energy", out _);
         Check(CraftEngine.Validate(sPotion2, potPotion2).Ok, "万能精华药水·液体生料：2 份红龙涎＋精华药水，不另加水，校验通过");
 
+        // 液体物品可一次注入多瓶：按 10 ml 累计扣量，逐瓶保留品质
+        var sPartial = FreshCooking(); var potPartial = PotOf(sPartial);
+        sPartial.Items.RemoveAll(it => it.Zone != Zone.Machine && it.Def != null && it.Def.Id == 30027);
+        CraftEngine.SetRecipe(sPartial, potPartial, 120001, out _);
+        var liqPartialA = sPartial.Place(Zone.Floor, 0, 0, 30027); liqPartialA.Quality = 3;
+        var liqPartialB = sPartial.Place(Zone.Floor, 0, 0, 30027); liqPartialB.Quality = 2;
+        var partialOk = CraftEngine.AddLiquidAmount(sPartial, potPartial, 30027, 20, out var partialWhy);
+        var remainingMl = CraftEngine.FindLiquidSource(sPartial, potPartial, 30027)?.Def.LiquidMl ?? 0;
+        var partialMs = CraftEngine.MachineOf(sPartial, potPartial);
+        Check(partialOk && partialWhy.Length == 0 && remainingMl == 0
+              && partialMs.LiquidMl.TryGetValue(30027, out var partialPotMl) && partialPotMl == 20
+              && partialMs.LiquidQuality[30027].Count == 2 && partialMs.LiquidQuality[30027][0] == 3
+              && partialMs.LiquidQuality[30027][1] == 2,
+              "液体投锅：一次加入 20 ml 会合并两瓶净水，锅得 20 ml 且逐份继承品质");
+        var liqPartialC = sPartial.Place(Zone.Floor, 0, 0, 30027);
+        Check(!CraftEngine.AddLiquidAmount(sPartial, potPartial, 30027, 20, out var tooMuchWhy)
+              && tooMuchWhy == "液体不够" && CraftEngine.LiquidStockMl(sPartial, potPartial, 30027) == 10,
+              "液体投锅：可用量不足时不扣库存、不改锅底");
+
         // ---------- ⑥ 烹饪制作流程（8 步）＋ 立即出菜 / 换配方 / 配方外液体 ----------
         var sD = FreshCooking(); var potD = PotOf(sD);
         CraftEngine.SetRecipe(sD, potD, 120001, out _);
@@ -497,6 +521,22 @@ public partial class AppBootstrap
             Check(scr.MachineWindowOpen && scr.MachineStatusNow == "立即出菜" && scr.MachinePotLineNow.Contains("锅底")
                   && scr.MachineHeatLineNow.Contains("标准 2"),
                   "界面：选中家常菜后状态「立即出菜」，锅底液体行与火候行显示（07 界面字样）");
+            Check(scr.RecipeQualityText(Tables.Cook(120006)).Contains("使用魔火")
+                  && scr.RecipeQualityText(Tables.Cook(120006)).Contains("火候至少3档")
+                  && !scr.RecipeQualityText(Tables.Cook(120006)).Contains("magic=1"),
+                  "界面：菜谱品质条件转成中文，不显示英文 cond_key");
+            var liquidForUi = InvOf(mainSt, 30027);
+            if (liquidForUi == null) liquidForUi = mainSt.PlaceFree(Zone.Floor, 30027);
+            var liquidScreenPoint = scr.ZoneCenterScreen(Zone.Floor);
+            Check(scr.TrySelectLiquidOnMachineClick(liquidForUi, liquidScreenPoint), "界面：点击净水可选作锅底液体");
+            Check(scr.TryHandleMachinePotClick(scr.MachinePotScreenPoint) && scr.LiquidDialogOpen
+                  && scr.HasButton("liquid-minus") && scr.HasButton("liquid-plus") && scr.HasButton("liquid-confirm")
+                  && scr.LiquidDialogAmountMl == 10,
+                  "界面：选中液体后点击锅，弹出用量窗口（默认 10 ml，可按 10 ml 调整）");
+            Check(scr.PressButton("liquid-plus") && scr.LiquidDialogAmountMl == 20, "界面：液体用量窗 +10 ml → 20 ml");
+            Check(scr.PressButton("liquid-minus") && scr.LiquidDialogAmountMl == 10, "界面：液体用量窗 −10 ml → 10 ml");
+            scr.TryHandleLiquidDialogClick(scr.MachinePotScreenPoint);
+            Check(!scr.LiquidDialogOpen, "界面：点用量窗外关闭液体用量窗");
             scr.Refresh();
             var tip = scr.MachineTestTip(InvOf(mainSt, 30101) ?? mainSt.Place(Zone.Floor, 0, 0, 30101));
             Check(tip.Contains("魔性：炽性（配霜晶）") && tip.Contains("品质："),

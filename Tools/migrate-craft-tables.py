@@ -265,10 +265,11 @@ def migrate_item():
         (30035, "苦艾草", "material", 1, 15, "", "镇魔辅料：对应眠性（苦味草药）"),
         (30036, "净化盐", "material", 1, 4, "", "镇魔辅料：对应蚀性（纯净盐晶）"),
         (30037, "万能精华药水", "material", 1, 90, "", "万能精华药水：任意魔性可用；处理产物品质上限 3 档"),
-        (30038, "凡火", "material", 1, 15, "fire", "火源：凡火；火候最高 3 档"),
-        (30039, "魔火", "material", 1, 90, "fire,magic", "火源：魔火；可调到 4 档魔焰"),
+        (30038, "凡火", "material", 1, 15, "fire", "火源：凡火；1×2 火源；火候最高 3 档"),
+        (30039, "魔火", "material", 1, 90, "fire,magic", "火源：魔火；1×2 火源；可调到 4 档魔焰"),
     ]:
-        rows.append(mk_item(id_, name, kind_, level, "1x1", price, tags=tags, desc=desc, quality_id=33001))
+        rows.append(mk_item(id_, name, kind_, level, "1x2" if id_ in (30038, 30039) else "1x1",
+                            price, tags=tags, desc=desc, quality_id=33001))
     # 符文
     for id_, name, size, price, etype, value, desc in [
         (30040, "符文·增幅·小", "1x1", 80, "amplify", 50, "增幅符文：每晚工作量 +50%"),
