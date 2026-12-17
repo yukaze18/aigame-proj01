@@ -25,6 +25,7 @@ namespace Game.UI
         ItemInstance _lastClicked;
         float _lastClickAt = -9f;
         bool _winDrag;
+        bool _machineWinDrag;
         bool _trashDrag;
 
         // 框选
@@ -70,6 +71,14 @@ namespace Game.UI
                 return;
             }
 
+            // ---- 拖机械窗标题栏（2026-12-17：机械窗可拖动并记住上次位置）----
+            if (_machineWinDrag)
+            {
+                if (Input.GetMouseButton(0)) _screen.DragMachineWindowTo(screen, screen - _pressPos);
+                if (Input.GetMouseButtonUp(0)) { _screen.EndMachineWindowDrag(); _machineWinDrag = false; }
+                return;
+            }
+
             // ---- 右键：有选中/装备时先"取消"（不弹菜单）；否则才弹物品/区域菜单 ----
             if (Input.GetMouseButtonDown(1))
             {
@@ -95,6 +104,8 @@ namespace Game.UI
                 if (_screen.StartTrashDrag(screen)) { _trashDrag = true; _pressPos = screen; return; }
                 // 再看不压容器窗口的标题栏上（那是拖窗口，不是点物品）
                 if (_screen.StartWindowDrag(screen)) { _winDrag = true; _pressPos = screen; return; }
+                // 机械窗标题栏（标题栏本身可拖，位置会记住）
+                if (_screen.StartMachineWindowDrag(screen)) { _machineWinDrag = true; _pressPos = screen; return; }
 
                 var hit = _screen.ItemAt(screen);
                 // **压在菜单上的左键要交给按钮**（按钮在"松开"时才 onClick；一按下就藏菜单 = 永远点不到，本人 2026-12-08）

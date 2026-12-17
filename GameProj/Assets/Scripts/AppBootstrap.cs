@@ -281,9 +281,11 @@ public partial class AppBootstrap : MonoBehaviour
 
         // 2026-12-15 魔法烹饪验收截图：选好菜的机械窗 / 处理在制 / 次日出品 / 配方书制作说明
         if (System.Array.IndexOf(args, "-stageCooking") >= 0 || System.Array.IndexOf(args, "-stageCookingDone") >= 0
-            || System.Array.IndexOf(args, "-stageCookingProc") >= 0 || System.Array.IndexOf(args, "-stageRecipeBook") >= 0)
+            || System.Array.IndexOf(args, "-stageCookingProc") >= 0 || System.Array.IndexOf(args, "-stageRecipeBook") >= 0
+            || System.Array.IndexOf(args, "-stageRecipePick") >= 0 || System.Array.IndexOf(args, "-stagePotTip") >= 0)
         {
             input.enabled = false;
+            screen.ResetMachineWindowPos();
             state.SetCraftLevel(CraftEngine.CookCraftId, 4);
             foreach (var r in Tables.Cooks) if (r.UnlockItemId > 0) state.ReadRecipes.Add(r.Id);
             if (System.Array.IndexOf(args, "-stageRecipeBook") >= 0)
@@ -320,6 +322,8 @@ public partial class AppBootstrap : MonoBehaviour
                         }
                     }
                     screen.Refresh();
+                    if (System.Array.IndexOf(args, "-stageRecipePick") >= 0) screen.PressButton("m-recipe-open");
+                    if (System.Array.IndexOf(args, "-stagePotTip") >= 0) screen.ShowTipAt(pot, screen.MachinePotScreenPoint);
                 }
             }
             yield return null;

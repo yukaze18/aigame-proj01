@@ -63,9 +63,9 @@ public partial class AppBootstrap
         // ---------- ① 表：06 §3.25 字段改动 + 07 配置表 ----------
         var potDef = Tables.Item(30018);
         Check(potDef != null && potDef.Kind == "machine" && potDef.InputArea == "8x6" && potDef.OutputArea == "8x6"
-              && potDef.RuneArea == "8x6" && potDef.EnergyKinds == "fire" && potDef.WorkPerNight == 12
+              && potDef.RuneArea == "7x5" && potDef.EnergyKinds == "fire" && potDef.WorkPerNight == 12
               && potDef.LiquidCapacity == 600,
-              "表：item 六列＋liquid_ml 落地（魔锅：8x6 三区、energy_kinds=fire、每晚 12 点、600 ml）");
+              "表：item 六列＋liquid_ml 落地（魔锅：输入/输出 8x6、符文区 7x5、energy_kinds=fire、每晚 12 点、600 ml）");
         Check(Tables.Item(30027) != null && Tables.Item(30027).LiquidMl == 10 && Tables.Item(30014).LiquidCapacity == 100,
               "表：液体按 liquid_ml>0 识别（净水 10 ml/件）；空瓶 liquid_capacity=100");
         Check(Tables.ItemKinds.Count == 14 && Tables.ItemKinds.ContainsKey("machine") && Tables.ItemKinds["machine"].Id == 34009
@@ -457,12 +457,22 @@ public partial class AppBootstrap
         var mainPot = PotOf(mainSt);
         if (mainPot != null)
         {
+            scr.ResetMachineWindowPos();
             mainSt.SetCraftLevel(CraftEngine.CookCraftId, 4);
             foreach (var r in Tables.Cooks) if (r.UnlockItemId > 0) mainSt.ReadRecipes.Add(r.Id);
             scr.Refresh();
             scr.UsePrimary(mainPot);
             Check(scr.MachineWindowOpen && scr.HasButton("m-exec") && scr.MachineStatusNow == "先选一个配方",
                   "界面：双击魔锅打开机械功能弹窗（五区＋右侧执行按钮；未选配方状态「先选一个配方」）");
+            var msz = scr.MachineWindowSize;
+            Check(Math.Abs(msz.x - 1360f) < 0.5f && Math.Abs(msz.y - 410f) < 0.5f,
+                  $"界面：机械窗高度减半（{msz.x}×{msz.y}），功能区横向一排（输入→符文→容器→配方→输出→火候→执行）");
+            Check(scr.HasButton("m-recipe-open") && scr.HasButton("m-container") && scr.HasButton("m-empty-pot")
+                  && !scr.HasButton("m-recipe-120001"),
+                  "界面：配方只留一个按钮；液体容器位不带格子（只画锅的文字图标）；倒空在右下角");
+            Check(scr.MachineTestTip(mainPot).Contains("液体容量：600 ml")
+                  && scr.MachinePotItemAt(scr.MachinePotScreenPoint) == mainPot,
+                  "界面：悬停液体容器位的「锅」→ 锅详情含「液体容量：600 ml」");
             scr.MachineTestSelect(mainPot, 120001, out _);
             scr.Refresh();
             Check(scr.MachineWindowOpen && scr.MachineStatusNow == "立即出菜" && scr.MachinePotLineNow.Contains("锅底")
@@ -472,6 +482,47 @@ public partial class AppBootstrap
             var tip = scr.MachineTestTip(InvOf(mainSt, 30101) ?? mainSt.Place(Zone.Floor, 0, 0, 30101));
             Check(tip.Contains("魔性：炽性（配霜晶）") && tip.Contains("品质："),
                   "界面：悬停生料详情卡显示「魔性：炽性（配霜晶）」与品质档");
+
+            // 配方按钮 → 容器式配方列表（只列已解锁；每项 2×2 格；可翻页）
+            Check(!scr.RecipePickerOpen && !scr.PressButton("rp-card-120001"),
+                  "界面：配方列表默认不显示（要点【配方】按钮才展开）");
+            var unlockedN = 0;
+            foreach (var r in Tables.Cooks) if (CraftEngine.IsVisible(mainSt, r) && CraftEngine.IsRead(mainSt, r)) unlockedN++;
+            Check(scr.PressButton("m-recipe-open") && scr.RecipePickerOpen,
+                  "界面：点【配方】按钮打开已解锁配方列表");
+            Check(scr.RecipePickerTotal == unlockedN && scr.RecipePickerCardCount == Math.Min(24, unlockedN)
+                  && scr.RecipePickerPageCount == Math.Max(1, (unlockedN + 23) / 24),
+                  $"界面：配方列表只列已解锁（共 {scr.RecipePickerTotal} 条；每页 24 个 2×2 格）");
+            var firstPageIds = new List<int>(scr.RecipePickerCardIds);
+            Check(scr.PressButton("rp-next") && scr.RecipePickerPage == 1 && scr.RecipePickerCardIds.Count > 0
+                  && scr.RecipePickerCardIds[0] != firstPageIds[0], "界面：配方列表可翻页");
+            mainSt.ReadRecipes.Remove(120101);
+            scr.Refresh();
+            Check(scr.RecipePickerTotal == unlockedN - 1, "界面：未解锁（未读）的配方不进配方列表");
+            mainSt.ReadRecipes.Add(120101);
+            scr.Refresh();
+            var pickId = scr.RecipePickerCardIds[0];
+            Check(scr.PressButton("rp-card-" + pickId) && !scr.RecipePickerOpen
+                  && CraftEngine.MachineOf(mainSt, mainPot).SelectedRecipeId == pickId,
+                  "界面：点一个 2×2 配方格即选中并关闭列表");
+
+            // 窗口拖动 ＋ 位置记忆
+            var mp0 = scr.MachineWindowPos;
+            Check(scr.StartMachineWindowDragAtCanvas(scr.MachineTitleCanvasPoint), "界面：按住机械窗标题栏可拖动");
+            scr.DragMachineWindowBy(new Vector2(40f, 30f));
+            scr.EndMachineWindowDrag();
+            var mp1 = scr.MachineWindowPos;
+            Check(Math.Abs(mp1.x - (mp0.x + 40f)) < 0.01f && Math.Abs(mp1.y - (mp0.y + 30f)) < 0.01f,
+                  $"界面：机械窗拖动生效（{mp0} → {mp1}）");
+            Check(Math.Abs(PlayerPrefs.GetFloat("machine_win_x", -1f) - mp1.x) < 0.01f
+                  && Math.Abs(PlayerPrefs.GetFloat("machine_win_y", -1f) - mp1.y) < 0.01f,
+                  "界面：机械窗上次位置写入偏好（重开沿用）");
+            scr.CloseMachineForTest();
+            scr.UsePrimary(mainPot);
+            Check(scr.MachineWindowOpen && Math.Abs(scr.MachineWindowPos.x - mp1.x) < 0.01f
+                  && Math.Abs(scr.MachineWindowPos.y - mp1.y) < 0.01f,
+                  "界面：机械窗重开回到上次拖动位置");
+            scr.ResetMachineWindowPos();
             scr.CloseMachineForTest();
             Check(!scr.MachineWindowOpen, "界面：关闭机械窗");
         }

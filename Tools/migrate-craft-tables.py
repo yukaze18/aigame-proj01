@@ -243,7 +243,7 @@ def migrate_item():
                             desc="锅底液体：1 份＝10 ml", liquid_ml=10, quality_id=33001))
     # 机械 / 书
     rows.append(mk_item(30018, "魔锅", "machine", 1, "3x2", 150, desc="魔法烹饪机械：占 3×2；锅底容量 600 ml，每晚工作量 12 点；仅接受火源",
-                        slot_kinds="floor,display", input_area="8x6", output_area="8x6", rune_area="8x6",
+                        slot_kinds="floor,display", input_area="8x6", output_area="8x6", rune_area="7x5",
                         energy_kinds="fire", work_per_night=12, liquid_capacity=600))
     rows.append(mk_item(30019, "家常菜谱", "recipe_book", 1, "1x1", 0, desc="初始配方书：家常菜（山雉腿肉汤面、溪鱼柳蒸饭、月光菜心清汤面、红莓果煎饼）",
                         slot_kinds="floor,display", price_buy=0, price_base=0))

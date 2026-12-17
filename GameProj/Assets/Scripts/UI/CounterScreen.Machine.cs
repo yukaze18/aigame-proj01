@@ -25,6 +25,19 @@ namespace Game.UI
         Text _mStatusText, _mCashText;
         int _machineDynCount;
 
+        // 2026-12-17：窗口改版——高度减半、功能区横向一排、配方按钮＋容器式配方列表、窗口可拖动并记忆位置
+        const float MWinW = 1360f, MWinH = 410f;
+        const float MWinDefaultX = 280f, MWinDefaultY = 130f;
+        const string MWinPrefX = "machine_win_x", MWinPrefY = "machine_win_y";
+        const int RecipePageSize = 24, RecipeCardsPerRow = 8;
+        const float RWinW = 480f, RWinH = 262f;
+        bool _machineDragging;
+        Vector2 _machineDragStart;
+        RectTransform _recipeWin;
+        readonly List<GameObject> _recipeDyn = new List<GameObject>();
+        readonly List<(RectTransform rt, int id)> _recipeCards = new List<(RectTransform rt, int id)>();
+        bool _recipePickerOpen;
+
         const int MCell = 26, MGap = 2, MAreaCols = 8, MAreaRows = 6;
 
         public bool MachineWindowOpen => _machineWin != null && _machineWin.gameObject.activeSelf && _openMachineId != 0;
@@ -34,22 +47,79 @@ namespace Game.UI
         public string MachinePotLineNow { get; private set; } = "";
         public string MachineHeatLineNow { get; private set; } = "";
         public int MachineDynCount => _machineDynCount;
+        public Vector2 MachineWindowSize => _machineWin != null ? _machineWin.sizeDelta : Vector2.zero;
+        /// <summary>机械窗左上角（画布坐标，y 向下）。</summary>
+        public Vector2 MachineWindowPos => _machineWin != null ? new Vector2(_machineWin.anchoredPosition.x, -_machineWin.anchoredPosition.y) : Vector2.zero;
+        public Vector2 MachineTitleCanvasPoint { get { var p = MachineWindowPos; return new Vector2(p.x + 24f, p.y + 18f); } }
+        public bool RecipePickerOpen => _recipePickerOpen && _recipeWin != null && _recipeWin.gameObject.activeSelf;
+        public int RecipePickerCardCount => _recipeCards.Count;
+        public int RecipePickerPage => _recipePage;
+        public List<int> RecipePickerCardIds { get { var ids = new List<int>(); foreach (var c in _recipeCards) ids.Add(c.id); return ids; } }
+        public int RecipePickerTotal => UnlockedRecipes(_state).Count;
+        public int RecipePickerPageCount => Math.Max(1, (RecipePickerTotal + RecipePageSize - 1) / RecipePageSize);
 
         public bool MachineWindowContains(Vector2 screen)
             => MachineWindowOpen && RectTransformUtility.RectangleContainsScreenPoint(_machineWin, screen, null);
 
         void BuildMachineOverlay()
         {
-            _machineWin = UiKit.Panel(_root, "machine-win", new Vector2(280f, 130f), new Vector2(1360f, 820f),
+            _machineWin = UiKit.Panel(_root, "machine-win", LoadMachineWindowPos(), new Vector2(MWinW, MWinH),
                                       "menu_bg", new Color(0.10f, 0.10f, 0.09f, 0.97f)).rectTransform;
             _machineWin.gameObject.SetActive(false);
             _bookWin = UiKit.Panel(_root, "book-win", new Vector2(460f, 220f), new Vector2(1000f, 640f),
                                    "menu_bg", new Color(0.11f, 0.10f, 0.09f, 0.98f)).rectTransform;
             _bookWin.gameObject.SetActive(false);
+            _recipeWin = UiKit.Panel(_root, "recipe-win", new Vector2(700f, 560f), new Vector2(RWinW, RWinH),
+                                     "menu_bg", new Color(0.11f, 0.10f, 0.09f, 0.98f)).rectTransform;
+            _recipeWin.gameObject.SetActive(false);
+        }
+
+        Vector2 LoadMachineWindowPos()
+        {
+            var root = UiSkin.Stage;
+            float x = PlayerPrefs.GetFloat(MWinPrefX, MWinDefaultX);
+            float y = PlayerPrefs.GetFloat(MWinPrefY, MWinDefaultY);
+            x = Mathf.Clamp(x, 0f, Mathf.Max(0f, root.x - MWinW));
+            y = Mathf.Clamp(y, 0f, Mathf.Max(0f, root.y - MWinH));
+            return new Vector2(x, y);
+        }
+
+        void SaveMachineWindowPos()
+        {
+            var p = MachineWindowPos;
+            PlayerPrefs.SetFloat(MWinPrefX, p.x);
+            PlayerPrefs.SetFloat(MWinPrefY, p.y);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>机械窗回到默认位置（自测／截图用，也清掉记下的位置）。</summary>
+        public void ResetMachineWindowPos()
+        {
+            if (_machineWin != null) _machineWin.anchoredPosition = new Vector2(MWinDefaultX, -MWinDefaultY);
+            PlayerPrefs.SetFloat(MWinPrefX, MWinDefaultX);
+            PlayerPrefs.SetFloat(MWinPrefY, MWinDefaultY);
+            PlayerPrefs.Save();
+        }
+
+        ItemInstance OpenMachineItem()
+        {
+            if (_openMachineId == 0) return null;
+            foreach (var it in _state.Items) if (it.Id == _openMachineId) return it;
+            return null;
+        }
+
+        static List<Cook> UnlockedRecipes(DemoState st)
+        {
+            var list = new List<Cook>();
+            if (st == null) return list;
+            foreach (var r in CraftEngine.VisibleRecipes(st))
+                if (CraftEngine.IsRead(st, r)) list.Add(r);
+            return list;
         }
 
         void CloseMachine()
         {
+            CloseRecipePicker();
             _openMachineId = 0;
             if (_machineWin != null) _machineWin.gameObject.SetActive(false);
             ClearMachineDynamic();
@@ -63,6 +133,41 @@ namespace Game.UI
             _machineDyn.Clear();
             _mRuneRt = _mInputRt = _mOutputRt = _mEnergyRt = _mContainerRt = null;
             _mStatusText = _mCashText = null;
+        }
+
+        void ClearRecipeDyn()
+        {
+            foreach (var go in _recipeDyn) if (go != null) UnityEngine.Object.Destroy(go);
+            _recipeDyn.Clear();
+            _recipeCards.Clear();
+        }
+
+        void CloseRecipePicker()
+        {
+            _recipePickerOpen = false;
+            ClearRecipeDyn();
+            if (_recipeWin != null) _recipeWin.gameObject.SetActive(false);
+        }
+
+        void OpenRecipePicker()
+        {
+            if (!MachineWindowOpen || _recipeWin == null) return;
+            _recipePickerOpen = true;
+            _recipePage = 0;
+            PositionRecipePicker();
+            _recipeWin.gameObject.SetActive(true);
+        }
+
+        void PositionRecipePicker()
+        {
+            if (_recipeWin == null || _machineWin == null) return;
+            var root = _rootRt != null && _rootRt.rect.width > 1f ? _rootRt.rect.size : UiSkin.Stage;
+            var tl = MachineWindowPos;
+            float x = Mathf.Clamp(tl.x + (MWinW - RWinW) * 0.5f, 0f, Mathf.Max(0f, root.x - RWinW));
+            float y = tl.y + MWinH + 10f;
+            if (y + RWinH > root.y - 10f) y = tl.y - RWinH - 10f;
+            y = Mathf.Clamp(y, 0f, Mathf.Max(0f, root.y - RWinH));
+            _recipeWin.anchoredPosition = new Vector2(x, -y);
         }
 
         void ClearBookDynamic()
@@ -79,6 +184,7 @@ namespace Game.UI
                 CloseMachine();
                 return;
             }
+            CloseRecipePicker();
             _openMachineId = machine.Id;
             _recipePage = 0;
             _cancelArmed = false;
@@ -111,10 +217,11 @@ namespace Game.UI
             return b;
         }
 
-        void MDynLabel(string name, string text, float x, float y, float w, float h, int size, Color color, TextAnchor anchor = TextAnchor.MiddleLeft)
+        Text MDynLabel(string name, string text, float x, float y, float w, float h, int size, Color color, TextAnchor anchor = TextAnchor.MiddleLeft)
         {
             var t = UiKit.Label(_machineWin, name, text, size, color, new Vector2(x, y), new Vector2(w, h), anchor);
             _machineDyn.Add(t.gameObject);
+            return t;
         }
 
         void MDynPanel(string name, float x, float y, float w, float h, Color color)
@@ -153,10 +260,10 @@ namespace Game.UI
         void RefreshMachineWindow()
         {
             if (_machineWin == null || _openMachineId == 0) return;
-            ItemInstance machine = null;
-            foreach (var it in _state.Items) if (it.Id == _openMachineId) { machine = it; break; }
+            var machine = OpenMachineItem();
             if (machine == null || !CraftEngine.IsMachine(machine.Def))
             {
+                CloseRecipePicker();
                 _openMachineId = 0;
                 _machineWin.gameObject.SetActive(false);
                 ClearMachineDynamic();
@@ -164,7 +271,6 @@ namespace Game.UI
             }
             _machineWin.gameObject.SetActive(true);
             ClearMachineDynamic();
-            _mRuneRt = _mInputRt = _mOutputRt = _mEnergyRt = _mContainerRt = null;
             var ms = CraftEngine.MachineOf(_state, machine);
             var def = machine.Def;
             var fg = MachineFg();
@@ -173,27 +279,26 @@ namespace Game.UI
             int amp = CraftEngine.Amplify(_state, ms);
             int wpn = CraftEngine.WorkPerNight(def, amp);
             int colsIn = CraftEngine.MachineCols(def, "input"), rowsIn = CraftEngine.MachineRows(def, "input");
-            int colsRun = CraftEngine.MachineCols(def, "rune"), rowsRun = CraftEngine.MachineRows(def, "rune");
+            int colsRune = CraftEngine.MachineCols(def, "rune"), rowsRune = CraftEngine.MachineRows(def, "rune");
             int colsOut = CraftEngine.MachineCols(def, "output"), rowsOut = CraftEngine.MachineRows(def, "output");
+            var sel = ms.SelectedRecipeId.HasValue ? Tables.Cook(ms.SelectedRecipeId.Value) : null;
 
             // 顶栏
-            MDynPanel("m-title-bg", 0, 0, 1360, 44, new Color(0.23f, 0.21f, 0.18f));
+            MDynPanel("m-title-bg", 0, 0, MWinW, 44, new Color(0.23f, 0.21f, 0.18f));
             MDynLabel("m-title", machine.Name + " · 魔法烹饪 · 第 " + _state.CraftLevelOf(CraftEngine.CookCraftId) + " 级    效率 " + eff +
-                      "／升华 " + sub + "／增幅 " + amp + " · 每晚 " + wpn + " 点",
-                      18, 6, 1180, 32, 19, fg);
+                      "／升华 " + sub + "／增幅 " + amp + " · 每晚 " + wpn + " 点", 24, 6, 1230, 32, 19, fg);
             var close = MButton("m-close", "×", 1316, 6, 36, 32, CloseMachine);
             close.GetComponentInChildren<Text>().fontSize = 20;
 
-            // 锅底液体行（标题栏下方）
-            var sel = ms.SelectedRecipeId.HasValue ? Tables.Cook(ms.SelectedRecipeId.Value) : null;
+            // 锅底液体行
             var potLine = CraftEngine.PotLine(machine, ms);
             MachinePotLineNow = potLine;
             int cap = def.LiquidCapacity > 0 ? def.LiquidCapacity : 600;
             bool potFull = CraftEngine.TotalLiquidMl(ms) >= cap;
-            MDynLabel("m-pot", potLine, 18, 48, 660, 28, 16, potFull ? new Color(0.95f, 0.45f, 0.38f) : MachineGold());
+            MDynLabel("m-pot", potLine, 24, 46, 600, 28, 16, potFull ? new Color(0.95f, 0.45f, 0.38f) : MachineGold());
 
-            // 锅底液体按钮（按选中配方的液体种类生成）＋【倒空】
-            float lx = 670f;
+            // 锅底液体按钮（按选中配方的液体种类生成）
+            float lx = 640f;
             if (sel != null)
             {
                 var seenLiquids = new HashSet<int>();
@@ -201,134 +306,113 @@ namespace Game.UI
                 {
                     var ldef = Tables.Item(s.ItemId);
                     if (!CraftEngine.IsLiquid(ldef) || !seenLiquids.Add(s.ItemId)) continue;
+                    if (lx + 142f > 1336f) break;
                     var lid = s.ItemId;
                     var why = CraftEngine.LiquidAddReason(_state, machine, ms, lid);
                     bool can = why == null;
-                    var lb = MButton("m-liq-" + lid, ldef.Name + " ＋10 ml", lx, 46, 154, 32, () =>
+                    var lb = MButton("m-liq-" + lid, ldef.Name + " ＋10 ml", lx, 48, 142, 30, () =>
                     {
                         if (CraftEngine.AddLiquid(_state, machine, lid, out var msg)) ShowToast(msg.Length > 0 ? msg : "＋10 ml " + ldef.Name);
                         else ShowToast(msg);
                         Refresh();
                     }, can);
                     if (!can) lb.GetComponent<Button>().onClick.AddListener(() => ShowToast(why));
-                    lx += 160f;
-                    if (lx > 1220f) break;
+                    lx += 148f;
                 }
             }
-            MButton("m-empty-pot", "倒空", 1250, 46, 92, 32, () =>
-            {
-                if (ms.Job != null) { ShowToast("这台还在用"); return; }
-                CraftEngine.EmptyPot(ms);
-                _state.CraftLog.Add("第 " + _state.Day + " 天：倒空锅底（不返还）");
-                ShowToast("锅底已倒空（不返还）");
-                Refresh();
-            }, ms.Job == null);
 
-            // 能量来源
-            MDynLabel("m-energy-lbl", "能量来源（" + (def.EnergyKinds ?? "") + "）", 20, 86, 220, 22, 15, fg);
-            MDynPanel("m-energy-bg", 20, 112, 42, 42, new Color(0.18f, 0.21f, 0.19f));
-            _mEnergyRt = UiKit.Rect(_machineWin, "m-energy", new Vector2(28, 120), new Vector2(26, 26), new Vector2(0, 1));
-            _machineDyn.Add(_mEnergyRt.gameObject);
-            foreach (var e in CraftEngine.ItemsIn(_state, ms.MachineId, "energy")) DrawMachineItem(e, _mEnergyRt, 26, 0, 1, 1);
+            // 横向一排功能区：输入区 → 符文区 → 液体容器位 → 配方按钮 → 输出区 → 火候调整 → 执行按钮
+            const float inputX = 49f, runeX = 287f, potX = 497f, recipeX = 601f, outputX = 745f, heatX = 983f, execX = 1161f;
+            const float labelY = 78f, areaTop = 102f;
+            const float inputW = 230f, runeW = 202f, potW = 96f, recipeW = 136f, outputW = 230f, heatW = 170f, execW = 150f;
 
-            // 符文区
-            MDynLabel("m-rune-lbl", "符文区 " + colsRun + "×" + rowsRun + " · 效率 " + eff + "／升华 " + sub + "／增幅 " + amp, 20, 160, 320, 22, 15, fg);
-            BuildArea("m-rune", 20, 186, colsRun, rowsRun, new Color(0.15f, 0.17f, 0.16f), out _mRuneRt);
             // 输入区
-            MDynLabel("m-input-lbl", "输入区 " + colsIn + "×" + rowsIn, 266, 86, 230, 22, 15, fg);
-            BuildArea("m-input", 266, 112, colsIn, rowsIn, new Color(0.17f, 0.19f, 0.16f), out _mInputRt);
-            // 输出区
-            MDynLabel("m-output-lbl", "输出区 " + colsOut + "×" + rowsOut, 20, 380, 230, 22, 15, fg);
-            BuildArea("m-output", 20, 406, colsOut, rowsOut, new Color(0.18f, 0.16f, 0.15f), out _mOutputRt);
-            // 容器位
-            MDynLabel("m-container-lbl", "液体容器位 52×52", 266, 380, 230, 22, 15, fg);
-            MDynPanel("m-container-bg", 266, 406, 60, 60, new Color(0.16f, 0.18f, 0.19f));
-            _mContainerRt = UiKit.Rect(_machineWin, "m-container", new Vector2(272, 412), new Vector2(52, 52), new Vector2(0, 1));
+            MDynLabel("m-input-lbl", "输入区 " + colsIn + "×" + rowsIn, inputX, labelY, inputW, 22, 15, fg);
+            BuildArea("m-input", inputX, areaTop, colsIn, rowsIn, new Color(0.17f, 0.19f, 0.16f), out _mInputRt);
+            // 符文区
+            MDynLabel("m-rune-lbl", "符文区 " + colsRune + "×" + rowsRune, runeX, labelY, runeW, 22, 15, fg);
+            BuildArea("m-rune", runeX, areaTop, colsRune, rowsRune, new Color(0.15f, 0.17f, 0.16f), out _mRuneRt);
+            // 液体容器位（无格子；只显示锅的文字图标，悬停看锅详情）
+            MDynLabel("m-container-lbl", "液体容器", potX, labelY, potW, 22, 15, fg);
+            MDynPanel("m-container-bg", potX, areaTop, potW, 174f, new Color(0.16f, 0.18f, 0.19f));
+            _mContainerRt = UiKit.Rect(_machineWin, "m-container", new Vector2(potX + 4f, areaTop + 4f),
+                                       new Vector2(potW - 8f, 166f), new Vector2(0f, 1f));
             _machineDyn.Add(_mContainerRt.gameObject);
-            foreach (var c in CraftEngine.ItemsIn(_state, ms.MachineId, "container")) DrawMachineItem(c, _mContainerRt, 52, 0, 1, 1);
-
-            // 画区内的物品
-            foreach (var it in CraftEngine.ItemsIn(_state, ms.MachineId, "rune")) DrawMachineItem(it, _mRuneRt, MCell, MGap, colsRun, rowsRun);
-            foreach (var it in CraftEngine.ItemsIn(_state, ms.MachineId, "input")) DrawMachineItem(it, _mInputRt, MCell, MGap, colsIn, rowsIn);
-            foreach (var it in CraftEngine.ItemsIn(_state, ms.MachineId, "output")) DrawMachineItem(it, _mOutputRt, MCell, MGap, colsOut, rowsOut);
-
-            // 配方列表
-            MDynLabel("m-recipe-lbl", "配方（已读可选；未读／等级不足为灰）", 560, 86, 360, 22, 15, fg);
-            MDynPanel("m-recipe-bg", 560, 112, 410, 620, new Color(0.13f, 0.14f, 0.13f));
-            var visible = CraftEngine.VisibleRecipes(_state);
-            const int pageSize = 14;
-            int pages = Math.Max(1, (visible.Count + pageSize - 1) / pageSize);
-            if (_recipePage >= pages) _recipePage = pages - 1;
-            if (_recipePage < 0) _recipePage = 0;
-            int start = _recipePage * pageSize;
-            float ry = 118f;
-            for (int i = start; i < visible.Count && i < start + pageSize; i++)
+            var containers = CraftEngine.ItemsIn(_state, ms.MachineId, "container");
+            if (containers.Count > 0)
             {
-                var r = visible[i];
-                bool read = CraftEngine.IsRead(_state, r);
-                var od = Tables.Item(r.OutputItemId);
-                bool levelOk = od == null || od.Level <= _state.CraftLevelOf(r.CraftId);
-                bool selectable = read && levelOk && ms.Job == null;
-                bool isSel = ms.SelectedRecipeId.HasValue && ms.SelectedRecipeId.Value == r.Id;
-                string work = r.WorkNeed > 0 ? CraftEngine.NightsOf(r, def) + " 晚" : "立即";
-                int maxQ = 1;
-                foreach (var q in CraftEngine.Rules(r)) maxQ = Math.Max(maxQ, CraftEngine.QualityLevelOfId(q.QualityId));
-                string label = (isSel ? "▶ " : "") + r.Name + " · 火候 " + r.HeatLevel + " · " + work + " · 最高品质 " + maxQ +
-                               (!read ? "（未读）" : !levelOk ? "（等级不足）" : "");
-                var rid = r.Id;
-                var btn = UiKit.Btn(_machineWin, "m-recipe-" + rid, label, 14,
-                                    new Vector2(568, ry), new Vector2(394, 34), () =>
-                                    {
-                                        if (!read) { ShowToast("先看配方书"); return; }
-                                        if (!levelOk) { ShowToast("等级还不够，做不了这件"); return; }
-                                        if (CraftEngine.SetRecipe(_state, machine, rid, out var msg))
-                                        {
-                                            _cancelArmed = false;
-                                            if (msg.Length > 0) ShowToast(msg);
-                                        }
-                                        else ShowToast(msg);
-                                        Refresh();
-                                    },
-                                    "mode_bar_bg", isSel ? new Color(0.42f, 0.35f, 0.20f) : new Color(0.21f, 0.20f, 0.17f));
-                var bimg = btn.GetComponent<Image>();
-                if (!selectable) bimg.color = new Color(0.20f, 0.20f, 0.18f, 0.82f);
-                var btxt = btn.GetComponentInChildren<Text>();
-                btxt.color = read && levelOk ? (isSel ? MachineGold() : fg) : MachineDim();
-                btxt.alignment = TextAnchor.MiddleLeft;
-                btxt.rectTransform.offsetMin = new Vector2(8f, 0f);
-                _machineDyn.Add(btn.gameObject);
-                ry += 36f;
+                var itemRt = UiKit.Rect(_machineWin, "m-container-item", new Vector2(potX + 22f, areaTop + 26f),
+                                        new Vector2(52f, 52f), new Vector2(0f, 1f));
+                _machineDyn.Add(itemRt.gameObject);
+                foreach (var c in containers) DrawMachineItem(c, itemRt, 52f, 0f, 1, 1);
             }
-            // 翻页
-            MButton("m-prev", "▲ 上一页", 568, 690, 120, 30, () => { if (_recipePage > 0) { _recipePage--; Refresh(); } }, _recipePage > 0);
-            MDynLabel("m-page", (_recipePage + 1) + " / " + pages + "（共 " + visible.Count + " 条）", 700, 690, 180, 30, 14, fg, TextAnchor.MiddleCenter);
-            MButton("m-next", "下一页 ▼", 880, 690, 92, 30, () => { if (_recipePage + 1 < pages) { _recipePage++; Refresh(); } }, _recipePage + 1 < pages);
+            else
+            {
+                var icon = UiKit.Label(_machineWin, "m-pot-icon", "锅", 54, MachineGold(),
+                                       new Vector2(potX, areaTop + 34f), new Vector2(potW, 80f), TextAnchor.MiddleCenter);
+                _machineDyn.Add(icon.gameObject);
+            }
+            MDynLabel("m-pot-name", def.Name, potX, areaTop + 130f, potW, 24f, 13, MachineDim(), TextAnchor.MiddleCenter);
 
-            // 右侧：火候
+            // 配方按钮（点开已解锁配方列表）
+            var recipeBtn = MButton("m-recipe-open", "配方", recipeX, areaTop, recipeW, 174f, () =>
+            {
+                if (RecipePickerOpen) CloseRecipePicker();
+                else OpenRecipePicker();
+                Refresh();
+            }, true);
+            recipeBtn.GetComponent<Image>().color = new Color(0.30f, 0.26f, 0.19f);
+            var recipeBtnText = recipeBtn.GetComponentInChildren<Text>();
+            if (recipeBtnText != null)
+            {
+                recipeBtnText.fontSize = 20;
+                recipeBtnText.rectTransform.offsetMin = new Vector2(0f, 100f);
+                recipeBtnText.rectTransform.offsetMax = new Vector2(0f, 0f);
+            }
+            var selLabel = UiKit.Label(recipeBtn.transform, "m-recipe-sel",
+                sel != null ? sel.Name : "未选配方" + (char)10 + "（点击选择）", 12,
+                sel != null ? MachineGold() : MachineDim(), new Vector2(4f, 66f), new Vector2(recipeW - 8f, 98f), TextAnchor.MiddleCenter);
+            selLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
+            selLabel.verticalOverflow = VerticalWrapMode.Overflow;
+            _machineDyn.Add(selLabel.gameObject);
+
+            // 输出区
+            MDynLabel("m-output-lbl", "输出区 " + colsOut + "×" + rowsOut, outputX, labelY, outputW, 22, 15, fg);
+            BuildArea("m-output", outputX, areaTop, colsOut, rowsOut, new Color(0.18f, 0.16f, 0.15f), out _mOutputRt);
+
+            // 火候调整
+            MDynLabel("m-heat-lbl", "火候调整", heatX, labelY, heatW, 22, 15, fg);
             var energy = CraftEngine.EnergyItemOf(_state, ms.MachineId);
             bool magicFire = CraftEngine.IsMagicFire(energy);
             int stdHeat = sel != null ? sel.HeatLevel : 0;
             string heatLine = sel == null ? "火候 " + ms.Heat + " · 标准 —" : "火候 " + ms.Heat + " · 标准 " + stdHeat + (magicFire ? "（魔火）" : "");
             MachineHeatLineNow = heatLine;
-            MDynLabel("m-heat-line", heatLine, 1000, 102, 330, 28, 17,
+            MDynLabel("m-heat-line", heatLine, heatX, areaTop, heatW, 28, 13,
                       (sel != null && ms.Heat != stdHeat) ? new Color(0.95f, 0.80f, 0.45f) : fg);
             bool heatLocked = ms.Job != null;
-            MButton("m-heat-minus", "火 −", 1000, 136, 120, 36, () =>
+            MButton("m-heat-minus", "火 −", heatX, areaTop + 34f, 82f, 36f, () =>
             {
                 CraftEngine.AdjustHeat(_state, machine, -1, out var msg);
                 if (msg.Length > 0) ShowToast(msg);
                 Refresh();
             }, !heatLocked);
-            MButton("m-heat-plus", "火 ＋", 1132, 136, 120, 36, () =>
+            MButton("m-heat-plus", "火 ＋", heatX + 88f, areaTop + 34f, 82f, 36f, () =>
             {
                 CraftEngine.AdjustHeat(_state, machine, +1, out var msg);
                 if (msg.Length > 0) ShowToast(msg);
                 Refresh();
             }, !heatLocked);
 
-            // 右侧：执行 / 取消
+            // 能量来源（放进火候列，不另占一列）
+            MDynLabel("m-energy-lbl", "能量（" + (def.EnergyKinds ?? "") + "）", heatX, areaTop + 82f, heatW, 20f, 13, fg);
+            MDynPanel("m-energy-bg", heatX, areaTop + 104f, 42f, 42f, new Color(0.18f, 0.21f, 0.19f));
+            _mEnergyRt = UiKit.Rect(_machineWin, "m-energy", new Vector2(heatX + 8f, areaTop + 112f), new Vector2(26f, 26f), new Vector2(0f, 1f));
+            _machineDyn.Add(_mEnergyRt.gameObject);
+            foreach (var e in CraftEngine.ItemsIn(_state, ms.MachineId, "energy")) DrawMachineItem(e, _mEnergyRt, 26f, 0f, 1, 1);
+
+            // 执行 / 取消
             string execLabel = ms.Job != null ? (_cancelArmed ? "确认取消" : "取消") : "执行";
-            var execBtn = MButton("m-exec", execLabel, 1000, 200, 252, 52, () =>
+            var execBtn = MButton("m-exec", execLabel, execX, areaTop, execW, 56f, () =>
             {
                 if (ms.Job != null)
                 {
@@ -356,13 +440,13 @@ namespace Game.UI
             var status = CraftEngine.StatusLine(_state, machine);
             _mStatusText = UiKit.Label(_machineWin, "m-status", status, 17,
                                        status == "好了，取走它" ? MachineGold() : fg,
-                                       new Vector2(1000, 268), new Vector2(340, 30));
+                                       new Vector2(24f, 284f), new Vector2(920f, 28f));
             _machineDyn.Add(_mStatusText.gameObject);
             _mCashText = UiKit.Label(_machineWin, "m-cash", "当前现金 " + _state.Cash + " μ", 16, fg,
-                                     new Vector2(1000, 300), new Vector2(340, 26));
+                                     new Vector2(1040f, 286f), new Vector2(296f, 26f), TextAnchor.MiddleRight);
             _machineDyn.Add(_mCashText.gameObject);
 
-            // 选中配方说明（料／调味／液体）
+            // 选中配方说明
             if (sel != null)
             {
                 var sb = new System.Text.StringBuilder();
@@ -382,16 +466,244 @@ namespace Game.UI
                         if (sd != null) sb.Append(sd.Name).Append("、");
                     }
                 }
-                MDynLabel("m-detail", sb.ToString(), 1000, 340, 340, 90, 14, MachineDim());
+                var det = MDynLabel("m-detail", sb.ToString(), 24f, 316f, 1000f, 56f, 13, MachineDim(), TextAnchor.UpperLeft);
+                det.horizontalOverflow = HorizontalWrapMode.Wrap;
+                det.verticalOverflow = VerticalWrapMode.Overflow;
             }
-            // 制作费用提示
             if (sel != null && sel.WorkNeed > 0)
             {
                 var cr = CraftEngine.Craft(sel.CraftId);
                 int maint = CraftEngine.MaintenanceAfter(cr != null ? cr.MaintenanceCost : 0, eff);
-                MDynLabel("m-maint", "维护费 " + maint + " μ／夜（已扣第一晚）", 1000, 430, 340, 24, 14, MachineDim());
+                MDynLabel("m-maint", "维护费 " + maint + " μ／夜（已扣第一晚）", 24f, 378f, 500f, 22f, 13, MachineDim());
             }
+
+            // 倒空（右下角）
+            MButton("m-empty-pot", "倒空", 1236f, 360f, 100f, 34f, () =>
+            {
+                if (ms.Job != null) { ShowToast("这台还在用"); return; }
+                CraftEngine.EmptyPot(ms);
+                _state.CraftLog.Add("第 " + _state.Day + " 天：倒空锅底（不返还）");
+                ShowToast("锅底已倒空（不返还）");
+                Refresh();
+            }, ms.Job == null);
+
+            // 画区内的物品
+            foreach (var it in CraftEngine.ItemsIn(_state, ms.MachineId, "rune")) DrawMachineItem(it, _mRuneRt, MCell, MGap, colsRune, rowsRune);
+            foreach (var it in CraftEngine.ItemsIn(_state, ms.MachineId, "input")) DrawMachineItem(it, _mInputRt, MCell, MGap, colsIn, rowsIn);
+            foreach (var it in CraftEngine.ItemsIn(_state, ms.MachineId, "output")) DrawMachineItem(it, _mOutputRt, MCell, MGap, colsOut, rowsOut);
+
             _machineDynCount = _machineDyn.Count;
+        }
+
+        // ------------------------------------------------------------------ 配方列表（容器式，2×2 格一个配方，可翻页）
+        void RefreshRecipePickerWindow()
+        {
+            if (_recipeWin == null) return;
+            if (!_recipePickerOpen || !MachineWindowOpen)
+            {
+                if (_recipeWin.gameObject.activeSelf) _recipeWin.gameObject.SetActive(false);
+                if (_recipeDyn.Count > 0 || _recipeCards.Count > 0) ClearRecipeDyn();
+                return;
+            }
+            ClearRecipeDyn();
+            _recipeWin.gameObject.SetActive(true);
+            var machine = OpenMachineItem();
+            if (machine == null) return;
+            var ms = CraftEngine.MachineOf(_state, machine);
+            var fg = MachineFg();
+            var unlocked = UnlockedRecipes(_state);
+            int pages = Math.Max(1, (unlocked.Count + RecipePageSize - 1) / RecipePageSize);
+            if (_recipePage >= pages) _recipePage = pages - 1;
+            if (_recipePage < 0) _recipePage = 0;
+
+            var title = UiKit.Label(_recipeWin, "rp-title", "配方 · 已解锁 " + unlocked.Count + " 条", 16, fg,
+                                    new Vector2(14f, 8f), new Vector2(380f, 26f));
+            _recipeDyn.Add(title.gameObject);
+            var close = UiKit.Btn(_recipeWin, "rp-close", "×", 18, new Vector2(RWinW - 38f, 4f), new Vector2(32f, 30f),
+                                  () => { CloseRecipePicker(); Refresh(); }, "mode_bar_bg", new Color(0.26f, 0.24f, 0.20f));
+            _recipeDyn.Add(close.gameObject);
+
+            // 容器式格子底：16×6 格（每格 26，间距 2）；一个配方占 2×2 格（54×54）
+            const float gx = 17f, gy = 44f;
+            for (int r = 0; r < 6; r++)
+                for (int c = 0; c < 16; c++)
+                {
+                    var cell = UiKit.Panel(_recipeWin, "rp-cell", new Vector2(gx + c * (MCell + MGap), gy + r * (MCell + MGap)),
+                                           new Vector2(MCell, MCell), "slot_bg", new Color(0.16f, 0.19f, 0.17f));
+                    cell.raycastTarget = false;
+                    _recipeDyn.Add(cell.gameObject);
+                }
+            int start = _recipePage * RecipePageSize;
+            for (int i = start; i < unlocked.Count && i < start + RecipePageSize; i++)
+            {
+                var r = unlocked[i];
+                int idx = i - start;
+                int col = idx % RecipeCardsPerRow;
+                int row = idx / RecipeCardsPerRow;
+                var od = Tables.Item(r.OutputItemId);
+                bool levelOk = od == null || od.Level <= _state.CraftLevelOf(r.CraftId);
+                bool isSel = ms.SelectedRecipeId.HasValue && ms.SelectedRecipeId.Value == r.Id;
+                var rid = r.Id;
+                var card = UiKit.Btn(_recipeWin, "rp-card-" + rid, r.Name, 12,
+                    new Vector2(gx + col * 2f * (MCell + MGap), gy + row * 2f * (MCell + MGap)),
+                    new Vector2(2f * MCell + MGap, 2f * MCell + MGap),
+                    () =>
+                    {
+                        if (!CraftEngine.SetRecipe(_state, machine, rid, out var msg)) { ShowToast(msg); return; }
+                        CloseRecipePicker();
+                        _cancelArmed = false;
+                        if (msg.Length > 0) ShowToast(msg);
+                        Refresh();
+                    },
+                    "mode_bar_bg", isSel ? new Color(0.42f, 0.35f, 0.20f) : levelOk ? new Color(0.24f, 0.22f, 0.18f) : new Color(0.18f, 0.18f, 0.17f, 0.85f));
+                var txt = card.GetComponentInChildren<Text>();
+                if (txt != null)
+                {
+                    txt.fontSize = 12;
+                    txt.color = levelOk ? (isSel ? MachineGold() : fg) : MachineDim();
+                    txt.alignment = TextAnchor.MiddleCenter;
+                    txt.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    txt.verticalOverflow = VerticalWrapMode.Truncate;
+                    txt.rectTransform.offsetMin = new Vector2(2f, 2f);
+                    txt.rectTransform.offsetMax = new Vector2(-2f, -2f);
+                }
+                _recipeDyn.Add(card.gameObject);
+                _recipeCards.Add((card.GetComponent<RectTransform>(), rid));
+            }
+            if (unlocked.Count == 0)
+            {
+                var none = UiKit.Label(_recipeWin, "rp-empty", "还没有已解锁的配方：先去配方书里读过一条", 13, MachineDim(),
+                                       new Vector2(gx, 100f), new Vector2(446f, 40f), TextAnchor.MiddleCenter);
+                _recipeDyn.Add(none.gameObject);
+            }
+            var prev = UiKit.Btn(_recipeWin, "rp-prev", "▲ 上一页", 14, new Vector2(gx, 216f), new Vector2(90f, 30f),
+                                 () => { if (_recipePage > 0) { _recipePage--; Refresh(); } }, "mode_bar_bg", new Color(0.26f, 0.24f, 0.20f));
+            _recipeDyn.Add(prev.gameObject);
+            var pg = UiKit.Label(_recipeWin, "rp-page", "第 " + (_recipePage + 1) + " / " + pages + " 页 · 共 " + unlocked.Count + " 条", 13, fg,
+                                 new Vector2(gx + 92f, 216f), new Vector2(264f, 30f), TextAnchor.MiddleCenter);
+            _recipeDyn.Add(pg.gameObject);
+            var next = UiKit.Btn(_recipeWin, "rp-next", "下一页 ▼", 14, new Vector2(gx + 358f, 216f), new Vector2(90f, 30f),
+                                 () => { if (_recipePage + 1 < pages) { _recipePage++; Refresh(); } }, "mode_bar_bg", new Color(0.26f, 0.24f, 0.20f));
+            _recipeDyn.Add(next.gameObject);
+        }
+
+        int RecipeCardAt(Vector2 screen)
+        {
+            if (!RecipePickerOpen || _recipeWin == null) return 0;
+            if (!RectTransformUtility.RectangleContainsScreenPoint(_recipeWin, screen, null)) return 0;
+            foreach (var c in _recipeCards)
+                if (c.rt != null && RectTransformUtility.RectangleContainsScreenPoint(c.rt, screen, null)) return c.id;
+            return 0;
+        }
+
+        bool RecipePickerUnder(Vector2 screen)
+            => RecipePickerOpen && _recipeWin != null && RectTransformUtility.RectangleContainsScreenPoint(_recipeWin, screen, null);
+
+        public ItemInstance MachinePotItemAt(Vector2 screen)
+        {
+            if (!MachineWindowOpen || _mContainerRt == null || RecipePickerUnder(screen)) return null;
+            if (!RectTransformUtility.RectangleContainsScreenPoint(_mContainerRt, screen, null)) return null;
+            return OpenMachineItem();
+        }
+
+        public Vector2 MachinePotScreenPoint
+        {
+            get
+            {
+                if (_mContainerRt == null) return Vector2.zero;
+                var sz = _mContainerRt.sizeDelta;
+                return RectTransformUtility.WorldToScreenPoint(null, _mContainerRt.TransformPoint(new Vector3(sz.x * 0.5f, -sz.y * 0.5f, 0f)));
+            }
+        }
+
+        void ShowRecipeTip(int recipeId)
+        {
+            var r = Tables.Cook(recipeId);
+            if (r == null || _tipRt == null || _tipText == null) return;
+            _tipText.text = RecipeTooltipText(r);
+            var lines = _tipText.text.Split(new[] { (char)13, (char)10 }, StringSplitOptions.RemoveEmptyEntries).Length;
+            _tipRt.sizeDelta = new Vector2(_tipRt.sizeDelta.x, 16f + lines * 22f);
+            _tipOn = true;
+            _tipRt.gameObject.SetActive(true);
+        }
+
+        string RecipeTooltipText(Cook r)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append(r.Name).Append((char)10);
+            sb.Append(r.WorkNeed > 0 ? "过夜 · " + CraftEngine.NightsOf(r, Tables.Item(CraftEngine.PotItemId)) + " 晚（" + r.WorkNeed + " 点）" : "立即出菜")
+              .Append(" · 标准火候 ").Append(r.HeatLevel).Append((char)10);
+            foreach (var s in CraftEngine.Stacks(r))
+            {
+                var d = Tables.Item(s.ItemId);
+                if (d == null) continue;
+                sb.Append("· ").Append(d.Name).Append(" ×").Append(s.Count);
+                if (CraftEngine.IsLiquid(d)) sb.Append("（").Append(s.Count * 10).Append(" ml）");
+                sb.Append((char)10);
+            }
+            if (r.SeasoningIds != null && r.SeasoningIds.Count > 0)
+            {
+                sb.Append("· 调味：");
+                bool first = true;
+                foreach (var sid in r.SeasoningIds)
+                {
+                    var sd = Tables.Item(sid);
+                    if (sd == null) continue;
+                    if (!first) sb.Append("、");
+                    sb.Append(sd.Name);
+                    first = false;
+                }
+                sb.Append((char)10);
+            }
+            return sb.ToString().TrimEnd((char)10);
+        }
+
+        // ------------------------------------------------------------------ 机械窗拖动 ＋ 位置记忆
+        public bool StartMachineWindowDrag(Vector2 screen) => StartMachineWindowDragAtCanvas(RootTopLeftOf(screen));
+
+        public bool StartMachineWindowDragAtCanvas(Vector2 canvasPt)
+        {
+            if (!MachineWindowOpen || _machineWin == null) return false;
+            if (RecipePickerOpen && _recipeWin != null)
+            {
+                var rtl = new Vector2(_recipeWin.anchoredPosition.x, -_recipeWin.anchoredPosition.y);
+                var rsz = _recipeWin.sizeDelta;
+                if (canvasPt.x >= rtl.x && canvasPt.x <= rtl.x + rsz.x && canvasPt.y >= rtl.y && canvasPt.y <= rtl.y + rsz.y) return false;
+            }
+            var tl = MachineWindowPos;
+            if (canvasPt.x < tl.x || canvasPt.x > tl.x + MWinW - 52f) return false;
+            if (canvasPt.y < tl.y || canvasPt.y > tl.y + 44f) return false;
+            _machineDragging = true;
+            _machineDragStart = _machineWin.anchoredPosition;
+            return true;
+        }
+
+        public void DragMachineWindowBy(Vector2 canvasDelta)
+        {
+            if (!_machineDragging || _machineWin == null) return;
+            SetMachineWindowAnchored(_machineDragStart + new Vector2(canvasDelta.x, -canvasDelta.y));
+        }
+
+        public void DragMachineWindowTo(Vector2 screen, Vector2 screenDelta)
+        {
+            if (!_machineDragging || _machineWin == null) return;
+            var k = _rootRt.rect.size.x / Mathf.Max(1f, Screen.width);
+            SetMachineWindowAnchored(_machineDragStart + new Vector2(screenDelta.x * k, -screenDelta.y * k));
+        }
+
+        void SetMachineWindowAnchored(Vector2 anchored)
+        {
+            var root = UiSkin.Stage;
+            float x = Mathf.Clamp(anchored.x, 0f, Mathf.Max(0f, root.x - MWinW));
+            float top = Mathf.Clamp(-anchored.y, 0f, Mathf.Max(0f, root.y - MWinH));
+            _machineWin.anchoredPosition = new Vector2(x, -top);
+        }
+
+        public void EndMachineWindowDrag()
+        {
+            if (!_machineDragging) return;
+            _machineDragging = false;
+            SaveMachineWindowPos();
         }
 
         // ------------------------------------------------------------------ 拖放：进机械 / 出机械

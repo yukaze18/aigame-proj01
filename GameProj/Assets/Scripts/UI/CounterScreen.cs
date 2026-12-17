@@ -936,6 +936,7 @@ namespace Game.UI
 
         public ItemInstance ItemAt(Vector2 screen)
         {
+            if (RecipePickerUnder(screen)) return null;                // 配方列表（容器式弹窗）盖住的区域不点到底下
             bool inMachine = MachineWindowContains(screen);
             foreach (var it in _state.Items)
             {
@@ -2035,6 +2036,7 @@ namespace Game.UI
             _leftCount.text = _state.Opened ? LeftCount() + "\n" + Tables.T("left_count_cap", "客人") : "";
             RefreshMachineWindow();
             RefreshBookWindow();
+            RefreshRecipePickerWindow();
         }
 
         /// <summary>
@@ -2470,6 +2472,14 @@ namespace Game.UI
             return false;
         }
 
+        /// <summary>自测用：按名字触发一个界面按钮的 onClick（等同于真的点一下）。</summary>
+        public bool PressButton(string name)
+        {
+            foreach (var b in _root.GetComponentsInChildren<Button>(true))
+                if (b.name == name && b.gameObject.activeInHierarchy) { b.onClick.Invoke(); return true; }
+            return false;
+        }
+
         void OnShopButton()
         {
             if (_state.GameOver) return;
@@ -2782,7 +2792,7 @@ namespace Game.UI
         // ===================== 02 篇：飘字 / 详情卡 / 右键菜单 / 装备态 / 垃圾桶 =====================
 
         RectTransform _toastRt; Text _toastText; float _toastUntil;
-        RectTransform _tipRt; Text _tipText; ItemInstance _hoverItem; float _hoverAt; bool _tipOn;
+        RectTransform _tipRt; Text _tipText; ItemInstance _hoverItem; int _hoverRecipeId; float _hoverAt; bool _tipOn;
         RectTransform _menuRt; readonly List<Text> _menuLabel = new List<Text>();        readonly List<System.Action> _menuAct = new List<System.Action>();
         readonly List<GameObject> _menuRows = new List<GameObject>();
         ItemInstance _source;                       // 当前的"施加源"（组合第一件／装备态的长期选中）
@@ -2877,11 +2887,19 @@ namespace Game.UI
             if (Dragging != null) { HideTip(); return; }
             if (MenuOpen) { HideTip(); return; }        // **菜单开着时不弹详情**（本人 2026-12-07）
             var hit = ItemAt(screen);
-            if (hit != _hoverItem) { _hoverItem = hit; _hoverAt = Time.unscaledTime; HideTip(); }
-            if (hit == null) return;
+            if (hit == null) hit = MachinePotItemAt(screen);          // 液体容器位的「锅」文字图标：悬停看锅详情
+            int rid = hit == null ? RecipeCardAt(screen) : 0;          // 已解锁配方列表（2×2 格）悬停看配方详情
+            if (hit != _hoverItem || rid != _hoverRecipeId)
+            {
+                _hoverItem = hit; _hoverRecipeId = rid; _hoverAt = Time.unscaledTime; HideTip();
+            }
+            if (hit == null && rid == 0) return;
             if (!_tipOn)
             {
-                if (Time.unscaledTime - _hoverAt >= 0.4f) ShowTip(hit);
+                if (Time.unscaledTime - _hoverAt >= 0.4f)
+                {
+                    if (hit != null) ShowTip(hit); else ShowRecipeTip(rid);
+                }
                 return;
             }
             MoveTip(screen);
@@ -2945,6 +2963,8 @@ namespace Game.UI
             sb.Append("品质：").Append(it.Quality > 0 ? it.Quality : 1).Append(" 档")
               .Append(qrow != null ? "（" + qrow.Name + "）" : "").Append('\n');
             sb.Append(Tables.T("lbl_price_base", "基础价格")).Append(' ').Append(it.Def.PriceBase).Append('\n');
+            if (it.Def.LiquidCapacity > 0) sb.Append("液体容量：").Append(it.Def.LiquidCapacity).Append(" ml\n");
+            if (it.Def.WorkPerNight > 0) sb.Append("每晚工作量：").Append(it.Def.WorkPerNight).Append(" 点\n");
             foreach (var e in Tables.EffectsOf(it.Def.Id))
                 sb.Append(UseLine(e)).Append('\n');
             // 05 篇《界面 - 左墙的招牌位》：招牌的详情卡要写明"收哪几类、招几位"

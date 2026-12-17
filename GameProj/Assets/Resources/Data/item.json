@@ -823,7 +823,7 @@
       "liquid_ml": 0,
       "input_area": "8x6",
       "output_area": "8x6",
-      "rune_area": "8x6",
+      "rune_area": "7x5",
       "energy_kinds": "fire",
       "work_per_night": 12,
       "liquid_capacity": 600,
