@@ -246,7 +246,7 @@ def validate_cook(sheets):
     """07《待补充清单》导出器校验（只要 cook 表存在就查，导表时直接拦住错数据）。
     ① 每条配方 inputs 至少一条液体条目（liquid_ml > 0）；液体份数 1 份＝10 ml。
     ② 正式菜（名称不以「镇魔·」开头）work_need 必须 0；处理法 12 或 24。
-    ③ 处理法 inputs 至少含一件法定辅料（霜晶／焰髓／苦艾草／净化盐／魔法药水）。
+    ③ 处理法 inputs 至少含一件法定辅料（霜晶／焰髓／苦艾草／净化盐／万能精华药水）。
     另查引用完整：item / quality / craft / unlock_item 存在；魔物料理至少一件净化调味。
     """
     if "cook" not in sheets:
@@ -255,7 +255,8 @@ def validate_cook(sheets):
     quals = {int(r["id"]) for r in sheets.get("quality", {}).get("rows", []) if r.get("id")}
     crafts = {int(r["id"]) for r in sheets.get("craft", {}).get("rows", []) if r.get("id")}
     aux_ids = {i for i, r in items.items()
-               if str(r.get("desc", "")).startswith("镇魔辅料") or str(r.get("desc", "")).startswith("通用镇魔辅料")}
+               if str(r.get("desc", "")).startswith("镇魔辅料") or str(r.get("desc", "")).startswith("通用镇魔辅料")
+               or str(r.get("name", "")) == "万能精华药水"}
     errors = []
     for i, r in enumerate(sheets["cook"]["rows"]):
         row_no = 6 + i
@@ -303,7 +304,7 @@ def validate_cook(sheets):
             if wn not in (12, 24):
                 err("处理法 work_need 只能是 12 或 24（实际 %s）" % wn)
             if not has_aux:
-                err("处理法 inputs 必须含一件法定辅料（霜晶／焰髓／苦艾草／净化盐／魔法药水）")
+                err("处理法 inputs 必须含一件法定辅料（霜晶／焰髓／苦艾草／净化盐／万能精华药水）")
         else:
             if wn != 0:
                 err("正式菜 work_need 必须为 0（实际 %s）" % wn)

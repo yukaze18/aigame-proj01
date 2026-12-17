@@ -321,10 +321,10 @@ namespace Game.UI
                 }
             }
 
-            // 横向一排功能区：输入区 → 符文区 → 液体容器位 → 配方按钮 → 输出区 → 火候调整 → 执行按钮
-            const float inputX = 49f, runeX = 287f, potX = 497f, recipeX = 601f, outputX = 745f, heatX = 983f, execX = 1161f;
+            // 横向一排功能区：输入区 → 符文区 → 锅 → 能量 → 配方按钮 → 输出区 → 火候调整 → 执行按钮
+            const float inputX = 22f, runeX = 260f, potX = 470f, energyX = 568f, recipeX = 638f, outputX = 782f, heatX = 1020f, execX = 1198f;
             const float labelY = 78f, areaTop = 102f;
-            const float inputW = 230f, runeW = 202f, potW = 96f, recipeW = 136f, outputW = 230f, heatW = 170f, execW = 150f;
+            const float inputW = 230f, runeW = 202f, potW = 90f, energyW = 62f, recipeW = 136f, outputW = 230f, heatW = 170f, execW = 140f;
 
             // 输入区
             MDynLabel("m-input-lbl", "输入区 " + colsIn + "×" + rowsIn, inputX, labelY, inputW, 22, 15, fg);
@@ -332,27 +332,29 @@ namespace Game.UI
             // 符文区
             MDynLabel("m-rune-lbl", "符文区 " + colsRune + "×" + rowsRune, runeX, labelY, runeW, 22, 15, fg);
             BuildArea("m-rune", runeX, areaTop, colsRune, rowsRune, new Color(0.15f, 0.17f, 0.16f), out _mRuneRt);
-            // 液体容器位（无格子；只显示锅的文字图标，悬停看锅详情）
-            MDynLabel("m-container-lbl", "液体容器", potX, labelY, potW, 22, 15, fg);
+            // 锅（无格子；只显示锅的文字图标，悬停看锅详情；不再接收液体容器）
+            MDynLabel("m-container-lbl", "锅", potX, labelY, potW, 22, 15, fg);
             MDynPanel("m-container-bg", potX, areaTop, potW, 174f, new Color(0.16f, 0.18f, 0.19f));
             _mContainerRt = UiKit.Rect(_machineWin, "m-container", new Vector2(potX + 4f, areaTop + 4f),
                                        new Vector2(potW - 8f, 166f), new Vector2(0f, 1f));
             _machineDyn.Add(_mContainerRt.gameObject);
-            var containers = CraftEngine.ItemsIn(_state, ms.MachineId, "container");
-            if (containers.Count > 0)
-            {
-                var itemRt = UiKit.Rect(_machineWin, "m-container-item", new Vector2(potX + 22f, areaTop + 26f),
-                                        new Vector2(52f, 52f), new Vector2(0f, 1f));
-                _machineDyn.Add(itemRt.gameObject);
-                foreach (var c in containers) DrawMachineItem(c, itemRt, 52f, 0f, 1, 1);
-            }
-            else
-            {
-                var icon = UiKit.Label(_machineWin, "m-pot-icon", "锅", 54, MachineGold(),
-                                       new Vector2(potX, areaTop + 34f), new Vector2(potW, 80f), TextAnchor.MiddleCenter);
-                _machineDyn.Add(icon.gameObject);
-            }
+            var icon = UiKit.Label(_machineWin, "m-pot-icon", "锅", 54, MachineGold(),
+                                   new Vector2(potX, areaTop + 34f), new Vector2(potW, 80f), TextAnchor.MiddleCenter);
+            _machineDyn.Add(icon.gameObject);
             MDynLabel("m-pot-name", def.Name, potX, areaTop + 130f, potW, 24f, 13, MachineDim(), TextAnchor.MiddleCenter);
+
+            // 能量（放在锅的右侧，2026-12-17 口径）
+            string ekindCn = "";
+            foreach (var raw in (def.EnergyKinds ?? "").Split(new[] { ',', '，' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (ekindCn.Length > 0) ekindCn += "/";
+                ekindCn += TagCnOf(raw.Trim());
+            }
+            MDynLabel("m-energy-lbl", "能量·" + (ekindCn.Length > 0 ? ekindCn : "任意"), energyX, labelY, energyW, 22, 12, fg);
+            MDynPanel("m-energy-bg", energyX + 10f, areaTop, 42f, 42f, new Color(0.18f, 0.21f, 0.19f));
+            _mEnergyRt = UiKit.Rect(_machineWin, "m-energy", new Vector2(energyX + 18f, areaTop + 8f), new Vector2(26f, 26f), new Vector2(0f, 1f));
+            _machineDyn.Add(_mEnergyRt.gameObject);
+            foreach (var e in CraftEngine.ItemsIn(_state, ms.MachineId, "energy")) DrawMachineItem(e, _mEnergyRt, 26f, 0f, 1, 1);
 
             // 配方按钮（点开已解锁配方列表）
             var recipeBtn = MButton("m-recipe-open", "配方", recipeX, areaTop, recipeW, 174f, () =>
@@ -402,13 +404,6 @@ namespace Game.UI
                 if (msg.Length > 0) ShowToast(msg);
                 Refresh();
             }, !heatLocked);
-
-            // 能量来源（放进火候列，不另占一列）
-            MDynLabel("m-energy-lbl", "能量（" + (def.EnergyKinds ?? "") + "）", heatX, areaTop + 82f, heatW, 20f, 13, fg);
-            MDynPanel("m-energy-bg", heatX, areaTop + 104f, 42f, 42f, new Color(0.18f, 0.21f, 0.19f));
-            _mEnergyRt = UiKit.Rect(_machineWin, "m-energy", new Vector2(heatX + 8f, areaTop + 112f), new Vector2(26f, 26f), new Vector2(0f, 1f));
-            _machineDyn.Add(_mEnergyRt.gameObject);
-            foreach (var e in CraftEngine.ItemsIn(_state, ms.MachineId, "energy")) DrawMachineItem(e, _mEnergyRt, 26f, 0f, 1, 1);
 
             // 执行 / 取消
             string execLabel = ms.Job != null ? (_cancelArmed ? "确认取消" : "取消") : "执行";
@@ -616,6 +611,16 @@ namespace Game.UI
             }
         }
 
+        public Vector2 MachineEnergyScreenPoint
+        {
+            get
+            {
+                if (_mEnergyRt == null) return Vector2.zero;
+                var sz = _mEnergyRt.sizeDelta;
+                return RectTransformUtility.WorldToScreenPoint(null, _mEnergyRt.TransformPoint(new Vector3(sz.x * 0.5f, -sz.y * 0.5f, 0f)));
+            }
+        }
+
         void ShowRecipeTip(int recipeId)
         {
             var r = Tables.Cook(recipeId);
@@ -745,11 +750,6 @@ namespace Game.UI
                 if (!CraftEngine.PlaceInto(_state, machine, item, "rune", rc, rr, out var why)) { handledMsg = why; return true; }
                 handledMsg = why; return true;
             }
-            if (_mContainerRt != null && RectTransformUtility.RectangleContainsScreenPoint(_mContainerRt, screen, null))
-            {
-                if (!CraftEngine.PlaceInto(_state, machine, item, "container", 0, 0, out var why)) { handledMsg = why; return true; }
-                handledMsg = why; return true;
-            }
             // 拖到弹窗其它位置（配方列表等）＝无效落点，弹回
             handledMsg = "";
             return true;
@@ -871,7 +871,7 @@ namespace Game.UI
             var od = Tables.Item(r.OutputItemId);
             sb.Append("\n产出物与件数：").Append(od != null ? od.Name : r.OutputItemId.ToString()).Append(" ×").Append(r.OutputCount);
             if (od != null && od.LiquidMl > 0) sb.Append("（每件 " + od.LiquidMl + " ml）");
-            sb.Append("\n是否要自备容器：").Append(od != null && od.LiquidMl > 0 ? "是（液体产物，输出容量 ≥ " + (r.OutputCount * od.LiquidMl) + " ml）" : "否");
+            sb.Append("\n是否要自备容器：").Append(od != null && od.LiquidMl > 0 ? "否（液体产物直接留在锅里，共 " + (r.OutputCount * od.LiquidMl) + " ml）" : "否");
             sb.Append("\n品质条件：");
             foreach (var q in CraftEngine.Rules(r)) sb.Append(q.CondKey).Append(" → ").Append(CraftEngine.QualityLevelOfId(q.QualityId)).Append(" 档；");
             return sb.ToString();

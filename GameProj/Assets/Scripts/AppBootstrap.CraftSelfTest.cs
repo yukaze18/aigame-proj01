@@ -107,7 +107,7 @@ public partial class AppBootstrap
             if (!hasLiq) badLiquid++;
             if (r.Name.StartsWith("镇魔·"))
             {
-                if (r.Name.Contains("魔法药水")) potionN++; else procN++;
+                if (r.Name.Contains("万能精华药水")) potionN++; else procN++;
             }
             else
             {
@@ -116,12 +116,22 @@ public partial class AppBootstrap
             }
         }
         Check(dishN == 18 && procN == 13 && potionN == 13 && badLiquid == 0 && badFormal == 0,
-              $"表：cook 44 行＝18 道正式菜（work_need 全 0）＋13 条对应辅料处理法＋13 条魔法药水处理法；每条都有液体条目（缺液体 {badLiquid}）");
+              $"表：cook 44 行＝18 道正式菜（work_need 全 0）＋13 条对应辅料处理法＋13 条万能精华药水处理法；每条都有液体条目（缺液体 {badLiquid}）");
         Check(Tables.Cook(120101) != null && Tables.Cook(120101).Name == "镇魔·霜晶·烈焰蜥尾肉"
-              && Tables.Cook(120201) != null && Tables.Cook(120201).Name == "镇魔·魔法药水·烈焰蜥尾肉"
+              && Tables.Cook(120201) != null && Tables.Cook(120201).Name == "镇魔·万能精华药水·烈焰蜥尾肉"
               && Tables.Cook(120017) != null && Tables.Cook(120017).Name == "红龙全席"
               && Tables.Cook(120001).WorkNeed == 0 && Tables.Cook(120001).OutputItemId == 30201 && Tables.Cook(120001).HeatLevel == 2,
-              "表：处理法命名「镇魔·〈辅料〉·〈生料名〉」＋魔法药水行；红龙全席等 18 道菜已配");
+              "表：处理法命名「镇魔·〈辅料〉·〈生料名〉」＋万能精华药水行；红龙全席等 18 道菜已配");
+        Check(Tables.Item(30037) != null && Tables.Item(30037).Name == "万能精华药水",
+              "表：魔法药水已改名「万能精华药水」");
+        bool liqPotionNoWater = true;
+        foreach (var rid in new[] { 120212, 120213 })
+        {
+            var pr = Tables.Cook(rid);
+            if (pr == null) { liqPotionNoWater = false; continue; }
+            foreach (var st in CraftEngine.Stacks(pr)) if (st.ItemId == 30027) liqPotionNoWater = false;
+        }
+        Check(liqPotionNoWater, "表：万能精华药水处理液体生料（红龙涎/兽骨高汤）不另加水");
         int rawMagic = 0, processedOk = 0, rawDesc = 0;
         for (var id = 30101; id <= 30125; id += 2)
         {
@@ -329,7 +339,7 @@ public partial class AppBootstrap
         CraftEngine.OnNight(sAmp);
         Check(msAmp.Job == null && CraftEngine.ItemsIn(sAmp, potAmp.Id, "output").Count == 3,
               "增幅：24 点的两晚处理缩为 1 晚（增幅提升每晚工作量，不改产出件数）");
-        // 液体生料处理：红龙涎/兽骨高汤走锅底；液体产物需容器
+        // 液体生料处理：红龙涎/兽骨高汤走锅底；液体产物直接留在锅里（不进输出区、不需容器）
         var sLiqOut = FreshCooking(); var potLO = PotOf(sLiqOut);
         AddInv(sLiqOut, 30125, 1);
         PutIn(sLiqOut, potLO, 30043, "rune", out _);
@@ -338,16 +348,23 @@ public partial class AppBootstrap
         PutIn(sLiqOut, potLO, 30034, "input", out _);
         PutIn(sLiqOut, potLO, 30039, "energy", out _);
         var vNeedBox = CraftEngine.Validate(sLiqOut, potLO);
-        Check(msLO_HeatCheck(sLiqOut, potLO), "液体生料处理：标准火候 2（焰髓），魔火可调）；本段先验证液体产物容器校验");
-        Check(vNeedBox.Step == 6 && vNeedBox.Message == "液体要先放一只空容器",
-              "输出区规则：液体产物无容器 →「液体要先放一只空容器」");
-        PutIn(sLiqOut, potLO, 30014, "container", out _);
-        var vBoxOk = CraftEngine.Validate(sLiqOut, potLO);
-        Check(vBoxOk.Ok, "输出区规则：放入空瓶（容量 100 ml ≥ 2×10 ml）→ 通过第 6 道");
-        CraftEngine.Execute(sLiqOut, potLO); CraftEngine.OnNight(sLiqOut);
-        var outsLO = CraftEngine.ItemsIn(sLiqOut, potLO.Id, "output");
-        Check(outsLO.Count == 2 && outsLO[0].Def.Id == 30126,
-              "液体生料处理：红龙涎/兽骨高汤以液体注入锅底（2 份），过夜产出 2 件镇魔后高汤");
+        Check(msLO_HeatCheck(sLiqOut, potLO), "液体生料处理：标准火候 2（焰髓），魔火可调");
+        Check(vNeedBox.Ok && vNeedBox.Step == 0, "液体产物：不再要求容器（直接留在锅里）");
+        var emptyBottle = InvOf(sLiqOut, 30014) ?? sLiqOut.Place(Zone.Floor, 0, 0, 30014);
+        Check(!CraftEngine.PlaceInto(sLiqOut, potLO, emptyBottle, "container", 0, 0, out var boxWhy) && boxWhy.Length > 0,
+              "机械窗：容器位已取消（空瓶放不进机械）");
+        var rxLO = CraftEngine.Execute(sLiqOut, potLO); CraftEngine.OnNight(sLiqOut);
+        var msLO = CraftEngine.MachineOf(sLiqOut, potLO);
+        Check(rxLO.Ok && CraftEngine.ItemsIn(sLiqOut, potLO.Id, "output").Count == 0
+              && msLO.LiquidMl.TryGetValue(30126, out var loMl) && loMl == 20 && msLO.Job == null,
+              "液体生料处理：过夜后 2 份镇魔后高汤（20 ml）直接留在锅里，输出区为空");
+        // 万能精华药水处理液体生料：只需 2 份生料＋精华药水，不另加水
+        var sPotion2 = FreshCooking(); var potPotion2 = PotOf(sPotion2);
+        CraftEngine.SetRecipe(sPotion2, potPotion2, 120212, out _);
+        AddLiq(sPotion2, potPotion2, 30123, 2, out _);
+        PutIn(sPotion2, potPotion2, 30037, "input", out _);
+        PutIn(sPotion2, potPotion2, 30039, "energy", out _);
+        Check(CraftEngine.Validate(sPotion2, potPotion2).Ok, "万能精华药水·液体生料：2 份红龙涎＋精华药水，不另加水，校验通过");
 
         // ---------- ⑥ 烹饪制作流程（8 步）＋ 立即出菜 / 换配方 / 配方外液体 ----------
         var sD = FreshCooking(); var potD = PotOf(sD);
@@ -469,10 +486,12 @@ public partial class AppBootstrap
                   $"界面：机械窗高度减半（{msz.x}×{msz.y}），功能区横向一排（输入→符文→容器→配方→输出→火候→执行）");
             Check(scr.HasButton("m-recipe-open") && scr.HasButton("m-container") && scr.HasButton("m-empty-pot")
                   && !scr.HasButton("m-recipe-120001"),
-                  "界面：配方只留一个按钮；液体容器位不带格子（只画锅的文字图标）；倒空在右下角");
+                  "界面：配方只留一个按钮；锅位不带格子（只画锅的文字图标）；倒空在右下角");
             Check(scr.MachineTestTip(mainPot).Contains("液体容量：600 ml")
                   && scr.MachinePotItemAt(scr.MachinePotScreenPoint) == mainPot,
-                  "界面：悬停液体容器位的「锅」→ 锅详情含「液体容量：600 ml」");
+                  "界面：悬停锅位的「锅」→ 锅详情含「液体容量：600 ml」");
+            Check(scr.MachineEnergyScreenPoint.x > scr.MachinePotScreenPoint.x,
+                  "界面：能量槽放在锅的右侧");
             scr.MachineTestSelect(mainPot, 120001, out _);
             scr.Refresh();
             Check(scr.MachineWindowOpen && scr.MachineStatusNow == "立即出菜" && scr.MachinePotLineNow.Contains("锅底")

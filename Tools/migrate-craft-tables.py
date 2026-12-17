@@ -264,7 +264,7 @@ def migrate_item():
         (30034, "焰髓", "material", 1, 8, "", "镇魔辅料：对应滞性（高热属性髓质）"),
         (30035, "苦艾草", "material", 1, 15, "", "镇魔辅料：对应眠性（苦味草药）"),
         (30036, "净化盐", "material", 1, 4, "", "镇魔辅料：对应蚀性（纯净盐晶）"),
-        (30037, "魔法药水", "material", 1, 90, "", "通用镇魔辅料：任意魔性可用；处理产物品质上限 3 档"),
+        (30037, "万能精华药水", "material", 1, 90, "", "万能精华药水：任意魔性可用；处理产物品质上限 3 档"),
         (30038, "凡火", "material", 1, 15, "fire", "火源：凡火；火候最高 3 档"),
         (30039, "魔火", "material", 1, 90, "fire,magic", "火源：魔火；可调到 4 档魔焰"),
     ]:
@@ -497,17 +497,18 @@ def migrate_cook():
                      "output_count": outc, "heat_level": std_heat, "work_need": work,
                      "quality_rules": qrules(qr), "unlock_item_id": 30020, "visible_from_day": 1,
                      "desc": "处理法（食材处理流程，11 步）：%s 生料→镇魔后食材；品质上限 4 档" % name})
-        # 魔法药水通用处理法：单独一行（加一种处理法＝cook 加一行）
+        # 万能精华药水通用处理法：单独一行（加一种处理法＝cook 加一行）
         if is_liq:
-            p_inputs = [(raw_id, 2), (30037, 1), (30027, 1)]
+            p_inputs = [(raw_id, 2), (30037, 1)]          # 液体生料：不另加水
         else:
             p_inputs = [(raw_id, 1), (30037, 1), (30027, 1)]
         pqr = [("magic=1&heat>=4", 3), ("heat>=3", 2), ("input_quality>=2", 2)]
-        rows.append({"id": 120201 + k, "name": "镇魔·魔法药水·%s" % name, "craft_id": 110001,
+        rows.append({"id": 120201 + k, "name": "镇魔·万能精华药水·%s" % name, "craft_id": 110001,
                      "inputs": make_inputs(p_inputs), "seasoning_ids": "", "output_item_id": raw_id + 1,
                      "output_count": outc, "heat_level": 4, "work_need": work,
                      "quality_rules": qrules(pqr), "unlock_item_id": 30020, "visible_from_day": 1,
-                     "desc": "通用处理法（食材处理流程）：魔法药水 1 份＋净水 1 份；需魔火；品质上限 3 档"})
+                     "desc": ("通用处理法（食材处理流程）：万能精华药水 1 份；需魔火；品质上限 3 档" if is_liq
+                              else "通用处理法（食材处理流程）：万能精华药水 1 份＋净水 1 份；需魔火；品质上限 3 档")})
 
     fields = [("id", "编号（号段 12）", "int", "*"), ("name", "菜名／处理名", "string", ""),
               ("craft_id", "属于哪个玩法", "int", ""), ("inputs", "输入：{item_id,count} 数组（液体 count＝份数，1 份 10 ml）", "json", ""),

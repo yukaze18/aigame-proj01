@@ -1433,7 +1433,7 @@
     },
     {
       "id": 30037,
-      "name": "魔法药水",
+      "name": "万能精华药水",
       "en_name": "cook_30037",
       "kind": "material",
       "tags": [],
@@ -1454,7 +1454,7 @@
       "unlock_proficiency_id": 0,
       "stack": 1,
       "art": "",
-      "desc": "通用镇魔辅料：任意魔性可用；处理产物品质上限 3 档",
+      "desc": "万能精华药水：任意魔性可用；处理产物品质上限 3 档",
       "price_base": 90,
       "shape_holes": "",
       "container_kind": "",

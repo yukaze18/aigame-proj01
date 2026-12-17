@@ -32,7 +32,7 @@ namespace Game.Core
     }
 
     /// <summary>
-    /// 一台机械的运行态：能量 1 件、符文区、输入区、输出区、锅底液体、容器位、选中配方／火候、在制活件。
+    /// 一台机械的运行态：能量 1 件、符文区、输入区、输出区、锅底液体、选中配方／火候、在制活件。
     /// 物品本体仍放在 DemoState.Items 里（Zone.Machine + MachineId + MachineArea），方便拖动／悬停／自测。
     /// </summary>
     public class MachineState
@@ -528,7 +528,7 @@ namespace Game.Core
                 if (lv > best) best = lv;
             }
             best += sublimation / 100;
-            int cap = (recipe?.Name ?? "").Contains("魔法药水") ? 3 : 4;
+            int cap = (recipe?.Name ?? "").Contains("万能精华药水") ? 3 : 4;
             if (best > cap) best = cap;
             if (best < 1) best = 1;
             return best;
@@ -545,14 +545,9 @@ namespace Game.Core
             if (existing.Count > 0) return "先取走上一件";
             var outDef = Tables.Item(recipe.OutputItemId);
             if (outDef == null) return "输出区放不下，先腾地方";
+            // 2026-12-17 口径：液体产物直接留在锅里（锅底液体），不进输出区、不需要容器
+            if (outDef.LiquidMl > 0) return null;
             int count = recipe.OutputCount > 0 ? recipe.OutputCount : 1;
-            if (outDef.LiquidMl > 0)
-            {
-                var container = ContainerOf(st, ms.MachineId);
-                if (container == null || container.Def == null) return "液体要先放一只空容器";
-                if (container.Def.LiquidCapacity < count * outDef.LiquidMl) return "装不下，换个大点的容器";
-                return null;
-            }
             int cols = OutputAreaCols(def), rows = OutputAreaRows(def);
             var shape = ItemShape.Of(outDef);
             var probe = new List<ItemInstance>();
@@ -561,13 +556,6 @@ namespace Game.Core
                 if (!FindSpot("output", probe, shape, cols, rows, out var c, out var r)) return "输出区放不下，先腾地方";
                 probe.Add(new ItemInstance { Id = -1 - i, Shape = shape, W = shape.W, H = shape.H, Col = c, Row = r });
             }
-            return null;
-        }
-
-        public static ItemInstance ContainerOf(DemoState st, int machineId)
-        {
-            foreach (var it in st.Items)
-                if (it.Zone == Zone.Machine && it.MachineId == machineId && it.MachineArea == "container") return it;
             return null;
         }
 
@@ -670,6 +658,20 @@ namespace Game.Core
             var outDef = Tables.Item(recipe.OutputItemId);
             if (outDef == null) return 0;
             int count = recipe.OutputCount > 0 ? recipe.OutputCount : 1;
+            if (outDef.LiquidMl > 0)
+            {
+                // 液体产物直接放进锅里：记入锅底液体（ml）＋逐份品质，不进输出区
+                int ml = count * outDef.LiquidMl;
+                ms.LiquidMl[outDef.Id] = (ms.LiquidMl.TryGetValue(outDef.Id, out var old) ? old : 0) + ml;
+                if (!ms.LiquidQuality.TryGetValue(outDef.Id, out var qs))
+                {
+                    qs = new List<int>();
+                    ms.LiquidQuality[outDef.Id] = qs;
+                }
+                int q = quality > 0 ? quality : 1;
+                for (int i = 0; i < Math.Max(1, ml / 10); i++) qs.Add(q);
+                return count;
+            }
             int cols = OutputAreaCols(machine.Def), rows = OutputAreaRows(machine.Def);
             var shape = ItemShape.Of(outDef);
             var placed = 0;
@@ -818,12 +820,6 @@ namespace Game.Core
                 if (item.Def.Kind != "rune") return "符文区只能放符文";
                 return null;
             }
-            if (area == "container")
-            {
-                if (item.Def.LiquidCapacity <= 0) return "液体要先放一只空容器";
-                if (ContainerOf(st, ms.MachineId) != null) return "一次只放一只容器";
-                return null;
-            }
             return "这里放不下这个东西";
         }
 
@@ -838,9 +834,8 @@ namespace Game.Core
             if (area == "rune") { cols = MachineCols(machine.Def, "rune"); rows = MachineRows(machine.Def, "rune"); }
             else if (area == "input") { cols = MachineCols(machine.Def, "input"); rows = MachineRows(machine.Def, "input"); }
             List<ItemInstance> existing;
-            if (area == "container") existing = new List<ItemInstance>();
-            else existing = ItemsIn(st, ms.MachineId, area);
-            if (area != "container" && !CanPlace(area, existing, item.Shape, col, row, cols, rows, item))
+            existing = ItemsIn(st, ms.MachineId, area);
+            if (!CanPlace(area, existing, item.Shape, col, row, cols, rows, item))
             {
                 if (!FindSpot(area, existing, item.Shape, cols, rows, out col, out row, item))
                 {
