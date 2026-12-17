@@ -77,6 +77,12 @@ namespace Game.UI
                         return "现金 " + (n >= 0 ? "+" : "") + n + " → " + scr.CashNow + " μ";
                     }
                 },
+                new GmTool
+                {
+                    Id = "add_cook_kit", Name = "添加全部烹饪测试物品",
+                    Desc = "创建/清空 GM 储存区（40×20），放入魔锅、配方书、食材、液体、火源与符文",
+                    Run = (scr, v) => scr.GmAddCookKit()
+                },
             };
         }
     }

@@ -716,7 +716,7 @@
       ],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -758,7 +758,7 @@
       ],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -915,7 +915,7 @@
       "tags": [],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -955,7 +955,7 @@
       "tags": [],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -995,7 +995,7 @@
       "tags": [],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1035,7 +1035,7 @@
       "tags": [],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1075,7 +1075,7 @@
       "tags": [],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1115,7 +1115,7 @@
       "tags": [],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1155,7 +1155,7 @@
       "tags": [],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1197,7 +1197,7 @@
       ],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1239,7 +1239,7 @@
       ],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1279,7 +1279,7 @@
       "tags": [],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1319,7 +1319,7 @@
       "tags": [],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1359,7 +1359,7 @@
       "tags": [],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1399,7 +1399,7 @@
       "tags": [],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1439,7 +1439,7 @@
       "tags": [],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1730,7 +1730,7 @@
       ],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1772,7 +1772,7 @@
       ],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1814,7 +1814,7 @@
       ],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1856,7 +1856,7 @@
       ],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1898,7 +1898,7 @@
       ],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1940,7 +1940,7 @@
       ],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -1982,7 +1982,7 @@
       ],
       "craft_id": 110001,
       "level": 2,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2024,7 +2024,7 @@
       ],
       "craft_id": 110001,
       "level": 2,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2066,7 +2066,7 @@
       ],
       "craft_id": 110001,
       "level": 3,
-      "size": "1x1",
+      "size": "3x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2108,7 +2108,7 @@
       ],
       "craft_id": 110001,
       "level": 3,
-      "size": "1x1",
+      "size": "3x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2150,7 +2150,7 @@
       ],
       "craft_id": 110001,
       "level": 4,
-      "size": "1x1",
+      "size": "3x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2192,7 +2192,7 @@
       ],
       "craft_id": 110001,
       "level": 4,
-      "size": "1x1",
+      "size": "3x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2234,7 +2234,7 @@
       ],
       "craft_id": 110001,
       "level": 2,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2276,7 +2276,7 @@
       ],
       "craft_id": 110001,
       "level": 2,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2318,7 +2318,7 @@
       ],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2360,7 +2360,7 @@
       ],
       "craft_id": 110001,
       "level": 1,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2402,7 +2402,7 @@
       ],
       "craft_id": 110001,
       "level": 2,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2444,7 +2444,7 @@
       ],
       "craft_id": 110001,
       "level": 2,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2486,7 +2486,7 @@
       ],
       "craft_id": 110001,
       "level": 2,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2528,7 +2528,7 @@
       ],
       "craft_id": 110001,
       "level": 2,
-      "size": "1x1",
+      "size": "2x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2570,7 +2570,7 @@
       ],
       "craft_id": 110001,
       "level": 3,
-      "size": "1x1",
+      "size": "3x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2612,7 +2612,7 @@
       ],
       "craft_id": 110001,
       "level": 3,
-      "size": "1x1",
+      "size": "3x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2655,7 +2655,7 @@
       ],
       "craft_id": 110001,
       "level": 4,
-      "size": "1x1",
+      "size": "3x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2698,7 +2698,7 @@
       ],
       "craft_id": 110001,
       "level": 4,
-      "size": "1x1",
+      "size": "3x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2741,7 +2741,7 @@
       ],
       "craft_id": 110001,
       "level": 3,
-      "size": "1x1",
+      "size": "3x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -2784,7 +2784,7 @@
       ],
       "craft_id": 110001,
       "level": 3,
-      "size": "1x1",
+      "size": "3x2",
       "inner_grid": "",
       "slot_kinds": [
         "floor",
@@ -3563,6 +3563,46 @@
       "work_per_night": 0,
       "liquid_capacity": 0,
       "kind_cn": "食物"
+    },
+    {
+      "id": 30199,
+      "name": "GM 储存区",
+      "en_name": "gm_store",
+      "kind": "storage",
+      "tags": [],
+      "craft_id": 0,
+      "level": 1,
+      "size": "2x2",
+      "inner_grid": "40x20",
+      "slot_kinds": [
+        "floor"
+      ],
+      "price_sell": 0,
+      "price_buy": 0,
+      "price_fake": 0,
+      "quality_id": 33001,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 1,
+      "art": "",
+      "desc": "GM 调试用：巨大的特殊储存区（40×20），只由 GM 工具添加",
+      "price_base": 0,
+      "shape_holes": "",
+      "container_kind": "storage",
+      "accept_kind": [
+        "*"
+      ],
+      "charge_max": 0,
+      "is_container": true,
+      "reject_kind": [],
+      "liquid_ml": 0,
+      "input_area": "",
+      "output_area": "",
+      "rune_area": "",
+      "energy_kinds": "",
+      "work_per_night": 0,
+      "liquid_capacity": 0,
+      "kind_cn": "储藏区"
     }
   ]
 }

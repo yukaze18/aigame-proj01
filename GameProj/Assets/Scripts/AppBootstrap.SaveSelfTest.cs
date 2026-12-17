@@ -92,6 +92,70 @@ public partial class AppBootstrap
         Check(Tables.Layout["slots_row"].W == 552 && Tables.Layout["slots_row"].H == 152
               && Tables.Layout["slots_shot"].W == 256 && Tables.Layout["slots_shot"].H == 144,
               "存档表：槽位格 552×152、缩略图 256×144");
+        Check(Tables.Globals.ContainsKey("init_items") && Tables.Globals.ContainsKey("gm_cook_items")
+              && DemoState.ParseItemCounts(Tables.Globals["init_items"]).Count > 0
+              && DemoState.ParseItemCounts(Tables.Globals["gm_cook_items"]).Count > 0,
+              "表：global 定义 init_items／gm_cook_items 两份物品清单");
+
+        // ---------- 初始物品：global 表驱动、自动找空位、不含烹饪物品 ----------
+        var initState = DemoState.CreateDemo();
+        var initExpected = 0;
+        foreach (var (id, count) in DemoState.ParseItemCounts(Tables.Globals["init_items"])) initExpected += count;
+        Check(initState.Items.Count == initExpected && initExpected > 0
+              && initState.Items.TrueForAll(i => i.Zone == Zone.Floor && i.Parent == 0),
+              $"初始物品：按 global.init_items 放进主物品栏（{initState.Items.Count} 件，无固定坐标）");
+        var hasCookInit = initState.Items.Exists(i => i.Def != null && i.Def.CraftId == 110001);
+        Check(!hasCookInit && !initState.Items.Exists(i => i.Def != null && i.Def.Id == 30018)
+              && !initState.Items.Exists(i => i.Def != null && i.Def.Id == 30101),
+              "初始物品：不含烹饪相关物品（魔锅／配方书／食材／液体／火源／符文）");
+        var overlap = false;
+        for (var i = 0; i < initState.Items.Count && !overlap; i++)
+            for (var j = i + 1; j < initState.Items.Count; j++)
+                if (initState.Items[i].Shape.Hits(initState.Items[j].Shape,
+                        initState.Items[j].Col - initState.Items[i].Col,
+                        initState.Items[j].Row - initState.Items[i].Row)) { overlap = true; break; }
+        Check(!overlap, "初始物品：自动落位互不重叠");
+
+        // ---------- 烹饪食材占格：普通 4 格 / 高级 6 格 ----------
+        var badSize = new List<string>();
+        foreach (var def in Tables.Items.Values)
+        {
+            if (def == null || def.CraftId != 110001 || def.Kind != "material") continue;
+            if (def.Tags != null && def.Tags.Contains("fire"))
+            {
+                if (def.Size != "1x2") badSize.Add(def.Id + "(火源应为1x2:" + def.Size + ")");
+                continue;
+            }
+            Tables.ParseSize(def.Size, out var w, out var h);
+            var cells = w * h;
+            var want = def.Level <= 2 ? 4 : 6;
+            if (cells != want || cells < 2) badSize.Add(def.Id + "(" + def.Size + ",L" + def.Level + ")");
+        }
+        Check(badSize.Count == 0,
+              "表：烹饪食材（craft 110001 material）普通 4 格／高级 6 格（不符：" +
+              (badSize.Count == 0 ? "无" : string.Join(",", badSize)) + "）");
+
+        // ---------- GM：全部烹饪测试物品 → 巨大 GM 储存区 ----------
+        Check(GmRegistry.Find("add_cook_kit") != null
+              && GmRegistry.Find("add_cook_kit").Name.Contains("烹饪")
+              && GmRegistry.Find("add_cook_kit").Desc.Contains("GM 储存区"),
+              "GM：登记「添加全部烹饪测试物品」工具");
+        var gmState = DemoState.CreateDemo();
+        var gmExpected = 0;
+        foreach (var (id, count) in DemoState.ParseItemCounts(Tables.Globals["gm_cook_items"])) gmExpected += count;
+        var gmAdded = gmState.FillGmCookKit(out var gmBox, out var gmFailed);
+        Check(gmBox != null && gmBox.Def != null && gmBox.Def.Id == DemoState.GmStoreItemId
+              && gmBox.Def.IsContainer && gmBox.Def.InnerGrid == "40x20" && gmBox.Zone == Zone.Floor,
+              "GM 储存区：2×2 特殊容器（内网格 40×20）放进主物品栏");
+        Check(gmAdded == gmExpected && gmFailed == 0,
+              $"GM 储存区：全部 {gmExpected} 件烹饪测试物品都放得下（放入 {gmAdded}，失败 {gmFailed}）");
+        Check(gmState.Items.Exists(i => i.Zone == Zone.Bag && i.Parent == gmBox.Id && i.Def != null && i.Def.Id == 30018)
+              && gmState.Items.Exists(i => i.Zone == Zone.Bag && i.Parent == gmBox.Id && i.Def != null && i.Def.Id == 30126),
+              "GM 储存区：魔锅与食材等都在容器内");
+        var cellsUsed = 0;
+        foreach (var it in gmState.Items)
+            if (it.Zone == Zone.Bag && it.Parent == gmBox.Id) cellsUsed += it.Shape.CellCount;
+        Check(cellsUsed <= 40 * 20, $"GM 储存区容量足够（已用 {cellsUsed} / 800 格）");
 
         // ---------- ② 存档系统基础：10 槽、路径、JSON 形状 ----------
         Check(SaveSystem.FormatVersion == 1 && SaveSystem.SlotCount == 10
@@ -100,6 +164,7 @@ public partial class AppBootstrap
 
         // 完整状态往返（只存状态；字段名沿用运行时状态名）
         var s1 = DemoState.CreateDemo();
+        s1.FillGmCookKit(out _, out _);
         s1.Day = 9; s1.Cash = 777; s1.Opened = true; s1.Owed = 123; s1.OweCount = 1;
         s1.Flags.Add("test_flag");
         s1.EventPlays[61001] = 2;
@@ -412,6 +477,7 @@ public partial class AppBootstrap
               "F5：固定键位、无入口、不写本地键位设置");
 
         // ---------- ⑧ 截图内容：包含容器与机械窗、不含系统覆盖层 ----------
+        if (PotOf(st) == null) st.FillGmCookKit(out _, out _);
         scr.Refresh();
         var baseShot = scr.CaptureMainShotPng();
         var bagItem = st.Items.Find(i => i.Def != null && i.Def.IsContainer);
@@ -459,11 +525,12 @@ public partial class AppBootstrap
 
         // ---------- ⑨ 自动保存（过夜）与失败提示 ----------
         var autoBefore = SaveSystem.Inspect(1);
+        var autoBeforeJson = File.ReadAllBytes(SaveSystem.JsonPath(1));
         var dayBefore = st.Day;
         scr.ClickSleep();
         var autoInfo = SaveSystem.Inspect(1);
         Check(st.Day == dayBefore + 1 && autoInfo.Day == dayBefore + 1 && PngIs480x270(1)
-              && autoInfo.SavedAt != autoBefore.SavedAt,
+              && !File.ReadAllBytes(SaveSystem.JsonPath(1)).SequenceEqual(autoBeforeJson),
               "自动保存：过夜进入下一天时静默写入当前槽位");
         Check(scr.ToastNow != "自动保存失败", "自动保存：成功不飘字");
         var autoFailBefore = SnapshotAll();
@@ -621,6 +688,11 @@ public partial class AppBootstrap
         Check(allEmpty, "本局结束【读档】：没有 JSON 文件时仍打开列表，10 个槽位均为「空」且置灰");
         scr.PressButton("slots-close");
         Check(scr.SettleVisible && st.GameOver, "关闭读档列表：回到本局结束画面");
+
+        var gmUiMsg = scr.GmApply("add_cook_kit", "");
+        Check(gmUiMsg.Contains("GM 储存区") && gmUiMsg.Contains("已放入")
+              && st.Items.Exists(i => i.Def != null && i.Def.Id == DemoState.GmStoreItemId),
+              "GM 面板：执行「添加全部烹饪测试物品」把 GM 储存区与物品加进当前局（" + gmUiMsg + "）");
 
         // 清理测试现场
         SaveSystem.DeleteAllForTest();

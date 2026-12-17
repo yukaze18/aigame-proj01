@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Data;
 
@@ -133,6 +134,7 @@ namespace Game.Core
         public List<int> WantItemIds = new List<int>();
 
         public const string WantTagMedicine = "medicine";   // 标签列里的值（本人 2026-12-07：偏好按标签判）
+        public const int GmStoreItemId = 30199;
 
         public static DemoState CreateDemo()
         {
@@ -140,53 +142,82 @@ namespace Game.Core
             var s = new DemoState();
             s.Cash = Tables.GInt("init_money", 1000);   // 04 / 18 篇：开局现金读表
 
-            // 谁上场、他要什么、他带多少钱 **都在事件上**（03 篇）——**开业那一刻抽、上场那一刻才定**
-            // 见 BeginDay() / TakeNext()；这里只铺玩家的初始货
-
-            // 他带来的货 **由 `event.item_ids` 决定**（可多件）——**上场那一刻才摆上去**，见 StockUp()
-            s.Place(Zone.Floor, 1, 1, 30001);
-            s.Place(Zone.Floor, 3, 1, 30001);
-            s.Place(Zone.Floor, 6, 0, 30002);
-            s.Place(Zone.Floor, 9, 2, 30005);
-            s.Place(Zone.Floor, 13, 1, 30004);
-            s.Place(Zone.Floor, 17, 4, 30007);
-
-            // 02 篇的测试件（本人 2026-12-07：配一组能在界面上直接试的样板）
-            s.Place(Zone.Floor, 1, 4, 30008);    // 长剑 1×4（附魔对象：weapon）
-            s.Place(Zone.Floor, 3, 3, 30009);    // 附魔石 1×1（容量 5，附一次扣 2）
-            s.Place(Zone.Floor, 21, 1, 30010);   // 魔法口袋 2×2（只收 magic）
-            s.Place(Zone.Floor, 21, 5, 30011);   // 储藏区 3×3（slot_kinds 不含 container → 进不了容器）
-            s.Place(Zone.Floor, 5, 5, 30012);    // 鱼形护符 3×2 挖空 2 格（占格样板）
-            s.Place(Zone.Floor, 9, 5, 30013);    // 魔法水晶 1×2（magic → 只能进魔法口袋）
-            s.Place(Zone.Floor, 3, 5, 30014);    // 空瓶 1×1
-            s.Place(Zone.Floor, 12, 5, 30015);   // 皮甲 2×2（附魔对象：armor）
-            // **首日就能验收招牌**（本人 2026-12-12）：两块收购招牌直接放在店铺主物品栏（2×2，第 8–9 行最空）
-            s.Place(Zone.Floor, 0, 8, 30016);    // 收购招牌·材料（kind=material）
-            s.Place(Zone.Floor, 3, 8, 30017);    // 收购招牌·魔法宝物（tags=magic）
-            // ★ 2026-12-15 魔法烹饪演示套件（首日教学菜与 1–4 级各至少一条可直接跑）
-            s.SeedCookingKit();
+            // 开局初始物品读 `global.init_items`（item_id:数量;…），全部自动找空位，不写固定坐标。
+            // 烹饪相关物品不在初始状态里：由 GM「添加全部烹饪测试物品」放进 GM 储存区。
+            Tables.Globals.TryGetValue("init_items", out var rawInit);
+            foreach (var (itemId, count) in ParseItemCounts(rawInit))
+                for (var i = 0; i < count; i++) s.PlaceFree(Zone.Floor, itemId);
             return s;
         }
 
-        /// <summary>魔法烹饪演示用货：魔锅、两本配方书、食材、辅料、调味、液体、火源、符文、镇魔后食材。</summary>
-        void SeedCookingKit()
+        /// <summary>解析 `id:数量;…` 形式的物品清单（global 表用）。</summary>
+        public static List<(int Id, int Count)> ParseItemCounts(string raw)
         {
-            PlaceFree(Zone.Floor, 30018);                  // 魔锅 3×2
-            PlaceFree(Zone.Floor, 30019);                  // 家常菜谱
-            PlaceFree(Zone.Floor, 30020);                  // 魔物采食图鉴
-            foreach (var id in new[] { 30021, 30022, 30023, 30024, 30025, 30026 }) PlaceFree(Zone.Floor, id);
-            foreach (var id in new[] { 30027, 30027, 30027, 30027, 30027, 30027, 30028, 30028, 30028, 30028 }) PlaceFree(Zone.Floor, id);
-            foreach (var id in new[] { 30029, 30029, 30030, 30030, 30031, 30031 }) PlaceFree(Zone.Floor, id);
-            foreach (var id in new[] { 30033, 30033, 30034, 30034, 30035, 30035, 30036, 30036, 30037, 30037 }) PlaceFree(Zone.Floor, id);
-            foreach (var id in new[] { 30038, 30038, 30039, 30039 }) PlaceFree(Zone.Floor, id);
-            foreach (var id in new[] { 30040, 30041, 30042, 30043 }) PlaceFree(Zone.Floor, id);
-            // 13 种生料各 1 份（可演示处理流程）
-            foreach (var id in new[] { 30101, 30103, 30105, 30107, 30109, 30111, 30113, 30115, 30117, 30119, 30121, 30123, 30125 })
-                PlaceFree(Zone.Floor, id);
-            // 镇魔后食材各 2 份（4 级液体另多给，足够 4 级菜与处理产物演示）
-            foreach (var id in new[] { 30102, 30104, 30106, 30108, 30110, 30112, 30114, 30116, 30118, 30120, 30122 })
-                for (var i = 0; i < 2; i++) PlaceFree(Zone.Floor, id);
-            for (var i = 0; i < 4; i++) { PlaceFree(Zone.Floor, 30124); PlaceFree(Zone.Floor, 30126); }
+            var list = new List<(int, int)>();
+            if (string.IsNullOrWhiteSpace(raw)) return list;
+            foreach (var token in raw.Split(new[] { ';', '；', ',', '，', '|' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var t = token.Trim();
+                if (t.Length == 0) continue;
+                var parts = t.Split(new[] { ':', '：', 'x', '×' }, StringSplitOptions.None);
+                if (parts.Length == 0 || !int.TryParse(parts[0].Trim(), out var id) || id <= 0) continue;
+                var count = 1;
+                if (parts.Length > 1 && int.TryParse(parts[1].Trim(), out var c) && c > 0) count = c;
+                list.Add((id, count));
+            }
+            return list;
+        }
+
+        /// <summary>找已有 GM 储存区；没有就在主物品栏自动找空位放一个。</summary>
+        public ItemInstance EnsureGmStore()
+        {
+            var box = Items.Find(i => i.Def != null && i.Def.Id == GmStoreItemId);
+            if (box != null) return box;
+            return PlaceFree(Zone.Floor, GmStoreItemId);
+        }
+
+        /// <summary>在某件容器内自动找空位放一件（GM 储存区用）。</summary>
+        public ItemInstance PlaceFreeInBox(ItemInstance box, int itemId)
+        {
+            if (box?.Def == null || string.IsNullOrEmpty(box.Def.InnerGrid)) return null;
+            var def = Tables.Item(itemId);
+            if (def == null) return null;
+            Tables.ParseSize(box.Def.InnerGrid, out var cols, out var rows);
+            var shape = ItemShape.Of(def);
+            for (var r = 0; r + shape.H <= rows; r++)
+                for (var c = 0; c + shape.W <= cols; c++)
+                {
+                    var clash = false;
+                    foreach (var it in Items)
+                    {
+                        if (it.Zone != Zone.Bag || it.Parent != box.Id) continue;
+                        if (shape.Hits(it.Shape, it.Col - c, it.Row - r)) { clash = true; break; }
+                    }
+                    if (clash) continue;
+                    var placed = Place(Zone.Bag, c, r, itemId);
+                    placed.Parent = box.Id;
+                    return placed;
+                }
+            return null;
+        }
+
+        /// <summary>清空并重填 GM 储存区（清单读 global.gm_cook_items）。返回放入件数，failed 放不下的件数。</summary>
+        public int FillGmCookKit(out ItemInstance box, out int failed)
+        {
+            failed = 0;
+            box = EnsureGmStore();
+            if (box == null) return 0;
+            var boxId = box.Id;
+            Items.RemoveAll(i => i.Zone == Zone.Bag && i.Parent == boxId);
+            Tables.Globals.TryGetValue("gm_cook_items", out var raw);
+            var added = 0;
+            foreach (var (itemId, count) in ParseItemCounts(raw))
+                for (var i = 0; i < count; i++)
+                {
+                    if (PlaceFreeInBox(box, itemId) != null) added++;
+                    else failed++;
+                }
+            return added;
         }
 
         /// <summary>在主物品栏里按行扫描找一个连片空格放一件（用于演示套件）。</summary>

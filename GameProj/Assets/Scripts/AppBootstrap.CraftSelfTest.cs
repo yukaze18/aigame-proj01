@@ -24,6 +24,7 @@ public partial class AppBootstrap
     static DemoState FreshCooking()
     {
         var s = DemoState.CreateDemo();
+        s.FillGmCookKit(out _, out _);
         s.Cash = 1000;
         s.SetCraftLevel(CraftEngine.CookCraftId, 4);
         foreach (var r in Tables.Cooks) if (r.UnlockItemId > 0) s.ReadRecipes.Add(r.Id);
@@ -495,6 +496,8 @@ public partial class AppBootstrap
         }
 
         // ---------- ⑦ 界面：机械窗 + 配方书（主场景上验一次） ----------
+        mainSt.FillGmCookKit(out _, out _);
+        scr.Refresh();
         var mainPot = PotOf(mainSt);
         if (mainPot != null)
         {

@@ -119,6 +119,25 @@ def main():
     append_rows("ui_layout.xlsx", LAYOUT_ROWS,
                 ["key", "cn", "x", "y", "w", "h", "cols", "rows", "cell", "gap", "desc", "scene"])
     ensure_init_money()
+    ensure_global_row("init_items",
+                      "30001:2;30002:1;30004:1;30005:1;30007:1;30008:1;30009:1;30010:1;"
+                      "30011:1;30012:1;30013:1;30014:1;30015:1;30016:1;30017:1",
+                      "string", "18 篇／开局初始物品（只写非烹饪类；格式 item_id:数量;…，落主物品栏自动找空位）")
+    ensure_global_row("gm_cook_items",
+                      "30018:1;30019:1;30020:1;"
+                      "30021:1;30022:1;30023:1;30024:1;30025:1;30026:1;"
+                      "30027:6;30028:4;"
+                      "30029:2;30030:2;30031:2;"
+                      "30033:2;30034:2;30035:2;30036:2;30037:2;"
+                      "30038:2;30039:2;"
+                      "30040:1;30041:1;30042:1;30043:1;"
+                      "30101:1;30103:1;30105:1;30107:1;30109:1;30111:1;30113:1;"
+                      "30115:1;30117:1;30119:1;30121:1;30123:1;30125:1;"
+                      "30102:2;30104:2;30106:2;30108:2;30110:2;30112:2;30114:2;"
+                      "30116:2;30118:2;30120:2;30122:2;30124:4;30126:4",
+                      "string", "GM「添加全部烹饪测试物品」清单（格式 item_id:数量;…）")
+    ensure_gm_store_item()
+    resize_cook_ingredients()
 
 
 def ensure_init_money():
@@ -133,6 +152,104 @@ def ensure_init_money():
     ws.append(["init_money", "1000", "int", "18 篇《新游戏规则》／04 篇：开局现金"])
     wb.save(path)
     print("global.xlsx: 追加 init_money = 1000")
+
+
+def ensure_global_row(key, value, typ, desc):
+    path = os.path.join(TABLE_DIR, "global.xlsx")
+    wb = load_workbook(path)
+    ws = wb.active
+    for r in range(6, ws.max_row + 1):
+        if str(ws.cell(r, 1).value or "") == key:
+            print("global.xlsx: %s 已存在" % key)
+            return
+    ws.append([key, value, typ, desc])
+    wb.save(path)
+    print("global.xlsx: 追加 %s" % key)
+
+
+def ensure_gm_store_item():
+    """GM 储存区：一个大容量特殊容器（40×20），只由 GM 工具放入主物品栏。"""
+    path = os.path.join(TABLE_DIR, "item.xlsx")
+    wb = load_workbook(path)
+    ws = wb.active
+    header = [ws.cell(2, c).value for c in range(1, ws.max_column + 1)]
+    tmpl_row = None
+    for r in range(6, ws.max_row + 1):
+        if str(ws.cell(r, 1).value or "") == "30199":
+            print("item.xlsx: GM 储存区 30199 已存在")
+            return
+        if str(ws.cell(r, 1).value or "") == "30011":
+            tmpl_row = r
+    if tmpl_row is None:
+        raise SystemExit("item.xlsx: 找不到模板行 30011")
+    vals = {header[c - 1]: ws.cell(tmpl_row, c).value for c in range(1, ws.max_column + 1)}
+    vals.update({
+        "*id": 30199,
+        "name": "GM 储存区",
+        "en_name": "gm_store",
+        "kind": "storage",
+        "tags": None,
+        "craft_id": 0,
+        "level": 1,
+        "size": "2x2",
+        "inner_grid": "40x20",
+        "slot_kinds": "floor",
+        "price_sell": 0,
+        "price_buy": 0,
+        "price_fake": 0,
+        "quality_id": 33001,
+        "tell_ids": None,
+        "unlock_proficiency_id": 0,
+        "stack": 1,
+        "art": None,
+        "desc": "GM 调试用：巨大的特殊储存区（40×20），只由 GM 工具添加",
+        "price_base": 0,
+        "shape_holes": None,
+        "container_kind": "storage",
+        "accept_kind": "*",
+        "charge_max": 0,
+        "*is_container": 1,
+        "*reject_kind": None,
+        "liquid_ml": 0,
+        "input_area": None,
+        "output_area": None,
+        "rune_area": None,
+        "energy_kinds": None,
+        "work_per_night": 0,
+        "liquid_capacity": 0,
+    })
+    new_row = ws.max_row + 1
+    vals["kind_cn"] = '=IFERROR(VLOOKUP($D%d,item_kind!$B:$C,2,FALSE),"")' % new_row
+    ws.append([vals.get(h) for h in header])
+    wb.save(path)
+    print("item.xlsx: 追加 GM 储存区 30199（40×20）")
+
+
+def resize_cook_ingredients():
+    """烹饪食材（craft_id=110001 的 material）1×1 改成普通 2×2（4 格）／高级 3×2（6 格）。"""
+    path = os.path.join(TABLE_DIR, "item.xlsx")
+    wb = load_workbook(path)
+    ws = wb.active
+    header = [ws.cell(2, c).value for c in range(1, ws.max_column + 1)]
+    col = {h: i + 1 for i, h in enumerate(header)}
+    changed = []
+    for r in range(6, ws.max_row + 1):
+        iid = ws.cell(r, col["*id"]).value
+        if iid is None:
+            continue
+        kind = str(ws.cell(r, col["kind"]).value or "")
+        craft = ws.cell(r, col["craft_id"]).value
+        size = str(ws.cell(r, col["size"]).value or "")
+        if kind != "material" or str(craft) != "110001" or size != "1x1":
+            continue
+        level = int(ws.cell(r, col["level"]).value or 1)
+        new_size = "2x2" if level <= 2 else "3x2"
+        ws.cell(r, col["size"]).value = new_size
+        changed.append((iid, level, new_size))
+    if changed:
+        wb.save(path)
+    print("item.xlsx: 烹饪食材占格调整 %d 件：%s" % (
+        len(changed), "、".join("%s(L%s→%s)" % x for x in changed)))
 
 
 if __name__ == "__main__":

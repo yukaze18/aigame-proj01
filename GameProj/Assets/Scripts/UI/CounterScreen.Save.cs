@@ -1134,6 +1134,22 @@ namespace Game.UI
             RefreshTitleButtons();
         }
 
+        /// <summary>GM：把全部烹饪测试物品放进巨大的特殊 GM 储存区（40×20）。</summary>
+        public string GmAddCookKit()
+        {
+            var added = _state.FillGmCookKit(out var box, out var failed);
+            if (box == null) return "主物品栏放不下 GM 储存区（需要 2×2 空位）";
+            Tables.ParseSize(box.Def.InnerGrid, out var cols, out var rows);
+            _map.SetBoxSize(box.Id, cols, rows);
+            if (!_winPos.ContainsKey(box.Id)) _winPos[box.Id] = new Vector2(380f, 180f);
+            OpenContainer(box);
+            Refresh();
+            var msg = "已放入 " + added + " 件" + (failed > 0 ? "（" + failed + " 件放不下）" : "")
+                      + " → GM 储存区 " + cols + "×" + rows;
+            Debug.Log("[GM] " + msg);
+            return msg;
+        }
+
         public void BeginDialogueForTest(params string[] lines)
         {
             _bubbleLines.Clear();

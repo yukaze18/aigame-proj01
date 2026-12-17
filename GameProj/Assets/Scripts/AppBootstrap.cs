@@ -300,6 +300,7 @@ public partial class AppBootstrap : MonoBehaviour
             || System.Array.IndexOf(args, "-stageLiquidDialog") >= 0)
         {
             input.enabled = false;
+            state.FillGmCookKit(out _, out _);
             screen.ResetMachineWindowPos();
             state.SetCraftLevel(CraftEngine.CookCraftId, 4);
             foreach (var r in Tables.Cooks) if (r.UnlockItemId > 0) state.ReadRecipes.Add(r.Id);
