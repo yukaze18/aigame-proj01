@@ -45,7 +45,8 @@ const PROFILE_ARG = profileIdx > 0 ? process.argv[profileIdx + 1] : null;
 /* 默认文件：给了 --profile 就用那个 profile 的原型文件 */
 const DEFAULT_TARGET = (PROFILE_ARG && { "01":"策划/功能文档/01-店铺-交互原型.html",
                                           "02":"策划/功能文档/02-物品与背包-交互原型.html",
-                                          "04":"策划/功能文档/04-日程结算与商会管理费-交互原型.html" }[PROFILE_ARG])
+                                          "04":"策划/功能文档/04-日程结算与商会管理费-交互原型.html",
+                                          "18":"策划/功能文档/18-存档系统-交互原型.html" }[PROFILE_ARG])
   || "策划/功能文档/01-店铺-交互原型.html";
 const target = path.resolve(ROOT, targetArg || DEFAULT_TARGET);
 const wantShot = !process.argv.includes("--no-shot");
@@ -1077,6 +1078,172 @@ const ASSERT_04 = `(async () => {
   return "PASS  " + seen.length + " 项：" + ${NL} + "  " + seen.join(${NL} + "  ");
 })()`;
 
+/* ==========================================================================
+   18 存档系统：标题／继续游戏／10 槽位／存读档／快捷键／自动保存
+   ========================================================================== */
+const STAGE_18 = {
+  slots: `(async () => { window.PROTO.api.openSlots("load", "title"); return document.querySelector("#slots-title").textContent; })()`,
+  menu: `(async () => { const A = window.PROTO.api; A.loadSlot(6); A.openMenu(); return document.querySelector("#menu-slot").textContent; })()`,
+  hotkey: `(async () => { window.PROTO.api.openHotkey("title"); return document.querySelector("#hotkey-key").textContent; })()`,
+};
+
+const ASSERT_18 = `(async () => {
+  const $ = s => document.querySelector(s);
+  const all = s => [...document.querySelectorAll(s)];
+  const seen = [];
+  const assert = (c, l) => { if (!c) throw new Error(l + " —— 不成立"); seen.push(l); };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const nl = ${NL};
+  const txt = el => (typeof el === "string" ? $(el) : el).textContent.trim();
+  const click = async s => { $(s).click(); await wait(8); };
+  const isStamp = s => new RegExp("^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$").test(s);
+  const P = window.PROTO, A = P && P.api;
+  assert(P && P.version === "18", "原型暴露 PROTO（version=18）");
+  assert($("#screen-title").classList.contains("on"), "启动停在标题画面");
+  assert(all("#screen-title .btn").map(e => e.textContent.trim()).join("|") === "继续游戏|新游戏|载入游戏|快捷键设置|退出游戏", "标题画面五个按钮：继续游戏在第一位");
+  assert(!$("#btn-continue").classList.contains("disabled"), "存在可读存档时【继续游戏】可用");
+  assert($("#console") && txt("#console").indexOf("[init]") >= 0, "控制台默认打开，含初始化日志");
+  const ns = document.querySelector("noscript");
+  assert(ns && ns.textContent.indexOf("拦截") >= 0, "带 <noscript> 提示（脚本被拦截时能看到原因）");
+  const stageR = $("#stage").getBoundingClientRect();
+  const scale = stageR.width / 1920;
+  const box = sel => { const r = $(sel).getBoundingClientRect(); return { x:(r.left-stageR.left)/scale, y:(r.top-stageR.top)/scale, w:r.width/scale, h:r.height/scale }; };
+  const tb = all("#screen-title .btn").map(e => { const r = e.getBoundingClientRect(); return { t:(r.top-stageR.top)/scale, b:(r.bottom-stageR.top)/scale, l:(r.left-stageR.left)/scale, x:(r.right-stageR.left)/scale }; });
+  let titleOK = true;
+  tb.forEach((b, i) => { if (b.t < 0 || b.b > 1080 || b.l < 0 || b.x > 1920) titleOK = false; if (i && b.t < tb[i-1].b - 0.5) titleOK = false; });
+  assert(titleOK, "标题五个按钮在舞台内且互不重叠");
+
+  $("#btn-load").click(); await wait(8);
+  assert($("#slots").classList.contains("on"), "点击【载入游戏】打开存档槽列表");
+  const rows = all("#slots .slot-row");
+  assert(rows.length === 10, "存档槽列表列出 10 个槽位");
+  const sl = box("#slots-panel");
+  let rowsOK = true, prevB = -1;
+  rows.forEach(r => { const x = r.getBoundingClientRect(); const t = (x.top-stageR.top)/scale, b = (x.bottom-stageR.top)/scale, l = (x.left-stageR.left)/scale, rr = (x.right-stageR.left)/scale;
+    if (t < sl.y || b > sl.y + sl.h || l < sl.x || rr > sl.x + sl.w) rowsOK = false; if (prevB > 0 && t < prevB - 0.5) rowsOK = false; prevB = b; });
+  assert(rowsOK, "10 行槽位都在面板内且互不重叠");
+  assert(rows[0].dataset.state === "ok" && txt(rows[0].querySelector(".slot-day")) === "第 12 天", "可读槽位显示当前天数");
+  assert(isStamp(txt(rows[0].querySelector(".slot-time"))), "槽位显示到秒的现实保存时间");
+  assert(txt(rows[0].querySelector(".slot-cash")).indexOf("1480") >= 0, "槽位显示现金");
+  assert(rows[1].dataset.state === "empty" && rows[1].classList.contains("disabled"), "空槽位在载入模式下置灰");
+  assert(rows[7].dataset.state === "corrupt" && txt(rows[7].querySelector(".slot-day")) === "存档损坏", "损坏槽位显示「存档损坏」");
+  assert(rows[9].dataset.state === "incompatible" && txt(rows[9].querySelector(".slot-day")) === "版本不兼容", "旧版本槽位显示「版本不兼容」");
+  rows[1].click(); await wait(8);
+  assert($("#slots").classList.contains("on"), "载入模式下空槽位不可单击");
+  rows[7].click(); await wait(8);
+  assert(txt("#toast").indexOf("存档损坏，无法载入") >= 0, "单击损坏槽位飘字「存档损坏，无法载入」");
+  rows[9].click(); await wait(8);
+  assert(txt("#toast").indexOf("存档版本不兼容，无法载入") >= 0, "单击不兼容槽位飘字「存档版本不兼容，无法载入」");
+  await click("#slots-close");
+  assert(!$("#slots").classList.contains("on"), "✕ 关闭存档槽列表");
+
+  $("#btn-continue").click(); await wait(10);
+  assert($("#screen-game").classList.contains("on"), "【继续游戏】进入柜台画面");
+  assert(txt("#hud-day") === "第 28 天", "继续游戏载入保存时间最晚的可读槽位（第 28 天）");
+  assert(txt("#hud-cash").indexOf("3120") >= 0, "继续游戏恢复该槽位现金");
+  assert(txt("#hud-slot") === "当前槽位：6", "继续游戏把该槽位设为当前槽位");
+
+  A.addCash(100); await wait(8);
+  await click("#btn-menu");
+  assert($("#sys-menu").classList.contains("on") && txt("#menu-slot") === "当前槽位：6", "【菜单】打开系统菜单并显示当前槽位");
+  await click("#menu-save");
+  assert($("#slots").classList.contains("on") && txt("#slots-title") === "选择要保存的槽位", "保存游戏打开槽位列表（保存模式）");
+  const cur = $('#slots .slot-row[data-slot="6"]');
+  assert(txt(cur.querySelector(".slot-current")) === "当前", "当前槽位行加「当前」标记");
+  assert(txt(cur.querySelector(".slot-day")) === "第 28 天" && txt(cur.querySelector(".slot-cash")).indexOf("3120") >= 0, "列表摘要读已写入文件，不显示未保存的 3220");
+  $('#slots .slot-row[data-slot="2"]').click(); await wait(10);
+  assert(!$("#slots").classList.contains("on") && !$("#sys-menu").classList.contains("on"), "保存到空槽位后关闭列表与系统菜单");
+  assert(txt("#toast") === "已保存到槽位 2", "保存成功飘字带槽位号");
+  assert(A.slot(2).state === "ok" && A.slot(2).day === 28 && A.slot(2).cash === 3220 && isStamp(A.slot(2).savedAtText), "槽位 2 写入当前状态且保存时间到秒");
+  assert(A.state().currentSlot === 2 && txt("#hud-slot") === "当前槽位：2", "保存到其他槽位后当前槽位改为槽位 2");
+
+  await click("#btn-menu"); await click("#menu-save");
+  $('#slots .slot-row[data-slot="1"]').click(); await wait(8);
+  assert($("#confirm").classList.contains("on") && txt("#confirm-text").indexOf("覆盖槽位 1 的存档") >= 0, "保存到其他已有存档的槽位先弹覆盖确认");
+  await click("#confirm-cancel");
+  assert(!$("#confirm").classList.contains("on") && $("#slots").classList.contains("on") && A.slot(1).day === 12, "取消覆盖：槽位 1 不变并回到槽位列表");
+  $('#slots .slot-row[data-slot="1"]').click(); await wait(8);
+  await click("#confirm-ok"); await wait(10);
+  assert(A.slot(1).day === 28 && A.state().currentSlot === 1 && !$("#slots").classList.contains("on") && !$("#sys-menu").classList.contains("on"), "确认覆盖写入槽位 1 并改绑当前槽位");
+
+  await click("#btn-menu"); await click("#menu-load");
+  assert($("#slots").classList.contains("on") && txt("#slots-title") === "选择要载入的存档", "系统菜单【载入游戏】打开槽位列表（载入模式）");
+  $('#slots .slot-row[data-slot="3"]').click(); await wait(8);
+  assert($("#confirm").classList.contains("on") && txt("#confirm-text").indexOf("载入槽位 3") >= 0, "游戏内载入先弹确认");
+  await click("#confirm-cancel");
+  assert($("#slots").classList.contains("on"), "取消载入回到槽位列表");
+  $('#slots .slot-row[data-slot="3"]').click(); await wait(8);
+  await click("#confirm-ok"); await wait(10);
+  assert(txt("#hud-day") === "第 5 天" && A.state().currentSlot === 3 && !$("#slots").classList.contains("on") && !$("#sys-menu").classList.contains("on") && !$("#confirm").classList.contains("on"), "确认载入槽位 3（第 5 天）并关闭所有浮层");
+
+  A.nextDay(); await wait(8);
+  assert(txt("#hud-day") === "第 6 天" && A.slot(3).day === 6 && isStamp(A.slot(3).savedAtText), "过夜 → 下一天并把自动保存静默写入当前槽位");
+  A.addCash(50); await wait(8);
+  const before = A.slot(3).cash;
+  document.dispatchEvent(new KeyboardEvent("keydown", { key:"F5", bubbles:true, cancelable:true })); await wait(10);
+  assert(A.slot(3).cash === before + 50, "保存快捷键 F5 直接写入当前槽位");
+  assert(txt("#toast") === "已保存到槽位 3", "快捷键保存飘字带槽位号");
+
+  await click("#btn-menu"); await click("#menu-hotkey");
+  assert($("#hotkey").classList.contains("on") && txt("#hotkey-key") === "F5", "系统菜单【快捷键设置】打开面板，默认 F5");
+  await click("#hotkey-change");
+  assert(txt("#hotkey-hint").indexOf("请按下新的按键") >= 0, "单击【修改】进入等待按键");
+  document.dispatchEvent(new KeyboardEvent("keydown", { key:"F2", bubbles:true, cancelable:true })); await wait(8);
+  assert(txt("#hotkey-hint") === "该按键不可用" && A.state().hotkey === "F5", "F2 不可用，快捷键保持 F5");
+  document.dispatchEvent(new KeyboardEvent("keydown", { key:"Escape", bubbles:true, cancelable:true })); await wait(8);
+  assert($("#hotkey").classList.contains("on") && txt("#hotkey-hint") === "" && A.state().capture === false, "等待按键时 Esc 只取消等待，面板仍打开");
+  await click("#hotkey-change");
+  document.dispatchEvent(new KeyboardEvent("keydown", { key:"F9", bubbles:true, cancelable:true })); await wait(8);
+  assert(A.state().hotkey === "F9" && txt("#hotkey-key") === "F9" && txt("#hotkey-hint") === "已绑定", "F9 成为保存快捷键并显示「已绑定」");
+  await click("#hotkey-restore");
+  assert(A.state().hotkey === "F5" && txt("#hotkey-key") === "F5", "【恢复默认】把快捷键设回 F5");
+  await click("#hotkey-close");
+  assert(!$("#hotkey").classList.contains("on") && $("#sys-menu").classList.contains("on"), "关闭快捷键设置回到系统菜单");
+
+  await click("#menu-back-title");
+  assert($("#confirm").classList.contains("on") && txt("#confirm-text").indexOf("返回标题") >= 0, "返回标题先弹确认");
+  await click("#confirm-cancel");
+  assert($("#sys-menu").classList.contains("on"), "取消返回标题留在系统菜单");
+  await click("#menu-back-title"); await click("#confirm-ok"); await wait(10);
+  assert($("#screen-title").classList.contains("on") && A.state().currentSlot === 0, "确认返回标题，当前槽位清空");
+
+  $("#btn-load").click(); await wait(8);
+  assert(txt($('#slots .slot-row[data-slot="1"] .slot-current')) === "", "标题画面的槽位列表没有「当前」标记");
+  const noConfirmBefore = !$("#confirm").classList.contains("on");
+  $('#slots .slot-row[data-slot="1"]').click(); await wait(10);
+  assert($("#screen-game").classList.contains("on") && !$("#confirm").classList.contains("on") && noConfirmBefore, "标题画面选可读槽位直接载入（不弹确认）");
+
+  A.returnToTitle(); await wait(8);
+  $("#btn-new").click(); await wait(8);
+  assert($("#slots").classList.contains("on") && txt("#slots-title") === "选择新游戏的存档槽", "【新游戏】打开槽位列表（新游戏模式）");
+  $('#slots .slot-row[data-slot="1"]').click(); await wait(8);
+  assert($("#confirm").classList.contains("on") && txt("#confirm-text").indexOf("开始新游戏会覆盖它") >= 0, "新游戏选已有存档文件的槽位先弹覆盖确认");
+  await click("#confirm-cancel");
+  assert($("#slots").classList.contains("on") && A.slot(1).day === 28, "取消新游戏覆盖，回槽位列表且原存档不变");
+  $('#slots .slot-row[data-slot="4"]').click(); await wait(10);
+  assert($("#screen-game").classList.contains("on") && txt("#hud-day") === "第 1 天" && txt("#hud-cash").indexOf("1000") >= 0 && A.state().currentSlot === 4, "新游戏选空槽 4：写入第 1 天初始存档并进入");
+  assert(A.slot(4).state === "ok" && A.slot(4).day === 1, "槽位 4 已写入第 1 天初始状态");
+
+  A.endRun(); await wait(8);
+  assert($("#settle").classList.contains("on") && A.slot(4).day === 1, "本局结束显示结算画面且不写存档");
+  await click("#settle-load");
+  assert($("#slots").classList.contains("on") && txt($('#slots .slot-row[data-slot="4"] .slot-current')) === "当前", "本局结束【读档】打开槽位列表并标出当前槽位");
+  $('#slots .slot-row[data-slot="8"]').click(); await wait(8);
+  assert(txt("#toast").indexOf("存档损坏，无法载入") >= 0, "读档列表点损坏槽位只提示，不载入");
+  $('#slots .slot-row[data-slot="6"]').click(); await wait(10);
+  assert($("#screen-game").classList.contains("on") && txt("#hud-day") === "第 28 天" && !$("#confirm").classList.contains("on") && !$("#settle").classList.contains("on"), "本局结束选可读槽位直接载入（不弹确认），结算画面解除");
+
+  A.clearAll(); await wait(8);
+  assert($("#screen-title").classList.contains("on") && $("#btn-continue").classList.contains("disabled") && $("#btn-load").classList.contains("disabled"), "没有可读存档时【继续游戏】置灰；没有存档文件时【载入游戏】置灰");
+  $("#btn-continue").click(); await wait(8);
+  assert($("#screen-title").classList.contains("on"), "置灰的【继续游戏】单击无效");
+  $("#btn-new").click(); await wait(8);
+  $('#slots .slot-row[data-slot="5"]').click(); await wait(10);
+  assert($("#screen-game").classList.contains("on") && A.slot(5).day === 1 && txt("#hud-slot") === "当前槽位：5", "没有存档时仍可【新游戏】选空槽 5 开局");
+  A.reset(); await wait(8);
+  return "PASS  " + seen.length + " 项：" + nl + "  " + seen.join(nl + "  ");
+})()`;
+
 const PROFILES = {
   "01": {
     id: "01",
@@ -1102,13 +1269,22 @@ const PROFILES = {
     stageHelp: "--stage 只认 calendar / night / status",
     assert: ASSERT_04,
   },
+  "18": {
+    id: "18",
+    title: "18 存档系统",
+    file: "策划/功能文档/18-存档系统-交互原型.html",
+    stages: STAGE_18,
+    stageHelp: "--stage 只认 slots / menu / hotkey",
+    assert: ASSERT_18,
+  },
 };
 
 const PROFILE = PROFILES[PROFILE_ARG] ||
-  (/04-/.test(path.basename(target)) ? PROFILES["04"]
-    : /02-/.test(path.basename(target)) ? PROFILES["02"] : PROFILES["01"]);
+  (/18-/.test(path.basename(target)) ? PROFILES["18"]
+    : /04-/.test(path.basename(target)) ? PROFILES["04"]
+      : /02-/.test(path.basename(target)) ? PROFILES["02"] : PROFILES["01"]);
 if (PROFILE_ARG && !PROFILES[PROFILE_ARG]) {
-  console.error("--profile 只认 01 / 02 / 04");
+  console.error("--profile 只认 01 / 02 / 04 / 18");
   process.exit(2);
 }
 const profileLabel = "【" + PROFILE.title + "】" + path.relative(ROOT, target);

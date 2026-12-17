@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>18 存档系统 · 交互原型</title>
+<style>
+  /* ==========================================================================
+     18 存档系统 · 交互原型样式（2026-12-17 初版）
+
+     设计基准 1920 × 1080；JS 按视口等比缩放，命中检测一律除以 stageScale()。
+     本文件同时记录版面坐标（改版先改下面这张表，再把数字抄回
+     `GameProj/DataTables/ui_layout.xlsx` 的对应行）：
+
+       标题面板            左 620 · 上 140   680 × 800
+        作品名            面板内 上 72 居中
+        标题按钮 ×5       面板内 左 130 · 宽 420 · 高 64
+                          上 240 / 320 / 400 / 480 / 560
+       柜台画面
+        状态卡            左 228 · 上 47    360 × 145（第 N 天／现金／当前槽位）
+        【菜单】按钮      左 1650 · 上 40   200 × 56
+        游戏卡            左 610 · 上 340   700 × 440
+       存档槽列表面板      左 370 · 上 58    1180 × 964
+        10 行槽位         面板内 左 30 · 上 92 · 宽 1120
+                          每行 76 高 · 间隔 6（10 行合计 814）
+        槽位行            槽位号 130 ／ 天数 190 ／ 现金 180 ／ 时间弹性 ／ 当前 90
+       系统菜单面板        左 680 · 上 200   560 × 660
+       快捷键设置面板      左 620 · 上 350   680 × 380
+       确认弹窗面板        左 660 · 上 410   600 × 260
+       本局结束盒子        左 360 · 上 330   1200 × 420
+       提示条              左 660 · 上 1000  600 × 48
+     ========================================================================== */
+  :root{
+    --paper:#f2e2b8; --paper-line:#d9a05c; --ink:#3a3126;
+    --shell:#3e3128; --shell-dark:#2b231d;
+    --btn:#6a4832; --btn-hi:#855f3e; --line:#c99a63;
+    --txt:#f1e7d3; --muted:#b9a98f; --red:#b8503d;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; background:#141210; color:var(--txt);
+             font-family:"Microsoft YaHei","PingFang SC",sans-serif; text-align:center; }
+  #viewport{ position:relative; overflow:hidden; aspect-ratio:16/9; max-width:1920px;
+             margin:0 auto; text-align:left; }
+  #stage{ position:absolute; left:0; top:0; width:1920px; height:1080px; overflow:hidden;
+          background:#241f1a; transform-origin:top left; user-select:none; }
+
+  .screen{ position:absolute; inset:0; display:none; }
+  .screen.on{ display:block; }
+  .btn{ display:flex; align-items:center; justify-content:center; cursor:pointer;
+        background:linear-gradient(#6f4c35,#583b29); border:2px solid var(--line);
+        border-radius:8px; color:#f6ead6; font-weight:bold; letter-spacing:1px;
+        box-shadow:0 3px 0 #2e2118; }
+  .btn:hover{ background:linear-gradient(#855f3e,#6a4832); }
+  .btn.disabled{ opacity:.35; cursor:default; box-shadow:none; }
+  .btn.disabled:hover{ background:linear-gradient(#6f4c35,#583b29); }
+
+  /* ---------- 标题画面 ---------- */
+  #screen-title{ background:radial-gradient(1300px 700px at 50% 18%,#4c3b2c 0%,#2a221c 62%,#191411 100%); }
+  #screen-title .wall{ position:absolute; inset:0;
+      background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(0,0,0,.18) 119px 122px); }
+  .title-panel{ position:absolute; left:620px; top:140px; width:680px; height:800px;
+      background:linear-gradient(#3f3229,#2a221c); border:4px solid #7a5a3e; border-radius:14px;
+      box-shadow:0 20px 60px rgba(0,0,0,.55); }
+  .title-name{ position:absolute; left:0; top:70px; width:100%; text-align:center;
+      font-size:54px; font-weight:bold; letter-spacing:4px; color:#f4e9d4; }
+  .title-sub{ position:absolute; left:0; top:158px; width:100%; text-align:center;
+      font-size:22px; letter-spacing:2px; color:#bca98c; }
+  .title-btn{ position:absolute; left:130px; width:420px; height:64px; font-size:26px; }
+  #btn-continue{ top:240px; }
+  #btn-new{ top:320px; }
+  #btn-load{ top:400px; }
+  #btn-hotkey{ top:480px; }
+  #btn-quit{ top:560px; }
+  #btn-continue:not(.disabled){ border-color:#e4b672; }
+  .title-hint{ position:absolute; left:0; top:700px; width:100%; text-align:center;
+      font-size:18px; color:#a9987f; }
+
+  /* ---------- 柜台画面（简化） ---------- */
+  #screen-game{ background:#2f3532; }
+  .bg-wall{ position:absolute; inset:0;
+      background:repeating-linear-gradient(90deg,transparent 0 238px,#27312d 239px 242px),#414a44; }
+  .bg-counter{ position:absolute; left:380px; right:380px; top:528px; height:164px;
+      background:#6f7364; clip-path:polygon(10% 0,90% 0,100% 100%,0 100%); }
+  #hud{ position:absolute; left:228px; top:47px; width:360px; height:145px; padding:14px 20px;
+      background:#d3c49c; border:3px solid #736551; border-radius:8px; color:#383628; text-align:left; }
+  .hud-label{ font-size:14px; color:#7a6a52; }
+  #hud-day{ font-size:28px; font-weight:bold; line-height:1.15; }
+  #hud-cash{ margin-top:4px; font-size:22px; font-weight:bold; color:#5b3a22; }
+  #hud-slot{ margin-top:8px; font-size:16px; font-weight:bold; color:#6b4f35; }
+  #btn-menu{ position:absolute; left:1650px; top:40px; width:200px; height:56px; font-size:22px; }
+  .game-card{ position:absolute; left:610px; top:340px; width:700px; height:440px; padding:26px 32px;
+      background:var(--paper); border:6px solid var(--paper-line); border-radius:16px; color:var(--ink); }
+  .game-card-title{ font-size:28px; font-weight:bold; color:#7a3a25; }
+  .game-card-text{ margin:10px 0 18px; font-size:18px; line-height:1.5; color:#5a4a38; text-align:left; }
+  .game-btn{ width:100%; height:56px; margin-top:12px; font-size:21px; }
+
+  /* ---------- 本局结束 ---------- */
+  #settle{ position:absolute; inset:0; display:none; z-index:60; background:rgba(8,7,6,.93); }
+  #settle.on{ display:block; }
+  .settle-box{ position:absolute; left:360px; top:330px; width:1200px; height:420px; padding:34px 54px;
+      background:#131110; border:3px solid #6a5a44; border-radius:10px; text-align:left; }
+  #settle-text{ font-size:28px; font-weight:bold; line-height:1.45; color:#f0e6d2; }
+  #settle-verdict{ margin-top:22px; font-size:22px; color:#d9b46a; }
+  #settle-day{ margin-top:30px; font-size:19px; color:#9c9384; }
+  #settle-load{ position:absolute; right:242px; bottom:28px; width:190px; height:52px; font-size:20px; }
+  #settle-quit{ position:absolute; right:32px; bottom:28px; width:190px; height:52px; font-size:20px; }
+
+  /* ---------- 弹层与面板 ---------- */
+  .overlay{ position:absolute; inset:0; display:none; }
+  .overlay.on{ display:block; }
+  .overlay .dim{ position:absolute; inset:0; background:rgba(0,0,0,.58); }
+  .panel{ position:absolute; background:linear-gradient(#3f3229,#2a221c);
+      border:4px solid #7a5a3e; border-radius:14px; box-shadow:0 20px 60px rgba(0,0,0,.55); }
+  .close{ position:absolute; right:14px; top:12px; width:40px; height:36px; line-height:30px; text-align:center;
+      font-size:20px; font-weight:bold; color:#f4e8d6; background:#8e3b2e; border:2px solid #63352a;
+      border-radius:6px; cursor:pointer; z-index:5; }
+
+  #sys-menu{ z-index:80; }
+  #sys-menu-panel{ left:680px; top:200px; width:560px; height:660px; }
+  #menu-heading{ position:absolute; left:0; top:24px; width:100%; text-align:center;
+      font-size:30px; font-weight:bold; letter-spacing:2px; color:#f4e9d4; }
+  #menu-slot{ position:absolute; left:0; top:78px; width:100%; text-align:center;
+      font-size:19px; color:#d9b98b; }
+  .menu-btn{ position:absolute; left:80px; width:400px; height:56px; font-size:22px; }
+  #menu-return{ top:132px; }
+  #menu-save{ top:200px; }
+  #menu-load{ top:268px; }
+  #menu-hotkey{ top:336px; }
+  #menu-back-title{ top:404px; }
+  #menu-quit{ top:472px; }
+
+  #slots{ z-index:90; }
+  #slots-panel{ left:370px; top:58px; width:1180px; height:964px; }
+  #slots-title{ position:absolute; left:0; top:24px; width:100%; text-align:center;
+      font-size:30px; font-weight:bold; letter-spacing:1px; color:#f4e9d4; }
+  #slots-rows{ position:absolute; left:30px; top:92px; width:1120px; }
+  .slot-row{ position:relative; width:1120px; height:76px; margin-bottom:6px; display:flex;
+      align-items:center; background:rgba(242,226,184,.08); border:1px solid #6f5a44;
+      border-radius:8px; color:#efe4d0; font-size:20px; }
+  .slot-row.clickable{ cursor:pointer; }
+  .slot-row.clickable:hover{ background:rgba(242,226,184,.17); border-color:var(--line); }
+  .slot-row.disabled{ opacity:.36; }
+  .slot-label{ width:130px; padding-left:20px; font-size:19px; font-weight:bold; color:#d9b98b; }
+  .slot-day{ width:190px; font-size:25px; font-weight:bold; color:#fff2d8; }
+  .slot-cash{ width:180px; font-size:20px; color:#e8d6ab; }
+  .slot-time{ flex:1; font-family:Consolas,monospace; font-size:20px; color:#d8c9ae; }
+  .slot-current{ width:90px; text-align:center; font-size:17px; font-weight:bold; color:#ffe4b0; }
+  .slot-row[data-state="empty"] .slot-day{ font-size:20px; font-weight:normal; color:#9c8f7d; }
+  .slot-row[data-state="corrupt"] .slot-day,
+  .slot-row[data-state="incompatible"] .slot-day{ font-size:21px; color:#e0a35c; }
+
+  #hotkey{ z-index:100; }
+  #hotkey-panel{ left:620px; top:350px; width:680px; height:380px; }
+  #hotkey-heading{ position:absolute; left:0; top:24px; width:100%; text-align:center;
+      font-size:30px; font-weight:bold; letter-spacing:1px; color:#f4e9d4; }
+  #hotkey-row-label{ position:absolute; left:70px; top:104px; width:330px; text-align:left;
+      font-size:22px; color:#eadcc2; }
+  #hotkey-key{ position:absolute; left:430px; top:92px; width:180px; height:52px; line-height:46px;
+      text-align:center; font-family:Consolas,monospace; font-size:24px; font-weight:bold; color:#3a3126;
+      background:#f2e2b8; border:3px solid var(--line); border-radius:8px; }
+  #hotkey-hint{ position:absolute; left:0; top:168px; width:100%; min-height:28px; text-align:center;
+      font-size:19px; color:#e0b06a; }
+  #hotkey-change{ position:absolute; left:120px; top:250px; width:200px; height:54px; font-size:21px; }
+  #hotkey-restore{ position:absolute; left:360px; top:250px; width:200px; height:54px; font-size:21px; }
+
+  #confirm{ z-index:110; }
+  #confirm-panel{ left:660px; top:410px; width:600px; height:260px; }
+  #confirm-text{ position:absolute; left:40px; top:56px; width:520px; text-align:center;
+      font-size:22px; line-height:1.5; color:#f1e6d2; }
+  #confirm-ok{ position:absolute; left:100px; top:170px; width:180px; height:54px; font-size:20px; }
+  #confirm-cancel{ position:absolute; left:320px; top:170px; width:180px; height:54px; font-size:20px; }
+
+  #toast{ position:absolute; left:660px; top:1000px; width:600px; height:48px; line-height:44px;
+      text-align:center; font-size:21px; font-weight:bold; color:#f6ead6;
+      background:rgba(30,24,18,.95); border:2px solid var(--line); border-radius:10px;
+      opacity:0; transition:opacity .15s; pointer-events:none; z-index:200; }
+  #toast.on{ opacity:1; }
+
+  /* ---------- 控制台（默认打开） ---------- */
+  #console-wrap{ max-width:1200px; margin:14px auto; padding:0 16px; text-align:left; }
+  #console{ min-height:120px; max-height:220px; overflow:auto; padding:10px 14px;
+      font-family:Consolas,monospace; font-size:14px; color:#c9bfae;
+      background:#16130f; border:1px solid #4a4034; border-radius:8px; }
+  #console .line{ margin:2px 0; }
+  noscript{ display:block; margin:20px; text-align:center; font-size:18px; color:#f0c060; }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+
+    <!-- ================= 标题画面 ================= -->
+    <div id="screen-title" class="screen on">
+      <div class="wall"></div>
+      <div class="title-panel">
+        <div class="title-name">作品名（待定）</div>
+        <div class="title-sub">存档系统 · 交互原型</div>
+        <div class="btn title-btn" id="btn-continue">继续游戏</div>
+        <div class="btn title-btn" id="btn-new">新游戏</div>
+        <div class="btn title-btn" id="btn-load">载入游戏</div>
+        <div class="btn title-btn" id="btn-hotkey">快捷键设置</div>
+        <div class="btn title-btn" id="btn-quit">退出游戏</div>
+        <div class="title-hint">共 10 个存档槽位 · 原型数据只在本页内存中，刷新还原</div>
+      </div>
+    </div>
+
+    <!-- ================= 柜台画面（简化） ================= -->
+    <div id="screen-game" class="screen">
+      <div class="bg-wall"></div>
+      <div class="bg-counter"></div>
+      <div id="hud">
+        <div class="hud-label">当前天数</div>
+        <div id="hud-day">第 1 天</div>
+        <div id="hud-cash">1000 μ</div>
+        <div id="hud-slot">当前槽位：—</div>
+      </div>
+      <div class="btn" id="btn-menu">菜单</div>
+      <div class="game-card">
+        <div class="game-card-title">柜台画面（简化）</div>
+        <div class="game-card-text">原型只演示存档系统：新游戏、继续游戏、保存、载入、快捷键与自动保存。下面的按钮用来推进时间、制造未保存的变化和进入本局结束。</div>
+        <div class="btn game-btn" id="btn-night">打烊过夜（自动保存）</div>
+        <div class="btn game-btn" id="btn-cash">现金 +100 μ（模拟进度变化）</div>
+        <div class="btn game-btn" id="btn-endrun">本局结束（演示）</div>
+      </div>
+    </div>
+
+    <!-- ================= 本局结束 ================= -->
+    <div id="settle">
+      <div class="settle-box">
+        <div id="settle-text">商会干事把门锁了：这一期没能付清，欠费还挂在账上。</div>
+        <div id="settle-verdict">你放过了 0 人，举报了 0 人。</div>
+        <div id="settle-day">第 1 天 · 本局结束</div>
+        <div class="btn" id="settle-load">读档</div>
+        <div class="btn" id="settle-quit">退出</div>
+      </div>
+    </div>
+
+    <!-- ================= 系统菜单 ================= -->
+    <div id="sys-menu" class="overlay">
+      <div class="dim"></div>
+      <div id="sys-menu-panel" class="panel">
+        <div class="close" id="menu-close">✕</div>
+        <div id="menu-heading">菜单</div>
+        <div id="menu-slot">当前槽位：—</div>
+        <div class="btn menu-btn" id="menu-return">返回游戏</div>
+        <div class="btn menu-btn" id="menu-save">保存游戏</div>
+        <div class="btn menu-btn" id="menu-load">载入游戏</div>
+        <div class="btn menu-btn" id="menu-hotkey">快捷键设置</div>
+        <div class="btn menu-btn" id="menu-back-title">返回标题</div>
+        <div class="btn menu-btn" id="menu-quit">退出游戏</div>
+      </div>
+    </div>
+
+    <!-- ================= 存档槽列表 ================= -->
+    <div id="slots" class="overlay">
+      <div class="dim"></div>
+      <div id="slots-panel" class="panel">
+        <div class="close" id="slots-close">✕</div>
+        <div id="slots-title">选择要载入的存档</div>
+        <div id="slots-rows"></div>
+      </div>
+    </div>
+
+    <!-- ================= 快捷键设置 ================= -->
+    <div id="hotkey" class="overlay">
+      <div class="dim"></div>
+      <div id="hotkey-panel" class="panel">
+        <div class="close" id="hotkey-close">✕</div>
+        <div id="hotkey-heading">快捷键设置</div>
+        <div id="hotkey-row-label">保存游戏（当前槽位）</div>
+        <div id="hotkey-key">F5</div>
+        <div id="hotkey-hint"></div>
+        <div class="btn" id="hotkey-change">修改</div>
+        <div class="btn" id="hotkey-restore">恢复默认</div>
+      </div>
+    </div>
+
+    <!-- ================= 确认弹窗 ================= -->
+    <div id="confirm" class="overlay">
+      <div class="dim"></div>
+      <div id="confirm-panel" class="panel">
+        <div id="confirm-text"></div>
+        <div class="btn" id="confirm-ok">确认</div>
+        <div class="btn" id="confirm-cancel">取消</div>
+      </div>
+    </div>
+
+    <!-- ================= 提示条 ================= -->
+    <div id="toast"></div>
+  </div>
+</div>
+
+<div id="console-wrap"><div id="console"></div></div>
+<noscript>当前环境拦截了脚本，交互原型无法运行——请用浏览器直接打开本文件。</noscript>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ===== 常量与种子数据（原型只在本页内存里存，刷新还原） ===== */
+  var SLOT_COUNT = 10;
+  var INIT_CASH = 1000;
+  var SEED_TIME = {
+    s1: new Date(2026, 11, 17, 18, 42, 7).getTime(),
+    s3: new Date(2026, 11, 16, 21, 3, 55).getTime(),
+    s6: new Date(2026, 11, 17, 20, 15, 31).getTime()
+  };
+
+  function seedSlots(){
+    var list = [];
+    for (var i = 0; i < SLOT_COUNT; i++) list.push({ state: "empty" });
+    list[0]  = { state: "ok", day: 12, cash: 1480, savedAt: SEED_TIME.s1 };
+    list[2]  = { state: "ok", day: 5,  cash: 860,  savedAt: SEED_TIME.s3 };
+    list[5]  = { state: "ok", day: 28, cash: 3120, savedAt: SEED_TIME.s6 };
+    list[7]  = { state: "corrupt" };
+    list[9]  = { state: "incompatible" };
+    return list;
+  }
+
+  var S = {
+    screen: "title",          // title / game / gameover
+    slots: seedSlots(),
+    currentSlot: 0,           // 0 ＝ 标题画面没有当前槽位
+    day: 1,
+    cash: INIT_CASH,
+    hotkey: "F5",
+    // 浮层
+    menuOpen: false,
+    slotsOpen: false,
+    mode: null,               // new / load / save
+    slotFrom: null,           // title / menu / gameover
+    hotkeyOpen: false,
+    hotkeyFrom: null,         // title / menu
+    capture: false,
+    hotkeyHint: "",
+    confirm: null             // { kind:'new'|'save'|'load'|'back'|'quit', slot:n }
+  };
+
+  function $(sel){ return document.querySelector(sel); }
+  function all(sel){ return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  function pad2(n){ return n < 10 ? "0" + n : "" + n; }
+  function fmt(ms){
+    var d = new Date(ms);
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " +
+           pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+  }
+  function nowSec(){ return Math.floor(Date.now() / 1000) * 1000; }
+  function isReadable(s){ return !!s && s.state === "ok"; }
+  function hasAnyFile(){ return S.slots.some(function(s){ return s.state !== "empty"; }); }
+  function canContinue(){ return S.slots.some(isReadable); }
+  function latestReadable(){
+    var best = 0, bestTime = -1;
+    for (var i = 0; i < S.slots.length; i++){
+      var s = S.slots[i];
+      if (!isReadable(s)) continue;
+      if (s.savedAt > bestTime || (s.savedAt === bestTime && (i + 1) < best)){
+        best = i + 1; bestTime = s.savedAt;
+      }
+    }
+    return best;
+  }
+  function slotCopy(s, n){
+    if (!s) return null;
+    var o = { n: n, state: s.state };
+    if (isReadable(s)){ o.day = s.day; o.cash = s.cash; o.savedAt = s.savedAt; o.savedAtText = fmt(s.savedAt); }
+    return o;
+  }
+
+  /* ===== 控制台 ===== */
+  function log(msg){
+    var c = $("#console");
+    var line = document.createElement("div");
+    line.className = "line";
+    line.textContent = "> " + msg;
+    c.appendChild(line);
+    c.scrollTop = c.scrollHeight;
+  }
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("on");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 1800);
+  }
+  function notify(msg){ toast(msg); log(msg); }
+
+  /* ===== 渲染 ===== */
+  function renderTitle(){
+    var cont = $("#btn-continue"), load = $("#btn-load");
+    cont.classList.toggle("disabled", !canContinue());
+    load.classList.toggle("disabled", !hasAnyFile());
+  }
+  function renderHud(){
+    $("#hud-day").textContent = "第 " + S.day + " 天";
+    $("#hud-cash").textContent = S.cash + " μ";
+    $("#hud-slot").textContent = "当前槽位：" + (S.currentSlot > 0 ? S.currentSlot : "—");
+    $("#menu-slot").textContent = "当前槽位：" + (S.currentSlot > 0 ? S.currentSlot : "—");
+    var ml = $("#menu-load");
+    ml.classList.toggle("disabled", !hasAnyFile());
+  }
+  function renderScreens(){
+    $("#screen-title").classList.toggle("on", S.screen === "title");
+    $("#screen-game").classList.toggle("on", S.screen === "game" || S.screen === "gameover");
+    $("#settle").classList.toggle("on", S.screen === "gameover");
+    $("#settle-day").textContent = "第 " + S.day + " 天 · 本局结束";
+  }
+  function renderHotkey(){
+    $("#hotkey-key").textContent = S.hotkey;
+    $("#hotkey-hint").textContent = S.hotkeyHint;
+  }
+  var MODE_TITLE = {
+    new: "选择新游戏的存档槽",
+    load: "选择要载入的存档",
+    save: "选择要保存的槽位"
+  };
+  function renderSlots(){
+    if (!S.slotsOpen) return;
+    $("#slots-title").textContent = MODE_TITLE[S.mode] || "";
+    var box = $("#slots-rows");
+    box.innerHTML = "";
+    for (var i = 0; i < SLOT_COUNT; i++){
+      var n = i + 1, s = S.slots[i];
+      var row = document.createElement("div");
+      row.className = "slot-row";
+      row.dataset.slot = String(n);
+      row.dataset.state = s.state;
+      var clickable = !(S.mode === "load" && s.state === "empty");
+      row.classList.add(clickable ? "clickable" : "disabled");
+      var label = document.createElement("div");
+      label.className = "slot-label"; label.textContent = "槽位 " + n;
+      var day = document.createElement("div"); day.className = "slot-day";
+      var cash = document.createElement("div"); cash.className = "slot-cash";
+      var time = document.createElement("div"); time.className = "slot-time";
+      var cur = document.createElement("div"); cur.className = "slot-current";
+      if (s.state === "empty"){
+        day.textContent = "空";
+      } else if (s.state === "corrupt"){
+        day.textContent = "存档损坏";
+      } else if (s.state === "incompatible"){
+        day.textContent = "版本不兼容";
+      } else {
+        day.textContent = "第 " + s.day + " 天";
+        cash.textContent = s.cash + " μ";
+        time.textContent = fmt(s.savedAt);
+      }
+      if (n === S.currentSlot) cur.textContent = "当前";
+      row.appendChild(label); row.appendChild(day); row.appendChild(cash);
+      row.appendChild(time); row.appendChild(cur);
+      box.appendChild(row);
+    }
+  }
+  function renderAll(){
+    renderScreens(); renderTitle(); renderHud(); renderHotkey(); renderSlots(); renderMenuOverlay();
+    renderHotkeyOverlay(); renderSlotsOverlay(); renderConfirm();
+    // 重置/驱动后同步按钮禁用
+    var hv = $("#hotkey-key"); if (hv) hv.textContent = S.hotkey;
+  }
+  function renderMenuOverlay(){ $("#sys-menu").classList.toggle("on", S.menuOpen); }
+  function renderSlotsOverlay(){ $("#slots").classList.toggle("on", S.slotsOpen); }
+  function renderHotkeyOverlay(){ $("#hotkey").classList.toggle("on", S.hotkeyOpen); }
+  function renderConfirm(){
+    var c = $("#confirm");
+    c.classList.toggle("on", !!S.confirm);
+    if (!S.confirm) return;
+    var k = S.confirm.kind, n = S.confirm.slot;
+    if (k === "new"){ $("#confirm-text").textContent = "槽位 " + n + " 已有存档文件。开始新游戏会覆盖它，且无法恢复。"; $("#confirm-ok").textContent = "开始新游戏"; }
+    else if (k === "save"){ $("#confirm-text").textContent = "覆盖槽位 " + n + " 的存档？"; $("#confirm-ok").textContent = "覆盖"; }
+    else if (k === "load"){ $("#confirm-text").textContent = "载入槽位 " + n + "？当前未保存的进度会丢失。"; $("#confirm-ok").textContent = "载入"; }
+    else if (k === "back"){ $("#confirm-text").textContent = "返回标题？当前未保存的进度将丢失。"; $("#confirm-ok").textContent = "返回标题"; }
+    else if (k === "quit"){ $("#confirm-text").textContent = "退出游戏？当前未保存的进度将丢失。"; $("#confirm-ok").textContent = "退出游戏"; }
+  }
+
+  /* ===== 浮层开关 ===== */
+  function openSlots(mode, from){
+    if (mode === "save" && !S.menuOpen) return;
+    if (mode === "new" && S.screen !== "title") return;
+    if (mode === "load" && !hasAnyFile()) return;
+    S.slotsOpen = true; S.mode = mode; S.slotFrom = from; S.confirm = null;
+    renderSlotsOverlay(); renderSlots(); renderConfirm();
+    log("[槽位列表] 打开：" + MODE_TITLE[mode] + "（" + from + "）");
+  }
+  function closeSlots(){
+    if (!S.slotsOpen) return;
+    S.slotsOpen = false; S.mode = null; S.slotFrom = null; S.confirm = null;
+    renderSlotsOverlay(); renderConfirm();
+    log("[槽位列表] 关闭");
+  }
+  function openConfirm(kind, slot){
+    S.confirm = { kind: kind, slot: slot || 0 };
+    renderConfirm();
+    log("[确认] " + $("#confirm-text").textContent);
+  }
+  function confirmCancel(){
+    if (!S.confirm) return;
+    S.confirm = null; renderConfirm();
+    log("[确认] 取消");
+  }
+  function confirmOk(){
+    if (!S.confirm) return;
+    var c = S.confirm; S.confirm = null; renderConfirm();
+    if (c.kind === "new") startNewGame(c.slot);
+    else if (c.kind === "save") doSave(c.slot);
+    else if (c.kind === "load") doLoad(c.slot);
+    else if (c.kind === "back") doReturnToTitle();
+    else if (c.kind === "quit") quit();
+  }
+
+  /* ===== 核心动作 ===== */
+  function writeSlot(n){
+    S.slots[n - 1] = { state: "ok", day: S.day, cash: S.cash, savedAt: nowSec() };
+  }
+  function closeAllOverlays(){
+    S.menuOpen = false; S.slotsOpen = false; S.mode = null; S.slotFrom = null;
+    S.hotkeyOpen = false; S.capture = false; S.hotkeyHint = ""; S.confirm = null;
+    renderMenuOverlay(); renderSlotsOverlay(); renderHotkeyOverlay(); renderConfirm();
+  }
+  function startNewGame(n){
+    S.day = 1; S.cash = INIT_CASH; S.currentSlot = n;
+    writeSlot(n);
+    closeAllOverlays();
+    S.screen = "game";
+    renderAll();
+    log("[新游戏] 槽位 " + n + " ← 第 1 天初始存档；进入柜台画面");
+  }
+  function doSave(n){
+    writeSlot(n);
+    S.currentSlot = n;
+    S.menuOpen = false; S.slotsOpen = false; S.mode = null; S.slotFrom = null; S.confirm = null;
+    renderAll();
+    notify("已保存到槽位 " + n);
+  }
+  function doLoad(n){
+    var s = S.slots[n - 1];
+    if (!isReadable(s)) return false;
+    S.day = s.day; S.cash = s.cash; S.currentSlot = n;
+    S.screen = "game";
+    closeAllOverlays();
+    renderAll();
+    log("[载入] 槽位 " + n + " → 第 " + S.day + " 天 · 现金 " + S.cash + " μ");
+    return true;
+  }
+  function continueGame(){
+    if (S.screen !== "title") return 0;
+    var n = latestReadable();
+    if (!n) return 0;
+    log("[继续游戏] 保存时间最晚的可读槽位：" + n);
+    doLoad(n);
+    return n;
+  }
+  function doReturnToTitle(){
+    S.screen = "title"; S.currentSlot = 0;
+    closeAllOverlays();
+    renderAll();
+    log("[返回标题] 不写存档；当前槽位清空");
+  }
+  function quit(){
+    S.menuOpen = false; S.confirm = null; S.slotsOpen = false; S.hotkeyOpen = false;
+    renderAll();
+    notify("原型：退出游戏（真实游戏会关闭应用，不写存档）");
+  }
+  function nextDay(){
+    if (S.screen !== "game" || S.currentSlot === 0) return;
+    S.day += 1;
+    writeSlot(S.currentSlot);           // 自动保存：静默写当前槽位
+    renderAll();
+    log("[自动保存] 过夜 → 第 " + S.day + " 天；写入当前槽位 " + S.currentSlot + "（不弹提示）");
+  }
+  function addCash(v){
+    if (S.screen === "title") return;
+    S.cash += v;
+    renderAll();
+    log("[进度变化] 现金 +" + v + " μ → " + S.cash + " μ（未保存）");
+  }
+  function endRun(){
+    if (S.screen !== "game") return;
+    S.screen = "gameover";
+    renderAll();
+    log("[本局结束] 不写任何槽位；【读档】打开槽位列表");
+  }
+  function openMenu(){
+    if (S.screen !== "game") return;
+    S.menuOpen = true; renderAll();
+    log("[系统菜单] 打开（当前槽位 " + S.currentSlot + "）");
+  }
+  function closeMenu(){
+    if (!S.menuOpen) return;
+    S.menuOpen = false; renderAll();
+    log("[系统菜单] 关闭");
+  }
+  function openHotkey(from){
+    S.hotkeyOpen = true; S.hotkeyFrom = from; S.capture = false; S.hotkeyHint = "";
+    renderHotkeyOverlay(); renderHotkey();
+    log("[快捷键设置] 打开（来源：" + from + "）");
+  }
+  function closeHotkey(){
+    if (S.capture) return;
+    S.hotkeyOpen = false; S.capture = false;
+    renderHotkeyOverlay(); renderHotkey();
+    log("[快捷键设置] 关闭");
+  }
+
+  /* ===== 槽位行单击 ===== */
+  function onSlotClick(n){
+    if (!S.slotsOpen || S.confirm) return;
+    var s = S.slots[n - 1];
+    log("[槽位] 单击槽位 " + n + "（" + s.state + " · " + S.mode + "）");
+    if (S.mode === "new"){
+      if (s.state === "empty") return startNewGame(n);
+      return openConfirm("new", n);
+    }
+    if (S.mode === "save"){
+      if (s.state === "empty" || n === S.currentSlot) return doSave(n);
+      return openConfirm("save", n);
+    }
+    if (S.mode === "load"){
+      if (s.state === "empty") return;
+      if (s.state === "corrupt") return notify("存档损坏，无法载入");
+      if (s.state === "incompatible") return notify("存档版本不兼容，无法载入");
+      if (S.slotFrom === "menu") return openConfirm("load", n);
+      return doLoad(n);
+    }
+  }
+
+  /* ===== 快捷键 ===== */
+  function isAllowedKey(k){
+    return k === "F1" || k === "F3" || k === "F4" || k === "F5" || k === "F6" || k === "F7" ||
+           k === "F8" || k === "F9" || k === "F10" || k === "F11" || k === "F12";
+  }
+  function normalizeKey(e){
+    var k = e.key || "";
+    if (k.length > 0) k = k.charAt(0).toUpperCase() + k.slice(1);
+    return k;
+  }
+  function captureKey(k){
+    if (!S.capture) return;
+    if (k === "Escape"){ S.capture = false; S.hotkeyHint = ""; renderHotkey(); log("[快捷键] 取消等待，保持 " + S.hotkey); return; }
+    if (isAllowedKey(k)){
+      S.hotkey = k; S.capture = false; S.hotkeyHint = "已绑定";
+      renderHotkey();
+      log("[快捷键] 已绑定 " + k);
+    } else {
+      S.hotkeyHint = "该按键不可用";
+      renderHotkey();
+      log("[快捷键] 该按键不可用：" + k);
+    }
+  }
+  function quickSaveHotkey(){
+    if (S.screen !== "game") return false;
+    if (S.currentSlot === 0) return false;
+    if (S.menuOpen || S.slotsOpen || S.hotkeyOpen || S.confirm) return false;
+    writeSlot(S.currentSlot);
+    renderAll();
+    notify("已保存到槽位 " + S.currentSlot);
+    return true;
+  }
+
+  /* ===== 键盘 ===== */
+  document.addEventListener("keydown", function(e){
+    if (S.hotkeyOpen && S.capture){
+      e.preventDefault();
+      captureKey(e.key === "Escape" ? "Escape" : normalizeKey(e));
+      return;
+    }
+    if (e.key === "Escape"){
+      if (S.confirm){ e.preventDefault(); confirmCancel(); return; }
+      if (S.hotkeyOpen){ e.preventDefault(); closeHotkey(); return; }
+      if (S.slotsOpen){ e.preventDefault(); closeSlots(); return; }
+      if (S.menuOpen){ e.preventDefault(); closeMenu(); return; }
+      if (S.screen === "game"){ e.preventDefault(); openMenu(); return; }
+      return;
+    }
+    if (S.screen === "game" && e.key === S.hotkey && !S.menuOpen && !S.slotsOpen && !S.hotkeyOpen && !S.confirm){
+      e.preventDefault();
+      quickSaveHotkey();
+    }
+  });
+
+  /* ===== 对外 API（断言与演示都用这一套） ===== */
+  var A = {
+    state: function(){
+      return { screen: S.screen, day: S.day, cash: S.cash, currentSlot: S.currentSlot,
+               hotkey: S.hotkey, mode: S.mode, slotsOpen: S.slotsOpen, menuOpen: S.menuOpen,
+               hotkeyOpen: S.hotkeyOpen, capture: S.capture, confirm: S.confirm ? S.confirm.kind : null };
+    },
+    slots: function(){ return S.slots.map(function(s, i){ return slotCopy(s, i + 1); }); },
+    slot: function(n){ return slotCopy(S.slots[n - 1], n); },
+    latestReadable: latestReadable,
+    canContinue: canContinue,
+    hasAnyFile: hasAnyFile,
+    openSlots: openSlots, closeSlots: closeSlots, clickSlot: onSlotClick,
+    confirmOk: confirmOk, confirmCancel: confirmCancel,
+    continueGame: continueGame, newGameAt: startNewGame, saveTo: doSave, loadSlot: doLoad,
+    openMenu: openMenu, closeMenu: closeMenu,
+    openHotkey: openHotkey, closeHotkey: closeHotkey,
+    nextDay: nextDay, addCash: addCash, endRun: endRun,
+    saveHotkey: quickSaveHotkey, setHotkey: function(k){ if (isAllowedKey(k)){ S.hotkey = k; renderHotkey(); renderAll(); } },
+    returnToTitle: doReturnToTitle, quit: quit,
+    reset: function(){
+      S.slots = seedSlots(); S.screen = "title"; S.currentSlot = 0; S.day = 1; S.cash = INIT_CASH;
+      S.hotkey = "F5"; S.hotkeyHint = "";
+      closeAllOverlays();
+      renderAll();
+    },
+    clearAll: function(){
+      S.slots = []; for (var i = 0; i < SLOT_COUNT; i++) S.slots.push({ state: "empty" });
+      S.screen = "title"; S.currentSlot = 0; S.day = 1; S.cash = INIT_CASH;
+      closeAllOverlays(); renderAll();
+      log("[清空] 10 个槽位全部为空");
+    }
+  };
+
+  /* ===== 绑定 ===== */
+  $("#btn-continue").onclick = function(){ if (!canContinue()) return; continueGame(); };
+  $("#btn-new").onclick = function(){ openSlots("new", "title"); };
+  $("#btn-load").onclick = function(){ if (!hasAnyFile()) return; openSlots("load", "title"); };
+  $("#btn-hotkey").onclick = function(){ openHotkey("title"); };
+  $("#btn-quit").onclick = function(){ log("[退出] 原型演示：真实游戏会关闭应用"); toast("原型：退出游戏（真实游戏会关闭应用）"); };
+
+  $("#btn-menu").onclick = openMenu;
+  $("#btn-night").onclick = nextDay;
+  $("#btn-cash").onclick = function(){ addCash(100); };
+  $("#btn-endrun").onclick = endRun;
+
+  $("#menu-return").onclick = closeMenu;
+  $("#menu-close").onclick = closeMenu;
+  $("#menu-save").onclick = function(){ openSlots("save", "menu"); };
+  $("#menu-load").onclick = function(){ if (!hasAnyFile()) return; openSlots("load", "menu"); };
+  $("#menu-hotkey").onclick = function(){ openHotkey("menu"); };
+  $("#menu-back-title").onclick = function(){ openConfirm("back", 0); };
+  $("#menu-quit").onclick = function(){ openConfirm("quit", 0); };
+
+  $("#slots-close").onclick = function(){ if (!S.confirm) closeSlots(); };
+  $("#slots-rows").onclick = function(e){
+    var el = e.target.closest ? e.target.closest(".slot-row") : null;
+    if (!el || S.confirm) return;
+    onSlotClick(Number(el.dataset.slot));
+  };
+
+  $("#hotkey-change").onclick = function(){
+    if (S.capture) return;
+    S.capture = true; S.hotkeyHint = "请按下新的按键（Esc 取消）";
+    renderHotkey();
+    log("[快捷键] 等待按键（Esc 取消）");
+  };
+  $("#hotkey-restore").onclick = function(){
+    if (S.capture) return;
+    S.hotkey = "F5"; S.hotkeyHint = "已绑定"; renderHotkey();
+    log("[快捷键] 恢复默认 F5");
+  };
+  $("#hotkey-close").onclick = function(){ if (S.capture) return; closeHotkey(); };
+
+  $("#confirm-ok").onclick = confirmOk;
+  $("#confirm-cancel").onclick = confirmCancel;
+
+  $("#settle-load").onclick = function(){ openSlots("load", "gameover"); };
+  $("#settle-quit").onclick = quit;
+
+  /* ===== 缩放适配 ===== */
+  function fit(){
+    var viewport = $("#viewport"), stage = $("#stage");
+    var vw = viewport.clientWidth || document.documentElement.clientWidth || 1920;
+    var vh = window.innerHeight || 1080;
+    if (vw < 320 || vh < 240) return;
+    var s = Math.min(vw / 1920, vh / 1080, 1);
+    stage.style.left = ((vw - 1920 * s) / 2) + "px";
+    stage.style.transform = "scale(" + s + ")";
+    viewport.style.height = (1080 * s) + "px";
+  }
+  window.addEventListener("resize", fit);
+  window.addEventListener("load", fit);
+
+  /* ===== 演示入口 ===== */
+  window.PROTO = {
+    version: "18",
+    api: A,
+    demo: function(what){
+      if (what === "reset") return A.reset();
+      if (what === "clear") return A.clearAll();
+      if (what === "continue") return A.continueGame();
+      if (what === "new") return A.openSlots("new", "title");
+      if (what === "load") return A.openSlots("load", "title");
+      if (what === "save") return A.saveHotkey();
+      if (what === "menu") return A.openMenu();
+      if (what === "hotkey") return A.openHotkey(S.screen === "title" ? "title" : "menu");
+      if (what === "night") return A.nextDay();
+      if (what === "gameover") return A.endRun();
+      log("未知演示：" + what + "（可用：reset／clear／continue／new／load／save／menu／hotkey／night／gameover）");
+    }
+  };
+
+  renderAll();
+  log("[init] 标题画面 · 10 个存档槽位：槽位 1 第 12 天、槽位 3 第 5 天、槽位 6 第 28 天；槽位 8 存档损坏、槽位 10 版本不兼容");
+  log("[init] 继续游戏＝载入保存时间最晚的可读槽位（现在是槽位 6）；Esc 在游戏内无浮层时打开菜单");
+  log("[init] 控制台可试 PROTO.demo(\"continue\")、PROTO.demo(\"clear\")、PROTO.demo(\"night\") 等");
+  fit();
+})();
+</script>
+</body>
+</html>
