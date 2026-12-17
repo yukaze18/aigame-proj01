@@ -1118,10 +1118,15 @@ const ASSERT_18 = `(async () => {
   const rows = all("#slots .slot-row");
   assert(rows.length === 10, "存档槽列表列出 10 个槽位");
   const sl = box("#slots-panel");
-  let rowsOK = true, prevB = -1;
-  rows.forEach(r => { const x = r.getBoundingClientRect(); const t = (x.top-stageR.top)/scale, b = (x.bottom-stageR.top)/scale, l = (x.left-stageR.left)/scale, rr = (x.right-stageR.left)/scale;
-    if (t < sl.y || b > sl.y + sl.h || l < sl.x || rr > sl.x + sl.w) rowsOK = false; if (prevB > 0 && t < prevB - 0.5) rowsOK = false; prevB = b; });
-  assert(rowsOK, "10 行槽位都在面板内且互不重叠");
+  let rowsOK = true;
+  const rowPos = rows.map(r => { const x = r.getBoundingClientRect(); return { t:(x.top-stageR.top)/scale, b:(x.bottom-stageR.top)/scale, l:(x.left-stageR.left)/scale, r:(x.right-stageR.left)/scale }; });
+  rowPos.forEach(p => { if (p.t < sl.y || p.b > sl.y + sl.h || p.l < sl.x || p.r > sl.x + sl.w) rowsOK = false; });
+  for (let c = 0; c < 2; c++) for (let i = 1; i < 5; i++) { const a = rowPos[c*5+i-1], b = rowPos[c*5+i]; if (b.t < a.b - 0.5) rowsOK = false; }
+  assert(rowsOK, "10 个槽位格都在面板内，两列各自 5 行互不重叠");
+  assert(Math.abs(rowPos[0].l - rowPos[4].l) < 1 && Math.abs(rowPos[5].l - rowPos[9].l) < 1 && rowPos[5].l > rowPos[0].l + 400, "槽位分两列：左列槽位 1–5、右列槽位 6–10");
+  assert(Math.abs(rowPos[0].t - rowPos[5].t) < 1 && rowPos[4].t > rowPos[0].t + 500, "每列 5 行：左右同排对齐");
+  const shotR = rows[0].querySelector(".slot-shot").getBoundingClientRect();
+  assert(Math.abs(shotR.width/scale - 256) < 1 && Math.abs(shotR.height/scale - 144) < 1, "槽位截图缩略图放大为 256 × 144");
   assert(rows[0].dataset.state === "ok" && txt(rows[0].querySelector(".slot-day")) === "第 12 天", "可读槽位显示当前天数");
   assert(isStamp(txt(rows[0].querySelector(".slot-time"))), "槽位显示到秒的现实保存时间");
   assert(txt(rows[0].querySelector(".slot-cash")).indexOf("1480") >= 0, "槽位显示现金");

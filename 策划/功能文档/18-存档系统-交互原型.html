@@ -21,10 +21,11 @@
         【菜单】按钮      左 1650 · 上 40   200 × 56
         游戏卡            左 610 · 上 340   700 × 440
        存档槽列表面板      左 370 · 上 58    1180 × 964
-        10 行槽位         面板内 左 30 · 上 92 · 宽 1120
-                          每行 76 高 · 间隔 6（10 行合计 814）
-        槽位行            槽位号 110 ／ 截图 116 ／ 天数 150 ／ 现金 140 ／ 时间弹性 ／ 当前 80
-                          缩略图 112 × 63（16:9，PNG 原始 480 × 270）
+        10 个槽位         面板内 左 30 · 上 88 · 宽 1120
+                          分两列 × 每列 5 行：每格 552 × 152 · 列间距 16 · 行间距 10
+                          左列槽位 1–5（自上而下）· 右列槽位 6–10
+        槽位格            左：截图 256 × 144（16:9，PNG 原始 480 × 270）
+                          右：信息 4 行（槽位号＋当前 ／ 天数 ／ 现金 ／ 保存时间）
        系统菜单面板        左 680 · 上 200   560 × 660
        确认弹窗面板        左 660 · 上 410   600 × 260
        本局结束盒子        左 360 · 上 330   1200 × 420
@@ -131,30 +132,36 @@
   #slots-panel{ left:370px; top:58px; width:1180px; height:964px; }
   #slots-title{ position:absolute; left:0; top:24px; width:100%; text-align:center;
       font-size:30px; font-weight:bold; letter-spacing:1px; color:#f4e9d4; }
-  #slots-rows{ position:absolute; left:30px; top:92px; width:1120px; }
-  .slot-row{ position:relative; width:1120px; height:76px; margin-bottom:6px; display:flex;
-      align-items:center; background:rgba(242,226,184,.08); border:1px solid #6f5a44;
-      border-radius:8px; color:#efe4d0; font-size:20px; }
+  #slots-rows{ position:absolute; left:30px; top:88px; width:1120px; display:grid;
+      grid-auto-flow:column; grid-template-rows:repeat(5,152px); grid-template-columns:repeat(2,552px);
+      gap:10px 16px; }
+  .slot-row{ position:relative; width:552px; height:152px; display:flex; align-items:center; padding:4px 8px;
+      background:rgba(242,226,184,.08); border:1px solid #6f5a44; border-radius:8px; color:#efe4d0; }
   .slot-row.clickable{ cursor:pointer; }
   .slot-row.clickable:hover{ background:rgba(242,226,184,.17); border-color:var(--line); }
   .slot-row.disabled{ opacity:.36; }
-  .slot-label{ width:110px; padding-left:16px; font-size:19px; font-weight:bold; color:#d9b98b; }
-  .slot-shot{ flex:0 0 116px; height:64px; display:flex; align-items:center; justify-content:center; margin-right:6px; }
-  .shot{ position:relative; width:112px; height:63px; overflow:hidden; border:1px solid #8a7150; border-radius:4px;
-      background:repeating-linear-gradient(90deg,transparent 0 18px,#27312d 19px 20px),#414a44; }
-  .shot-card{ position:absolute; left:5px; top:5px; padding:2px 5px; background:#d3c49c; border:1px solid #736551;
-      border-radius:2px; color:#383628; text-align:left; line-height:1.15; }
-  .shot-day{ font-size:10px; font-weight:bold; white-space:nowrap; }
-  .shot-cash{ font-size:8px; color:#5b3a22; white-space:nowrap; }
-  .shot-counter{ position:absolute; left:18%; right:18%; bottom:0; height:16px; background:#6f7364;
+  .slot-shot{ flex:0 0 256px; height:144px; display:flex; align-items:center; justify-content:center; }
+  .slot-shot:empty{ border:1px dashed #5a4a38; border-radius:6px; background:rgba(0,0,0,.12); }
+  .slot-info{ flex:1; padding-left:12px; text-align:left; overflow:hidden; }
+  .slot-line1{ display:flex; align-items:center; gap:8px; min-height:24px; }
+  .slot-label{ font-size:18px; font-weight:bold; color:#d9b98b; }
+  .slot-current{ padding:1px 8px; font-size:15px; font-weight:bold; color:#ffe4b0;
+      border:1px solid var(--line); border-radius:10px; }
+  .slot-current:empty{ display:none; }
+  .slot-day{ margin-top:2px; font-size:26px; font-weight:bold; line-height:1.15; color:#fff2d8; white-space:nowrap; }
+  .slot-cash{ margin-top:2px; font-size:18px; color:#e8d6ab; white-space:nowrap; }
+  .slot-time{ margin-top:2px; font-family:Consolas,monospace; font-size:15px; color:#d8c9ae; white-space:nowrap; }
+  .shot{ position:relative; width:256px; height:144px; overflow:hidden; border:1px solid #8a7150; border-radius:6px;
+      background:repeating-linear-gradient(90deg,transparent 0 40px,#27312d 41px 44px),#414a44; }
+  .shot-card{ position:absolute; left:10px; top:10px; padding:4px 8px; background:#d3c49c; border:1px solid #736551;
+      border-radius:3px; color:#383628; text-align:left; line-height:1.2; }
+  .shot-day{ font-size:19px; font-weight:bold; white-space:nowrap; }
+  .shot-cash{ font-size:13px; color:#5b3a22; white-space:nowrap; }
+  .shot-counter{ position:absolute; left:16%; right:16%; bottom:0; height:34px; background:#6f7364;
       clip-path:polygon(8% 0,92% 0,100% 100%,0 100%); }
-  .slot-day{ width:150px; font-size:25px; font-weight:bold; color:#fff2d8; }
-  .slot-cash{ width:140px; font-size:20px; color:#e8d6ab; }
-  .slot-time{ flex:1; font-family:Consolas,monospace; font-size:20px; color:#d8c9ae; }
-  .slot-current{ width:80px; text-align:center; font-size:17px; font-weight:bold; color:#ffe4b0; }
-  .slot-row[data-state="empty"] .slot-day{ font-size:20px; font-weight:normal; color:#9c8f7d; }
+  .slot-row[data-state="empty"] .slot-day{ font-size:22px; font-weight:normal; color:#9c8f7d; }
   .slot-row[data-state="corrupt"] .slot-day,
-  .slot-row[data-state="incompatible"] .slot-day{ font-size:21px; color:#e0a35c; }
+  .slot-row[data-state="incompatible"] .slot-day{ font-size:22px; color:#e0a35c; }
 
   #confirm{ z-index:110; }
   #confirm-panel{ left:660px; top:410px; width:600px; height:260px; }
@@ -395,6 +402,8 @@
       row.dataset.state = s.state;
       var clickable = !(S.mode === "load" && s.state === "empty");
       row.classList.add(clickable ? "clickable" : "disabled");
+      var info = document.createElement("div"); info.className = "slot-info";
+      var line1 = document.createElement("div"); line1.className = "slot-line1";
       var label = document.createElement("div");
       label.className = "slot-label"; label.textContent = "槽位 " + n;
       var shot = document.createElement("div"); shot.className = "slot-shot";
@@ -417,8 +426,9 @@
         shot.appendChild(mini);
       }
       if (n === S.currentSlot) cur.textContent = "当前";
-      row.appendChild(label); row.appendChild(shot); row.appendChild(day); row.appendChild(cash);
-      row.appendChild(time); row.appendChild(cur);
+      line1.appendChild(label); line1.appendChild(cur);
+      info.appendChild(line1); info.appendChild(day); info.appendChild(cash); info.appendChild(time);
+      row.appendChild(shot); row.appendChild(info);
       box.appendChild(row);
     }
   }
