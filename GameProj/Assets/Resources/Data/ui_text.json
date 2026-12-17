@@ -551,6 +551,252 @@
       "cn": "GM·执行按钮",
       "text": "执行",
       "desc": "每行右侧的执行按钮"
+    },
+    {
+      "key": "title_name",
+      "cn": "作品名",
+      "text": "作品名（待定）",
+      "desc": "18 篇：标题画面"
+    },
+    {
+      "key": "title_continue",
+      "cn": "继续游戏",
+      "text": "继续游戏",
+      "desc": "18 篇：标题画面"
+    },
+    {
+      "key": "title_new",
+      "cn": "新游戏",
+      "text": "新游戏",
+      "desc": "18 篇：标题画面"
+    },
+    {
+      "key": "title_load",
+      "cn": "载入游戏",
+      "text": "载入游戏",
+      "desc": "18 篇：标题画面"
+    },
+    {
+      "key": "title_quit",
+      "cn": "退出游戏",
+      "text": "退出游戏",
+      "desc": "18 篇：标题画面"
+    },
+    {
+      "key": "hud_menu",
+      "cn": "菜单",
+      "text": "菜单",
+      "desc": "18 篇：柜台右上角【菜单】按钮"
+    },
+    {
+      "key": "menu_title",
+      "cn": "菜单标题",
+      "text": "菜单",
+      "desc": "18 篇：系统菜单"
+    },
+    {
+      "key": "menu_current_slot",
+      "cn": "当前槽位",
+      "text": "当前槽位：{0}",
+      "desc": "18 篇：系统菜单"
+    },
+    {
+      "key": "menu_return",
+      "cn": "返回游戏",
+      "text": "返回游戏",
+      "desc": "18 篇：系统菜单"
+    },
+    {
+      "key": "menu_save",
+      "cn": "保存游戏",
+      "text": "保存游戏",
+      "desc": "18 篇：系统菜单"
+    },
+    {
+      "key": "menu_load",
+      "cn": "载入游戏",
+      "text": "载入游戏",
+      "desc": "18 篇：系统菜单"
+    },
+    {
+      "key": "menu_back_title",
+      "cn": "返回标题",
+      "text": "返回标题",
+      "desc": "18 篇：系统菜单"
+    },
+    {
+      "key": "menu_quit",
+      "cn": "退出游戏",
+      "text": "退出游戏",
+      "desc": "18 篇：系统菜单"
+    },
+    {
+      "key": "slots_title_new",
+      "cn": "槽位列表·新游戏",
+      "text": "选择新游戏的存档槽",
+      "desc": "18 篇：槽位列表"
+    },
+    {
+      "key": "slots_title_load",
+      "cn": "槽位列表·载入",
+      "text": "选择要载入的存档",
+      "desc": "18 篇：槽位列表"
+    },
+    {
+      "key": "slots_title_save",
+      "cn": "槽位列表·保存",
+      "text": "选择要保存的槽位",
+      "desc": "18 篇：槽位列表"
+    },
+    {
+      "key": "slot_label",
+      "cn": "槽位号",
+      "text": "槽位 {0}",
+      "desc": "18 篇：槽位列表每格第 1 行"
+    },
+    {
+      "key": "slot_empty",
+      "cn": "空槽",
+      "text": "空",
+      "desc": "18 篇：槽位列表"
+    },
+    {
+      "key": "slot_current",
+      "cn": "当前标记",
+      "text": "当前",
+      "desc": "18 篇：槽位列表"
+    },
+    {
+      "key": "slot_summary",
+      "cn": "槽位摘要",
+      "text": "第 {0} 天 · 现金 {1} μ · 保存于 {2}",
+      "desc": "18 篇：可读槽位摘要（{0} 天数 {1} 现金 {2} 保存时间）"
+    },
+    {
+      "key": "slot_corrupt",
+      "cn": "存档损坏",
+      "text": "存档损坏",
+      "desc": "18 篇：槽位列表"
+    },
+    {
+      "key": "slot_incompatible",
+      "cn": "版本不兼容",
+      "text": "版本不兼容",
+      "desc": "18 篇：槽位列表"
+    },
+    {
+      "key": "slot_no_shot",
+      "cn": "无截图",
+      "text": "无截图",
+      "desc": "18 篇：缩略图缺失占位"
+    },
+    {
+      "key": "confirm_new_overwrite",
+      "cn": "新游戏覆盖正文",
+      "text": "槽位 {0} 已有存档文件。开始新游戏会覆盖它，且无法恢复。",
+      "desc": "18 篇：确认弹窗"
+    },
+    {
+      "key": "confirm_new_yes",
+      "cn": "新游戏覆盖确认",
+      "text": "开始新游戏",
+      "desc": "18 篇：确认弹窗"
+    },
+    {
+      "key": "confirm_save_overwrite",
+      "cn": "保存覆盖正文",
+      "text": "覆盖槽位 {0} 的存档？",
+      "desc": "18 篇：确认弹窗"
+    },
+    {
+      "key": "confirm_save_yes",
+      "cn": "保存覆盖确认",
+      "text": "覆盖",
+      "desc": "18 篇：确认弹窗"
+    },
+    {
+      "key": "confirm_load",
+      "cn": "载入确认正文",
+      "text": "载入槽位 {0}？当前未保存的进度会丢失。",
+      "desc": "18 篇：确认弹窗"
+    },
+    {
+      "key": "confirm_load_yes",
+      "cn": "载入确认",
+      "text": "载入",
+      "desc": "18 篇：确认弹窗"
+    },
+    {
+      "key": "confirm_back_title",
+      "cn": "返回标题正文",
+      "text": "返回标题？当前未保存的进度将丢失。",
+      "desc": "18 篇：确认弹窗"
+    },
+    {
+      "key": "confirm_back_title_yes",
+      "cn": "返回标题确认",
+      "text": "返回标题",
+      "desc": "18 篇：确认弹窗"
+    },
+    {
+      "key": "confirm_quit",
+      "cn": "退出确认正文",
+      "text": "退出游戏？当前未保存的进度将丢失。",
+      "desc": "18 篇：确认弹窗"
+    },
+    {
+      "key": "confirm_quit_yes",
+      "cn": "退出确认",
+      "text": "退出游戏",
+      "desc": "18 篇：确认弹窗"
+    },
+    {
+      "key": "confirm_cancel",
+      "cn": "取消",
+      "text": "取消",
+      "desc": "18 篇：五种确认弹窗"
+    },
+    {
+      "key": "save_ok",
+      "cn": "保存成功",
+      "text": "已保存到槽位 {0}",
+      "desc": "18 篇：保存成功飘字"
+    },
+    {
+      "key": "save_fail",
+      "cn": "保存失败",
+      "text": "保存失败",
+      "desc": "18 篇：手动保存／新游戏初始写入失败"
+    },
+    {
+      "key": "autosave_fail",
+      "cn": "自动保存失败",
+      "text": "自动保存失败",
+      "desc": "18 篇：自动保存失败飘字"
+    },
+    {
+      "key": "load_corrupt",
+      "cn": "载入失败·损坏",
+      "text": "存档损坏，无法载入",
+      "desc": "18 篇：载入失败"
+    },
+    {
+      "key": "load_incompatible",
+      "cn": "载入失败·版本",
+      "text": "存档版本不兼容，无法载入",
+      "desc": "18 篇：载入失败"
+    },
+    {
+      "key": "settle_load",
+      "cn": "本局结束·读档",
+      "text": "读档",
+      "desc": "18 篇：本局结束画面"
+    },
+    {
+      "key": "settle_quit",
+      "cn": "本局结束·退出",
+      "text": "退出",
+      "desc": "18 篇：本局结束画面"
     }
   ]
 }

@@ -1,0 +1,652 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using Game.Data;
+
+namespace Game.Core
+{
+    /// <summary>一个槽位的读取结果（18 篇《存档文件与版本规则》）。</summary>
+    public enum SaveSlotStatus { Empty, Readable, Corrupt, Incompatible }
+
+    /// <summary>容器窗口位置随槽位状态保存（18 篇《存档内容规则》：每件容器窗口的位置）。</summary>
+    public class SaveWindowPosition
+    {
+        public int ItemId { get; set; }
+        public float X { get; set; }
+        public float Y { get; set; }
+    }
+
+    public class SaveItemDto
+    {
+        public int Id { get; set; }
+        public int ItemId { get; set; }
+        public string Zone { get; set; }
+        public int Col { get; set; }
+        public int Row { get; set; }
+        public bool Rotated { get; set; }
+        public string Origin { get; set; }
+        public string Tag { get; set; }
+        public int Parent { get; set; }
+        public int Charge { get; set; }
+        public bool Equipped { get; set; }
+        public Dictionary<string, int> Attrs { get; set; }
+        public bool Enchanted { get; set; }
+        public bool GiftPending { get; set; }
+        public int Quality { get; set; }
+        public int MachineId { get; set; }
+        public string MachineArea { get; set; }
+    }
+
+    public class SaveJobDto
+    {
+        public int RecipeId { get; set; }
+        public int Progress { get; set; }
+        public int WorkPerNight { get; set; }
+        public int Sublimation { get; set; }
+        public int Maintenance { get; set; }
+        public int NightsWorked { get; set; }
+        public int OutputQuality { get; set; }
+    }
+
+    public class SaveMachineDto
+    {
+        public int MachineId { get; set; }
+        public int? SelectedRecipeId { get; set; }
+        public int Heat { get; set; }
+        public SaveJobDto Job { get; set; }
+        public Dictionary<int, int> LiquidMl { get; set; }
+        public Dictionary<int, List<int>> LiquidQuality { get; set; }
+    }
+
+    /// <summary>
+    /// 存档里的 `state`：**只存状态、不存派生值**，字段名沿用运行时状态名（18 篇《存档内容规则》）。
+    /// </summary>
+    public class SaveStateDto
+    {
+        public int Day { get; set; }
+        public int Cash { get; set; }
+        public bool Opened { get; set; }
+        public bool GameOver { get; set; }
+        public int Owed { get; set; }
+        public int OweCount { get; set; }
+        public int Seq { get; set; }
+        public int Budget { get; set; }
+        public int CustomersToday { get; set; }
+        public int CustomersDone { get; set; }
+        public bool CustomerPresent { get; set; }
+        public int CurrentEvent { get; set; }
+        public int CurrentNpc { get; set; }
+        public int TodayIndex { get; set; }
+        public List<int> Today { get; set; }
+        public List<string> Flags { get; set; }
+        public Dictionary<int, int> EventPlays { get; set; }
+        public List<SaveItemDto> Items { get; set; }
+        public List<int> ReadRecipes { get; set; }
+        public Dictionary<int, int> CraftLevels { get; set; }
+        public Dictionary<int, int> CraftExps { get; set; }
+        public Dictionary<int, SaveMachineDto> Machines { get; set; }
+        public List<SaveWindowPosition> ContainerWindows { get; set; }
+    }
+
+    public class SaveSlotInfo
+    {
+        public int Slot { get; set; }
+        public SaveSlotStatus Status { get; set; }
+        public string SavedAt { get; set; }
+        public DateTime SavedAtTime { get; set; }
+        public string SavedAtText { get; set; }
+        public int Day { get; set; }
+        public int Cash { get; set; }
+        public bool HasShotFile { get; set; }
+        public SaveStateDto State { get; set; }
+        public string Error { get; set; }
+    }
+
+    /// <summary>
+    /// **SY-03 存档**：10 个槽位（`save_01.json`～`save_10.json` ＋ `save_01.png`～`save_10.png`）
+    /// 的状态读写、校验与成对覆盖（18 篇第五版）。
+    /// 不依赖界面：截图字节由调用方提供。
+    /// </summary>
+    public static class SaveSystem
+    {
+        public const int FormatVersion = 1;
+        public const int SlotCount = 10;
+        public const int ShotWidth = 480;
+        public const int ShotHeight = 270;
+        public const int ThumbWidth = 256;
+        public const int ThumbHeight = 144;
+        const string SavedAtFormat = "yyyy-MM-dd'T'HH:mm:ss";
+
+        /// <summary>测试／截图时把存档目录改到别处；正式运行留空＝`Application.persistentDataPath`。</summary>
+        public static string SaveRootOverride;
+
+        /// <summary>自测用来模拟写入失败（失败时旧 JSON 与旧 PNG 必须原样保留）。</summary>
+        public static bool SimulateWriteFailure;
+
+        public static string SaveDir
+            => string.IsNullOrEmpty(SaveRootOverride) ? Application.persistentDataPath : SaveRootOverride;
+
+        public static string JsonPath(int slot)
+            => Path.Combine(SaveDir, "save_" + slot.ToString("00", CultureInfo.InvariantCulture) + ".json");
+
+        public static string PngPath(int slot)
+            => Path.Combine(SaveDir, "save_" + slot.ToString("00", CultureInfo.InvariantCulture) + ".png");
+
+        static readonly string[] RequiredStateFields =
+        {
+            "Day", "Cash", "Opened", "GameOver", "Owed", "OweCount", "Seq", "Budget",
+            "CustomersToday", "CustomersDone", "CustomerPresent", "CurrentEvent", "CurrentNpc",
+            "TodayIndex", "Today", "Flags", "EventPlays", "Items", "ReadRecipes",
+            "CraftLevels", "CraftExps", "Machines", "ContainerWindows",
+        };
+
+        // ------------------------------------------------------------------ 读取／分类
+
+        public static SaveSlotInfo Inspect(int slot)
+        {
+            var info = new SaveSlotInfo { Slot = slot, Status = SaveSlotStatus.Empty };
+            if (slot < 1 || slot > SlotCount) { info.Status = SaveSlotStatus.Corrupt; info.Error = "槽位号越界"; return info; }
+            var jsonPath = JsonPath(slot);
+            info.HasShotFile = File.Exists(PngPath(slot));
+            if (!File.Exists(jsonPath)) return info;
+
+            string text;
+            try { text = File.ReadAllText(jsonPath, Encoding.UTF8); }
+            catch (Exception e) { info.Status = SaveSlotStatus.Corrupt; info.Error = "读取失败：" + e.Message; return info; }
+
+            JObject root;
+            try
+            {
+                // 默认 DateParseHandling 会把 ISO 时间串自动变成 Date token；这里要保留原始字符串。
+                using (var sr = new StringReader(text))
+                using (var jr = new JsonTextReader(sr) { DateParseHandling = DateParseHandling.None })
+                    root = JObject.Load(jr);
+            }
+            catch (Exception e) { info.Status = SaveSlotStatus.Corrupt; info.Error = "无法解析 JSON：" + e.Message; return info; }
+
+            var fv = root["format_version"];
+            if (fv == null || fv.Type != JTokenType.Integer)
+            {
+                info.Status = SaveSlotStatus.Corrupt; info.Error = "缺少 format_version"; return info;
+            }
+            var ver = fv.Value<int>();
+            if (ver != FormatVersion)
+            {
+                info.Status = SaveSlotStatus.Incompatible; info.Error = "format_version=" + ver; return info;
+            }
+
+            var savedTok = root["saved_at"];
+            if (savedTok == null || savedTok.Type != JTokenType.String)
+            {
+                info.Status = SaveSlotStatus.Corrupt; info.Error = "缺少 saved_at"; return info;
+            }
+            var savedRaw = savedTok.Value<string>();
+            if (!TryParseSavedAt(savedRaw, out var savedTime))
+            {
+                info.Status = SaveSlotStatus.Corrupt; info.Error = "saved_at 不是合法时间"; return info;
+            }
+            info.SavedAt = savedRaw;
+            info.SavedAtTime = savedTime;
+            info.SavedAtText = savedTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+
+            var stateTok = root["state"] as JObject;
+            if (stateTok == null) { info.Status = SaveSlotStatus.Corrupt; info.Error = "缺少 state"; return info; }
+            foreach (var key in RequiredStateFields)
+                if (stateTok[key] == null) { info.Status = SaveSlotStatus.Corrupt; info.Error = "state 缺少字段 " + key; return info; }
+
+            SaveStateDto dto;
+            try { dto = stateTok.ToObject<SaveStateDto>(); }
+            catch (Exception e) { info.Status = SaveSlotStatus.Corrupt; info.Error = "state 解析失败：" + e.Message; return info; }
+            if (dto == null) { info.Status = SaveSlotStatus.Corrupt; info.Error = "state 为空"; return info; }
+
+            var err = ValidateState(dto);
+            if (err != null) { info.Status = SaveSlotStatus.Corrupt; info.Error = err; return info; }
+
+            info.State = dto;
+            info.Day = dto.Day;
+            info.Cash = dto.Cash;
+            info.Status = SaveSlotStatus.Readable;
+            return info;
+        }
+
+        public static SaveSlotInfo[] InspectAll()
+        {
+            var list = new SaveSlotInfo[SlotCount + 1];
+            for (var i = 1; i <= SlotCount; i++) list[i] = Inspect(i);
+            return list;
+        }
+
+        public static bool HasAnyJsonFile()
+        {
+            for (var i = 1; i <= SlotCount; i++) if (File.Exists(JsonPath(i))) return true;
+            return false;
+        }
+
+        /// <summary>可读槽位里 `saved_at` 最晚的一个；同一时间取槽位号较小的（18 篇《继续游戏规则》）。</summary>
+        public static int LatestReadableSlot()
+        {
+            var best = 0;
+            var bestTicks = long.MinValue;
+            for (var i = 1; i <= SlotCount; i++)
+            {
+                var info = Inspect(i);
+                if (info.Status != SaveSlotStatus.Readable) continue;
+                var ticks = info.SavedAtTime.Ticks;
+                if (best == 0 || ticks > bestTicks || (ticks == bestTicks && i < best))
+                {
+                    best = i; bestTicks = ticks;
+                }
+            }
+            return best;
+        }
+
+        static bool TryParseSavedAt(string raw, out DateTime dt)
+        {
+            dt = default;
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+            var formats = new[] { SavedAtFormat, "yyyy-MM-dd'T'HH:mm:sszzz", "yyyy-MM-dd HH:mm:ss" };
+            if (!DateTime.TryParseExact(raw, formats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out dt))
+                return false;
+            // 精确到秒：不允许小数秒（ISO 8601 到秒）
+            return raw.Length == 19 || raw.Length == 25 || raw.Length == 19;
+        }
+
+        static string ValidateState(SaveStateDto d)
+        {
+            if (d.Day < 1) return "Day 非法";
+            if (d.Seq < 0) return "Seq 非法";
+            if (d.Items == null || d.Today == null || d.Flags == null || d.EventPlays == null
+                || d.ReadRecipes == null || d.CraftLevels == null || d.CraftExps == null
+                || d.Machines == null || d.ContainerWindows == null)
+                return "state 数组为空";
+
+            var ids = new HashSet<int>();
+            foreach (var it in d.Items)
+            {
+                if (it == null) return "物品项为空";
+                if (it.Id <= 0 || !ids.Add(it.Id)) return "物品实例编号重复或非法";
+                var def = Tables.Item(it.ItemId);
+                if (def == null) return "物品 id 不在配置表：" + it.ItemId;
+                if (!TryZone(it.Zone, out _)) return "物品区域非法：" + it.Zone;
+                if (!string.IsNullOrEmpty(it.Origin) && !TryZone(it.Origin, out _)) return "物品 Origin 非法：" + it.Origin;
+                if (it.Quality < 1 || it.Quality > 4) return "物品品质档非法：" + it.Quality;
+            }
+            foreach (var it in d.Items)
+            {
+                if (it.Parent != 0 && !ids.Contains(it.Parent)) return "容器归属引用失效：" + it.Parent;
+                if (it.MachineId != 0 && !ids.Contains(it.MachineId)) return "机械引用失效：" + it.MachineId;
+            }
+            foreach (var id in d.Today) if (!Tables.Events.ContainsKey(id)) return "事件 id 不在配置表：" + id;
+            if (d.CurrentEvent != 0 && !Tables.Events.ContainsKey(d.CurrentEvent)) return "当前事件 id 不在配置表：" + d.CurrentEvent;
+            if (d.CurrentNpc != 0 && !Tables.Npcs.ContainsKey(d.CurrentNpc)) return "当前 NPC id 不在配置表：" + d.CurrentNpc;
+            foreach (var kv in d.EventPlays) if (!Tables.Events.ContainsKey(kv.Key)) return "事件播放计数引用失效：" + kv.Key;
+            foreach (var id in d.ReadRecipes) if (Tables.Cook(id) == null) return "配方 id 不在配置表：" + id;
+            foreach (var kv in d.CraftLevels) if (FindCraft(kv.Key) == null) return "玩法 id 不在配置表：" + kv.Key;
+            foreach (var kv in d.CraftExps) if (FindCraft(kv.Key) == null) return "玩法 id 不在配置表：" + kv.Key;
+            foreach (var kv in d.Machines)
+            {
+                if (!ids.Contains(kv.Key)) return "机械实例引用失效：" + kv.Key;
+                var m = kv.Value;
+                if (m == null) return "机械状态为空";
+                if (m.SelectedRecipeId.HasValue && Tables.Cook(m.SelectedRecipeId.Value) == null)
+                    return "选中配方 id 不在配置表：" + m.SelectedRecipeId.Value;
+                if (m.Job != null && Tables.Cook(m.Job.RecipeId) == null)
+                    return "在制配方 id 不在配置表：" + m.Job.RecipeId;
+                if (m.LiquidMl != null)
+                    foreach (var l in m.LiquidMl) if (Tables.Item(l.Key) == null) return "锅底液体 id 不在配置表：" + l.Key;
+                if (m.LiquidQuality != null)
+                    foreach (var l in m.LiquidQuality) if (Tables.Item(l.Key) == null) return "锅底液体品质引用失效：" + l.Key;
+            }
+            foreach (var w in d.ContainerWindows)
+                if (w == null || !ids.Contains(w.ItemId)) return "容器窗口位置引用失效：" + (w != null ? w.ItemId : 0);
+            return null;
+        }
+
+        static Craft FindCraft(int id)
+        {
+            foreach (var c in Tables.Crafts) if (c.Id == id) return c;
+            return null;
+        }
+
+        static bool TryZone(string s, out Zone z)
+        {
+            z = default;
+            if (string.IsNullOrEmpty(s) || char.IsDigit(s[0]) || s[0] == '-') return false;
+            return Enum.TryParse(s, false, out z) && Enum.IsDefined(typeof(Zone), z);
+        }
+
+        // ------------------------------------------------------------------ 写入
+
+        public static SaveStateDto BuildDto(DemoState st, IEnumerable<SaveWindowPosition> windows)
+        {
+            var d = new SaveStateDto
+            {
+                Day = st.Day,
+                Cash = st.Cash,
+                Opened = st.Opened,
+                GameOver = st.GameOver,
+                Owed = st.Owed,
+                OweCount = st.OweCount,
+                Seq = st.Seq,
+                Budget = st.Budget,
+                CustomersToday = st.CustomersToday,
+                CustomersDone = st.CustomersDone,
+                CustomerPresent = st.CustomerPresent,
+                CurrentEvent = st.CurrentEvent != null ? st.CurrentEvent.Id : 0,
+                CurrentNpc = st.CurrentNpc != null ? st.CurrentNpc.Id : 0,
+                TodayIndex = st.TodayIndex,
+                Today = new List<int>(),
+                Flags = new List<string>(),
+                EventPlays = new Dictionary<int, int>(),
+                Items = new List<SaveItemDto>(),
+                ReadRecipes = new List<int>(),
+                CraftLevels = new Dictionary<int, int>(),
+                CraftExps = new Dictionary<int, int>(),
+                Machines = new Dictionary<int, SaveMachineDto>(),
+                ContainerWindows = new List<SaveWindowPosition>(),
+            };
+            foreach (var e in st.Today) d.Today.Add(e.Id);
+            foreach (var f in st.Flags) d.Flags.Add(f);
+            foreach (var kv in st.EventPlays) d.EventPlays[kv.Key] = kv.Value;
+            foreach (var it in st.Items)
+            {
+                if (it == null || it.Def == null) continue;
+                var attrs = new Dictionary<string, int>();
+                if (it.Attrs != null) foreach (var kv in it.Attrs) attrs[kv.Key] = kv.Value;
+                d.Items.Add(new SaveItemDto
+                {
+                    Id = it.Id,
+                    ItemId = it.Def.Id,
+                    Zone = it.Zone.ToString(),
+                    Col = it.Col,
+                    Row = it.Row,
+                    Rotated = it.Rotated,
+                    Origin = it.Origin.HasValue ? it.Origin.Value.ToString() : null,
+                    Tag = it.Tag ?? "",
+                    Parent = it.Parent,
+                    Charge = it.Charge,
+                    Equipped = it.Equipped,
+                    Attrs = attrs,
+                    Enchanted = it.Enchanted,
+                    GiftPending = it.GiftPending,
+                    Quality = it.Quality,
+                    MachineId = it.MachineId,
+                    MachineArea = it.MachineArea ?? "",
+                });
+            }
+            foreach (var id in st.ReadRecipes) d.ReadRecipes.Add(id);
+            foreach (var kv in st.CraftLevels) d.CraftLevels[kv.Key] = kv.Value;
+            foreach (var kv in st.CraftExps) d.CraftExps[kv.Key] = kv.Value;
+            foreach (var kv in st.Machines)
+            {
+                var m = kv.Value;
+                if (m == null) continue;
+                var md = new SaveMachineDto
+                {
+                    MachineId = m.MachineId,
+                    SelectedRecipeId = m.SelectedRecipeId,
+                    Heat = m.Heat,
+                    LiquidMl = new Dictionary<int, int>(),
+                    LiquidQuality = new Dictionary<int, List<int>>(),
+                };
+                if (m.Job != null)
+                    md.Job = new SaveJobDto
+                    {
+                        RecipeId = m.Job.RecipeId,
+                        Progress = m.Job.Progress,
+                        WorkPerNight = m.Job.WorkPerNight,
+                        Sublimation = m.Job.Sublimation,
+                        Maintenance = m.Job.Maintenance,
+                        NightsWorked = m.Job.NightsWorked,
+                        OutputQuality = m.Job.OutputQuality,
+                    };
+                foreach (var l in m.LiquidMl) md.LiquidMl[l.Key] = l.Value;
+                foreach (var l in m.LiquidQuality) md.LiquidQuality[l.Key] = new List<int>(l.Value);
+                d.Machines[kv.Key] = md;
+            }
+            if (windows != null)
+                foreach (var w in windows)
+                    if (w != null) d.ContainerWindows.Add(new SaveWindowPosition { ItemId = w.ItemId, X = w.X, Y = w.Y });
+            return d;
+        }
+
+        public static string BuildJson(DemoState st, DateTime now, IEnumerable<SaveWindowPosition> windows)
+        {
+            var root = new JObject
+            {
+                ["format_version"] = FormatVersion,
+                ["saved_at"] = now.ToString(SavedAtFormat, CultureInfo.InvariantCulture),
+                ["state"] = JObject.FromObject(BuildDto(st, windows)),
+            };
+            return root.ToString(Formatting.Indented);
+        }
+
+        /// <summary>
+        /// 成对写入 JSON 与 PNG（18 篇《写入》）：先写两个 `.tmp`，都成功后分别替换正式文件；
+        /// 任一失败 → 该槽位保留替换前的 JSON 与 PNG（并且清理临时文件）。
+        /// </summary>
+        public static bool TryWrite(int slot, DemoState st, byte[] png, DateTime now,
+                                    IEnumerable<SaveWindowPosition> windows, out string error)
+        {
+            error = "";
+            if (slot < 1 || slot > SlotCount) { error = "槽位号越界"; return false; }
+            if (png == null || png.Length == 0) { error = "截图失败"; return false; }
+            if (SimulateWriteFailure) { error = "模拟写入失败"; return false; }
+            string json;
+            try { json = BuildJson(st, now, windows); }
+            catch (Exception e) { error = "生成存档数据失败：" + e.Message; return false; }
+
+            string finalJson = JsonPath(slot), finalPng = PngPath(slot);
+            string tmpJson = finalJson + ".tmp", tmpPng = finalPng + ".tmp";
+            byte[] oldJson = null, oldPng = null;
+            bool hadJson = File.Exists(finalJson), hadPng = File.Exists(finalPng);
+            try
+            {
+                Directory.CreateDirectory(SaveDir);
+                if (hadJson) oldJson = File.ReadAllBytes(finalJson);
+                if (hadPng) oldPng = File.ReadAllBytes(finalPng);
+
+                File.WriteAllBytes(tmpPng, png);
+                File.WriteAllText(tmpJson, json, new UTF8Encoding(false));
+
+                ReplaceFile(tmpPng, finalPng);
+                try
+                {
+                    ReplaceFile(tmpJson, finalJson);
+                }
+                catch
+                {
+                    // 第二份替换失败：把第一份恢复回旧内容
+                    RestoreFile(finalPng, hadPng, oldPng);
+                    throw;
+                }
+                TryDelete(tmpPng);
+                TryDelete(tmpJson);
+                return true;
+            }
+            catch (Exception e)
+            {
+                error = e.Message;
+                RestoreFile(finalPng, hadPng, oldPng);
+                RestoreFile(finalJson, hadJson, oldJson);
+                TryDelete(tmpPng);
+                TryDelete(tmpJson);
+                return false;
+            }
+        }
+
+        static void ReplaceFile(string tmp, string final)
+        {
+            if (File.Exists(final)) File.Replace(tmp, final, null);
+            else File.Move(tmp, final);
+        }
+
+        static void RestoreFile(string path, bool had, byte[] bytes)
+        {
+            try
+            {
+                if (had && bytes != null) File.WriteAllBytes(path, bytes);
+                else if (!had && File.Exists(path)) File.Delete(path);
+            }
+            catch { /* 尽力回滚 */ }
+        }
+
+        static void TryDelete(string path)
+        {
+            try { if (File.Exists(path)) File.Delete(path); } catch { }
+        }
+
+        // ------------------------------------------------------------------ 载入
+
+        /// <summary>
+        /// 校验并恢复所选槽位到 `target`（不写任何槽位、不改截图）。失败时 `target` 保持不变。
+        /// </summary>
+        public static bool TryRestore(int slot, DemoState target, out SaveSlotInfo info, out string error)
+        {
+            info = Inspect(slot);
+            error = "";
+            if (info.Status == SaveSlotStatus.Empty) { error = "empty"; return false; }
+            if (info.Status == SaveSlotStatus.Corrupt) { error = "corrupt"; return false; }
+            if (info.Status == SaveSlotStatus.Incompatible) { error = "incompatible"; return false; }
+            try
+            {
+                ApplyState(target, info.State);
+                return true;
+            }
+            catch (Exception e)
+            {
+                error = "恢复失败：" + e.Message;
+                return false;
+            }
+        }
+
+        public static void ApplyState(DemoState st, SaveStateDto d)
+        {
+            st.Cash = d.Cash;
+            st.Budget = d.Budget;
+            st.Day = d.Day;
+            st.CustomersToday = d.CustomersToday;
+            st.CustomersDone = d.CustomersDone;
+            st.Opened = d.Opened;
+            st.GameOver = d.GameOver;
+            st.Owed = d.Owed;
+            st.OweCount = d.OweCount;
+            st.CustomerPresent = d.CustomerPresent;
+            st.Seq = d.Seq;
+
+            st.Items.Clear();
+            foreach (var it in d.Items)
+            {
+                var def = Tables.Item(it.ItemId);
+                var shape = ItemShape.Of(def);
+                if (it.Rotated) shape = shape.Rotated();
+                var inst = new ItemInstance
+                {
+                    Id = it.Id,
+                    Def = def,
+                    Zone = (Zone)Enum.Parse(typeof(Zone), it.Zone, false),
+                    Col = it.Col,
+                    Row = it.Row,
+                    W = shape.W,
+                    H = shape.H,
+                    Shape = shape,
+                    Rotated = it.Rotated,
+                    Origin = string.IsNullOrEmpty(it.Origin) ? (Zone?)null : (Zone)Enum.Parse(typeof(Zone), it.Origin, false),
+                    Tag = it.Tag ?? "",
+                    Parent = it.Parent,
+                    Charge = it.Charge,
+                    Equipped = it.Equipped,
+                    Enchanted = it.Enchanted,
+                    GiftPending = it.GiftPending,
+                    Quality = it.Quality > 0 ? it.Quality : 1,
+                    MachineId = it.MachineId,
+                    MachineArea = it.MachineArea ?? "",
+                };
+                if (it.Attrs != null) foreach (var kv in it.Attrs) inst.Attrs[kv.Key] = kv.Value;
+                st.Items.Add(inst);
+            }
+
+            st.CurrentEvent = d.CurrentEvent != 0 && Tables.Events.TryGetValue(d.CurrentEvent, out var ev) ? ev : null;
+            st.CurrentNpc = d.CurrentNpc != 0 && Tables.Npcs.TryGetValue(d.CurrentNpc, out var npc) ? npc : null;
+            st.Today = new List<Game.Data.Event>();
+            foreach (var id in d.Today) st.Today.Add(Tables.Events[id]);
+            st.TodayIndex = d.TodayIndex;
+
+            st.Flags.Clear();
+            foreach (var f in d.Flags) st.Flags.Add(f);
+            st.EventPlays.Clear();
+            foreach (var kv in d.EventPlays) st.EventPlays[kv.Key] = kv.Value;
+
+            st.ReadRecipes.Clear();
+            foreach (var id in d.ReadRecipes) st.ReadRecipes.Add(id);
+            st.CraftLevels.Clear();
+            foreach (var kv in d.CraftLevels) st.CraftLevels[kv.Key] = kv.Value;
+            st.CraftExps.Clear();
+            foreach (var kv in d.CraftExps) st.CraftExps[kv.Key] = kv.Value;
+
+            st.Machines.Clear();
+            foreach (var kv in d.Machines)
+            {
+                var md = kv.Value;
+                var ms = new MachineState
+                {
+                    MachineId = md.MachineId,
+                    SelectedRecipeId = md.SelectedRecipeId,
+                    Heat = md.Heat,
+                };
+                if (md.Job != null)
+                    ms.Job = new MachineJob
+                    {
+                        RecipeId = md.Job.RecipeId,
+                        Progress = md.Job.Progress,
+                        WorkPerNight = md.Job.WorkPerNight,
+                        Sublimation = md.Job.Sublimation,
+                        Maintenance = md.Job.Maintenance,
+                        NightsWorked = md.Job.NightsWorked,
+                        OutputQuality = md.Job.OutputQuality,
+                    };
+                if (md.LiquidMl != null) foreach (var l in md.LiquidMl) ms.LiquidMl[l.Key] = l.Value;
+                if (md.LiquidQuality != null) foreach (var l in md.LiquidQuality) ms.LiquidQuality[l.Key] = new List<int>(l.Value);
+                st.Machines[kv.Key] = ms;
+            }
+
+            st.CraftLog.Clear();
+            st.LastCraftNightLog = "";
+            st.ApplyWantFieldsFromEvent();
+        }
+
+        public static void DeleteAllForTest()
+        {
+            for (var i = 1; i <= SlotCount; i++)
+            {
+                TryDelete(JsonPath(i));
+                TryDelete(PngPath(i));
+                TryDelete(JsonPath(i) + ".tmp");
+                TryDelete(PngPath(i) + ".tmp");
+            }
+        }
+
+        public static string NewTestRoot()
+        {
+            var name = "selftest-" + Guid.NewGuid().ToString("N");
+            var candidates = new[]
+            {
+                Path.Combine(Application.persistentDataPath, name),
+                Path.Combine(Application.dataPath, "..", name),
+                Path.Combine(Directory.GetCurrentDirectory(), name),
+            };
+            Exception last = null;
+            foreach (var dir in candidates)
+            {
+                try { Directory.CreateDirectory(dir); return dir; }
+                catch (Exception e) { last = e; }
+            }
+            throw new Exception("无法创建自测存档目录：" + (last != null ? last.Message : "未知"));
+        }
+    }
+}

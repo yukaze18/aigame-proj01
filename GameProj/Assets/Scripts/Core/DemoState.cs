@@ -138,6 +138,7 @@ namespace Game.Core
         {
             Tables.LoadAll();
             var s = new DemoState();
+            s.Cash = Tables.GInt("init_money", 1000);   // 04 / 18 篇：开局现金读表
 
             // 谁上场、他要什么、他带多少钱 **都在事件上**（03 篇）——**开业那一刻抽、上场那一刻才定**
             // 见 BeginDay() / TakeNext()；这里只铺玩家的初始货
@@ -452,6 +453,63 @@ namespace Game.Core
             CustomerPresent = false;
             CustomersDone = 0;
             CustomersToday = 0;
+        }
+
+        /// <summary>
+        /// **新游戏的初始状态**（18 篇《新游戏规则》）：清空上一局状态，重建第 1 天初始状态。
+        /// 界面引用的是同一个 DemoState 对象，所以这里原地覆盖字段。
+        /// </summary>
+        public void ResetToNewGame()
+        {
+            var f = CreateDemo();
+            Cash = f.Cash;
+            Budget = f.Budget;
+            Day = f.Day;
+            CustomersToday = f.CustomersToday;
+            CustomersDone = f.CustomersDone;
+            Opened = f.Opened;
+            GameOver = f.GameOver;
+            Owed = f.Owed;
+            OweCount = f.OweCount;
+            CustomerPresent = f.CustomerPresent;
+            Seq = f.Seq;
+            Items = new List<ItemInstance>(f.Items);
+            CurrentNpc = f.CurrentNpc;
+            Today = new List<Event>(f.Today);
+            TodayIndex = f.TodayIndex;
+            CurrentEvent = f.CurrentEvent;
+            Flags.Clear();
+            foreach (var x in f.Flags) Flags.Add(x);
+            EventPlays.Clear();
+            foreach (var kv in f.EventPlays) EventPlays[kv.Key] = kv.Value;
+            Machines.Clear();
+            foreach (var kv in f.Machines) Machines[kv.Key] = kv.Value;
+            ReadRecipes.Clear();
+            foreach (var id in f.ReadRecipes) ReadRecipes.Add(id);
+            CraftLevels.Clear();
+            foreach (var kv in f.CraftLevels) CraftLevels[kv.Key] = kv.Value;
+            CraftExps.Clear();
+            foreach (var kv in f.CraftExps) CraftExps[kv.Key] = kv.Value;
+            CraftLog.Clear();
+            LastCraftNightLog = "";
+            WantKind = f.WantKind;
+            RejectKind = f.RejectKind;
+            WantTags = new List<string>(f.WantTags);
+            WantItemIds = new List<int>(f.WantItemIds);
+            RejectTags = new List<string>(f.RejectTags);
+            RejectItemIds = new List<int>(f.RejectItemIds);
+        }
+
+        /// <summary>按当前事件重建这一场到访的期望／拒收字段（这些字段是事件的派生值，不进存档）。</summary>
+        public void ApplyWantFieldsFromEvent()
+        {
+            var e = CurrentEvent;
+            WantTags = e != null && e.WantTags != null ? new List<string>(e.WantTags) : new List<string>();
+            WantItemIds = e != null && e.WantItemIds != null ? new List<int>(e.WantItemIds) : new List<int>();
+            WantKind = e != null ? (e.WantKind ?? "") : "";
+            RejectTags = e != null && e.RejectTags != null ? new List<string>(e.RejectTags) : new List<string>();
+            RejectItemIds = e != null && e.RejectItemIds != null ? new List<int>(e.RejectItemIds) : new List<int>();
+            RejectKind = e != null ? (e.RejectKind ?? "") : "";
         }
     }
 }

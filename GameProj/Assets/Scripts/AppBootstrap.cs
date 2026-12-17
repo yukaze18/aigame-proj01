@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -46,18 +47,31 @@ public partial class AppBootstrap : MonoBehaviour
 
     IEnumerator Start()
     {
+        var args = System.Environment.GetCommandLineArgs();
+        var isSelfTest = System.Array.IndexOf(args, "-selftest") >= 0;
+        var saveRootIdx = System.Array.IndexOf(args, "-saveRoot");
+        if (saveRootIdx >= 0 && saveRootIdx + 1 < args.Length)
+            SaveSystem.SaveRootOverride = args[saveRootIdx + 1];
+        if (isSelfTest)
+        {
+            SaveSystem.SaveRootOverride = SaveSystem.NewTestRoot();
+            SaveSystem.SimulateWriteFailure = false;
+        }
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var screen = BootstrapRuntime(out var state);
         var input = RuntimeCanvas.GetComponent<CounterInput>();
         watch.Stop();
         Debug.Log($"[AppBootstrap] 就绪：{watch.ElapsedMilliseconds} ms（表 → 状态 → 界面）");
 
-        var args = System.Environment.GetCommandLineArgs();
-
         // 自测：命令行传 -selftest → 把这条买卖链跑一遍并打印 PASS/FAIL（无窗口也能跑）
-        if (System.Array.IndexOf(args, "-selftest") >= 0)
+        if (isSelfTest)
         {
             var fails = SelfTest(screen, state);
+            var testRoot = SaveSystem.SaveRootOverride;
+            SaveSystem.SaveRootOverride = null;
+            SaveSystem.SimulateWriteFailure = false;
+            try { if (!string.IsNullOrEmpty(testRoot) && Directory.Exists(testRoot)) Directory.Delete(testRoot, true); }
+            catch { }
             yield return null;
 #if !UNITY_EDITOR
             Application.Quit(fails > 0 ? 1 : 0);
@@ -336,6 +350,50 @@ public partial class AppBootstrap : MonoBehaviour
             yield return null;
         }
 
+        // 18 篇存档系统截图阶段（配合 -saveRoot 隔离演示存档）
+        if (System.Array.IndexOf(args, "-stageSaveDemo") >= 0 || System.Array.IndexOf(args, "-stageSlots") >= 0
+            || System.Array.IndexOf(args, "-stageMenu") >= 0 || System.Array.IndexOf(args, "-stageSlotsSave") >= 0
+            || System.Array.IndexOf(args, "-stageConfirm") >= 0 || System.Array.IndexOf(args, "-stageSettle") >= 0
+            || System.Array.IndexOf(args, "-stageTitleEmpty") >= 0)
+        {
+            input.enabled = false;
+            if (System.Array.IndexOf(args, "-stageTitleEmpty") >= 0)
+            {
+                screen.ReturnToTitle();
+                screen.ClearSaveSlotsForTest();
+            }
+            else
+            {
+                screen.SeedSaveDemoForStage();
+                screen.ReturnToTitle();
+                if (System.Array.IndexOf(args, "-stageSlots") >= 0)
+                    screen.PressButton("title-load");
+                else if (System.Array.IndexOf(args, "-stageMenu") >= 0)
+                {
+                    screen.PressButton("title-continue");
+                    screen.PressButton("hud-menu");
+                }
+                else if (System.Array.IndexOf(args, "-stageSlotsSave") >= 0)
+                {
+                    screen.PressButton("title-continue");
+                    screen.PressButton("hud-menu");
+                    screen.PressButton("menu-save");
+                }
+                else if (System.Array.IndexOf(args, "-stageConfirm") >= 0)
+                {
+                    screen.PressButton("title-new");
+                    screen.PressButton("slot-row-1");
+                }
+                else if (System.Array.IndexOf(args, "-stageSettle") >= 0)
+                {
+                    screen.PressButton("title-continue");
+                    screen.EndRunForTest();
+                    screen.PressButton("settle-load");
+                }
+            }
+            yield return null;
+        }
+
         var idx = System.Array.IndexOf(args, "-screenshot");
         if (idx >= 0 && idx + 1 < args.Length)
         {
@@ -367,6 +425,7 @@ public partial class AppBootstrap : MonoBehaviour
     {
         int pass = 0, fail = 0;
         scr.ToggleDebounce = 0f;        // 自测里连续调用要都能生效（真实游戏里靠它把双击吃成一次）
+        scr.EnterGameForTest();         // 18 篇后启动停在标题画面：旧断言仍在柜台主界面上跑
         void Check(bool ok, string what)
         {
             if (ok) { pass++; Debug.Log("[自测] PASS " + what); }
@@ -1298,6 +1357,9 @@ public partial class AppBootstrap : MonoBehaviour
         var removed = mapState.ClearTrash();
         Check(removed >= 2 && !mapState.Items.Contains(trashBag) && !mapState.Items.Contains(inner),
               "垃圾桶过夜：容器与其内部物品一并永久移除，不留孤儿");
+
+        // ★ 18 篇存档系统（SY-03，第五版）
+        SelfTestSave(scr, st, Check);
 
         Debug.Log($"[自测] 结果：PASS {pass} · FAIL {fail}");
         return fail;

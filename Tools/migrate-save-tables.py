@@ -1,0 +1,139 @@
+# -*- coding: utf-8 -*-
+"""18 存档系统（第五版）的配置表迁移：向 ui_text / ui_layout 追加本篇用到的行。
+
+规则源：策划/功能文档/18-存档系统.md《配置表定义》。
+可重复运行：已存在的 key 跳过。
+用法：python Tools/migrate-save-tables.py && python Tools/export-tables.py
+"""
+import os
+import sys
+from openpyxl import load_workbook
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TABLE_DIR = os.path.join(ROOT, "GameProj", "DataTables")
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
+TEXT_ROWS = [
+    ("title_name", "作品名", "作品名（待定）", "18 篇：标题画面"),
+    ("title_continue", "继续游戏", "继续游戏", "18 篇：标题画面"),
+    ("title_new", "新游戏", "新游戏", "18 篇：标题画面"),
+    ("title_load", "载入游戏", "载入游戏", "18 篇：标题画面"),
+    ("title_quit", "退出游戏", "退出游戏", "18 篇：标题画面"),
+    ("hud_menu", "菜单", "菜单", "18 篇：柜台右上角【菜单】按钮"),
+    ("menu_title", "菜单标题", "菜单", "18 篇：系统菜单"),
+    ("menu_current_slot", "当前槽位", "当前槽位：{0}", "18 篇：系统菜单"),
+    ("menu_return", "返回游戏", "返回游戏", "18 篇：系统菜单"),
+    ("menu_save", "保存游戏", "保存游戏", "18 篇：系统菜单"),
+    ("menu_load", "载入游戏", "载入游戏", "18 篇：系统菜单"),
+    ("menu_back_title", "返回标题", "返回标题", "18 篇：系统菜单"),
+    ("menu_quit", "退出游戏", "退出游戏", "18 篇：系统菜单"),
+    ("slots_title_new", "槽位列表·新游戏", "选择新游戏的存档槽", "18 篇：槽位列表"),
+    ("slots_title_load", "槽位列表·载入", "选择要载入的存档", "18 篇：槽位列表"),
+    ("slots_title_save", "槽位列表·保存", "选择要保存的槽位", "18 篇：槽位列表"),
+    ("slot_label", "槽位号", "槽位 {0}", "18 篇：槽位列表每格第 1 行"),
+    ("slot_empty", "空槽", "空", "18 篇：槽位列表"),
+    ("slot_current", "当前标记", "当前", "18 篇：槽位列表"),
+    ("slot_summary", "槽位摘要", "第 {0} 天 · 现金 {1} μ · 保存于 {2}", "18 篇：可读槽位摘要（{0} 天数 {1} 现金 {2} 保存时间）"),
+    ("slot_corrupt", "存档损坏", "存档损坏", "18 篇：槽位列表"),
+    ("slot_incompatible", "版本不兼容", "版本不兼容", "18 篇：槽位列表"),
+    ("slot_no_shot", "无截图", "无截图", "18 篇：缩略图缺失占位"),
+    ("confirm_new_overwrite", "新游戏覆盖正文", "槽位 {0} 已有存档文件。开始新游戏会覆盖它，且无法恢复。", "18 篇：确认弹窗"),
+    ("confirm_new_yes", "新游戏覆盖确认", "开始新游戏", "18 篇：确认弹窗"),
+    ("confirm_save_overwrite", "保存覆盖正文", "覆盖槽位 {0} 的存档？", "18 篇：确认弹窗"),
+    ("confirm_save_yes", "保存覆盖确认", "覆盖", "18 篇：确认弹窗"),
+    ("confirm_load", "载入确认正文", "载入槽位 {0}？当前未保存的进度会丢失。", "18 篇：确认弹窗"),
+    ("confirm_load_yes", "载入确认", "载入", "18 篇：确认弹窗"),
+    ("confirm_back_title", "返回标题正文", "返回标题？当前未保存的进度将丢失。", "18 篇：确认弹窗"),
+    ("confirm_back_title_yes", "返回标题确认", "返回标题", "18 篇：确认弹窗"),
+    ("confirm_quit", "退出确认正文", "退出游戏？当前未保存的进度将丢失。", "18 篇：确认弹窗"),
+    ("confirm_quit_yes", "退出确认", "退出游戏", "18 篇：确认弹窗"),
+    ("confirm_cancel", "取消", "取消", "18 篇：五种确认弹窗"),
+    ("save_ok", "保存成功", "已保存到槽位 {0}", "18 篇：保存成功飘字"),
+    ("save_fail", "保存失败", "保存失败", "18 篇：手动保存／新游戏初始写入失败"),
+    ("autosave_fail", "自动保存失败", "自动保存失败", "18 篇：自动保存失败飘字"),
+    ("load_corrupt", "载入失败·损坏", "存档损坏，无法载入", "18 篇：载入失败"),
+    ("load_incompatible", "载入失败·版本", "存档版本不兼容，无法载入", "18 篇：载入失败"),
+    ("settle_load", "本局结束·读档", "读档", "18 篇：本局结束画面"),
+    ("settle_quit", "本局结束·退出", "退出", "18 篇：本局结束画面"),
+]
+
+# key, cn, x, y, w, h, cols, rows, cell, gap, desc, scene
+LAYOUT_ROWS = [
+    ("title_panel", "标题画面底板", 620, 140, 680, 800, 0, 0, 0, 0, "18 篇：标题画面整屏底板里的面板", "shop"),
+    ("title_name", "作品名", 620, 212, 680, 72, 0, 0, 0, 0, "18 篇：标题画面作品名", "shop"),
+    ("title_btn_continue", "继续游戏按钮", 750, 390, 420, 64, 0, 0, 0, 0, "18 篇：标题画面四个按钮之一", "shop"),
+    ("title_btn_new", "新游戏按钮", 750, 475, 420, 64, 0, 0, 0, 0, "18 篇：标题画面四个按钮之一", "shop"),
+    ("title_btn_load", "载入游戏按钮", 750, 560, 420, 64, 0, 0, 0, 0, "18 篇：标题画面四个按钮之一", "shop"),
+    ("title_btn_quit", "退出游戏按钮", 750, 645, 420, 64, 0, 0, 0, 0, "18 篇：标题画面四个按钮之一", "shop"),
+    ("title_toast", "标题提示条", 660, 1000, 600, 48, 0, 0, 0, 0, "18 篇：标题画面的提示条", "shop"),
+    ("hud_menu_btn", "【菜单】按钮", 1798, 24, 100, 46, 0, 0, 0, 0, "18 篇：柜台右上角【菜单】", "shop"),
+    ("sys_menu_panel", "系统菜单面板", 680, 200, 560, 660, 0, 0, 0, 0, "18 篇：系统菜单面板", "shop"),
+    ("sys_menu_slot", "当前槽位行", 680, 278, 560, 32, 0, 0, 0, 0, "18 篇：系统菜单当前槽位行", "shop"),
+    ("sys_menu_btn_return", "返回游戏按钮", 760, 332, 400, 56, 0, 0, 0, 0, "18 篇：系统菜单五个按钮", "shop"),
+    ("sys_menu_btn_save", "保存游戏按钮", 760, 406, 400, 56, 0, 0, 0, 0, "18 篇：系统菜单五个按钮", "shop"),
+    ("sys_menu_btn_load", "载入游戏按钮", 760, 480, 400, 56, 0, 0, 0, 0, "18 篇：系统菜单五个按钮", "shop"),
+    ("sys_menu_btn_title", "返回标题按钮", 760, 554, 400, 56, 0, 0, 0, 0, "18 篇：系统菜单五个按钮", "shop"),
+    ("sys_menu_btn_quit", "退出游戏按钮", 760, 628, 400, 56, 0, 0, 0, 0, "18 篇：系统菜单五个按钮", "shop"),
+    ("slots_panel", "存档槽列表面板", 370, 58, 1180, 964, 0, 0, 0, 0, "18 篇：存档槽列表面板", "shop"),
+    ("slots_title", "存档槽列表标题", 370, 82, 1180, 40, 0, 0, 0, 0, "18 篇：存档槽列表标题", "shop"),
+    ("slots_row", "槽位格模板", 400, 146, 552, 152, 0, 0, 0, 0, "18 篇：两列 × 每列 5 个槽位格（模板：w/h）", "shop"),
+    ("slots_shot", "槽位截图缩略图", 408, 150, 256, 144, 0, 0, 0, 0, "18 篇：每格左侧缩略图（显示 480×270 截图）", "shop"),
+    ("confirm_panel", "确认弹窗面板", 660, 410, 600, 260, 0, 0, 0, 0, "18 篇：确认弹窗面板", "shop"),
+    ("confirm_btn_ok", "确认按钮", 760, 580, 180, 54, 0, 0, 0, 0, "18 篇：确认弹窗确认按钮", "shop"),
+    ("confirm_btn_cancel", "取消按钮", 980, 580, 180, 54, 0, 0, 0, 0, "18 篇：确认弹窗取消按钮", "shop"),
+    ("settle_btn_load", "本局结束·读档", 1128, 670, 190, 52, 0, 0, 0, 0, "18 篇：本局结束画面【读档】", "shop"),
+    ("settle_btn_quit", "本局结束·退出", 1338, 670, 190, 52, 0, 0, 0, 0, "18 篇：本局结束画面【退出】", "shop"),
+]
+
+
+def append_rows(filename, rows, header_keys):
+    path = os.path.join(TABLE_DIR, filename)
+    wb = load_workbook(path)
+    ws = wb.active
+    # 已存在的 key 从第 6 行起
+    existing = set()
+    for r in range(6, ws.max_row + 1):
+        v = ws.cell(r, 1).value
+        if v is not None:
+            existing.add(str(v))
+    # 表头列数
+    cols = len(header_keys)
+    added = 0
+    for row in rows:
+        key = row[0]
+        if key in existing:
+            continue
+        ws.append([row[i] if i < len(row) else None for i in range(cols)])
+        added += 1
+    if added:
+        wb.save(path)
+    print("%s: 追加 %d 行（共 %d 列）" % (filename, added, cols))
+
+
+def main():
+    append_rows("ui_text.xlsx", TEXT_ROWS, ["key", "cn", "text", "desc"])
+    append_rows("ui_layout.xlsx", LAYOUT_ROWS,
+                ["key", "cn", "x", "y", "w", "h", "cols", "rows", "cell", "gap", "desc", "scene"])
+    ensure_init_money()
+
+
+def ensure_init_money():
+    """04 篇声明、18 篇新游戏读取的 global.init_money（原型与自测取 1000）。"""
+    path = os.path.join(TABLE_DIR, "global.xlsx")
+    wb = load_workbook(path)
+    ws = wb.active
+    for r in range(6, ws.max_row + 1):
+        if str(ws.cell(r, 1).value or "") == "init_money":
+            print("global.xlsx: init_money 已存在")
+            return
+    ws.append(["init_money", "1000", "int", "18 篇《新游戏规则》／04 篇：开局现金"])
+    wb.save(path)
+    print("global.xlsx: 追加 init_money = 1000")
+
+
+if __name__ == "__main__":
+    main()

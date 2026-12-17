@@ -225,6 +225,7 @@ namespace Game.UI
 
             BuildMachineOverlay();      // 06/07 机械功能弹窗（五区＋右侧按钮；默认隐藏）
             BuildOverlays02();          // 飘字 / 详情卡 / 右键菜单（最后加 = 在最上层）
+            BuildSaveUi();              // 18 篇：标题画面 / 存档槽列表 / 系统菜单 / 确认弹窗（压在最上层）
         }
 
         /// <summary>
@@ -2040,6 +2041,7 @@ namespace Game.UI
             RefreshMachineWindow();
             RefreshBookWindow();
             RefreshRecipePickerWindow();
+            RefreshSaveUi();
         }
 
         /// <summary>
@@ -2550,6 +2552,7 @@ namespace Game.UI
             if (cleared > 0) ShowToast(Tables.T("toast_trash_cleared", "垃圾桶已清空"));
             Debug.Log($"[柜台] 睡袋：进入第 {_state.Day} 天；垃圾桶清掉 {cleared} 件（夜间两段还没接）");
             Refresh();
+            AutoSaveOnNewDay();       // 18 篇：每天结束进入下一天完成时自动保存当前槽（静默）
         }
 
         /// <summary>客人离场：**立绘与剪影隐藏** ＋ 名字回「柜台空闲」＋ 播离场台词（01 篇《客人离开规则》）。</summary>
@@ -2864,6 +2867,8 @@ namespace Game.UI
             if (_toastText == null || string.IsNullOrEmpty(msg)) return;
             _toastText.text = msg;
             _toastRt.gameObject.SetActive(true);
+            _toastRt.SetAsLastSibling();
+            PositionToastForScreen();
             _toastUntil = Time.unscaledTime + 2.4f;
         }
 

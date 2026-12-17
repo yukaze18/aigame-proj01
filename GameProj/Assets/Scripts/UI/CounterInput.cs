@@ -41,9 +41,16 @@ namespace Game.UI
         {
             if (_screen == null) return;
             var screen = (Vector2)Input.mousePosition;
+            _screen.TickOverlays();
 
             // ---- GM 面板（F2，本人 2026-12-11）：开着的时候只让 uGUI 处理（输入框／按钮），F2／Esc 关 ----
-            if (Input.GetKeyDown(KeyCode.F2)) { _screen.ToggleGm(); return; }
+            if (Input.GetKeyDown(KeyCode.F2))
+            {
+                if (!_screen.AtTitleNow && !_screen.GameOver && !_screen.SlotsOpenNow
+                    && !_screen.ConfirmOpenNow && !_screen.SysMenuOpen)
+                    _screen.ToggleGm();
+                return;
+            }
             if (_screen.GmOpen)
             {
                 if (Input.GetKeyDown(KeyCode.Escape)) _screen.HideGm();
@@ -51,7 +58,24 @@ namespace Game.UI
                 if (Mathf.Abs(gwheel) > 0.01f) _screen.GmScroll(gwheel);
                 return;
             }
+
+            // ---- 18 篇的模态浮层：Esc 关最上面一层，其余输入交给 uGUI 按钮 ----
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (_screen.ConfirmOpenNow) { _screen.CancelConfirm(); return; }
+                if (_screen.SlotsOpenNow) { _screen.CloseSlots(); return; }
+                if (_screen.SysMenuOpen) { _screen.CloseSystemMenu(); return; }
+            }
+            if (_screen.ConfirmOpenNow || _screen.SlotsOpenNow || _screen.SysMenuOpen) return;
+            if (_screen.AtTitleNow) return;
             if (_screen.GameOver) return;          // 本局结束：不再响应任何操作
+
+            // ---- 固定 F5 保存：拖动／对话／弹窗时由 PressF5 判掉 ----
+            var dragInput = _winDrag || _machineWinDrag || _trashDrag || _holding || _marquee;
+            if (Input.GetKeyDown(KeyCode.F5)) { if (!dragInput) _screen.PressF5(); return; }
+
+            // ---- Esc：逐层关闭窗口；都没有时打开系统菜单 ----
+            if (Input.GetKeyDown(KeyCode.Escape)) { _screen.EscapeInGame(); return; }
 
             // 液体用量弹窗为模态：先交给弹窗按钮；点外面只关闭弹窗，不触发下层操作。
             if (_screen.LiquidDialogOpen)
@@ -215,9 +239,6 @@ namespace Game.UI
             // ---- 滚轮：面板清单滚动 ----
             var wheel = Input.mouseScrollDelta.y;
             if (Mathf.Abs(wheel) > 0.01f && _screen.PointerOverList(screen)) _screen.ScrollList(wheel);
-
-            // ---- Esc：关掉最上面那层（容器窗口）----
-            if (Input.GetKeyDown(KeyCode.Escape)) _screen.CloseContainer();
 
             // ---- 拖动中 ----
             if (_screen.Dragging != null)
