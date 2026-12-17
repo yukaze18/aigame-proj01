@@ -14,8 +14,8 @@
 
        标题面板            左 620 · 上 140   680 × 800
         作品名            面板内 上 72 居中
-        标题按钮 ×5       面板内 左 130 · 宽 420 · 高 64
-                          上 240 / 320 / 400 / 480 / 560
+        标题按钮 ×4       面板内 左 130 · 宽 420 · 高 64
+                          上 250 / 335 / 420 / 505
        柜台画面
         状态卡            左 228 · 上 47    360 × 145（第 N 天／现金／当前槽位）
         【菜单】按钮      左 1650 · 上 40   200 × 56
@@ -23,9 +23,9 @@
        存档槽列表面板      左 370 · 上 58    1180 × 964
         10 行槽位         面板内 左 30 · 上 92 · 宽 1120
                           每行 76 高 · 间隔 6（10 行合计 814）
-        槽位行            槽位号 130 ／ 天数 190 ／ 现金 180 ／ 时间弹性 ／ 当前 90
+        槽位行            槽位号 110 ／ 截图 116 ／ 天数 150 ／ 现金 140 ／ 时间弹性 ／ 当前 80
+                          缩略图 112 × 63（16:9，PNG 原始 480 × 270）
        系统菜单面板        左 680 · 上 200   560 × 660
-       快捷键设置面板      左 620 · 上 350   680 × 380
        确认弹窗面板        左 660 · 上 410   600 × 260
        本局结束盒子        左 360 · 上 330   1200 × 420
        提示条              左 660 · 上 1000  600 × 48
@@ -66,11 +66,10 @@
   .title-sub{ position:absolute; left:0; top:158px; width:100%; text-align:center;
       font-size:22px; letter-spacing:2px; color:#bca98c; }
   .title-btn{ position:absolute; left:130px; width:420px; height:64px; font-size:26px; }
-  #btn-continue{ top:240px; }
-  #btn-new{ top:320px; }
-  #btn-load{ top:400px; }
-  #btn-hotkey{ top:480px; }
-  #btn-quit{ top:560px; }
+  #btn-continue{ top:250px; }
+  #btn-new{ top:335px; }
+  #btn-load{ top:420px; }
+  #btn-quit{ top:505px; }
   #btn-continue:not(.disabled){ border-color:#e4b672; }
   .title-hint{ position:absolute; left:0; top:700px; width:100%; text-align:center;
       font-size:18px; color:#a9987f; }
@@ -123,11 +122,10 @@
       font-size:19px; color:#d9b98b; }
   .menu-btn{ position:absolute; left:80px; width:400px; height:56px; font-size:22px; }
   #menu-return{ top:132px; }
-  #menu-save{ top:200px; }
-  #menu-load{ top:268px; }
-  #menu-hotkey{ top:336px; }
-  #menu-back-title{ top:404px; }
-  #menu-quit{ top:472px; }
+  #menu-save{ top:206px; }
+  #menu-load{ top:280px; }
+  #menu-back-title{ top:354px; }
+  #menu-quit{ top:428px; }
 
   #slots{ z-index:90; }
   #slots-panel{ left:370px; top:58px; width:1180px; height:964px; }
@@ -140,28 +138,23 @@
   .slot-row.clickable{ cursor:pointer; }
   .slot-row.clickable:hover{ background:rgba(242,226,184,.17); border-color:var(--line); }
   .slot-row.disabled{ opacity:.36; }
-  .slot-label{ width:130px; padding-left:20px; font-size:19px; font-weight:bold; color:#d9b98b; }
-  .slot-day{ width:190px; font-size:25px; font-weight:bold; color:#fff2d8; }
-  .slot-cash{ width:180px; font-size:20px; color:#e8d6ab; }
+  .slot-label{ width:110px; padding-left:16px; font-size:19px; font-weight:bold; color:#d9b98b; }
+  .slot-shot{ flex:0 0 116px; height:64px; display:flex; align-items:center; justify-content:center; margin-right:6px; }
+  .shot{ position:relative; width:112px; height:63px; overflow:hidden; border:1px solid #8a7150; border-radius:4px;
+      background:repeating-linear-gradient(90deg,transparent 0 18px,#27312d 19px 20px),#414a44; }
+  .shot-card{ position:absolute; left:5px; top:5px; padding:2px 5px; background:#d3c49c; border:1px solid #736551;
+      border-radius:2px; color:#383628; text-align:left; line-height:1.15; }
+  .shot-day{ font-size:10px; font-weight:bold; white-space:nowrap; }
+  .shot-cash{ font-size:8px; color:#5b3a22; white-space:nowrap; }
+  .shot-counter{ position:absolute; left:18%; right:18%; bottom:0; height:16px; background:#6f7364;
+      clip-path:polygon(8% 0,92% 0,100% 100%,0 100%); }
+  .slot-day{ width:150px; font-size:25px; font-weight:bold; color:#fff2d8; }
+  .slot-cash{ width:140px; font-size:20px; color:#e8d6ab; }
   .slot-time{ flex:1; font-family:Consolas,monospace; font-size:20px; color:#d8c9ae; }
-  .slot-current{ width:90px; text-align:center; font-size:17px; font-weight:bold; color:#ffe4b0; }
+  .slot-current{ width:80px; text-align:center; font-size:17px; font-weight:bold; color:#ffe4b0; }
   .slot-row[data-state="empty"] .slot-day{ font-size:20px; font-weight:normal; color:#9c8f7d; }
   .slot-row[data-state="corrupt"] .slot-day,
   .slot-row[data-state="incompatible"] .slot-day{ font-size:21px; color:#e0a35c; }
-
-  #hotkey{ z-index:100; }
-  #hotkey-panel{ left:620px; top:350px; width:680px; height:380px; }
-  #hotkey-heading{ position:absolute; left:0; top:24px; width:100%; text-align:center;
-      font-size:30px; font-weight:bold; letter-spacing:1px; color:#f4e9d4; }
-  #hotkey-row-label{ position:absolute; left:70px; top:104px; width:330px; text-align:left;
-      font-size:22px; color:#eadcc2; }
-  #hotkey-key{ position:absolute; left:430px; top:92px; width:180px; height:52px; line-height:46px;
-      text-align:center; font-family:Consolas,monospace; font-size:24px; font-weight:bold; color:#3a3126;
-      background:#f2e2b8; border:3px solid var(--line); border-radius:8px; }
-  #hotkey-hint{ position:absolute; left:0; top:168px; width:100%; min-height:28px; text-align:center;
-      font-size:19px; color:#e0b06a; }
-  #hotkey-change{ position:absolute; left:120px; top:250px; width:200px; height:54px; font-size:21px; }
-  #hotkey-restore{ position:absolute; left:360px; top:250px; width:200px; height:54px; font-size:21px; }
 
   #confirm{ z-index:110; }
   #confirm-panel{ left:660px; top:410px; width:600px; height:260px; }
@@ -198,7 +191,6 @@
         <div class="btn title-btn" id="btn-continue">继续游戏</div>
         <div class="btn title-btn" id="btn-new">新游戏</div>
         <div class="btn title-btn" id="btn-load">载入游戏</div>
-        <div class="btn title-btn" id="btn-hotkey">快捷键设置</div>
         <div class="btn title-btn" id="btn-quit">退出游戏</div>
         <div class="title-hint">共 10 个存档槽位 · 原型数据只在本页内存中，刷新还原</div>
       </div>
@@ -217,7 +209,7 @@
       <div class="btn" id="btn-menu">菜单</div>
       <div class="game-card">
         <div class="game-card-title">柜台画面（简化）</div>
-        <div class="game-card-text">原型只演示存档系统：新游戏、继续游戏、保存、载入、快捷键与自动保存。下面的按钮用来推进时间、制造未保存的变化和进入本局结束。</div>
+        <div class="game-card-text">原型只演示存档系统：新游戏、继续游戏、保存、载入、固定 F5 与自动保存。每次保存会截取当前主界面作为该槽位的缩略图（原型用简化预览）。下面的按钮用来推进时间、制造未保存的变化和进入本局结束。</div>
         <div class="btn game-btn" id="btn-night">打烊过夜（自动保存）</div>
         <div class="btn game-btn" id="btn-cash">现金 +100 μ（模拟进度变化）</div>
         <div class="btn game-btn" id="btn-endrun">本局结束（演示）</div>
@@ -245,7 +237,6 @@
         <div class="btn menu-btn" id="menu-return">返回游戏</div>
         <div class="btn menu-btn" id="menu-save">保存游戏</div>
         <div class="btn menu-btn" id="menu-load">载入游戏</div>
-        <div class="btn menu-btn" id="menu-hotkey">快捷键设置</div>
         <div class="btn menu-btn" id="menu-back-title">返回标题</div>
         <div class="btn menu-btn" id="menu-quit">退出游戏</div>
       </div>
@@ -258,20 +249,6 @@
         <div class="close" id="slots-close">✕</div>
         <div id="slots-title">选择要载入的存档</div>
         <div id="slots-rows"></div>
-      </div>
-    </div>
-
-    <!-- ================= 快捷键设置 ================= -->
-    <div id="hotkey" class="overlay">
-      <div class="dim"></div>
-      <div id="hotkey-panel" class="panel">
-        <div class="close" id="hotkey-close">✕</div>
-        <div id="hotkey-heading">快捷键设置</div>
-        <div id="hotkey-row-label">保存游戏（当前槽位）</div>
-        <div id="hotkey-key">F5</div>
-        <div id="hotkey-hint"></div>
-        <div class="btn" id="hotkey-change">修改</div>
-        <div class="btn" id="hotkey-restore">恢复默认</div>
       </div>
     </div>
 
@@ -323,16 +300,11 @@
     currentSlot: 0,           // 0 ＝ 标题画面没有当前槽位
     day: 1,
     cash: INIT_CASH,
-    hotkey: "F5",
     // 浮层
     menuOpen: false,
     slotsOpen: false,
     mode: null,               // new / load / save
     slotFrom: null,           // title / menu / gameover
-    hotkeyOpen: false,
-    hotkeyFrom: null,         // title / menu
-    capture: false,
-    hotkeyHint: "",
     confirm: null             // { kind:'new'|'save'|'load'|'back'|'quit', slot:n }
   };
 
@@ -362,7 +334,7 @@
   function slotCopy(s, n){
     if (!s) return null;
     var o = { n: n, state: s.state };
-    if (isReadable(s)){ o.day = s.day; o.cash = s.cash; o.savedAt = s.savedAt; o.savedAtText = fmt(s.savedAt); }
+    if (isReadable(s)){ o.day = s.day; o.cash = s.cash; o.savedAt = s.savedAt; o.savedAtText = fmt(s.savedAt); o.hasShot = true; }
     return o;
   }
 
@@ -405,10 +377,6 @@
     $("#settle").classList.toggle("on", S.screen === "gameover");
     $("#settle-day").textContent = "第 " + S.day + " 天 · 本局结束";
   }
-  function renderHotkey(){
-    $("#hotkey-key").textContent = S.hotkey;
-    $("#hotkey-hint").textContent = S.hotkeyHint;
-  }
   var MODE_TITLE = {
     new: "选择新游戏的存档槽",
     load: "选择要载入的存档",
@@ -429,6 +397,7 @@
       row.classList.add(clickable ? "clickable" : "disabled");
       var label = document.createElement("div");
       label.className = "slot-label"; label.textContent = "槽位 " + n;
+      var shot = document.createElement("div"); shot.className = "slot-shot";
       var day = document.createElement("div"); day.className = "slot-day";
       var cash = document.createElement("div"); cash.className = "slot-cash";
       var time = document.createElement("div"); time.className = "slot-time";
@@ -443,22 +412,22 @@
         day.textContent = "第 " + s.day + " 天";
         cash.textContent = s.cash + " μ";
         time.textContent = fmt(s.savedAt);
+        var mini = document.createElement("div"); mini.className = "shot";
+        mini.innerHTML = '<div class="shot-card"><div class="shot-day">第 ' + s.day + ' 天</div><div class="shot-cash">' + s.cash + ' μ</div></div><div class="shot-counter"></div>';
+        shot.appendChild(mini);
       }
       if (n === S.currentSlot) cur.textContent = "当前";
-      row.appendChild(label); row.appendChild(day); row.appendChild(cash);
+      row.appendChild(label); row.appendChild(shot); row.appendChild(day); row.appendChild(cash);
       row.appendChild(time); row.appendChild(cur);
       box.appendChild(row);
     }
   }
   function renderAll(){
-    renderScreens(); renderTitle(); renderHud(); renderHotkey(); renderSlots(); renderMenuOverlay();
-    renderHotkeyOverlay(); renderSlotsOverlay(); renderConfirm();
-    // 重置/驱动后同步按钮禁用
-    var hv = $("#hotkey-key"); if (hv) hv.textContent = S.hotkey;
+    renderScreens(); renderTitle(); renderHud(); renderSlots(); renderMenuOverlay();
+    renderSlotsOverlay(); renderConfirm();
   }
   function renderMenuOverlay(){ $("#sys-menu").classList.toggle("on", S.menuOpen); }
   function renderSlotsOverlay(){ $("#slots").classList.toggle("on", S.slotsOpen); }
-  function renderHotkeyOverlay(){ $("#hotkey").classList.toggle("on", S.hotkeyOpen); }
   function renderConfirm(){
     var c = $("#confirm");
     c.classList.toggle("on", !!S.confirm);
@@ -512,8 +481,8 @@
   }
   function closeAllOverlays(){
     S.menuOpen = false; S.slotsOpen = false; S.mode = null; S.slotFrom = null;
-    S.hotkeyOpen = false; S.capture = false; S.hotkeyHint = ""; S.confirm = null;
-    renderMenuOverlay(); renderSlotsOverlay(); renderHotkeyOverlay(); renderConfirm();
+    S.confirm = null;
+    renderMenuOverlay(); renderSlotsOverlay(); renderConfirm();
   }
   function startNewGame(n){
     S.day = 1; S.cash = INIT_CASH; S.currentSlot = n;
@@ -555,7 +524,7 @@
     log("[返回标题] 不写存档；当前槽位清空");
   }
   function quit(){
-    S.menuOpen = false; S.confirm = null; S.slotsOpen = false; S.hotkeyOpen = false;
+    S.menuOpen = false; S.confirm = null; S.slotsOpen = false;
     renderAll();
     notify("原型：退出游戏（真实游戏会关闭应用，不写存档）");
   }
@@ -588,18 +557,6 @@
     S.menuOpen = false; renderAll();
     log("[系统菜单] 关闭");
   }
-  function openHotkey(from){
-    S.hotkeyOpen = true; S.hotkeyFrom = from; S.capture = false; S.hotkeyHint = "";
-    renderHotkeyOverlay(); renderHotkey();
-    log("[快捷键设置] 打开（来源：" + from + "）");
-  }
-  function closeHotkey(){
-    if (S.capture) return;
-    S.hotkeyOpen = false; S.capture = false;
-    renderHotkeyOverlay(); renderHotkey();
-    log("[快捷键设置] 关闭");
-  }
-
   /* ===== 槽位行单击 ===== */
   function onSlotClick(n){
     if (!S.slotsOpen || S.confirm) return;
@@ -622,33 +579,10 @@
     }
   }
 
-  /* ===== 快捷键 ===== */
-  function isAllowedKey(k){
-    return k === "F1" || k === "F3" || k === "F4" || k === "F5" || k === "F6" || k === "F7" ||
-           k === "F8" || k === "F9" || k === "F10" || k === "F11" || k === "F12";
-  }
-  function normalizeKey(e){
-    var k = e.key || "";
-    if (k.length > 0) k = k.charAt(0).toUpperCase() + k.slice(1);
-    return k;
-  }
-  function captureKey(k){
-    if (!S.capture) return;
-    if (k === "Escape"){ S.capture = false; S.hotkeyHint = ""; renderHotkey(); log("[快捷键] 取消等待，保持 " + S.hotkey); return; }
-    if (isAllowedKey(k)){
-      S.hotkey = k; S.capture = false; S.hotkeyHint = "已绑定";
-      renderHotkey();
-      log("[快捷键] 已绑定 " + k);
-    } else {
-      S.hotkeyHint = "该按键不可用";
-      renderHotkey();
-      log("[快捷键] 该按键不可用：" + k);
-    }
-  }
+  /* ===== 保存快捷键（固定 F5，不可修改） ===== */
   function quickSaveHotkey(){
-    if (S.screen !== "game") return false;
-    if (S.currentSlot === 0) return false;
-    if (S.menuOpen || S.slotsOpen || S.hotkeyOpen || S.confirm) return false;
+    if (S.screen !== "game" || S.currentSlot === 0) return false;
+    if (S.menuOpen || S.slotsOpen || S.confirm) return false;
     writeSlot(S.currentSlot);
     renderAll();
     notify("已保存到槽位 " + S.currentSlot);
@@ -657,20 +591,14 @@
 
   /* ===== 键盘 ===== */
   document.addEventListener("keydown", function(e){
-    if (S.hotkeyOpen && S.capture){
-      e.preventDefault();
-      captureKey(e.key === "Escape" ? "Escape" : normalizeKey(e));
-      return;
-    }
     if (e.key === "Escape"){
       if (S.confirm){ e.preventDefault(); confirmCancel(); return; }
-      if (S.hotkeyOpen){ e.preventDefault(); closeHotkey(); return; }
       if (S.slotsOpen){ e.preventDefault(); closeSlots(); return; }
       if (S.menuOpen){ e.preventDefault(); closeMenu(); return; }
       if (S.screen === "game"){ e.preventDefault(); openMenu(); return; }
       return;
     }
-    if (S.screen === "game" && e.key === S.hotkey && !S.menuOpen && !S.slotsOpen && !S.hotkeyOpen && !S.confirm){
+    if (e.key === "F5" && S.screen === "game" && !S.menuOpen && !S.slotsOpen && !S.confirm){
       e.preventDefault();
       quickSaveHotkey();
     }
@@ -680,8 +608,8 @@
   var A = {
     state: function(){
       return { screen: S.screen, day: S.day, cash: S.cash, currentSlot: S.currentSlot,
-               hotkey: S.hotkey, mode: S.mode, slotsOpen: S.slotsOpen, menuOpen: S.menuOpen,
-               hotkeyOpen: S.hotkeyOpen, capture: S.capture, confirm: S.confirm ? S.confirm.kind : null };
+               mode: S.mode, slotsOpen: S.slotsOpen, menuOpen: S.menuOpen,
+               confirm: S.confirm ? S.confirm.kind : null };
     },
     slots: function(){ return S.slots.map(function(s, i){ return slotCopy(s, i + 1); }); },
     slot: function(n){ return slotCopy(S.slots[n - 1], n); },
@@ -692,13 +620,11 @@
     confirmOk: confirmOk, confirmCancel: confirmCancel,
     continueGame: continueGame, newGameAt: startNewGame, saveTo: doSave, loadSlot: doLoad,
     openMenu: openMenu, closeMenu: closeMenu,
-    openHotkey: openHotkey, closeHotkey: closeHotkey,
     nextDay: nextDay, addCash: addCash, endRun: endRun,
-    saveHotkey: quickSaveHotkey, setHotkey: function(k){ if (isAllowedKey(k)){ S.hotkey = k; renderHotkey(); renderAll(); } },
+    saveHotkey: quickSaveHotkey,
     returnToTitle: doReturnToTitle, quit: quit,
     reset: function(){
       S.slots = seedSlots(); S.screen = "title"; S.currentSlot = 0; S.day = 1; S.cash = INIT_CASH;
-      S.hotkey = "F5"; S.hotkeyHint = "";
       closeAllOverlays();
       renderAll();
     },
@@ -714,7 +640,6 @@
   $("#btn-continue").onclick = function(){ if (!canContinue()) return; continueGame(); };
   $("#btn-new").onclick = function(){ openSlots("new", "title"); };
   $("#btn-load").onclick = function(){ if (!hasAnyFile()) return; openSlots("load", "title"); };
-  $("#btn-hotkey").onclick = function(){ openHotkey("title"); };
   $("#btn-quit").onclick = function(){ log("[退出] 原型演示：真实游戏会关闭应用"); toast("原型：退出游戏（真实游戏会关闭应用）"); };
 
   $("#btn-menu").onclick = openMenu;
@@ -726,7 +651,6 @@
   $("#menu-close").onclick = closeMenu;
   $("#menu-save").onclick = function(){ openSlots("save", "menu"); };
   $("#menu-load").onclick = function(){ if (!hasAnyFile()) return; openSlots("load", "menu"); };
-  $("#menu-hotkey").onclick = function(){ openHotkey("menu"); };
   $("#menu-back-title").onclick = function(){ openConfirm("back", 0); };
   $("#menu-quit").onclick = function(){ openConfirm("quit", 0); };
 
@@ -736,19 +660,6 @@
     if (!el || S.confirm) return;
     onSlotClick(Number(el.dataset.slot));
   };
-
-  $("#hotkey-change").onclick = function(){
-    if (S.capture) return;
-    S.capture = true; S.hotkeyHint = "请按下新的按键（Esc 取消）";
-    renderHotkey();
-    log("[快捷键] 等待按键（Esc 取消）");
-  };
-  $("#hotkey-restore").onclick = function(){
-    if (S.capture) return;
-    S.hotkey = "F5"; S.hotkeyHint = "已绑定"; renderHotkey();
-    log("[快捷键] 恢复默认 F5");
-  };
-  $("#hotkey-close").onclick = function(){ if (S.capture) return; closeHotkey(); };
 
   $("#confirm-ok").onclick = confirmOk;
   $("#confirm-cancel").onclick = confirmCancel;
@@ -782,16 +693,16 @@
       if (what === "load") return A.openSlots("load", "title");
       if (what === "save") return A.saveHotkey();
       if (what === "menu") return A.openMenu();
-      if (what === "hotkey") return A.openHotkey(S.screen === "title" ? "title" : "menu");
       if (what === "night") return A.nextDay();
       if (what === "gameover") return A.endRun();
-      log("未知演示：" + what + "（可用：reset／clear／continue／new／load／save／menu／hotkey／night／gameover）");
+      log("未知演示：" + what + "（可用：reset／clear／continue／new／load／save／menu／night／gameover）");
     }
   };
 
   renderAll();
   log("[init] 标题画面 · 10 个存档槽位：槽位 1 第 12 天、槽位 3 第 5 天、槽位 6 第 28 天；槽位 8 存档损坏、槽位 10 版本不兼容");
-  log("[init] 继续游戏＝载入保存时间最晚的可读槽位（现在是槽位 6）；Esc 在游戏内无浮层时打开菜单");
+  log("[init] 继续游戏＝载入保存时间最晚的可读槽位（现在是槽位 6）；保存快捷键固定 F5；Esc 在游戏内无浮层时打开菜单");
+  log("[init] 每个槽位显示保存时的主界面截图缩略图（原型用简化预览）");
   log("[init] 控制台可试 PROTO.demo(\"continue\")、PROTO.demo(\"clear\")、PROTO.demo(\"night\") 等");
   fit();
 })();
