@@ -533,6 +533,20 @@ public partial class AppBootstrap
             var mp1 = scr.MachineWindowPos;
             Check(Math.Abs(mp1.x - (mp0.x + 40f)) < 0.01f && Math.Abs(mp1.y - (mp0.y + 30f)) < 0.01f,
                   $"界面：机械窗拖动生效（{mp0} → {mp1}）");
+            // 真实鼠标拖动方向（屏幕 y 向上）：鼠标向下 → 窗口向下（别一次跳到顶上）
+            scr.StartMachineWindowDragAtCanvas(scr.MachineTitleCanvasPoint);
+            var beforeScreenDrag = scr.MachineWindowPos;
+            scr.DragMachineWindowTo(Vector2.zero, new Vector2(0f, -30f));
+            scr.EndMachineWindowDrag();
+            mp1 = scr.MachineWindowPos;
+            Check(mp1.y > beforeScreenDrag.y,
+                  $"界面：鼠标向下拖 → 窗口向下（{beforeScreenDrag.y} → {mp1.y}），不会跳到顶上");
+            // 窗口内空白处也能拖；按在按钮上不抢按钮的点击
+            Check(scr.StartMachineWindowDragAtCanvas(scr.MachineWindowPos + new Vector2(700f, 390f)),
+                  "界面：窗口内空白处按住也能拖动");
+            scr.EndMachineWindowDrag();
+            Check(!scr.StartMachineWindowDragAtCanvas(scr.MachineWindowPos + new Vector2(638f + 68f, 102f + 87f)),
+                  "界面：按在按钮上不进入拖窗（按钮照常可点）");
             Check(Math.Abs(PlayerPrefs.GetFloat("machine_win_x", -1f) - mp1.x) < 0.01f
                   && Math.Abs(PlayerPrefs.GetFloat("machine_win_y", -1f) - mp1.y) < 0.01f,
                   "界面：机械窗上次位置写入偏好（重开沿用）");

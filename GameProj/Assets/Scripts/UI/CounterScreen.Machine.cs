@@ -664,24 +664,40 @@ namespace Game.UI
         }
 
         // ------------------------------------------------------------------ 机械窗拖动 ＋ 位置记忆
-        public bool StartMachineWindowDrag(Vector2 screen) => StartMachineWindowDragAtCanvas(RootTopLeftOf(screen));
+        Vector2 ScreenFromRootTopLeft(Vector2 canvasPt)
+        {
+            var size = _rootRt.rect.size;
+            var local = new Vector2(canvasPt.x - size.x * 0.5f, size.y * 0.5f - canvasPt.y);
+            return RectTransformUtility.WorldToScreenPoint(null, _rootRt.TransformPoint(new Vector3(local.x, local.y, 0f)));
+        }
 
-        public bool StartMachineWindowDragAtCanvas(Vector2 canvasPt)
+        /// <summary>
+        /// 拖机械窗：点窗口内任意空白处（标题栏、空白底、没有按钮/物品的地方）都能拖；
+        /// 按钮交给按钮，物品交给物品操作，别的窗口盖在机械窗上时不抢它们的点击。
+        /// </summary>
+        public bool StartMachineWindowDrag(Vector2 screen)
         {
             if (!MachineWindowOpen || _machineWin == null) return false;
-            if (RecipePickerOpen && _recipeWin != null)
+            if (!RectTransformUtility.RectangleContainsScreenPoint(_machineWin, screen, null)) return false;
+            if (RecipePickerUnder(screen)) return false;
+            foreach (var w in _wins)
+                if (w.Rt != null && RectTransformUtility.RectangleContainsScreenPoint(w.Rt, screen, null)) return false;
+            if (_bookWin != null && _bookWin.gameObject.activeSelf &&
+                RectTransformUtility.RectangleContainsScreenPoint(_bookWin, screen, null)) return false;
+            foreach (var b in _machineWin.GetComponentsInChildren<Button>(true))
             {
-                var rtl = new Vector2(_recipeWin.anchoredPosition.x, -_recipeWin.anchoredPosition.y);
-                var rsz = _recipeWin.sizeDelta;
-                if (canvasPt.x >= rtl.x && canvasPt.x <= rtl.x + rsz.x && canvasPt.y >= rtl.y && canvasPt.y <= rtl.y + rsz.y) return false;
+                if (!b.gameObject.activeInHierarchy) continue;
+                var brt = b.transform as RectTransform;
+                if (brt != null && RectTransformUtility.RectangleContainsScreenPoint(brt, screen, null)) return false;
             }
-            var tl = MachineWindowPos;
-            if (canvasPt.x < tl.x || canvasPt.x > tl.x + MWinW - 52f) return false;
-            if (canvasPt.y < tl.y || canvasPt.y > tl.y + 44f) return false;
+            if (ItemAt(screen) != null) return false;       // 压在机械窗里的物品上＝操作物品
             _machineDragging = true;
             _machineDragStart = _machineWin.anchoredPosition;
             return true;
         }
+
+        public bool StartMachineWindowDragAtCanvas(Vector2 canvasPt)
+            => StartMachineWindowDrag(ScreenFromRootTopLeft(canvasPt));
 
         public void DragMachineWindowBy(Vector2 canvasDelta)
         {
@@ -693,7 +709,8 @@ namespace Game.UI
         {
             if (!_machineDragging || _machineWin == null) return;
             var k = _rootRt.rect.size.x / Mathf.Max(1f, Screen.width);
-            SetMachineWindowAnchored(_machineDragStart + new Vector2(screenDelta.x * k, -screenDelta.y * k));
+            // 屏幕 y 向上、anchoredPosition y 也向上：同号（此前取反 → 向下拖会跳到顶上）
+            SetMachineWindowAnchored(_machineDragStart + new Vector2(screenDelta.x * k, screenDelta.y * k));
         }
 
         void SetMachineWindowAnchored(Vector2 anchored)
