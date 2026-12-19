@@ -657,6 +657,12 @@ public partial class AppBootstrap : MonoBehaviour
             Check(scr.OpenContainer(bay) && scr.WindowCount == 2, $"多开：同时开着 {scr.WindowCount} 个容器窗口");
             Check(scr.BagCells == 64, $"新窗口按它自己的 inner_grid：{scr.BagCells} 格（8×8）");
             Check(scr.IsWindowOpen(bag) && scr.IsWindowOpen(bay), "两个窗口都还在（不是替换）");
+            // 多窗口层级（2026-12-19 本人反馈）：后打开的在上；点被遮挡窗口露出来的部分 → 该窗口置顶
+            Check(scr.FocusContainer == bay, "多窗口层级：后打开的窗口在最上面");
+            Check(scr.RaiseWindowAt(scr.WindowTitleScreen(bag)) && scr.FocusContainer == bag,
+                  "点被遮挡窗口露出来的标题栏 → 该窗口置顶");
+            Check(scr.RaiseWindowAt(scr.BoxCenterScreen(bay)) && scr.FocusContainer == bay,
+                  "再点另一个窗口 → 它又置顶（后点谁谁在上）");
             // 各装各的：往储藏区放一件
             var gem2 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30006);
             if (gem2 != null)

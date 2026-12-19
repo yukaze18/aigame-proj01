@@ -136,7 +136,8 @@ namespace Game.Core
         public List<int> WantItemIds = new List<int>();
 
         public const string WantTagMedicine = "medicine";   // 标签列里的值（本人 2026-12-07：偏好按标签判）
-        public const int GmStoreItemId = 30199;
+        public const int GmStoreItemId = 30199;              // GM 烹饪储存区（3×3 占格、内部 40×20）
+        public const int GmAlchemyStoreItemId = 30198;       // GM 炼金储存区（与烹饪分开的两个储藏区）
 
         public static DemoState CreateDemo()
         {
@@ -170,12 +171,12 @@ namespace Game.Core
             return list;
         }
 
-        /// <summary>找已有 GM 储存区；没有就在主物品栏自动找空位放一个。</summary>
-        public ItemInstance EnsureGmStore()
+        /// <summary>找已有的某类 GM 储存区；没有就在主物品栏自动找空位放一个。</summary>
+        public ItemInstance EnsureGmStore(int itemId = GmStoreItemId)
         {
-            var box = Items.Find(i => i.Def != null && i.Def.Id == GmStoreItemId);
+            var box = Items.Find(i => i.Def != null && i.Def.Id == itemId);
             if (box != null) return box;
-            return PlaceFree(Zone.Floor, GmStoreItemId);
+            return PlaceFree(Zone.Floor, itemId);
         }
 
         /// <summary>在某件容器内自动找空位放一件（GM 储存区用）。</summary>
@@ -203,17 +204,18 @@ namespace Game.Core
             return null;
         }
 
-        /// <summary>清空并重填 GM 储存区（清单读 global.gm_cook_items）。返回放入件数，failed 放不下的件数。</summary>
+        /// <summary>清空并重填 GM 烹饪储存区（清单读 global.gm_cook_items）。返回放入件数，failed 放不下的件数。</summary>
         public int FillGmCookKit(out ItemInstance box, out int failed)
-            => FillGmKit("gm_cook_items", out box, out failed);
+            => FillGmKit("gm_cook_items", GmStoreItemId, out box, out failed);
 
+        /// <summary>清空并重填 GM 炼金储存区（与烹饪分开，清单读 global.gm_alchemy_items）。</summary>
         public int FillGmAlchemyKit(out ItemInstance box, out int failed)
-            => FillGmKit("gm_alchemy_items", out box, out failed);
+            => FillGmKit("gm_alchemy_items", GmAlchemyStoreItemId, out box, out failed);
 
-        public int FillGmKit(string globalKey, out ItemInstance box, out int failed)
+        public int FillGmKit(string globalKey, int storeItemId, out ItemInstance box, out int failed)
         {
             failed = 0;
-            box = EnsureGmStore();
+            box = EnsureGmStore(storeItemId);
             if (box == null) return 0;
             var boxId = box.Id;
             Items.RemoveAll(i => i.Zone == Zone.Bag && i.Parent == boxId);

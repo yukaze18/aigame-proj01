@@ -3566,13 +3566,13 @@
     },
     {
       "id": 30199,
-      "name": "GM 储存区",
-      "en_name": "gm_store",
+      "name": "GM 烹饪储存区",
+      "en_name": "gm_store_cook",
       "kind": "storage",
       "tags": [],
       "craft_id": 0,
       "level": 1,
-      "size": "2x2",
+      "size": "3x3",
       "inner_grid": "40x20",
       "slot_kinds": [
         "floor"
@@ -3585,7 +3585,7 @@
       "unlock_proficiency_id": 0,
       "stack": 1,
       "art": "",
-      "desc": "GM 调试用：巨大的特殊储存区（40×20），只由 GM 工具添加",
+      "desc": "GM 调试用：烹饪测试物品专用储藏区（占格 3×3、内部 40×20），只由 GM 工具添加",
       "price_base": 0,
       "shape_holes": "",
       "container_kind": "storage",
@@ -4647,6 +4647,46 @@
       "work_per_night": 0,
       "liquid_capacity": 0,
       "kind_cn": "工具"
+    },
+    {
+      "id": 30198,
+      "name": "GM 炼金储存区",
+      "en_name": "gm_store_alchemy",
+      "kind": "storage",
+      "tags": [],
+      "craft_id": 0,
+      "level": 1,
+      "size": "3x3",
+      "inner_grid": "40x20",
+      "slot_kinds": [
+        "floor"
+      ],
+      "price_sell": 0,
+      "price_buy": 0,
+      "price_fake": 0,
+      "quality_id": 33001,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 1,
+      "art": "",
+      "desc": "GM 调试用：炼金测试物品专用储藏区（占格 3×3、内部 40×20），只由 GM 工具添加",
+      "price_base": 0,
+      "shape_holes": "",
+      "container_kind": "storage",
+      "accept_kind": [
+        "*"
+      ],
+      "charge_max": 0,
+      "is_container": true,
+      "reject_kind": [],
+      "liquid_ml": 0,
+      "input_area": "",
+      "output_area": "",
+      "rune_area": "",
+      "energy_kinds": "",
+      "work_per_night": 0,
+      "liquid_capacity": 0,
+      "kind_cn": "储藏区"
     }
   ]
 }

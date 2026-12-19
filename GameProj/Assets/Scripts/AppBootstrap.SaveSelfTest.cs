@@ -138,15 +138,15 @@ public partial class AppBootstrap
         // ---------- GM：全部烹饪测试物品 → 巨大 GM 储存区 ----------
         Check(GmRegistry.Find("add_cook_kit") != null
               && GmRegistry.Find("add_cook_kit").Name.Contains("烹饪")
-              && GmRegistry.Find("add_cook_kit").Desc.Contains("GM 储存区"),
+              && GmRegistry.Find("add_cook_kit").Desc.Contains("GM 烹饪储存区"),
               "GM：登记「添加全部烹饪测试物品」工具");
         var gmState = DemoState.CreateDemo();
         var gmExpected = 0;
         foreach (var (id, count) in DemoState.ParseItemCounts(Tables.Globals["gm_cook_items"])) gmExpected += count;
         var gmAdded = gmState.FillGmCookKit(out var gmBox, out var gmFailed);
         Check(gmBox != null && gmBox.Def != null && gmBox.Def.Id == DemoState.GmStoreItemId
-              && gmBox.Def.IsContainer && gmBox.Def.InnerGrid == "40x20" && gmBox.Zone == Zone.Floor,
-              "GM 储存区：2×2 特殊容器（内网格 40×20）放进主物品栏");
+              && gmBox.Def.IsContainer && gmBox.Def.Size == "3x3" && gmBox.Def.InnerGrid == "40x20" && gmBox.Zone == Zone.Floor,
+              "GM 烹饪储存区：独立容器（占格 3×3、内网格 40×20）放进主物品栏");
         Check(gmAdded == gmExpected && gmFailed == 0,
               $"GM 储存区：全部 {gmExpected} 件烹饪测试物品都放得下（放入 {gmAdded}，失败 {gmFailed}）");
         Check(gmState.Items.Exists(i => i.Zone == Zone.Bag && i.Parent == gmBox.Id && i.Def != null && i.Def.Id == 30018)
@@ -156,6 +156,21 @@ public partial class AppBootstrap
         foreach (var it in gmState.Items)
             if (it.Zone == Zone.Bag && it.Parent == gmBox.Id) cellsUsed += it.Shape.CellCount;
         Check(cellsUsed <= 40 * 20, $"GM 储存区容量足够（已用 {cellsUsed} / 800 格）");
+        // 炼金与烹饪分成两个独立储藏区（2026-12-19 本人要求），各装各的
+        var gmAlchState = DemoState.CreateDemo();
+        var alchExpected = 0;
+        foreach (var (id, count) in DemoState.ParseItemCounts(Tables.Globals["gm_alchemy_items"])) alchExpected += count;
+        var alchAdded = gmAlchState.FillGmAlchemyKit(out var alchBox, out var alchFailed);
+        Check(alchBox != null && alchBox.Def != null && alchBox.Def.Id == DemoState.GmAlchemyStoreItemId
+              && alchBox.Def.IsContainer && alchBox.Def.Size == "3x3" && alchBox.Def.InnerGrid == "40x20",
+              "GM 炼金储存区：与烹饪分开的独立容器（占格 3×3、内网格 40×20）");
+        Check(alchAdded == alchExpected && alchFailed == 0,
+              $"GM 炼金储存区：全部 {alchExpected} 件炼金测试物品都放得下（放入 {alchAdded}，失败 {alchFailed}）");
+        var cookAddedToo = gmAlchState.FillGmCookKit(out var cookBox2, out _);
+        Check(cookBox2 != null && cookBox2.Id != alchBox.Id && cookAddedToo == gmExpected
+              && gmAlchState.Items.Exists(i => i.Zone == Zone.Bag && i.Parent == alchBox.Id)
+              && gmAlchState.Items.Exists(i => i.Zone == Zone.Bag && i.Parent == cookBox2.Id),
+              "GM 储存区：烹饪与炼金两个储藏区并存、各自装着各自的测试物品（互不覆盖）");
 
         // ---------- ② 存档系统基础：10 槽、路径、JSON 形状 ----------
         Check(SaveSystem.FormatVersion == 1 && SaveSystem.SlotCount == 10
@@ -698,7 +713,10 @@ public partial class AppBootstrap
         var gmAlchMsg = scr.GmApply("add_alchemy_kit", "");
         Check(gmAlchMsg.Contains("GM 储存区") && gmAlchMsg.Contains("已放入"),
               "GM 面板：执行「添加全部炼金测试物品」创建/复用 GM 储存区（" + gmAlchMsg + "）");
-        var gmBoxNow = st.Items.Find(i => i.Def != null && i.Def.Id == DemoState.GmStoreItemId);
+        Check(st.Items.Exists(i => i.Def != null && i.Def.Id == DemoState.GmStoreItemId)
+              && st.Items.Exists(i => i.Def != null && i.Def.Id == DemoState.GmAlchemyStoreItemId),
+              "GM 面板：烹饪与炼金是两个不同的 GM 储藏区（30199 烹饪／30198 炼金）");
+        var gmBoxNow = st.Items.Find(i => i.Def != null && i.Def.Id == DemoState.GmAlchemyStoreItemId);
         if (gmBoxNow != null && scr.IsWindowOpen(gmBoxNow))
         {
             var gmP0 = scr.WinPosOf(gmBoxNow);

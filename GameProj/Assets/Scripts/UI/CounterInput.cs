@@ -132,6 +132,8 @@ namespace Game.UI
             // ---- 左键按下 ----
             if (Input.GetMouseButtonDown(0))
             {
+                // 容器窗口：点到哪个就把它置顶（后打开的在上面；被遮挡的窗口点露出来的部分也能提上来）
+                _screen.RaiseWindowAt(screen);
                 if (_screen.TryHandleMachinePotClick(screen)) return;
                 // 先看是不是压在垃圾桶窗口的标题栏上（02 篇：垃圾桶也是容器窗口）
                 if (_screen.StartTrashDrag(screen)) { _trashDrag = true; _pressPos = screen; return; }

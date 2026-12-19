@@ -72,6 +72,8 @@ namespace Game.UI
             public int Id => Container != null ? Container.Id : 0;
         }
         readonly List<BagWin> _wins = new List<BagWin>();
+        /// <summary>被拖物品的独立画布：拖它只重算这一层，不会每帧把主画布（含 40×20 大窗口）整张重建。</summary>
+        RectTransform _dragLayer;
 
         /// <summary>
         /// **弹出容器窗口的格径**：与场景格子同一个数（26 px／gap 2，02 篇《区域与格子配置》“格径唯一”）。
@@ -359,6 +361,15 @@ namespace Game.UI
             mimg.color = new Color(0.73f, 0.57f, 0.20f, 0.16f);
             mimg.raycastTarget = false;
             _marquee.gameObject.SetActive(false);
+            // 拖动层：独立 Canvas（overlay 内按 sortingOrder 压在最上面），被拖的那件挂这里
+            var dl = new GameObject("drag-layer", typeof(RectTransform), typeof(Canvas));
+            _dragLayer = (RectTransform)dl.transform;
+            _dragLayer.SetParent(_root, false);
+            _dragLayer.anchorMin = Vector2.zero; _dragLayer.anchorMax = Vector2.one;
+            _dragLayer.offsetMin = Vector2.zero; _dragLayer.offsetMax = Vector2.zero;
+            var dc = dl.GetComponent<Canvas>();
+            dc.overrideSorting = true;
+            dc.sortingOrder = 500;
         }
 
         // ---------- 容器窗口（多开 / 拖动 / 位置记忆） ----------
@@ -445,10 +456,33 @@ namespace Game.UI
             if (it == null || it.Def == null || string.IsNullOrEmpty(it.Def.InnerGrid)) return false;
             _lastContainer = it;
             var exist = _wins.Find(w => w.Container == it);
-            if (exist != null) { exist.Rt.SetAsLastSibling(); Refresh(); return true; }
+            if (exist != null) { RaiseWindow(exist); Refresh(); return true; }
             CreateWindow(it);
             Refresh();
             return true;
+        }
+
+        /// <summary>把窗口提到最前面的层级：_wins 顺序与画布兄弟顺序保持一致（后打开／后点击的在上面）。</summary>
+        void RaiseWindow(BagWin w)
+        {
+            if (w?.Rt == null) return;
+            var idx = _wins.IndexOf(w);
+            if (idx >= 0 && idx != _wins.Count - 1) { _wins.RemoveAt(idx); _wins.Add(w); }
+            w.Rt.SetAsLastSibling();
+        }
+
+        /// <summary>点到哪个窗口（从最上面往下找，被上面的盖住的不算）就把它置顶。返回是否点中了窗口。</summary>
+        public bool RaiseWindowAt(Vector2 screen)
+        {
+            for (var i = _wins.Count - 1; i >= 0; i--)
+            {
+                var w = _wins[i];
+                if (w?.Rt == null) continue;
+                if (!RectTransformUtility.RectangleContainsScreenPoint(w.Rt, screen, null)) continue;
+                if (i != _wins.Count - 1) RaiseWindow(w);
+                return true;
+            }
+            return false;
         }
 
         void CreateWindow(ItemInstance it)
@@ -481,10 +515,14 @@ namespace Game.UI
                                   new Vector2(0f, 1f));
             for (var r = 0; r < rows; r++)
                 for (var c = 0; c < cols; c++)
-                    UiKit.Panel(win.Grid, "cell", new Vector2(c * (win.Cell + win.Gap), r * (win.Cell + win.Gap)),
+                {
+                    var cellImg = UiKit.Panel(win.Grid, "cell", new Vector2(c * (win.Cell + win.Gap), r * (win.Cell + win.Gap)),
                                 new Vector2(win.Cell, win.Cell), "slot_bg", new Color(0.17f, 0.20f, 0.17f));
+                    cellImg.raycastTarget = false;
+                }
             if (_map != null) _map.SetBoxSize(it.Id, cols, rows);
             _wins.Add(win);
+            win.Rt.SetAsLastSibling();
         }
 
         public void CloseWindow(BagWin win)
@@ -965,12 +1003,42 @@ namespace Game.UI
             return col >= 0 && row >= 0 && col < r.Cols && row < r.Rows;
         }
 
-        public ItemInstance ItemAt(Vector2 screen)
+        public ItemInstance ItemAt(Vector2 screen) => TopItemAt(screen, null);
+
+        /// <summary>光标下最上层的物品：先按窗口层级（上→下）只找最上面那个窗口里的物品，窗口空白处不穿透到下层。</summary>
+        ItemInstance TopItemAt(Vector2 screen, List<ItemInstance> exclude)
         {
             if (RecipePickerUnder(screen)) return null;                // 配方列表（容器式弹窗）盖住的区域不点到底下
+            for (var i = _wins.Count - 1; i >= 0; i--)
+            {
+                var w = _wins[i];
+                if (w?.Rt == null) continue;
+                if (!RectTransformUtility.RectangleContainsScreenPoint(w.Rt, screen, null)) continue;
+                foreach (var it in _state.Items)
+                {
+                    if (it.Zone != Zone.Bag || it.Parent != w.Id) continue;
+                    if (exclude != null && exclude.Contains(it)) continue;
+                    if (!_itemViews.TryGetValue(it.Id, out var wrt) || wrt == null) continue;
+                    if (RectTransformUtility.RectangleContainsScreenPoint(wrt, screen, null)) return it;
+                }
+                return null;
+            }
+            if (_trashOpen && _trashWin != null && RectTransformUtility.RectangleContainsScreenPoint(_trashWin, screen, null))
+            {
+                foreach (var it in _state.Items)
+                {
+                    if (it.Zone != Zone.Trash) continue;
+                    if (exclude != null && exclude.Contains(it)) continue;
+                    if (!_itemViews.TryGetValue(it.Id, out var trt) || trt == null) continue;
+                    if (RectTransformUtility.RectangleContainsScreenPoint(trt, screen, null)) return it;
+                }
+                return null;
+            }
             bool inMachine = MachineWindowContains(screen);
             foreach (var it in _state.Items)
             {
+                if (it.Zone == Zone.Bag || it.Zone == Zone.Trash) continue;   // 窗口里的已按层级处理
+                if (exclude != null && exclude.Contains(it)) continue;
                 if (inMachine && it.Zone != Zone.Machine) continue;
                 if (!inMachine && it.Zone == Zone.Machine) continue;
                 if (!_itemViews.TryGetValue(it.Id, out var rt)) continue;
@@ -1058,10 +1126,11 @@ namespace Game.UI
                 var canvasTl = RootTopLeftOf(WorldTopLeftOf(rt));
                 MakeGhost(m, rt);
                 _dragStartCanvasTl[m.Id] = canvasTl;
-                rt.SetParent(_root, false);
+                rt.SetParent(_dragLayer != null ? (Transform)_dragLayer : _root, false);
                 rt.SetAsLastSibling();
                 rt.anchoredPosition = new Vector2(canvasTl.x, -canvasTl.y);
                 var img = rt.GetComponent<Image>();
+                if (img != null) img.raycastTarget = false;
                 if (img != null) img.color = new Color(img.color.r, img.color.g, img.color.b, 0.8f);
             }
         }
@@ -1431,15 +1500,7 @@ namespace Game.UI
 
         /// <summary>光标下压着的那一件（排除正在拖的这一组）。</summary>
         public ItemInstance ItemUnder(Vector2 screen, List<ItemInstance> exclude)
-        {
-            foreach (var it in _state.Items)
-            {
-                if (exclude != null && exclude.Contains(it)) continue;
-                if (!_itemViews.TryGetValue(it.Id, out var rt) || rt == null) continue;
-                if (RectTransformUtility.RectangleContainsScreenPoint(rt, screen, null)) return it;
-            }
-            return null;
-        }
+            => TopItemAt(screen, exclude);
 
         /// <summary>把 <paramref name="src"/> 批量施加到一组对象上（一次拖动/一次框选里用）。</summary>
         int ApplyBatch(ItemInstance src, List<ItemInstance> targets)
@@ -1862,6 +1923,7 @@ namespace Game.UI
                 {
                     var img = UiKit.Panel(grid, "cell", new Vector2(c * (row.Cell + row.Gap), r * (row.Cell + row.Gap)),
                                           new Vector2(row.Cell, row.Cell), "slot_bg", bg);
+                    img.raycastTarget = false;
                     var outline = img.gameObject.AddComponent<Outline>();
                     outline.effectColor = line;
                     outline.effectDistance = new Vector2(1f, 1f);
@@ -2191,6 +2253,7 @@ namespace Game.UI
             var icon = UiSkin.ItemIcon(it.Def);
             var tintKey = it.Def != null && !string.IsNullOrEmpty(it.Def.Kind) ? "item_bg_" + it.Def.Kind : "item_bg";
             var img = UiKit.Panel(zoneRt, "item-" + it.Id, pos, size, tintKey, ItemTint(it.Def));
+            img.raycastTarget = false;                         // 物品命中走 ItemAt（RectTransform），不走 uGUI 射线，省每帧遍历
             if (icon != null) { img.sprite = icon; img.color = Color.white; }
             // **招牌不写名字**（05 篇只说"显示图标与名字"，但一位只有 26 px 高：名字压在图标上、还会溢出到
             //  展示柜标题行。按本人 2026-12-12 定的下限：**只画图标 ＋ 悬停详情卡**，名字在详情卡第一行）

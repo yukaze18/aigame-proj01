@@ -1152,7 +1152,9 @@ namespace Game.UI
             if (box == null) return "主物品栏放不下 GM 储存区（需要 2×2 空位）";
             Tables.ParseSize(box.Def.InnerGrid, out var cols, out var rows);
             _map.SetBoxSize(box.Id, cols, rows);
-            if (!_winPos.ContainsKey(box.Id)) _winPos[box.Id] = new Vector2(380f, 180f);
+            if (!_winPos.ContainsKey(box.Id))
+                _winPos[box.Id] = box.Def != null && box.Def.Id == DemoState.GmAlchemyStoreItemId
+                    ? new Vector2(430f, 210f) : new Vector2(380f, 180f);
             OpenContainer(box);
             Refresh();
             var msg = "已放入 " + added + " 件" + (failed > 0 ? "（" + failed + " 件放不下）" : "")

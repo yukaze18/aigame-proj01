@@ -168,61 +168,81 @@ def ensure_global_row(key, value, typ, desc):
 
 
 def ensure_gm_store_item():
-    """GM 储存区：一个大容量特殊容器（40×20），只由 GM 工具放入主物品栏。"""
+    """GM 储存区：烹饪／炼金两个不同的储藏区（占格 3×3、内部 40×20），只由 GM 工具放入主物品栏。"""
     path = os.path.join(TABLE_DIR, "item.xlsx")
     wb = load_workbook(path)
     ws = wb.active
     header = [ws.cell(2, c).value for c in range(1, ws.max_column + 1)]
+    col = {h: i + 1 for i, h in enumerate(header)}
+    rows = {}
     tmpl_row = None
     for r in range(6, ws.max_row + 1):
-        if str(ws.cell(r, 1).value or "") == "30199":
-            print("item.xlsx: GM 储存区 30199 已存在")
-            return
-        if str(ws.cell(r, 1).value or "") == "30011":
+        iid = str(ws.cell(r, 1).value or "")
+        if iid in ("30199", "30198"):
+            rows[iid] = r
+        if iid == "30011":
             tmpl_row = r
     if tmpl_row is None:
-        raise SystemExit("item.xlsx: 找不到模板行 30011")
-    vals = {header[c - 1]: ws.cell(tmpl_row, c).value for c in range(1, ws.max_column + 1)}
-    vals.update({
-        "*id": 30199,
-        "name": "GM 储存区",
-        "en_name": "gm_store",
-        "kind": "storage",
-        "tags": None,
-        "craft_id": 0,
-        "level": 1,
-        "size": "2x2",
-        "inner_grid": "40x20",
-        "slot_kinds": "floor",
-        "price_sell": 0,
-        "price_buy": 0,
-        "price_fake": 0,
-        "quality_id": 33001,
-        "tell_ids": None,
-        "unlock_proficiency_id": 0,
-        "stack": 1,
-        "art": None,
-        "desc": "GM 调试用：巨大的特殊储存区（40×20），只由 GM 工具添加",
-        "price_base": 0,
-        "shape_holes": None,
-        "container_kind": "storage",
-        "accept_kind": "*",
-        "charge_max": 0,
-        "*is_container": 1,
-        "*reject_kind": None,
-        "liquid_ml": 0,
-        "input_area": None,
-        "output_area": None,
-        "rune_area": None,
-        "energy_kinds": None,
-        "work_per_night": 0,
-        "liquid_capacity": 0,
-    })
-    new_row = ws.max_row + 1
-    vals["kind_cn"] = '=IFERROR(VLOOKUP($D%d,item_kind!$B:$C,2,FALSE),"")' % new_row
-    ws.append([vals.get(h) for h in header])
+        tmpl_row = rows.get("30199") or rows.get("30198")
+    if tmpl_row is None:
+        raise SystemExit("item.xlsx: 找不到模板行 30011／GM 储存区")
+    specs = [
+        (30199, "GM 烹饪储存区", "gm_store_cook",
+         "GM 调试用：烹饪测试物品专用储藏区（占格 3×3、内部 40×20），只由 GM 工具添加"),
+        (30198, "GM 炼金储存区", "gm_store_alchemy",
+         "GM 调试用：炼金测试物品专用储藏区（占格 3×3、内部 40×20），只由 GM 工具添加"),
+    ]
+    base = {header[c - 1]: ws.cell(tmpl_row, c).value for c in range(1, ws.max_column + 1)}
+    for iid, name, en, desc in specs:
+        vals = dict(base)
+        vals.update({
+            "*id": iid,
+            "name": name,
+            "en_name": en,
+            "kind": "storage",
+            "tags": None,
+            "craft_id": 0,
+            "level": 1,
+            "size": "3x3",
+            "inner_grid": "40x20",
+            "slot_kinds": "floor",
+            "price_sell": 0,
+            "price_buy": 0,
+            "price_fake": 0,
+            "quality_id": 33001,
+            "tell_ids": None,
+            "unlock_proficiency_id": 0,
+            "stack": 1,
+            "art": None,
+            "desc": desc,
+            "price_base": 0,
+            "shape_holes": None,
+            "container_kind": "storage",
+            "accept_kind": "*",
+            "charge_max": 0,
+            "*is_container": 1,
+            "*reject_kind": None,
+            "liquid_ml": 0,
+            "input_area": None,
+            "output_area": None,
+            "rune_area": None,
+            "energy_kinds": None,
+            "work_per_night": 0,
+            "liquid_capacity": 0,
+        })
+        key = str(iid)
+        if key in rows:
+            r = rows[key]
+            for k in ("name", "en_name", "kind", "size", "inner_grid", "desc",
+                      "slot_kinds", "container_kind", "accept_kind", "*is_container"):
+                if k in col:
+                    ws.cell(r, col[k]).value = vals.get(k)
+        else:
+            new_row = ws.max_row + 1
+            vals["kind_cn"] = '=IFERROR(VLOOKUP($D%d,item_kind!$B:$C,2,FALSE),"")' % new_row
+            ws.append([vals.get(h) for h in header])
     wb.save(path)
-    print("item.xlsx: 追加 GM 储存区 30199（40×20）")
+    print("item.xlsx: GM 储存区 2 个（30199 烹饪／30198 炼金，占格 3×3、内部 40×20）已就绪")
 
 
 def resize_cook_ingredients():
