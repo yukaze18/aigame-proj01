@@ -680,6 +680,24 @@ public partial class AppBootstrap : MonoBehaviour
             Check(!scr.IsWindowOpen(bag) && scr.WindowCount == 1, "关掉其中一个窗口，另一个还在");
             scr.OpenContainer(bag);
             Check(scr.WinPosOf(bag) == winP1, $"位置记忆：重开回到上次位置（{scr.WinPosOf(bag)}）");
+            // 回归（2026-12-19 本人反馈）：拖一下容器窗口直接飞出屏幕、再也找不回来
+            // 真实输入每帧传的是"当前光标－按下点"（累计位移）：必须按起点＋位移重算，不能每帧往上叠
+            var winP2 = scr.WinPosOf(bag);
+            Check(scr.StartWindowDragAtCanvas(scr.WindowTitleCanvasPoint(bag)), "拖窗回归：再按住标题栏");
+            scr.DragWindowBy(new Vector2(30f, 20f));
+            scr.DragWindowBy(new Vector2(60f, 40f));
+            var winCum = scr.WinPosOf(bag);
+            Check(Mathf.Abs(winCum.x - (winP2.x + 60f)) < 0.5f && Mathf.Abs(winCum.y - (winP2.y + 40f)) < 0.5f,
+                  $"拖窗跟手：累计位移不重复叠加（{winP2} → {winCum}，应到 {winP2 + new Vector2(60f, 40f)}）");
+            scr.DragWindowBy(new Vector2(99999f, 99999f));
+            var winFly = scr.WinPosOf(bag);
+            var winStage = UiSkin.Stage;
+            Check(winFly.x >= 0f && winFly.y >= 0f && winFly.x <= winStage.x && winFly.y <= winStage.y
+                  && scr.StartWindowDragAtCanvas(scr.WindowTitleCanvasPoint(bag)),
+                  $"拖窗不出屏：拖到天边也停在舞台内、标题栏还能抓回来（{winFly}）");
+            scr.DragWindowBy(winP2 - winFly);                    // 还原，别影响后面用例的点击落点
+            scr.EndWindowDrag();
+            Check((scr.WinPosOf(bag) - winP2).magnitude < 0.5f, "拖窗回归：窗口可拖回原位");
             scr.CloseAllContainer();
             Check(!scr.BagOpen, "全部关掉：容器窗口都收了");
         }
@@ -1125,6 +1143,14 @@ public partial class AppBootstrap : MonoBehaviour
         Check(scr.StartTrashDrag(scr.TrashTitleScreen()), "按住垃圾桶窗口的标题栏＝拖窗口");
         scr.DragTrashBy(new Vector2(40f, 20f));
         Check(scr.TrashWindowPos != winBefore, $"窗口被拖走了（{winBefore} → {scr.TrashWindowPos}）");
+        // 回归（2026-12-19）：垃圾桶窗口同一套累计位移 bug，拖一下也会飞出屏幕
+        var trashStage = UiSkin.Stage;
+        Check(scr.StartTrashDrag(scr.TrashTitleScreen()), "垃圾桶窗口：再按住标题栏");
+        scr.DragTrashBy(new Vector2(99999f, 99999f));
+        var trashFly = scr.TrashWindowPos;
+        Check(trashFly.x >= 0f && trashFly.y <= 0f && trashFly.x <= trashStage.x && -trashFly.y <= trashStage.y
+              && scr.StartTrashDrag(scr.TrashTitleScreen()),
+              $"垃圾桶窗口拖不出屏（{trashFly}）");
         var intoTrash = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && !i.Equipped);
         if (intoTrash != null)
         {
@@ -1335,6 +1361,8 @@ public partial class AppBootstrap : MonoBehaviour
 
         // ★ 2026-12-15：06/07 生产总纲 + 魔法烹饪（表改动、两条流程、七道校验、火候/魔火、锅底液体 10 ml、品质五键）
         SelfTestCrafting(scr, st, Check);
+        // ★ 2026-12-18：08 第二版炼金术（共同生产管线＋研磨/萃取＋失败产物＋配方四键）
+        SelfTestAlchemy(scr, Check);
 
         // ★ 规则回归：slot_kinds 生效、NPC 货不得进展示柜、垃圾桶级联清空
         var mapState = DemoState.CreateDemo();

@@ -59,6 +59,8 @@ namespace Game.UI
         Text _trashTitle;
         Image _trashDot;
         bool _trashOpen;
+        /// <summary>垃圾桶窗口拖动起点（左上为原点、y 向下）；拖动按"起点＋位移"重算，不逐帧叠。</summary>
+        Vector2 _trashDragStart;
 
         /// <summary>一个开着的**容器窗口**（02 篇：**可以同时开多个**，每个窗口自己一个内网格）。</summary>
         public class BagWin
@@ -382,6 +384,21 @@ namespace Game.UI
         Vector2 TopLeftOf(RectTransform rt) => new Vector2(rt.anchoredPosition.x, -rt.anchoredPosition.y);
 
         /// <summary>
+        /// 把窗口左上角（左上为原点、y 向下）限制在舞台内：窗口比舞台宽时允许左右挪，但标题栏必须留在屏幕里
+        /// （以前拖飞出去就只能重开游戏，2026-12-19 本人反馈）。
+        /// </summary>
+        Vector2 ClampWinPos(Vector2 pos, float w, float h)
+        {
+            var stg = UiSkin.Stage;
+            var minX = Mathf.Min(0f, stg.x - w);
+            var maxX = Mathf.Max(0f, stg.x - w);
+            var maxY = Mathf.Max(0f, stg.y - h);
+            return new Vector2(Mathf.Clamp(pos.x, minX, maxX), Mathf.Clamp(pos.y, 0f, maxY));
+        }
+
+        void SetWinTopLeft(RectTransform rt, Vector2 pos) => rt.anchoredPosition = new Vector2(pos.x, -pos.y);
+
+        /// <summary>
         /// **开关容器窗口**（本人 2026-12-07）：**已经开着就关掉**，没开就打开。返回"现在是否开着"。
         /// **连点只算一次**（`ToggleDebounce`，默认 0.35 秒）——双击＝一次开关，不会开了又关。
         /// </summary>
@@ -406,7 +423,7 @@ namespace Game.UI
         public void ResetToggleHistory() => _lastToggleAt.Clear();
 
         /// <summary>现在有没有"在场的东西"：选中／施加源／装备态（右键取消它的判据）。</summary>
-        public bool HasActiveSelection => _source != null || Selected.Count > 0 || EquippedCount > 0;
+        public bool HasActiveSelection => _source != null || _processTool != null || Selected.Count > 0 || EquippedCount > 0;
 
         /// <summary>
         /// **取消选中／取消装备**（本人 2026-12-07）：右键任意位置、或再点自己时走这条。
@@ -416,6 +433,8 @@ namespace Game.UI
         {
             foreach (var it in _state.Items) if (it.Equipped) it.Equipped = false;
             _source = null;
+            _processTool = null;
+            _processOnce = false;
             Selected.Clear();
             Refresh();
         }
@@ -442,6 +461,8 @@ namespace Game.UI
             var w = Mathf.Max(mp.w, gw + 24f);
             var h = 42f + gh + 12f;
             var pos = _winPos.TryGetValue(it.Id, out var p) ? p : new Vector2(mp.x + _winSeq * 24f, mp.y + _winSeq * 24f);
+            pos = ClampWinPos(pos, w, h);                        // 旧存档／旧运行时记下的屏幕外位置，重开时拉回来
+            _winPos[it.Id] = pos;
             _winSeq++;
             var frame = UiKit.Panel(_root, "bag-" + it.Id, pos, new Vector2(w, h),
                                     "panel_bg", new Color(0.91f, 0.86f, 0.76f), "panel_bg_sprite");
@@ -525,21 +546,29 @@ namespace Game.UI
         }
 
         public bool StartWindowDrag(Vector2 screen) => StartWindowDragAtCanvas(RootTopLeftOf(screen));
-        public bool StartWindowDragAtCanvas(Vector2 canvasPt) { _dragWin = TitleBarAtCanvas(canvasPt); return _dragWin != null; }
+        public bool StartWindowDragAtCanvas(Vector2 canvasPt)
+        {
+            _dragWin = TitleBarAtCanvas(canvasPt);
+            if (_dragWin?.Rt != null) _dragWinStart = TopLeftOf(_dragWin.Rt);
+            return _dragWin != null;
+        }
         BagWin _dragWin;
+        Vector2 _dragWinStart;
 
-        /// <summary>拖动窗口：按画布坐标的位移。</summary>
+        /// <summary>拖动窗口：canvasDelta 是**从按下点算起**的位移（不是本帧增量），按起点＋位移重算并夹在舞台内。</summary>
         public void DragWindowBy(Vector2 canvasDelta)
         {
             if (_dragWin?.Rt == null) return;
-            _dragWin.Rt.anchoredPosition += new Vector2(canvasDelta.x, -canvasDelta.y);
+            // 以前在这里 += 累计位移：输入每帧传的都是"当前－按下点"，于是每帧再叠一次 → 拖一下就飞出屏幕
+            SetWinTopLeft(_dragWin.Rt, ClampWinPos(_dragWinStart + canvasDelta, _dragWin.Rt.sizeDelta.x, _dragWin.Rt.sizeDelta.y));
         }
 
         /// <summary>拖动窗口：按屏幕像素位移（真实输入走这条）。</summary>
         public void DragWindowTo(Vector2 screen, Vector2 screenDelta)
         {
             var k = _rootRt.rect.size.x / Mathf.Max(1f, Screen.width);
-            DragWindowBy(new Vector2(screenDelta.x * k, screenDelta.y * k));
+            // 屏幕 y 向上、画布"左上为原点"的 y 向下 → 这里取反（以前把屏幕位移直接当画布位移，上下是反的）
+            DragWindowBy(new Vector2(screenDelta.x * k, -screenDelta.y * k));
         }
 
         public void EndWindowDrag()
@@ -1559,15 +1588,20 @@ namespace Game.UI
         /// <summary>按住垃圾桶窗口的标题栏（窗口可拖动，02 篇）。</summary>
         public bool StartTrashDrag(Vector2 screen)
         {
-            if (!_trashOpen || _trashTitleBar == null) return false;
-            return RectTransformUtility.RectangleContainsScreenPoint(_trashTitleBar, screen, null);
+            if (!_trashOpen || _trashTitleBar == null || _trashWin == null) return false;
+            if (!RectTransformUtility.RectangleContainsScreenPoint(_trashTitleBar, screen, null)) return false;
+            _trashDragStart = TopLeftOf(_trashWin);
+            return true;
         }
 
         public void DragTrashBy(Vector2 screenDelta)
         {
             if (_trashWin == null) return;
             var k = _rootRt.rect.size.x / Mathf.Max(1f, Screen.width);
-            _trashWin.anchoredPosition += new Vector2(screenDelta.x * k, -screenDelta.y * k);
+            // screenDelta 是屏幕位移（y 向上）：窗口左上（y 向下）的位移是 (dx, -dy)
+            var pos = ClampWinPos(_trashDragStart + new Vector2(screenDelta.x * k, -screenDelta.y * k),
+                                  _trashWin.sizeDelta.x, _trashWin.sizeDelta.y);
+            SetWinTopLeft(_trashWin, pos);
         }
 
         // ------------------------------------------------------------------ 日历到访结算（04 篇）
@@ -2182,7 +2216,7 @@ namespace Game.UI
                             new Vector2(0f, 0f), new Vector2(size.x, 16f), TextAnchor.UpperLeft);
             }
             // **有"施加源"在场时（拖着／单击选中／装备态）：能被它作用的物品描绿边**（本人 2026-12-07）
-            if (it != ActiveSource && IsEnchantTarget(it))
+            if (it != ActiveSource && it != _processTool && WouldHighlightAsTarget(it))
             {
                 var og = img.gameObject.AddComponent<Outline>();
                 og.effectColor = UiSkin.ThemeColor("target_ok", new Color(0.49f, 0.85f, 0.34f));
@@ -2802,6 +2836,43 @@ namespace Game.UI
         RectTransform _menuRt; readonly List<Text> _menuLabel = new List<Text>();        readonly List<System.Action> _menuAct = new List<System.Action>();
         readonly List<GameObject> _menuRows = new List<GameObject>();
         ItemInstance _source;                       // 当前的"施加源"（组合第一件／装备态的长期选中）
+        ItemInstance _processTool;                  // 研磨/萃取工具：加工态（长期选中）或一次性使用
+        bool _processOnce;
+
+        public bool ProcessToolArmed => _processTool != null;
+
+        void CancelProcessTool()
+        {
+            _processTool = null;
+            _processOnce = false;
+            Refresh();
+        }
+
+        void ActivateProcessTool(ItemInstance tool, bool once)
+        {
+            if (tool?.Def == null || !Tables.HasUse(tool.Def.Id, "process")) return;
+            _source = null;
+            _processTool = tool;
+            _processOnce = once;
+            SetSelected(new List<ItemInstance> { tool });
+            ShowToast(once ? "再点一件要加工的材料（使用一次）" : "加工态：点击材料加工；右键取消");
+            Refresh();
+        }
+
+        bool TryProcessTarget(ItemInstance target)
+        {
+            if (_processTool?.Def == null || target?.Def == null) return false;
+            var res = ItemProcessing.ProcessOne(_state, _map, _processTool, target);
+            ShowToast(res.Message);
+            if (res.Ok && _processOnce)
+            {
+                _processTool = null;
+                _processOnce = false;
+                Selected.Clear();
+            }
+            Refresh();
+            return res.Ok;
+        }
 
         public ItemInstance SourceOf => _source;
         public int TrashCount { get { var n = 0; foreach (var i in _state.Items) if (i.Zone == Zone.Trash) n++; return n; } }
@@ -2972,7 +3043,7 @@ namespace Game.UI
               .Append(qrow != null ? "（" + qrow.Name + "）" : "").Append('\n');
             sb.Append(Tables.T("lbl_price_base", "基础价格")).Append(' ').Append(it.Def.PriceBase).Append('\n');
             if (it.Def.LiquidCapacity > 0) sb.Append("液体容量：").Append(it.Def.LiquidCapacity).Append(" ml\n");
-            if (it.Def.LiquidMl > 0) sb.Append("剩余液体：").Append(it.Def.LiquidMl).Append(" ml\n");
+            if (it.Def.LiquidMl > 0) sb.Append("剩余液体：").Append(CraftEngine.LiquidMlOf(it)).Append(" ml\n");
             if (it.Def.WorkPerNight > 0) sb.Append("每晚工作量：").Append(it.Def.WorkPerNight).Append(" 点\n");
             foreach (var e in Tables.EffectsOf(it.Def.Id))
                 sb.Append(UseLine(e)).Append('\n');
@@ -2998,6 +3069,15 @@ namespace Game.UI
 
         static string UseLine(ItemEffect e)
         {
+            if (e.UseKind == "process")
+            {
+                var p = ItemRules.ParseParams(e.EffectParams ?? "");
+                int.TryParse(p.TryGetValue("from", out var fs) ? fs : "", out var from);
+                int.TryParse(p.TryGetValue("to", out var ts) ? ts : "", out var to);
+                var fd = Tables.Item(from); var td = Tables.Item(to);
+                string verb = e.EffectType == "extract" ? "萃取" : "研磨";
+                return "· " + verb + "：" + (fd != null ? fd.Name : from.ToString()) + "→" + (td != null ? td.Name : to.ToString());
+            }
             var t = e.UseKind == "open" ? "打开" : e.UseKind == "use" ? "使用" : e.UseKind == "equip" ? "装备"
                   : e.UseKind == "enchant" ? "附魔" : e.UseKind == "place" ? "摆放" : e.UseKind == "hold" ? "持有" : e.UseKind;
             var obj = string.IsNullOrEmpty(e.TargetKind) || e.TargetKind == "none" ? "" : "（对象：" + TagCnOf(e.TargetKind) + "）";
@@ -3148,7 +3228,7 @@ namespace Game.UI
         {
             if (it?.Def == null) return;
             var list = new List<(string, System.Action)>();
-            if (Tables.HasUse(it.Def.Id, "use") || Tables.HasUse(it.Def.Id, "enchant") || Tables.HasUse(it.Def.Id, "upgrade"))
+            if (Tables.HasUse(it.Def.Id, "use") || Tables.HasUse(it.Def.Id, "enchant") || Tables.HasUse(it.Def.Id, "upgrade") || Tables.HasUse(it.Def.Id, "process"))
                 list.Add((Tables.T("menu_use", "使用"), () => UseByMenu(it)));
             if (Tables.HasUse(it.Def.Id, "equip") || Tables.HasUse(it.Def.Id, "enchant"))
                 list.Add(it.Equipped ? (Tables.T("menu_unequip", "取消装备"), (System.Action)(() => ToggleEquip(it)))
@@ -3195,6 +3275,12 @@ namespace Game.UI
             if (it?.Def == null) return false;
             if (it.Def.Kind == "recipe_book") { OpenRecipeBook(it); return true; }
             if (CraftEngine.IsMachine(it.Def)) { ToggleMachine(it); return true; }
+            if (Tables.HasUse(it.Def.Id, "process"))
+            {
+                if (_processTool == it) CancelProcessTool();
+                else ActivateProcessTool(it, false);
+                return true;
+            }
             // **主交互按 use_kind 顺序取第一个：use → enchant → open → equip**（02 篇《单击与双击规则》）
             var use = ItemRules.EffectOf(it.Def.Id, "use");
             if (use != null) { ApplyUse(it, use); return true; }
@@ -3223,7 +3309,12 @@ namespace Game.UI
         }
 
         /// <summary>拖着"施加源"时，这件东西会不会被描绿边（本人 2026-12-07；自测用）。</summary>
-        public bool WouldHighlightAsTarget(ItemInstance it) => IsEnchantTarget(it);
+        public bool WouldHighlightAsTarget(ItemInstance it)
+        {
+            if (_processTool?.Def != null && it != _processTool)
+                return it?.Def != null && ItemProcessing.CanProcess(_processTool.Def, it.Def);
+            return IsEnchantTarget(it);
+        }
 
         /// <summary>当前"在场的施加源"：**拖着的优先，其次是单击选中／装备态的那个**（本人 2026-12-07）。</summary>
         ItemInstance ActiveSource => Dragging ?? _source;
@@ -3261,6 +3352,8 @@ namespace Game.UI
         public void ClearSource()
         {
             _source = null;
+            _processTool = null;
+            _processOnce = false;
             SetSelected(new List<ItemInstance>());
         }
 
@@ -3296,6 +3389,12 @@ namespace Game.UI
         public bool ClickItem(ItemInstance it)
         {
             if (it?.Def == null) return false;
+            if (_processTool != null)
+            {
+                if (it == _processTool) { CancelProcessTool(); return true; }
+                if (ItemProcessing.CanProcess(_processTool.Def, it.Def) || it.Def.Kind == "material")
+                { TryProcessTarget(it); return true; }
+            }
             if (CraftEngine.IsLiquid(it.Def))
             {
                 if (MachineWindowOpen && TrySelectLiquidForMachine(it))
@@ -3331,6 +3430,7 @@ namespace Game.UI
         void UseByMenu(ItemInstance it)
         {
             if (it?.Def == null) return;
+            if (Tables.HasUse(it.Def.Id, "process")) { ActivateProcessTool(it, true); return; }
             if (Tables.HasUse(it.Def.Id, "enchant")) { SelectSource(it); return; }
             var use = ItemRules.EffectOf(it.Def.Id, "use");
             if (use != null) { ApplyUse(it, use); return; }
@@ -3388,6 +3488,20 @@ namespace Game.UI
             _source = _source.Equipped ? _source : null;
             Refresh();
             return plan.Count;
+        }
+
+        /// <summary>框选批量加工：加工态下对框住的一批材料各加工 1 件；任一件不合法或放不下则整批不动。</summary>
+        public int ApplyProcessToSelection()
+        {
+            if (_processTool?.Def == null) return 0;
+            var targets = new List<ItemInstance>();
+            foreach (var it in Selected) if (it != null && it != _processTool) targets.Add(it);
+            if (targets.Count == 0) return 0;
+            var res = ItemProcessing.ProcessBatch(_state, _map, _processTool, targets);
+            ShowToast(res.Message);
+            if (res.Ok && _processOnce) { _processTool = null; _processOnce = false; Selected.Clear(); }
+            Refresh();
+            return res.Processed;
         }
 
         /// <summary>丢弃（Delete 或拖进垃圾桶）：进桶、不弹确认；桶满就弹回。</summary>

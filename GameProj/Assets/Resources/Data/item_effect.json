@@ -191,6 +191,54 @@
       "cond_subject": "",
       "cond_value": 0.0,
       "desc": "符文·增幅：每晚工作量 +100%"
+    },
+    {
+      "id": 31017,
+      "item_id": 30301,
+      "use_kind": "process",
+      "target_kind": "material",
+      "effect_type": "grind",
+      "effect_params": "from=30309;to=30307;count=1;keep_quality=1",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "研磨：月光花→月光花粉"
+    },
+    {
+      "id": 31018,
+      "item_id": 30301,
+      "use_kind": "process",
+      "target_kind": "material",
+      "effect_type": "grind",
+      "effect_params": "from=30310;to=30308;count=1;keep_quality=1",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "研磨：焰铃花→焰铃花粉"
+    },
+    {
+      "id": 31019,
+      "item_id": 30302,
+      "use_kind": "process",
+      "target_kind": "material",
+      "effect_type": "extract",
+      "effect_params": "from=30035;to=30305;count=1;keep_quality=1",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "萃取：苦艾草→苦艾草萃取液"
+    },
+    {
+      "id": 31020,
+      "item_id": 30302,
+      "use_kind": "process",
+      "target_kind": "material",
+      "effect_type": "extract",
+      "effect_params": "from=30310;to=30306;count=1;keep_quality=1",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "萃取：焰铃花→焰铃花萃取液"
     }
   ]
 }

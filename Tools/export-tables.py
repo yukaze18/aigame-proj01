@@ -335,6 +335,193 @@ def validate_cook(sheets):
     print("  ↳ 校验 cook：%d 行通过（液体条目／正式菜立即／处理法夜数／法定辅料／引用）" % len(sheets["cook"]["rows"]))
 
 
+def validate_alchemy(sheets):
+    """08 第二版《待补充清单》导出器校验（炼金术）。
+    · base_items / aux_items / liquid_items 非空，count ≥ 1；
+    · liquid_items 恰含一种基底（id 来自 global.alchemy_base_liquid_ids）；
+    · work_need ≥ 12、heat_level 1–4；
+    · quality_rules 只用 heat / magic / input_quality / portion 四键；
+    · 药水 medicine 且 liquid_ml = 0；失败产物 material 且不进入任何配方；
+    · item_effect 的 process 行 from→to 合法，萃取液 liquid_ml = 10。
+    """
+    if "alchemy" not in sheets:
+        return
+    items = {int(r["id"]): r for r in sheets.get("item", {}).get("rows", []) if r.get("id")}
+    quals = {int(r["id"]) for r in sheets.get("quality", {}).get("rows", []) if r.get("id")}
+    crafts = {int(r["id"]) for r in sheets.get("craft", {}).get("rows", []) if r.get("id")}
+    globals_ = {str(r.get("id")): r.get("value") for r in sheets.get("global", {}).get("rows", [])}
+    base_ids = set()
+    for part in str(globals_.get("alchemy_base_liquid_ids", "")).replace("，", ",").split(","):
+        part = part.strip()
+        if part.isdigit():
+            base_ids.add(int(part))
+    errors = []
+    if not base_ids:
+        errors.append("global.alchemy_base_liquid_ids 缺失或为空（三种基底 item.id，逗号分隔）")
+    for bid in base_ids:
+        d = items.get(bid)
+        if d is None:
+            errors.append("基底液体 id %s 不存在" % bid)
+        elif int(d.get("liquid_ml") or 0) <= 0:
+            errors.append("基底液体 id %s 的 liquid_ml 必须 > 0" % bid)
+
+    allowed_keys = {"heat", "magic", "input_quality", "portion"}
+    used_ids = set()
+    for r in sheets["alchemy"]["rows"]:
+        used_ids.add(int(r["id"]))
+        for key in ("base_items", "aux_items", "liquid_items"):
+            for ent in (r.get(key) or []):
+                if isinstance(ent, dict):
+                    used_ids.add(int(ent.get("item_id") or 0))
+
+    def err(i, msg):
+        errors.append("alchemy 第 %d 行（id=%s）：%s" % (6 + i, sheets["alchemy"]["rows"][i].get("id"), msg))
+
+    def check_group(i, r, field, *, liquid, nonempty=True):
+        arr = r.get(field) or []
+        if not isinstance(arr, list) or (nonempty and not arr):
+            return arr if isinstance(arr, list) else []
+        seen = set()
+        for ent in arr:
+            if not isinstance(ent, dict) or "item_id" not in ent or "count" not in ent:
+                errors.append("alchemy 第 %d 行：%s 条目要写成 {item_id,count}" % (6 + i, field))
+                continue
+            iid = int(ent["item_id"]); cnt = int(ent["count"])
+            if iid in seen:
+                errors.append("alchemy 第 %d 行：%s 重复引用 item %s" % (6 + i, field, iid))
+            seen.add(iid)
+            if iid not in items:
+                errors.append("alchemy 第 %d 行：%s 引用不存在的 item.id %s" % (6 + i, field, iid))
+                continue
+            if cnt <= 0:
+                errors.append("alchemy 第 %d 行：%s 的 count 必须 > 0（item %s）" % (6 + i, field, iid))
+            is_liq = int(items[iid].get("liquid_ml") or 0) > 0
+            if liquid and not is_liq:
+                errors.append("alchemy 第 %d 行：%s 的 item %s 不是液体（liquid_ml > 0）" % (6 + i, field, iid))
+            if not liquid and is_liq:
+                errors.append("alchemy 第 %d 行：%s 的 item %s 是液体，液体只能放 liquid_items" % (6 + i, field, iid))
+        return arr
+
+    fail_ids = set()
+    for i, r in enumerate(sheets["alchemy"]["rows"]):
+        base = check_group(i, r, "base_items", liquid=False)
+        check_group(i, r, "aux_items", liquid=False)
+        liq = check_group(i, r, "liquid_items", liquid=True)
+        base_liquid_hits = []
+        for ent in liq:
+            try:
+                iid = int(ent.get("item_id"))
+                if iid in base_ids:
+                    base_liquid_hits.append(iid)
+            except Exception:
+                pass
+        if len(base_liquid_hits) != 1:
+            err(i, "liquid_items 必须包含且只包含一种基底（实际命中 %s）" % base_liquid_hits)
+        out_id = int(r.get("output_item_id") or 0)
+        od = items.get(out_id)
+        if od is None:
+            err(i, "output_item_id %s 不存在" % out_id)
+        else:
+            if od.get("kind") != "medicine":
+                err(i, "产出物 %s 必须 kind = medicine（实际 %s）" % (out_id, od.get("kind")))
+            if int(od.get("liquid_ml") or 0) != 0:
+                err(i, "药水产出物 %s 的 liquid_ml 必须为 0" % out_id)
+        if int(r.get("output_count") or 0) < 1:
+            err(i, "output_count 必须 ≥ 1")
+        wn = int(r.get("work_need") or 0)
+        if wn < 12:
+            err(i, "work_need 必须 ≥ 12（不设立即完成；实际 %s）" % wn)
+        hl = int(r.get("heat_level") or 0)
+        if hl < 1 or hl > 4:
+            err(i, "heat_level 必须 1–4（实际 %s）" % hl)
+        fid = int(r.get("fail_item_id") or 0)
+        fd = items.get(fid)
+        if fd is None:
+            err(i, "fail_item_id %s 不存在" % fid)
+        else:
+            fail_ids.add(fid)
+            if fd.get("kind") != "material":
+                err(i, "失败产物 %s 必须 kind = material（实际 %s）" % (fid, fd.get("kind")))
+            if fid == out_id:
+                err(i, "失败产物不能与药水共用 id %s" % fid)
+        cid = int(r.get("craft_id") or 0)
+        if cid not in crafts:
+            err(i, "craft_id %s 不存在" % cid)
+        ul = int(r.get("unlock_item_id") or 0)
+        if ul and ul not in items:
+            err(i, "unlock_item_id %s 不存在" % ul)
+        for q in (r.get("quality_rules") or []):
+            if not isinstance(q, dict) or "cond_key" not in q or "quality_id" not in q:
+                err(i, "quality_rules 条目要写成 {cond_key,quality_id}")
+                continue
+            try:
+                qid = int(q["quality_id"])
+                if qid not in quals:
+                    err(i, "quality_rules 引用了不存在的 quality_id %s" % qid)
+            except Exception:
+                err(i, "quality_rules.quality_id 非法")
+            for clause in str(q.get("cond_key", "")).split("&"):
+                clause = clause.strip()
+                if not clause:
+                    continue
+                hit = None
+                for op in (">=", "<=", "="):
+                    pos = clause.find(op)
+                    if pos > 0:
+                        hit = (clause[:pos].strip(), clause[pos + len(op):].strip())
+                        break
+                if hit is None or hit[0] not in allowed_keys or not hit[1].lstrip("-").isdigit():
+                    err(i, "quality_rules.cond_key 非法：%r（只允许 heat/magic/input_quality/portion）" % clause)
+    # 失败产物不得进入任何炼金配方的三组材料
+    for i, r in enumerate(sheets["alchemy"]["rows"]):
+        for key in ("base_items", "aux_items", "liquid_items"):
+            for ent in (r.get(key) or []):
+                if isinstance(ent, dict):
+                    try:
+                        iid = int(ent.get("item_id"))
+                    except Exception:
+                        continue
+                    if iid in fail_ids:
+                        errors.append("alchemy 第 %d 行：失败产物 %s 不得进入任何配方材料" % (6 + i, iid))
+
+    # process（研磨／萃取）行
+    for e in sheets.get("item_effect", {}).get("rows", []):
+        if e.get("use_kind") != "process":
+            continue
+        tool = items.get(int(e.get("item_id") or 0))
+        if tool is None or tool.get("kind") != "tool":
+            errors.append("item_effect %s：process 行的 item_id 必须是存在的 tool" % e.get("id"))
+        if e.get("effect_type") not in ("grind", "extract"):
+            errors.append("item_effect %s：process 行 effect_type 只能是 grind/extract" % e.get("id"))
+        params = {}
+        for token in str(e.get("effect_params") or "").split(";"):
+            if "=" in token:
+                k, v = token.split("=", 1)
+                params[k.strip()] = v.strip()
+        try:
+            frm = int(params.get("from", "0")); to = int(params.get("to", "0"))
+        except Exception:
+            frm = to = 0
+        if frm not in items or to not in items:
+            errors.append("item_effect %s：process 行 from/to 引用了不存在的 item" % e.get("id"))
+            continue
+        if items[frm].get("kind") != "material":
+            errors.append("item_effect %s：process 行 from=%s 必须 kind = material" % (e.get("id"), frm))
+        if params.get("count") != "1" or params.get("keep_quality") != "1":
+            errors.append("item_effect %s：process 行必须 count=1;keep_quality=1" % e.get("id"))
+        if e.get("effect_type") == "extract":
+            if int(items[to].get("liquid_ml") or 0) != 10:
+                errors.append("item_effect %s：萃取产物 %s 必须 liquid_ml = 10" % (e.get("id"), to))
+        elif e.get("effect_type") == "grind":
+            if int(items[to].get("liquid_ml") or 0) != 0:
+                errors.append("item_effect %s：研磨产物 %s 必须 liquid_ml = 0" % (e.get("id"), to))
+
+    if errors:
+        raise SystemExit("✗ alchemy 校验未通过（%d 条）：\n  - %s" % (len(errors), "\n  - ".join(errors)))
+    print("  ↳ 校验 alchemy：%d 行通过（三组材料／单一基底／四键品质／失败产物／process 转换）"
+          % len(sheets["alchemy"]["rows"]))
+
+
 def main():
     if not os.path.isdir(TABLE_DIR):
         raise SystemExit("✗ 找不到表目录 %s（先跑 Tools/init-tables-xlsx.py）" % TABLE_DIR)
@@ -357,6 +544,7 @@ def main():
     # ★ 先查完公式列再落盘（见文件头 FORMULA_LOOKUPS 的说明：表里是公式，导出侧解析）
     resolve_formula_columns(sheets)
     validate_cook(sheets)
+    validate_alchemy(sheets)
 
     for name, t in sheets.items():
         cn_name, cols, rows = t["cn"], t["cols"], t["rows"]

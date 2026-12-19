@@ -1138,6 +1138,17 @@ namespace Game.UI
         public string GmAddCookKit()
         {
             var added = _state.FillGmCookKit(out var box, out var failed);
+            return ShowGmKitResult(added, box, failed);
+        }
+
+        public string GmAddAlchemyKit()
+        {
+            var added = _state.FillGmAlchemyKit(out var box, out var failed);
+            return ShowGmKitResult(added, box, failed);
+        }
+
+        string ShowGmKitResult(int added, ItemInstance box, int failed)
+        {
             if (box == null) return "主物品栏放不下 GM 储存区（需要 2×2 空位）";
             Tables.ParseSize(box.Def.InnerGrid, out var cols, out var rows);
             _map.SetBoxSize(box.Id, cols, rows);

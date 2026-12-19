@@ -232,6 +232,7 @@ namespace Game.UI
                     _screen.SelectInRect(_marqueeStart, screen);               // 框住的高亮；没框到就清空
                     // 已经选了"施加源"时：框住一批对象 → **逐件施加一次**（02 篇《物品间交互规则》）
                     if (_screen.SourceOf != null) _screen.ApplyToSelection();
+                    else if (_screen.ProcessToolArmed) _screen.ApplyProcessToSelection();
                     _marquee = false;
                 }
             }

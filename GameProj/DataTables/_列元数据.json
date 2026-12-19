@@ -29,30 +29,38 @@
         },
         {
           "col": 3,
-          "field": "base_item_id",
-          "cn": "主药 item.id",
-          "type": "int",
+          "field": "base_items",
+          "cn": "主药 {item_id,count} 数组（至少 1 条）",
+          "type": "json",
           "elem": null,
           "key": 0
         },
         {
           "col": 4,
           "field": "aux_items",
-          "cn": "辅料 {item_id,count} 数组",
+          "cn": "辅料 {item_id,count} 数组（至少 1 条）",
           "type": "json",
           "elem": null,
           "key": 0
         },
         {
           "col": 5,
-          "field": "output_item_id",
-          "cn": "产出物",
-          "type": "int",
+          "field": "liquid_items",
+          "cn": "锅底液体 {item_id,count} 数组（恰含一种基底）",
+          "type": "json",
           "elem": null,
           "key": 0
         },
         {
           "col": 6,
+          "field": "output_item_id",
+          "cn": "成功产出物",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
           "field": "output_count",
           "cn": "产出件数",
           "type": "int",
@@ -60,55 +68,55 @@
           "key": 0
         },
         {
-          "col": 7,
-          "field": "work_need",
-          "cn": "累计工作量（0＝立即）",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
           "col": 8,
-          "field": "heat_level",
-          "cn": "火候档",
+          "field": "work_need",
+          "cn": "累计工作量（≥12，不设立即完成）",
           "type": "int",
           "elem": null,
           "key": 0
         },
         {
           "col": 9,
-          "field": "fail_item_id",
-          "cn": "失败产物",
+          "field": "heat_level",
+          "cn": "最低成功火候档 1–4",
           "type": "int",
           "elem": null,
           "key": 0
         },
         {
           "col": 10,
-          "field": "quality_rules",
-          "cn": "品质规则 {cond_key,quality_id} 数组",
-          "type": "json",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 11,
-          "field": "unlock_item_id",
-          "cn": "解锁物",
+          "field": "fail_item_id",
+          "cn": "失败产物（固定 1 件、品质 1 档）",
           "type": "int",
           "elem": null,
           "key": 0
         },
         {
+          "col": 11,
+          "field": "quality_rules",
+          "cn": "品质规则 {cond_key,quality_id} 数组（四键）",
+          "type": "json",
+          "elem": null,
+          "key": 0
+        },
+        {
           "col": 12,
-          "field": "visible_from_day",
-          "cn": "第几天可见",
+          "field": "unlock_item_id",
+          "cn": "解锁配方书 item.id（0＝初始可用）",
           "type": "int",
           "elem": null,
           "key": 0
         },
         {
           "col": 13,
+          "field": "visible_from_day",
+          "cn": "第几天可见（0＝第 1 天）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 14,
           "field": "desc",
           "cn": "说明",
           "type": "string",
@@ -116,7 +124,7 @@
           "key": 0
         }
       ],
-      "rows": 0
+      "rows": 6
     },
     "cook": {
       "cn": "cook",
@@ -910,7 +918,7 @@
           "key": 0
         }
       ],
-      "rows": 8
+      "rows": 10
     },
     "item": {
       "cn": "物品表",
@@ -1188,7 +1196,7 @@
           "key": 0
         }
       ],
-      "rows": 87
+      "rows": 113
     },
     "item_effect": {
       "cn": "使用配置与效果",
@@ -1274,7 +1282,7 @@
           "key": 0
         }
       ],
-      "rows": 16
+      "rows": 20
     },
     "item_kind": {
       "cn": "物品类型字典（item.kind → 中文名 + 颜色）",

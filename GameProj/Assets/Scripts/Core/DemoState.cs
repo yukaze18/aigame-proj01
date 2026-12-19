@@ -35,6 +35,8 @@ namespace Game.Core
         public bool GiftPending;
         /// <summary>品质档位（1–4；06 篇：品质是物品实例上的一个值）。</summary>
         public int Quality = 1;
+        /// <summary>液体物品实例的剩余 ml（1 份＝10 ml；非液体为 0）。跨瓶扣减后记在实例上，进存档。</summary>
+        public int RemainingMl;
         /// <summary>在机械里时：哪台机械（machine 实例 Id）＋ 哪个区（energy/rune/input/output/container）。</summary>
         public int MachineId;
         public string MachineArea = "";
@@ -203,13 +205,19 @@ namespace Game.Core
 
         /// <summary>清空并重填 GM 储存区（清单读 global.gm_cook_items）。返回放入件数，failed 放不下的件数。</summary>
         public int FillGmCookKit(out ItemInstance box, out int failed)
+            => FillGmKit("gm_cook_items", out box, out failed);
+
+        public int FillGmAlchemyKit(out ItemInstance box, out int failed)
+            => FillGmKit("gm_alchemy_items", out box, out failed);
+
+        public int FillGmKit(string globalKey, out ItemInstance box, out int failed)
         {
             failed = 0;
             box = EnsureGmStore();
             if (box == null) return 0;
             var boxId = box.Id;
             Items.RemoveAll(i => i.Zone == Zone.Bag && i.Parent == boxId);
-            Tables.Globals.TryGetValue("gm_cook_items", out var raw);
+            Tables.Globals.TryGetValue(globalKey, out var raw);
             var added = 0;
             foreach (var (itemId, count) in ParseItemCounts(raw))
                 for (var i = 0; i < count; i++)
@@ -272,6 +280,7 @@ namespace Game.Core
                 W = shape.W, H = shape.H, Shape = shape,
                 Charge = def != null ? def.ChargeMax : 0,
                 Quality = qlv > 0 ? qlv : 1,
+                RemainingMl = def != null ? def.LiquidMl : 0,
             };
             Items.Add(it);
             return it;

@@ -60,8 +60,23 @@ namespace Game.UI
         public int RecipePickerCardCount => _recipeCards.Count;
         public int RecipePickerPage => _recipePage;
         public List<int> RecipePickerCardIds { get { var ids = new List<int>(); foreach (var c in _recipeCards) ids.Add(c.id); return ids; } }
-        public int RecipePickerTotal => UnlockedRecipes(_state).Count;
+        public int RecipePickerTotal => UnlockedRecipes(_state, OpenMachineCraftId()).Count;
         public int RecipePickerPageCount => Math.Max(1, (RecipePickerTotal + RecipePageSize - 1) / RecipePageSize);
+
+        int OpenMachineCraftId()
+        {
+            var m = OpenMachineItem();
+            return m?.Def != null ? m.Def.CraftId : 0;
+        }
+
+        ProductionProfile ProfileOfMachine(ItemInstance machine)
+            => RecipeRegistry.ProfileOfCraft(machine?.Def != null ? machine.Def.CraftId : 0);
+
+        string CraftNameOfMachine(ItemInstance machine)
+        {
+            var c = machine?.Def != null ? Tables.Craft(machine.Def.CraftId) : null;
+            return c != null && !string.IsNullOrEmpty(c.Name) ? c.Name : "生产";
+        }
 
         public bool MachineWindowContains(Vector2 screen)
             => MachineWindowOpen && RectTransformUtility.RectangleContainsScreenPoint(_machineWin, screen, null);
@@ -73,12 +88,10 @@ namespace Game.UI
             var ms = CraftEngine.MachineOf(_state, machine);
             if (ms.Job != null) { ShowToast("这台还在用"); return true; }
             if (!ms.SelectedRecipeId.HasValue) { ShowToast("先选一个配方"); return true; }
-            var recipe = Tables.Cook(ms.SelectedRecipeId.Value);
-            bool allowed = false;
-            foreach (var stack in CraftEngine.Stacks(recipe))
-                if (stack.ItemId == liquid.Def.Id && CraftEngine.IsLiquid(Tables.Item(stack.ItemId))) { allowed = true; break; }
+            var recipe = RecipeRegistry.Recipe(ms.SelectedRecipeId.Value);
+            bool allowed = recipe != null && recipe.HasLiquid(liquid.Def.Id);
             if (!allowed) { ShowToast("这道配方不需要这种液体"); return true; }
-            ShowToast(liquid.Name + " 已选中，点锅选择用量");
+            ShowToast(liquid.Name + " 已选中，点" + ProfileOfMachine(machine).VesselWord + "选择用量");
             return true;
         }
 
@@ -187,15 +200,13 @@ namespace Game.UI
                 var ms = CraftEngine.MachineOf(_state, machine);
                 if (ms.Job != null) { ShowToast("这台还在用"); return true; }
                 if (!ms.SelectedRecipeId.HasValue) { ShowToast("先选一个配方"); return true; }
-                var recipe = Tables.Cook(ms.SelectedRecipeId.Value);
-                bool allowed = false;
-                foreach (var stack in CraftEngine.Stacks(recipe))
-                    if (stack.ItemId == selected.Def.Id && CraftEngine.IsLiquid(Tables.Item(stack.ItemId))) { allowed = true; break; }
+                var recipe = RecipeRegistry.Recipe(ms.SelectedRecipeId.Value);
+                bool allowed = recipe != null && recipe.HasLiquid(selected.Def.Id);
                 if (!allowed) { ShowToast("这道配方不需要这种液体"); return true; }
                 OpenLiquidAmountDialog(_selectedLiquidForPot);
                 return true;
             }
-            ShowToast("先单击一份液体，再点锅加入");
+            ShowToast(ProfileOfMachine(OpenMachineItem()).ClickVesselHint);
             return true;
         }
 
@@ -261,12 +272,12 @@ namespace Game.UI
             return null;
         }
 
-        static List<Cook> UnlockedRecipes(DemoState st)
+        static List<RecipeSpec> UnlockedRecipes(DemoState st, int craftId)
         {
-            var list = new List<Cook>();
+            var list = new List<RecipeSpec>();
             if (st == null) return list;
-            foreach (var r in CraftEngine.VisibleRecipes(st))
-                if (CraftEngine.IsRead(st, r)) list.Add(r);
+            foreach (var r in RecipeRegistry.VisibleRecipes(st, craftId))
+                if (RecipeRegistry.IsRead(st, r)) list.Add(r);
             return list;
         }
 
@@ -434,11 +445,12 @@ namespace Game.UI
             int colsIn = CraftEngine.MachineCols(def, "input"), rowsIn = CraftEngine.MachineRows(def, "input");
             int colsRune = CraftEngine.MachineCols(def, "rune"), rowsRune = CraftEngine.MachineRows(def, "rune");
             int colsOut = CraftEngine.MachineCols(def, "output"), rowsOut = CraftEngine.MachineRows(def, "output");
-            var sel = ms.SelectedRecipeId.HasValue ? Tables.Cook(ms.SelectedRecipeId.Value) : null;
+            var profile = ProfileOfMachine(machine);
+            var sel = ms.SelectedRecipeId.HasValue ? RecipeRegistry.Recipe(ms.SelectedRecipeId.Value) : null;
 
             // 顶栏
             MDynPanel("m-title-bg", 0, 0, MWinW, 44, new Color(0.23f, 0.21f, 0.18f));
-            MDynLabel("m-title", machine.Name + " · 魔法烹饪 · 第 " + _state.CraftLevelOf(CraftEngine.CookCraftId) + " 级    效率 " + eff +
+            MDynLabel("m-title", machine.Name + " · " + CraftNameOfMachine(machine) + " · 第 " + _state.CraftLevelOf(def.CraftId) + " 级    效率 " + eff +
                       "／升华 " + sub + "／增幅 " + amp + " · 每晚 " + wpn + " 点", 24, 6, 1230, 32, 19, fg);
             var close = MButton("m-close", "×", 1316, 6, 36, 32, CloseMachine);
             close.GetComponentInChildren<Text>().fontSize = 20;
@@ -450,7 +462,7 @@ namespace Game.UI
             bool potFull = CraftEngine.TotalLiquidMl(ms) >= cap;
             MDynLabel("m-pot", potLine, 24, 46, 600, 28, 16, potFull ? new Color(0.95f, 0.45f, 0.38f) : MachineGold());
             if (_selectedLiquidForPot != null && _state.Items.Contains(_selectedLiquidForPot))
-                MDynLabel("m-liquid-sel", "已选液体：" + _selectedLiquidForPot.Name + " · 点击锅设置用量", 640f, 48f, 600f, 28f, 14, MachineGold());
+                MDynLabel("m-liquid-sel", "已选液体：" + _selectedLiquidForPot.Name + " · 点击" + profile.VesselWord + "设置用量", 640f, 48f, 600f, 28f, 14, MachineGold());
 
             // 横向一排功能区：输入区 → 符文区 → 锅 → 能量 → 配方按钮 → 输出区 → 火候调整 → 执行按钮
             const float inputX = 22f, runeX = 260f, potX = 470f, energyX = 568f, recipeX = 638f, outputX = 782f, heatX = 1020f, execX = 1198f;
@@ -463,13 +475,13 @@ namespace Game.UI
             // 符文区
             MDynLabel("m-rune-lbl", "符文区 " + colsRune + "×" + rowsRune, runeX, labelY, runeW, 22, 15, fg);
             BuildArea("m-rune", runeX, areaTop, colsRune, rowsRune, new Color(0.15f, 0.17f, 0.16f), out _mRuneRt);
-            // 锅（无格子；只显示锅的文字图标，悬停看锅详情；不再接收液体容器）
-            MDynLabel("m-container-lbl", "锅", potX, labelY, potW, 22, 15, fg);
+            // 锅/釜（无格子；只显示文字图标，悬停看详情；不再接收液体容器）
+            MDynLabel("m-container-lbl", profile.VesselGlyph, potX, labelY, potW, 22, 15, fg);
             MDynPanel("m-container-bg", potX, areaTop, potW, 174f, new Color(0.16f, 0.18f, 0.19f));
             _mContainerRt = UiKit.Rect(_machineWin, "m-container", new Vector2(potX + 4f, areaTop + 4f),
                                        new Vector2(potW - 8f, 166f), new Vector2(0f, 1f));
             _machineDyn.Add(_mContainerRt.gameObject);
-            var icon = UiKit.Label(_machineWin, "m-pot-icon", "锅", 54, MachineGold(),
+            var icon = UiKit.Label(_machineWin, "m-pot-icon", profile.VesselGlyph, 54, MachineGold(),
                                    new Vector2(potX, areaTop + 34f), new Vector2(potW, 80f), TextAnchor.MiddleCenter);
             _machineDyn.Add(icon.gameObject);
             MDynLabel("m-pot-name", def.Name, potX, areaTop + 130f, potW, 24f, 13, MachineDim(), TextAnchor.MiddleCenter);
@@ -578,18 +590,18 @@ namespace Game.UI
             {
                 var sb = new System.Text.StringBuilder();
                 sb.Append("制作说明：");
-                foreach (var s in CraftEngine.Stacks(sel))
+                foreach (var s in sel.AllRequirements())
                 {
                     var d = Tables.Item(s.ItemId);
                     if (d == null) continue;
                     sb.Append(CraftEngine.IsLiquid(d) ? d.Name + " " + s.Count + " 份（" + (s.Count * 10) + " ml）" : d.Name + "×" + s.Count).Append("；");
                 }
-                if (sel.SeasoningIds != null && sel.SeasoningIds.Count > 0)
+                if (sel.Seasonings != null && sel.Seasonings.Count > 0)
                 {
                     sb.Append("调味：");
-                    foreach (var sid in sel.SeasoningIds)
+                    foreach (var ss in sel.Seasonings)
                     {
-                        var sd = Tables.Item(sid);
+                        var sd = Tables.Item(ss.ItemId);
                         if (sd != null) sb.Append(sd.Name).Append("、");
                     }
                 }
@@ -639,7 +651,7 @@ namespace Game.UI
             if (machine == null) return;
             var ms = CraftEngine.MachineOf(_state, machine);
             var fg = MachineFg();
-            var unlocked = UnlockedRecipes(_state);
+            var unlocked = UnlockedRecipes(_state, machine.Def.CraftId);
             int pages = Math.Max(1, (unlocked.Count + RecipePageSize - 1) / RecipePageSize);
             if (_recipePage >= pages) _recipePage = pages - 1;
             if (_recipePage < 0) _recipePage = 0;
@@ -756,7 +768,7 @@ namespace Game.UI
 
         void ShowRecipeTip(int recipeId)
         {
-            var r = Tables.Cook(recipeId);
+            var r = RecipeRegistry.Recipe(recipeId);
             if (r == null || _tipRt == null || _tipText == null) return;
             _tipText.text = RecipeTooltipText(r);
             var lines = _tipText.text.Split(new[] { (char)13, (char)10 }, StringSplitOptions.RemoveEmptyEntries).Length;
@@ -765,13 +777,29 @@ namespace Game.UI
             _tipRt.gameObject.SetActive(true);
         }
 
-        string RecipeTooltipText(Cook r)
+        Item MachineDefOfCraft(int craftId)
+        {
+            var c = Tables.Craft(craftId);
+            return c != null ? Tables.Item(c.MachineItemId) : null;
+        }
+
+        static string WorkText(RecipeSpec r, Item machineDef)
+        {
+            if (r == null) return "";
+            var p = RecipeRegistry.ProfileOfRecipe(r);
+            if (r.WorkNeed <= 0) return "立即";
+            if (p.HeatIsMinimum) return r.WorkNeed + " 点";
+            return CraftEngine.NightsOf(r, machineDef) + " 晚（" + r.WorkNeed + " 点）";
+        }
+
+        string RecipeTooltipText(RecipeSpec r)
         {
             var sb = new System.Text.StringBuilder();
             sb.Append(r.Name).Append((char)10);
-            sb.Append(r.WorkNeed > 0 ? "过夜 · " + CraftEngine.NightsOf(r, Tables.Item(CraftEngine.PotItemId)) + " 晚（" + r.WorkNeed + " 点）" : "立即出菜")
-              .Append(" · 标准火候 ").Append(r.HeatLevel).Append((char)10);
-            foreach (var s in CraftEngine.Stacks(r))
+            var profile = RecipeRegistry.ProfileOfRecipe(r);
+            sb.Append(profile.HeatIsMinimum ? "工作量 " + r.WorkNeed + " 点" : (r.WorkNeed > 0 ? "过夜 · " + CraftEngine.NightsOf(r, MachineDefOfCraft(r.CraftId)) + " 晚（" + r.WorkNeed + " 点）" : "立即出菜"))
+              .Append(" · ").Append(profile.HeatIsMinimum ? "最低火候 " : "标准火候 ").Append(r.HeatLevel).Append((char)10);
+            foreach (var s in r.AllRequirements())
             {
                 var d = Tables.Item(s.ItemId);
                 if (d == null) continue;
@@ -779,13 +807,13 @@ namespace Game.UI
                 if (CraftEngine.IsLiquid(d)) sb.Append("（").Append(s.Count * 10).Append(" ml）");
                 sb.Append((char)10);
             }
-            if (r.SeasoningIds != null && r.SeasoningIds.Count > 0)
+            if (r.Seasonings != null && r.Seasonings.Count > 0)
             {
                 sb.Append("· 调味：");
                 bool first = true;
-                foreach (var sid in r.SeasoningIds)
+                foreach (var ss in r.Seasonings)
                 {
-                    var sd = Tables.Item(sid);
+                    var sd = Tables.Item(ss.ItemId);
                     if (sd == null) continue;
                     if (!first) sb.Append("、");
                     sb.Append(sd.Name);
@@ -796,11 +824,11 @@ namespace Game.UI
             return sb.ToString().TrimEnd((char)10);
         }
 
-        public string RecipeQualityText(Cook r)
+        public string RecipeQualityText(RecipeSpec r)
         {
             if (r == null) return "品质条件：无（默认 1 档）";
             var lines = new List<string>();
-            foreach (var rule in CraftEngine.Rules(r))
+            foreach (var rule in r.Rules)
             {
                 var clauses = new List<string>();
                 foreach (var raw in (rule.CondKey ?? "").Split('&'))
@@ -1010,7 +1038,7 @@ namespace Game.UI
             _openBookItemId = book.Id;
             _bookDetailId = 0;
             _bookRecipeIds.Clear();
-            foreach (var r in CraftEngine.RecipesOfBook(_state, book.Def.Id)) _bookRecipeIds.Add(r.Id);
+            foreach (var r in RecipeRegistry.RecipesOfBook(_state, book.Def.Id)) _bookRecipeIds.Add(r.Id);
             _openMachineId = 0;
             if (_machineWin != null) _machineWin.gameObject.SetActive(false);
             ClearMachineDynamic();
@@ -1036,27 +1064,62 @@ namespace Game.UI
             }
         }
 
+        public string RecipeQualityText(Cook r)
+            => RecipeQualityText(r != null ? RecipeRegistry.Recipe(r.Id) : null);
+
         public string RecipeDetailText(Cook r)
+            => RecipeDetailText(r != null ? RecipeRegistry.Recipe(r.Id) : null);
+
+        public string RecipeDetailText(RecipeSpec r)
         {
             if (r == null) return "";
+            var profile = RecipeRegistry.ProfileOfRecipe(r);
+            var machineDef = MachineDefOfCraft(r.CraftId);
             var sb = new System.Text.StringBuilder();
             sb.Append(r.Name).Append("\n");
             sb.Append("要什么料：");
-            foreach (var s in CraftEngine.Stacks(r))
+            if (r.BaseItems.Count > 0 || r.AuxItems.Count > 0)
             {
-                var d = Tables.Item(s.ItemId);
-                if (d == null) continue;
-                sb.Append(CraftEngine.IsLiquid(d) ? d.Name + " " + s.Count + " 份＝" + (s.Count * 10) + " ml" : d.Name + "×" + s.Count).Append("；");
+                if (r.BaseItems.Count > 0) AppendStackText(sb, "主药 ", r.BaseItems);
+                if (r.AuxItems.Count > 0) AppendStackText(sb, "辅料 ", r.AuxItems);
             }
-            if (r.SeasoningIds != null) foreach (var sid in r.SeasoningIds) { var sd = Tables.Item(sid); if (sd != null) sb.Append("调味 " + sd.Name + "；"); }
-            sb.Append("\n要多少工作量：").Append(r.WorkNeed > 0 ? CraftEngine.NightsOf(r, Tables.Item(CraftEngine.PotItemId)) + " 晚（" + r.WorkNeed + " 点）" : "立即");
+            else
+            {
+                foreach (var s in r.Solids)
+                {
+                    var d = Tables.Item(s.ItemId);
+                    if (d == null) continue;
+                    sb.Append(d.Name + "×" + s.Count).Append("；");
+                }
+            }
+            AppendStackText(sb, profile.RequireBaseLiquid ? "基底与萃取液 " : "锅底液体 ", r.Liquids);
+            if (r.Seasonings != null) foreach (var ss in r.Seasonings) { var sd = Tables.Item(ss.ItemId); if (sd != null) sb.Append("调味 " + sd.Name + "；"); }
+            sb.Append("\n要多少工作量：").Append(WorkText(r, machineDef));
             sb.Append("\n能量类型：火源（fire）");
             var od = Tables.Item(r.OutputItemId);
             sb.Append("\n产出物与件数：").Append(od != null ? od.Name : r.OutputItemId.ToString()).Append(" ×").Append(r.OutputCount);
             if (od != null && od.LiquidMl > 0) sb.Append("（每件 " + od.LiquidMl + " ml）");
+            if (profile.ShowFailureInfo && r.FailDef != null)
+                sb.Append("\n失败产物：").Append(r.FailDef.Name).Append(" ×1（品质 1 档；火候不足或配比过量时产出）");
             sb.Append("\n是否要自备容器：").Append(od != null && od.LiquidMl > 0 ? "否（液体产物直接留在锅里，共 " + (r.OutputCount * od.LiquidMl) + " ml）" : "否");
             sb.Append("\n").Append(RecipeQualityText(r));
             return sb.ToString();
+        }
+
+        static void AppendStackText(System.Text.StringBuilder sb, string label, List<ItemStack> stacks)
+        {
+            if (stacks == null || stacks.Count == 0) return;
+            sb.Append(label);
+            bool first = true;
+            foreach (var s in stacks)
+            {
+                var d = Tables.Item(s.ItemId);
+                if (d == null) continue;
+                if (!first) sb.Append("、");
+                sb.Append(CraftEngine.IsLiquid(d) ? d.Name + " " + s.Count + " 份＝" + (s.Count * 10) + " ml" : d.Name + "×" + s.Count);
+                first = false;
+            }
+            sb.Append("；");
         }
 
         void RefreshBookWindow()
@@ -1080,7 +1143,7 @@ namespace Game.UI
             _bookDyn.Add(close.gameObject);
             if (_bookDetailId != 0)
             {
-                var r = Tables.Cook(_bookDetailId);
+                var r = RecipeRegistry.Recipe(_bookDetailId);
                 var bg = UiKit.Panel(_bookWin, "b-detail-bg", new Vector2(40, 60), new Vector2(920, 540), "menu_bg", new Color(0.16f, 0.15f, 0.13f, 0.98f));
                 _bookDyn.Add(bg.gameObject);
                 var dt = UiKit.Label(bg.transform, "b-detail", RecipeDetailText(r), 17, fg, new Vector2(24, 20), new Vector2(872, 440), TextAnchor.UpperLeft);
@@ -1096,11 +1159,13 @@ namespace Game.UI
             float y = 56f;
             foreach (var rid in _bookRecipeIds)
             {
-                var r = Tables.Cook(rid);
+                var r = RecipeRegistry.Recipe(rid);
                 if (r == null) continue;
                 var id = rid;
-                string label = r.Name + " · 火候 " + r.HeatLevel + " · " + (r.WorkNeed > 0 ? CraftEngine.NightsOf(r, Tables.Item(CraftEngine.PotItemId)) + " 晚" : "立即") +
-                               " · " + (CraftEngine.IsRead(_state, r) ? "已读" : "未读");
+                var rp = RecipeRegistry.ProfileOfRecipe(r);
+                string workLabel = r.WorkNeed <= 0 ? "立即" : (rp.HeatIsMinimum ? r.WorkNeed + " 点" : CraftEngine.NightsOf(r, MachineDefOfCraft(r.CraftId)) + " 晚");
+                string label = r.Name + " · " + (rp.HeatIsMinimum ? "最低火候 " : "火候 ") + r.HeatLevel + " · " + workLabel +
+                               " · " + (RecipeRegistry.IsRead(_state, r) ? "已读" : "未读");
                 var btn = UiKit.Btn(_bookWin, "b-row-" + id, label, 15, new Vector2(20, y), new Vector2(960, 34), () =>
                 {
                     _bookDetailId = id;

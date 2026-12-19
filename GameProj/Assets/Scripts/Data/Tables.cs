@@ -15,6 +15,12 @@ namespace Game.Data
         public static readonly List<Cook> Cooks = new List<Cook>();
         static readonly Dictionary<int, Cook> _cooksById = new Dictionary<int, Cook>();
         public static Cook Cook(int id) => _cooksById.TryGetValue(id, out var v) ? v : null;
+        /// <summary>炼金配方（alchemy）：与 cook 一起归一化进 RecipeRegistry。</summary>
+        public static readonly List<Alchemy> Alchemies = new List<Alchemy>();
+        static readonly Dictionary<int, Alchemy> _alchemiesById = new Dictionary<int, Alchemy>();
+        public static Alchemy Alchemy(int id) => _alchemiesById.TryGetValue(id, out var v) ? v : null;
+        static readonly Dictionary<int, Craft> _craftsById = new Dictionary<int, Craft>();
+        public static Craft Craft(int id) => _craftsById.TryGetValue(id, out var v) ? v : null;
         public static readonly List<Proficiency> Proficiencies = new List<Proficiency>();
         public static readonly Dictionary<int, Npc> Npcs = new Dictionary<int, Npc>();
         /// <summary>event：**一次到访**（谁演、形态、起步预算、期望、带来的货）——03 篇</summary>
@@ -111,8 +117,9 @@ namespace Game.Data
             }
             foreach (var kv in _effectsByItem) kv.Value.Sort((a, b) => a.Id.CompareTo(b.Id));
             foreach (var r in TableLoader.Load<QualityTable>("quality").rows) Qualities[r.Id] = r;
-            foreach (var r in TableLoader.Load<CraftTable>("craft").rows) Crafts.Add(r);
+            foreach (var r in TableLoader.Load<CraftTable>("craft").rows) { Crafts.Add(r); _craftsById[r.Id] = r; }
             foreach (var r in TableLoader.Load<CookTable>("cook").rows) { Cooks.Add(r); _cooksById[r.Id] = r; }
+            foreach (var r in TableLoader.Load<AlchemyTable>("alchemy").rows) { Alchemies.Add(r); _alchemiesById[r.Id] = r; }
             foreach (var r in TableLoader.Load<ProficiencyTable>("proficiency").rows) Proficiencies.Add(r);
             foreach (var r in TableLoader.Load<NpcTable>("npc").rows) Npcs[r.Id] = r;
             foreach (var r in TableLoader.Load<EventTable>("event").rows) Events[r.Id] = r;
@@ -130,7 +137,7 @@ namespace Game.Data
                                   $"事件 {Events.Count} · 等级 {Levels.Count} · 全局 {Globals.Count} · 标签色 {TagColors.Count} · " +
                                   $"类型字典 {ItemKinds.Count} · " +
                                   $"使用配置 {ItemEffects.Count} · 主题 {Theme.Count} · 版式 {Layout.Count} · 文案 {Text.Count} · " +
-                                  $"玩法 {Crafts.Count} · 烹饪配方 {Cooks.Count} · 熟练度 {Proficiencies.Count}");
+                                  $"玩法 {Crafts.Count} · 烹饪配方 {Cooks.Count} · 炼金配方 {Alchemies.Count} · 熟练度 {Proficiencies.Count}");
         }
 
         public static string T(string key, string fallback = "")

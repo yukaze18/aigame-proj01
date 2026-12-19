@@ -83,6 +83,12 @@ namespace Game.UI
                     Desc = "创建/清空 GM 储存区（40×20），放入魔锅、配方书、食材、液体、火源与符文",
                     Run = (scr, v) => scr.GmAddCookKit()
                 },
+                new GmTool
+                {
+                    Id = "add_alchemy_kit", Name = "添加全部炼金测试物品",
+                    Desc = "创建/清空 GM 储存区（40×20），放入炼金釜、研磨器、萃取器、基底、药水与失败产物",
+                    Run = (scr, v) => scr.GmAddAlchemyKit()
+                },
             };
         }
     }

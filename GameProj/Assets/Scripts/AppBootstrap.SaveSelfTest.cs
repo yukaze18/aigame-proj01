@@ -694,6 +694,30 @@ public partial class AppBootstrap
               && st.Items.Exists(i => i.Def != null && i.Def.Id == DemoState.GmStoreItemId),
               "GM 面板：执行「添加全部烹饪测试物品」把 GM 储存区与物品加进当前局（" + gmUiMsg + "）");
 
+        // 回归（2026-12-19 本人反馈）：GM 炼金储存区（40×20 大窗口）拖一下就飞出屏幕、再也找不回来
+        var gmAlchMsg = scr.GmApply("add_alchemy_kit", "");
+        Check(gmAlchMsg.Contains("GM 储存区") && gmAlchMsg.Contains("已放入"),
+              "GM 面板：执行「添加全部炼金测试物品」创建/复用 GM 储存区（" + gmAlchMsg + "）");
+        var gmBoxNow = st.Items.Find(i => i.Def != null && i.Def.Id == DemoState.GmStoreItemId);
+        if (gmBoxNow != null && scr.IsWindowOpen(gmBoxNow))
+        {
+            var gmP0 = scr.WinPosOf(gmBoxNow);
+            Check(scr.StartWindowDragAtCanvas(scr.WindowTitleCanvasPoint(gmBoxNow)), "GM 储存区窗口：按住标题栏");
+            scr.DragWindowBy(new Vector2(40f, 30f));
+            scr.DragWindowBy(new Vector2(80f, 60f));
+            var gmP1 = scr.WinPosOf(gmBoxNow);
+            Check(Mathf.Abs(gmP1.x - (gmP0.x + 80f)) < 0.5f && Mathf.Abs(gmP1.y - (gmP0.y + 60f)) < 0.5f,
+                  $"GM 储存区窗口跟手：累计位移不重复叠加（{gmP0} → {gmP1}）");
+            scr.DragWindowBy(new Vector2(99999f, 99999f));
+            var gmP2 = scr.WinPosOf(gmBoxNow);
+            var gmStage = UiSkin.Stage;
+            Check(gmP2.x >= 0f && gmP2.y >= 0f && gmP2.x <= gmStage.x && gmP2.y <= gmStage.y
+                  && scr.StartWindowDragAtCanvas(scr.WindowTitleCanvasPoint(gmBoxNow)),
+                  $"GM 储存区窗口拖不出屏、标题栏还能抓回来（{gmP2}）");
+            scr.EndWindowDrag();
+        }
+        else Check(false, "GM 储存区：炼金套件创建后自动打开 40×20 窗口");
+
         // 清理测试现场
         SaveSystem.DeleteAllForTest();
         scr.ReturnToTitle();

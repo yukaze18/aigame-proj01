@@ -38,6 +38,7 @@ namespace Game.Core
         public bool Enchanted { get; set; }
         public bool GiftPending { get; set; }
         public int Quality { get; set; }
+        public int RemainingMl { get; set; }
         public int MachineId { get; set; }
         public string MachineArea { get; set; }
     }
@@ -51,6 +52,7 @@ namespace Game.Core
         public int Maintenance { get; set; }
         public int NightsWorked { get; set; }
         public int OutputQuality { get; set; }
+        public bool WillFail { get; set; }
     }
 
     public class SaveMachineDto
@@ -285,7 +287,7 @@ namespace Game.Core
             if (d.CurrentEvent != 0 && !Tables.Events.ContainsKey(d.CurrentEvent)) return "当前事件 id 不在配置表：" + d.CurrentEvent;
             if (d.CurrentNpc != 0 && !Tables.Npcs.ContainsKey(d.CurrentNpc)) return "当前 NPC id 不在配置表：" + d.CurrentNpc;
             foreach (var kv in d.EventPlays) if (!Tables.Events.ContainsKey(kv.Key)) return "事件播放计数引用失效：" + kv.Key;
-            foreach (var id in d.ReadRecipes) if (Tables.Cook(id) == null) return "配方 id 不在配置表：" + id;
+            foreach (var id in d.ReadRecipes) if (RecipeRegistry.Recipe(id) == null) return "配方 id 不在配置表：" + id;
             foreach (var kv in d.CraftLevels) if (FindCraft(kv.Key) == null) return "玩法 id 不在配置表：" + kv.Key;
             foreach (var kv in d.CraftExps) if (FindCraft(kv.Key) == null) return "玩法 id 不在配置表：" + kv.Key;
             foreach (var kv in d.Machines)
@@ -293,9 +295,9 @@ namespace Game.Core
                 if (!ids.Contains(kv.Key)) return "机械实例引用失效：" + kv.Key;
                 var m = kv.Value;
                 if (m == null) return "机械状态为空";
-                if (m.SelectedRecipeId.HasValue && Tables.Cook(m.SelectedRecipeId.Value) == null)
+                if (m.SelectedRecipeId.HasValue && RecipeRegistry.Recipe(m.SelectedRecipeId.Value) == null)
                     return "选中配方 id 不在配置表：" + m.SelectedRecipeId.Value;
-                if (m.Job != null && Tables.Cook(m.Job.RecipeId) == null)
+                if (m.Job != null && RecipeRegistry.Recipe(m.Job.RecipeId) == null)
                     return "在制配方 id 不在配置表：" + m.Job.RecipeId;
                 if (m.LiquidMl != null)
                     foreach (var l in m.LiquidMl) if (Tables.Item(l.Key) == null) return "锅底液体 id 不在配置表：" + l.Key;
@@ -375,6 +377,7 @@ namespace Game.Core
                     Enchanted = it.Enchanted,
                     GiftPending = it.GiftPending,
                     Quality = it.Quality,
+                    RemainingMl = it.RemainingMl,
                     MachineId = it.MachineId,
                     MachineArea = it.MachineArea ?? "",
                 });
@@ -404,6 +407,7 @@ namespace Game.Core
                         Maintenance = m.Job.Maintenance,
                         NightsWorked = m.Job.NightsWorked,
                         OutputQuality = m.Job.OutputQuality,
+                        WillFail = m.Job.WillFail,
                     };
                 foreach (var l in m.LiquidMl) md.LiquidMl[l.Key] = l.Value;
                 foreach (var l in m.LiquidQuality) md.LiquidQuality[l.Key] = new List<int>(l.Value);
@@ -564,6 +568,7 @@ namespace Game.Core
                     Enchanted = it.Enchanted,
                     GiftPending = it.GiftPending,
                     Quality = it.Quality > 0 ? it.Quality : 1,
+                    RemainingMl = it.RemainingMl > 0 ? it.RemainingMl : (def != null ? def.LiquidMl : 0),
                     MachineId = it.MachineId,
                     MachineArea = it.MachineArea ?? "",
                 };
@@ -609,6 +614,7 @@ namespace Game.Core
                         Maintenance = md.Job.Maintenance,
                         NightsWorked = md.Job.NightsWorked,
                         OutputQuality = md.Job.OutputQuality,
+                        WillFail = md.Job.WillFail,
                     };
                 if (md.LiquidMl != null) foreach (var l in md.LiquidMl) ms.LiquidMl[l.Key] = l.Value;
                 if (md.LiquidQuality != null) foreach (var l in md.LiquidQuality) ms.LiquidQuality[l.Key] = new List<int>(l.Value);
