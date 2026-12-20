@@ -134,6 +134,8 @@ namespace Game.UI
             {
                 // 容器窗／机械窗：点到哪个就把它置顶（后打开的在上面；被遮挡的窗口点露出来的部分也能提上来）
                 _screen.RaiseOverlayAt(screen);
+                // 配方选择／配方书／液体用量弹窗上的点击交给 uGUI 按钮（不穿透到背后的储藏区／机械窗）
+                if (_screen.PopupUnder(screen)) return;
                 if (_screen.TryHandleMachinePotClick(screen)) return;
                 // 先看是不是压在垃圾桶窗口的标题栏上（02 篇：垃圾桶也是容器窗口）
                 if (_screen.StartTrashDrag(screen)) { _trashDrag = true; _pressPos = screen; return; }

@@ -531,6 +531,7 @@ namespace Game.UI
         /// </summary>
         public bool RaiseOverlayAt(Vector2 screen)
         {
+            if (PopupUnder(screen)) return false;              // 配方选择／配方书／液体用量弹窗在最上：不许把背后的窗口提上来
             var machineOn = MachineWindowOpen && _machineWin != null;
             var machineHit = machineOn && RectTransformUtility.RectangleContainsScreenPoint(_machineWin, screen, null);
             BagWin hitWin = null;
@@ -580,6 +581,32 @@ namespace Game.UI
 
         /// <summary>画布坐标 → 屏幕坐标（自测模拟点击机械窗用）。</summary>
         public Vector2 OverlayCanvasToScreen(Vector2 canvasPt) => ScreenFromRootTopLeft(canvasPt);
+
+        /// <summary>光标是否压在配方选择／配方书／液体用量这些浮层弹窗上（这些弹窗的点击交给 uGUI 按钮，不穿透）。</summary>
+        public bool PopupUnder(Vector2 screen)
+        {
+            if (RecipePickerUnder(screen)) return true;
+            if (_bookWin != null && _bookWin.gameObject.activeInHierarchy
+                && RectTransformUtility.RectangleContainsScreenPoint(_bookWin, screen, null)) return true;
+            if (LiquidDialogOpen && _liquidDialog != null && _liquidDialog.gameObject.activeInHierarchy
+                && RectTransformUtility.RectangleContainsScreenPoint(_liquidDialog, screen, null)) return true;
+            return false;
+        }
+
+        /// <summary>配方选择弹窗是否压在某个容器窗口上面（自测用）。</summary>
+        public bool RecipePickerAboveWindow(ItemInstance container)
+        {
+            var w = _wins.Find(x => x.Container == container);
+            return RecipePickerOpen && _recipeWin != null && w?.Rt != null
+                && _recipeWin.GetSiblingIndex() > w.Rt.GetSiblingIndex();
+        }
+
+        /// <summary>配方选择弹窗中心的屏幕坐标（自测用）。</summary>
+        public Vector2 RecipePickerCenterScreen()
+        {
+            if (_recipeWin == null) return Vector2.zero;
+            return RectTransformUtility.WorldToScreenPoint(null, _recipeWin.TransformPoint(_recipeWin.rect.center));
+        }
 
         void CreateWindow(ItemInstance it)
         {
@@ -684,6 +711,7 @@ namespace Game.UI
         public bool StartWindowDrag(Vector2 screen) => StartWindowDragAtCanvas(RootTopLeftOf(screen));
         public bool StartWindowDragAtCanvas(Vector2 canvasPt)
         {
+            if (PopupUnder(ScreenFromRootTopLeft(canvasPt))) { _dragWin = null; return false; }
             _dragWin = TitleBarAtCanvas(canvasPt);
             if (_dragWin?.Rt != null && MachineWindowOpen && _machineWin != null
                 && _machineWin.GetSiblingIndex() > _dragWin.Rt.GetSiblingIndex())
@@ -1847,6 +1875,7 @@ namespace Game.UI
         public bool StartTrashDrag(Vector2 screen)
         {
             if (!_trashOpen || _trashTitleBar == null || _trashWin == null) return false;
+            if (PopupUnder(screen)) return false;
             if (!RectTransformUtility.RectangleContainsScreenPoint(_trashTitleBar, screen, null)) return false;
             if (MachineWindowOpen && _machineWin != null && _machineWin.GetSiblingIndex() > _trashWin.GetSiblingIndex()
                 && RectTransformUtility.RectangleContainsScreenPoint(_machineWin, screen, null)) return false;

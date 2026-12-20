@@ -645,8 +645,22 @@ public partial class AppBootstrap
                   "界面：配方列表默认不显示（要点【配方】按钮才展开）");
             var unlockedN = 0;
             foreach (var r in Tables.Cooks) if (CraftEngine.IsVisible(mainSt, r) && CraftEngine.IsRead(mainSt, r)) unlockedN++;
+            var pickBox = InvOf(mainSt, DemoState.GmStoreItemId);
+            if (pickBox != null) scr.OpenContainer(pickBox);       // 背后的储藏区窗口开着
             Check(scr.PressButton("m-recipe-open") && scr.RecipePickerOpen,
                   "界面：点【配方】按钮打开已解锁配方列表");
+            if (pickBox != null)
+            {
+                var pickPt = scr.RecipePickerCenterScreen();
+                var stackBeforePick = scr.CtrlStackText;
+                Check(scr.RecipePickerAboveWindow(pickBox), "配方选择弹窗：打开后在背后的储藏区窗口上面");
+                Check(scr.PopupUnder(pickPt) && !scr.RaiseOverlayAt(pickPt)
+                      && scr.RecipePickerAboveWindow(pickBox) && scr.CtrlStackText == stackBeforePick,
+                      "配方选择弹窗：点弹窗内不会把背后的储藏区提上来（不穿透）");
+                Check(scr.ItemAt(pickPt) == null, "配方选择弹窗：弹窗区域不命中背后物品");
+                scr.CloseContainer(pickBox);
+                scr.Refresh();
+            }
             Check(scr.RecipePickerTotal == unlockedN && scr.RecipePickerCardCount == Math.Min(24, unlockedN)
                   && scr.RecipePickerPageCount == Math.Max(1, (unlockedN + 23) / 24),
                   $"界面：配方列表只列已解锁（共 {scr.RecipePickerTotal} 条；每页 24 个 2×2 格）");
