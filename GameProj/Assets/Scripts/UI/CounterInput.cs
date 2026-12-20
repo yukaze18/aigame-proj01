@@ -143,8 +143,6 @@ namespace Game.UI
                 if (_screen.StartMachineWindowDrag(screen)) { _machineWinDrag = true; _pressPos = screen; return; }
 
                 var hit = _screen.ItemAt(screen);
-                if (hit != null && _screen.TrySelectLiquidOnMachineClick(hit, screen))
-                { _pressed = null; _holding = false; return; }
                 // **压在菜单上的左键要交给按钮**（按钮在"松开"时才 onClick；一按下就藏菜单 = 永远点不到，本人 2026-12-08）
                 if (_screen.MenuOpen)
                 {

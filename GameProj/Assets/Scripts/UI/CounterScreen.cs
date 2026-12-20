@@ -30,7 +30,6 @@ namespace Game.UI
         readonly Dictionary<Zone, UiLayout> _zoneRows = new Dictionary<Zone, UiLayout>();
         public bool PanelOpen = false;          // 台面空 → 初始收起（照 01 篇 + HTML 原型）
         public readonly List<ItemInstance> Selected = new List<ItemInstance>();
-        ItemInstance _selectedLiquidForPot;
         /// <summary>交易记录：每次结算记一条（天数／客人／买入件与卖出件／合计／超出折算）——01 篇《交易记录规则》</summary>
         public readonly List<string> TradeLog = new List<string>();
         int _prevStaged;
@@ -3127,6 +3126,21 @@ namespace Game.UI
             _tipRt.sizeDelta = new Vector2(_tipRt.sizeDelta.x, 16f + lines * 22f);
             _tipOn = true;
             _tipRt.gameObject.SetActive(true);
+            _tipRt.SetAsLastSibling();                         // 动态容器窗口后建会盖住详情卡：显示时提到最上
+        }
+
+        /// <summary>详情卡是否显示在某个容器窗口之上（自测用）。</summary>
+        public bool TooltipAboveWindow(ItemInstance container)
+        {
+            var w = _wins.Find(x => x.Container == container);
+            return _tipRt != null && _tipOn && (w?.Rt == null || _tipRt.GetSiblingIndex() > w.Rt.GetSiblingIndex());
+        }
+
+        /// <summary>某件物品图标中心点的屏幕坐标（自测模拟悬停用）。</summary>
+        public Vector2 ItemViewScreenPoint(ItemInstance it)
+        {
+            if (it == null || !_itemViews.TryGetValue(it.Id, out var rt) || rt == null) return Vector2.zero;
+            return RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(rt.rect.center));
         }
 
         /// <summary>把详情卡放到某个屏幕点旁边（截图/自测用）。</summary>
@@ -3317,6 +3331,7 @@ namespace Game.UI
             if (y + h > size.y) y = tl.y - h - 4f;
             _menuRt.anchoredPosition = new Vector2(x, -y);
             _menuRt.gameObject.SetActive(true);
+            _menuRt.SetAsLastSibling();                        // 菜单要压在同层容器窗口／机械窗上面
         }
 
         public void HideMenu() { if (_menuRt != null) _menuRt.gameObject.SetActive(false); }
@@ -3366,6 +3381,13 @@ namespace Game.UI
             if (Tables.HasUse(it.Def.Id, "equip") || Tables.HasUse(it.Def.Id, "enchant"))
                 list.Add(it.Equipped ? (Tables.T("menu_unequip", "取消装备"), (System.Action)(() => ToggleEquip(it)))
                                      : (Tables.T("menu_equip", "装备"), (System.Action)(() => ToggleEquip(it))));
+            if (MachineWindowOpen && it.Zone != Zone.Machine)
+            {
+                if (CraftEngine.IsLiquid(it.Def))
+                    list.Insert(0, ("加入锅底", () => TryOpenLiquidDialog(it)));
+                else if (it.Def.Kind == "material")
+                    list.Insert(0, ("放入输入区", () => TryAddItemToOpenMachine(it)));
+            }
             list.Add((Tables.T("menu_discard", "丢弃"), () => Discard(it)));
             ShowMenu(screen, list);
             _menuZone = null;
@@ -3406,6 +3428,7 @@ namespace Game.UI
         public bool UsePrimary(ItemInstance it)
         {
             if (it?.Def == null) return false;
+            if (MachineWindowOpen && it.Zone != Zone.Machine && TryAddItemToOpenMachine(it)) return true;
             if (it.Def.Kind == "recipe_book") { OpenRecipeBook(it); return true; }
             if (CraftEngine.IsMachine(it.Def)) { ToggleMachine(it); return true; }
             if (Tables.HasUse(it.Def.Id, "process"))
@@ -3530,11 +3553,7 @@ namespace Game.UI
             }
             if (CraftEngine.IsLiquid(it.Def))
             {
-                if (MachineWindowOpen && TrySelectLiquidForMachine(it))
-                { _selectedLiquidForPot = it; Refresh(); return true; }
-                _selectedLiquidForPot = it;
-                ShowToast(it.Name + " 已选中，点击锅设置用量");
-                Refresh();
+                // 单击液体不再当作"已选中／已装备"；加入锅底＝把液体拖到锅图标（或双击／右键）
                 return true;
             }
             if (CraftEngine.IsMachine(it.Def)) { ToggleMachine(it); return true; }

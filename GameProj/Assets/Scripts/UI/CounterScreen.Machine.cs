@@ -81,17 +81,39 @@ namespace Game.UI
         public bool MachineWindowContains(Vector2 screen)
             => MachineWindowOpen && RectTransformUtility.RectangleContainsScreenPoint(_machineWin, screen, null);
 
-        bool TrySelectLiquidForMachine(ItemInstance liquid)
+        /// <summary>液体用量窗的前置校验（不飘字）：null＝可打开。</summary>
+        string LiquidDialogBlockReason(ItemInstance liquid)
         {
-            if (!MachineWindowOpen || liquid?.Def == null || !CraftEngine.IsLiquid(liquid.Def)) return false;
+            if (!MachineWindowOpen) return "先打开机器";
             var machine = OpenMachineItem();
+            if (machine?.Def == null) return "先打开机器";
+            if (liquid?.Def == null || !CraftEngine.IsLiquid(liquid.Def)) return "不是这道配方的料";
             var ms = CraftEngine.MachineOf(_state, machine);
-            if (ms.Job != null) { ShowToast("这台还在用"); return true; }
-            if (!ms.SelectedRecipeId.HasValue) { ShowToast("先选一个配方"); return true; }
-            var recipe = RecipeRegistry.Recipe(ms.SelectedRecipeId.Value);
-            bool allowed = recipe != null && recipe.HasLiquid(liquid.Def.Id);
-            if (!allowed) { ShowToast("这道配方不需要这种液体"); return true; }
-            ShowToast(liquid.Name + " 已选中，点" + ProfileOfMachine(machine).VesselWord + "选择用量");
+            return CraftEngine.LiquidAddReason(_state, machine, ms, liquid.Def.Id);
+        }
+
+        /// <summary>尝试为一份液体打开「液体用量」小窗（拖到锅图标／双击／右键走同一入口）；被拒时飘字原因。</summary>
+        public bool TryOpenLiquidDialog(ItemInstance liquid)
+        {
+            if (liquid?.Def == null || !CraftEngine.IsLiquid(liquid.Def)) return false;
+            var why = LiquidDialogBlockReason(liquid);
+            if (why != null) { ShowToast(LastDropReason = why); return true; }
+            OpenLiquidAmountDialog(liquid);
+            return true;
+        }
+
+        /// <summary>双击／右键食材：直接放进当前打开的机器的输入区；液体则弹用量窗。返回是否已处理。</summary>
+        public bool TryAddItemToOpenMachine(ItemInstance it)
+        {
+            if (!MachineWindowOpen || it?.Def == null || it.Zone == Zone.Machine) return false;
+            if (CraftEngine.IsLiquid(it.Def)) return TryOpenLiquidDialog(it);
+            if (it.Def.Kind != "material") return false;
+            var machine = OpenMachineItem();
+            if (machine == null || machine == it) return false;
+            if (!CraftEngine.PlaceInto(_state, machine, it, "input", 0, 0, out var msg))
+            { ShowToast(LastDropReason = msg); return true; }
+            if (!string.IsNullOrEmpty(msg)) ShowToast(msg);
+            Refresh();
             return true;
         }
 
@@ -195,30 +217,7 @@ namespace Game.UI
             if (!MachineWindowOpen || _mContainerRt == null || RecipePickerUnder(screen) || LiquidDialogOpen
                 || ContainerWindowAboveMachineAt(screen)) return false;
             if (!RectTransformUtility.RectangleContainsScreenPoint(_mContainerRt, screen, null)) return false;
-            if (_selectedLiquidForPot != null && _state.Items.Contains(_selectedLiquidForPot))
-            {
-                var machine = OpenMachineItem();
-                var selected = _selectedLiquidForPot;
-                var ms = CraftEngine.MachineOf(_state, machine);
-                if (ms.Job != null) { ShowToast("这台还在用"); return true; }
-                if (!ms.SelectedRecipeId.HasValue) { ShowToast("先选一个配方"); return true; }
-                var recipe = RecipeRegistry.Recipe(ms.SelectedRecipeId.Value);
-                bool allowed = recipe != null && recipe.HasLiquid(selected.Def.Id);
-                if (!allowed) { ShowToast("这道配方不需要这种液体"); return true; }
-                OpenLiquidAmountDialog(_selectedLiquidForPot);
-                return true;
-            }
-            ShowToast(ProfileOfMachine(OpenMachineItem()).ClickVesselHint);
-            return true;
-        }
-
-        public bool TrySelectLiquidOnMachineClick(ItemInstance it, Vector2 screen)
-        {
-            if (!MachineWindowOpen || it?.Def == null || !CraftEngine.IsLiquid(it.Def)) return false;
-            if (!TrySelectLiquidForMachine(it)) return false;
-            _selectedLiquidForPot = it;
-            Refresh();
-            return true;
+            return true;                    // 点锅图标不再弹"先选液体"提示；加液体改为把液体拖到锅图标上
         }
 
         public int LiquidDialogAmountMl => _liquidDialogAmountMl;
@@ -478,8 +477,6 @@ namespace Game.UI
             int cap = def.LiquidCapacity > 0 ? def.LiquidCapacity : 600;
             bool potFull = CraftEngine.TotalLiquidMl(ms) >= cap;
             MDynLabel("m-pot", potLine, 24, 46, 600, 28, 16, potFull ? new Color(0.95f, 0.45f, 0.38f) : MachineGold());
-            if (_selectedLiquidForPot != null && _state.Items.Contains(_selectedLiquidForPot))
-                MDynLabel("m-liquid-sel", "已选液体：" + _selectedLiquidForPot.Name + " · 点击" + profile.VesselWord + "设置用量", 640f, 48f, 600f, 28f, 14, MachineGold());
 
             // 横向一排功能区：输入区 → 符文区 → 锅 → 能量 → 配方按钮 → 输出区 → 火候调整 → 执行按钮
             const float inputX = 22f, runeX = 260f, potX = 470f, energyX = 568f, recipeX = 638f, outputX = 782f, heatX = 1020f, execX = 1198f;
@@ -967,6 +964,16 @@ namespace Game.UI
             if (item.Zone == Zone.Machine && item.MachineId == ms.MachineId && ms.Job != null)
             { handledMsg = "这台还在用"; return true; }
             var def = machine.Def;
+            if (CraftEngine.IsLiquid(item.Def))
+            {
+                bool onPot = _mContainerRt != null && RectTransformUtility.RectangleContainsScreenPoint(_mContainerRt, screen, null);
+                if (!onPot) { handledMsg = "把" + item.Name + "拖到" + ProfileOfMachine(machine).VesselWord + "图标上加入"; return true; }
+                var lwhy = LiquidDialogBlockReason(item);
+                if (lwhy != null) { handledMsg = lwhy; return true; }
+                OpenLiquidAmountDialog(item);
+                handledMsg = "";
+                return true;
+            }
             if (_mEnergyRt != null && RectTransformUtility.RectangleContainsScreenPoint(_mEnergyRt, screen, null))
             {
                 if (!AreaCell(_mEnergyRt, screen, 1, 2, out var ec, out var er)) { handledMsg = "火源槽只能放进 1×2 火源"; return true; }
@@ -984,7 +991,9 @@ namespace Game.UI
                 if (!CraftEngine.PlaceInto(_state, machine, item, "rune", rc, rr, out var why)) { handledMsg = why; return true; }
                 handledMsg = why; return true;
             }
-            // 拖到弹窗其它位置（配方列表等）＝无效落点，弹回
+            // 拖到机械窗其它位置（含锅图标、空白处）＝像容器窗口一样自动放进输入区找空位
+            if (!CraftEngine.PlaceInto(_state, machine, item, "input", 0, 0, out var autoWhy))
+            { handledMsg = autoWhy; return true; }
             handledMsg = "";
             return true;
         }

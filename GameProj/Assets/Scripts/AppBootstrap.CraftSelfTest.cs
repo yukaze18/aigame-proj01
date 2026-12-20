@@ -540,17 +540,45 @@ public partial class AppBootstrap
                   "界面：菜谱品质条件转成中文，不显示英文 cond_key");
             var liquidForUi = InvOf(mainSt, 30027);
             if (liquidForUi == null) liquidForUi = mainSt.PlaceFree(Zone.Floor, 30027);
-            var liquidScreenPoint = scr.ZoneCenterScreen(Zone.Floor);
-            Check(scr.TrySelectLiquidOnMachineClick(liquidForUi, liquidScreenPoint), "界面：点击净水可选作锅底液体");
-            Check(scr.TryHandleMachinePotClick(scr.MachinePotScreenPoint) && scr.LiquidDialogOpen
+            var liqZoneBefore = liquidForUi.Zone;
+            Check(scr.TryHandleMachinePotClick(scr.MachinePotScreenPoint) && !scr.LiquidDialogOpen,
+                  "界面：点锅图标不再弹「设置用量」提示、也不开窗");
+            // 把液体拖到锅图标 → 弹用量窗
+            scr.BeginDrag(liquidForUi);
+            scr.DropAt(scr.MachinePotScreenPoint);
+            Check(scr.LiquidDialogOpen
                   && scr.HasButton("liquid-minus") && scr.HasButton("liquid-plus") && scr.HasButton("liquid-confirm")
-                  && scr.LiquidDialogAmountMl == 10,
-                  "界面：选中液体后点击锅，弹出用量窗口（默认 10 ml，可按 10 ml 调整）");
+                  && scr.LiquidDialogAmountMl == 10 && liquidForUi.Zone == liqZoneBefore,
+                  "界面：把净水拖到锅图标 → 弹出用量窗口（默认 10 ml，物品还没被扣）");
             Check(scr.PressButton("liquid-plus") && scr.LiquidDialogAmountMl == 20, "界面：液体用量窗 +10 ml → 20 ml");
             Check(scr.PressButton("liquid-minus") && scr.LiquidDialogAmountMl == 10, "界面：液体用量窗 −10 ml → 10 ml");
             scr.TryHandleLiquidDialogClick(scr.MachinePotScreenPoint);
             Check(!scr.LiquidDialogOpen, "界面：点用量窗外关闭液体用量窗");
+            scr.BeginDrag(liquidForUi);
+            scr.DropAt(scr.MachinePotScreenPoint);
+            Check(scr.LiquidDialogOpen, "界面：再拖净水到锅图标 → 重新弹出用量窗");
+            scr.PressButton("liquid-plus");
+            Check(scr.PressButton("liquid-confirm") && !scr.LiquidDialogOpen && scr.MachinePotLineNow.Contains("净水"),
+                  "界面：用量窗确定 → 20 ml 净水加入锅底");
+            CraftEngine.EmptyPot(CraftEngine.MachineOf(mainSt, mainPot));
             scr.Refresh();
+            // 双击／右键食材：直接放进输入区（像容器一样，不用精确拖到格子上）
+            var ingForUi = InvOf(mainSt, 30021) ?? mainSt.PlaceFree(Zone.Floor, 30021);
+            if (ingForUi != null && ingForUi.Zone != Zone.Machine)
+            {
+                scr.UsePrimary(ingForUi);
+                Check(ingForUi.Zone == Zone.Machine && ingForUi.MachineArea == "input",
+                      "界面：双击食材 → 自动放进输入区");
+            }
+            var ingMenu = InvOf(mainSt, 30025) ?? mainSt.PlaceFree(Zone.Floor, 30025);
+            if (ingMenu != null && ingMenu.Zone != Zone.Machine)
+            {
+                scr.ShowItemMenu(ingMenu, new Vector2(600f, 500f));
+                Check(scr.MenuTexts.Contains("放入输入区"), "界面：机械窗开着时右键食材菜单有「放入输入区」");
+                scr.ClickMenuItem(0);
+                Check(ingMenu.Zone == Zone.Machine && ingMenu.MachineArea == "input",
+                      "界面：右键「放入输入区」→ 食材进输入区");
+            }
             var tip = scr.MachineTestTip(InvOf(mainSt, 30101) ?? mainSt.Place(Zone.Floor, 0, 0, 30101));
             Check(tip.Contains("魔性：炽性（配霜晶）") && tip.Contains("品质："),
                   "界面：悬停生料详情卡显示「魔性：炽性（配霜晶）」与品质档");

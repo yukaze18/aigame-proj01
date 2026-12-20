@@ -343,8 +343,7 @@ public partial class AppBootstrap : MonoBehaviour
                     if (System.Array.IndexOf(args, "-stageLiquidDialog") >= 0)
                     {
                         var liq = state.Items.Find(it => it.Zone != Zone.Machine && it.Def != null && it.Def.Id == 30027);
-                        if (liq != null && screen.TrySelectLiquidOnMachineClick(liq, Vector2.zero))
-                            screen.TryHandleMachinePotClick(screen.MachinePotScreenPoint);
+                        if (liq != null) screen.TryOpenLiquidDialog(liq);
                     }
                 }
             }

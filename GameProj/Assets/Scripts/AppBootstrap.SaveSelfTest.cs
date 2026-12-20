@@ -719,6 +719,17 @@ public partial class AppBootstrap
         var gmBoxNow = st.Items.Find(i => i.Def != null && i.Def.Id == DemoState.GmAlchemyStoreItemId);
         if (gmBoxNow != null && scr.IsWindowOpen(gmBoxNow))
         {
+            var gmHoverItem = st.Items.Find(i => i.Zone == Zone.Bag && i.Parent == gmBoxNow.Id && i.Def != null);
+            if (gmHoverItem != null)
+            {
+                var hoverPt = scr.ItemViewScreenPoint(gmHoverItem);
+                Check(scr.ItemAt(hoverPt) == gmHoverItem, "GM 炼金储存区：物品图标能被悬停命中");
+                scr.ShowTipAt(gmHoverItem, hoverPt);
+                Check(scr.TooltipOn && scr.TooltipText.Contains(gmHoverItem.Name) && scr.TooltipAboveWindow(gmBoxNow),
+                      "GM 炼金储存区：悬停物品图标弹出详情卡（显示在储藏区窗口之上）");
+                scr.HideTip();
+            }
+            else Check(false, "GM 炼金储存区：找不到可悬停的测试物品");
             var gmP0 = scr.WinPosOf(gmBoxNow);
             Check(scr.StartWindowDragAtCanvas(scr.WindowTitleCanvasPoint(gmBoxNow)), "GM 储存区窗口：按住标题栏");
             scr.DragWindowBy(new Vector2(40f, 30f));

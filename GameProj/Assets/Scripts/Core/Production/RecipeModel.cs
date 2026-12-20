@@ -92,7 +92,7 @@ namespace Game.Core
         public string RuleTable = "";
         public string VesselGlyph = "锅";
         public string VesselWord = "锅";
-        public string ClickVesselHint = "先单击一份液体，再点锅加入";
+        public string ClickVesselHint = "把液体拖到锅图标上加入";
         public string InProgressWord = "处理中";
         public string ImmediateStatus = "立即出菜";
         public string ImmediateToast = "立即出菜";
@@ -180,7 +180,7 @@ namespace Game.Core
                 RuleTable = "cook",
                 VesselGlyph = "锅",
                 VesselWord = "锅",
-                ClickVesselHint = "先单击一份液体，再点锅加入",
+                ClickVesselHint = "把液体拖到锅图标上加入",
                 InProgressWord = "处理中",
                 ImmediateStatus = "立即出菜",
                 ImmediateToast = "立即出菜",
@@ -199,7 +199,7 @@ namespace Game.Core
                 RuleTable = "alchemy",
                 VesselGlyph = "釜",
                 VesselWord = "釜",
-                ClickVesselHint = "先单击一份液体，再点釜加入",
+                ClickVesselHint = "把液体拖到釜图标上加入",
                 InProgressWord = "熬制中",
                 ImmediateStatus = "立即出菜",
                 ImmediateToast = "立即出菜",
