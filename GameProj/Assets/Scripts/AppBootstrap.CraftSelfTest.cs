@@ -579,6 +579,19 @@ public partial class AppBootstrap
                 Check(ingMenu.Zone == Zone.Machine && ingMenu.MachineArea == "input",
                       "界面：右键「放入输入区」→ 食材进输入区");
             }
+            // 火源槽：明确的 1×2 两格，拖凡火进去能放下
+            var fireForUi = InvOf(mainSt, 30038);
+            if (fireForUi == null) fireForUi = mainSt.PlaceFree(Zone.Floor, 30038);
+            if (fireForUi != null)
+            {
+                Check(scr.EnergyGridCells == 2, $"界面：火源槽画出 1×2＝2 个格子（现在 {scr.EnergyGridCells} 格）");
+                scr.BeginDrag(fireForUi);
+                scr.DropAt(scr.MachineEnergyScreenPoint);
+                Check(fireForUi.Zone == Zone.Machine && fireForUi.MachineArea == "energy",
+                      "界面：把凡火拖进火源槽 → 放进能量槽");
+                scr.BeginDrag(fireForUi);
+                scr.DropAt(scr.ZoneCenterScreen(Zone.Floor));
+            }
             var tip = scr.MachineTestTip(InvOf(mainSt, 30101) ?? mainSt.Place(Zone.Floor, 0, 0, 30101));
             Check(tip.Contains("魔性：炽性（配霜晶）") && tip.Contains("品质："),
                   "界面：悬停生料详情卡显示「魔性：炽性（配霜晶）」与品质档");

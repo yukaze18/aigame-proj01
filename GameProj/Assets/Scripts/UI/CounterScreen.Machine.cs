@@ -53,6 +53,8 @@ namespace Game.UI
         public string MachineHeatLineNow { get; private set; } = "";
         public int MachineDynCount => _machineDynCount;
         public Vector2 MachineWindowSize => _machineWin != null ? _machineWin.sizeDelta : Vector2.zero;
+        /// <summary>火源槽（能量槽）里画出来的格子数（应为 1×2＝2；自测用）。</summary>
+        public int EnergyGridCells => _mEnergyRt != null ? _mEnergyRt.childCount : 0;
         /// <summary>机械窗左上角（画布坐标，y 向下）。</summary>
         public Vector2 MachineWindowPos => _machineWin != null ? new Vector2(_machineWin.anchoredPosition.x, -_machineWin.anchoredPosition.y) : Vector2.zero;
         public Vector2 MachineTitleCanvasPoint { get { var p = MachineWindowPos; return new Vector2(p.x + 24f, p.y + 18f); } }
@@ -508,9 +510,8 @@ namespace Game.UI
                 ekindCn += TagCnOf(raw.Trim());
             }
             MDynLabel("m-energy-lbl", "火源槽 1×2", energyX, labelY, energyW, 22, 12, fg);
-            MDynPanel("m-energy-bg", energyX + 16f, areaTop, 30f, 58f, new Color(0.18f, 0.21f, 0.19f));
-            _mEnergyRt = UiKit.Rect(_machineWin, "m-energy", new Vector2(energyX + 18f, areaTop + 2f), new Vector2(26f, 54f), new Vector2(0f, 1f));
-            _machineDyn.Add(_mEnergyRt.gameObject);
+            // 火源槽＝明确的 1×2 格子（两格 26×26，和输入／符文／输出区同一套格子画法）
+            BuildArea("m-energy", energyX + 16f, areaTop, 1, 2, new Color(0.18f, 0.21f, 0.19f), out _mEnergyRt);
             MDynLabel("m-energy-kind", ekindCn.Length > 0 ? "仅收" + ekindCn : "收任意能量", energyX, areaTop + 60f, 66f, 28f, 11, MachineDim(), TextAnchor.MiddleCenter);
             foreach (var e in CraftEngine.ItemsIn(_state, ms.MachineId, "energy")) DrawMachineItem(e, _mEnergyRt, MCell, MGap, 1, 2);
 
@@ -976,7 +977,6 @@ namespace Game.UI
             }
             if (_mEnergyRt != null && RectTransformUtility.RectangleContainsScreenPoint(_mEnergyRt, screen, null))
             {
-                if (!AreaCell(_mEnergyRt, screen, 1, 2, out var ec, out var er)) { handledMsg = "火源槽只能放进 1×2 火源"; return true; }
                 if (!CraftEngine.PlaceInto(_state, machine, item, "energy", 0, 0, out var why)) { handledMsg = why; return true; }
                 handledMsg = why;
                 return true;
