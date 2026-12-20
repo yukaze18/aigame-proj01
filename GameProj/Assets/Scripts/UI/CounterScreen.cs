@@ -83,8 +83,48 @@ namespace Game.UI
         /// <summary>容器实例 id → 窗口位置（**位置记忆**：关掉再打开回到上次的位置）。</summary>
         readonly Dictionary<int, Vector2> _winPos = new Dictionary<int, Vector2>();
         int _winSeq;
-        /// <summary>**最近一次打开过的容器**（窗口关掉也留着；Ctrl 的"主物品栏 → 最近打开的容器"用它）。</summary>
-        ItemInstance _lastContainer;
+        // ---------- Ctrl 快捷移动的「最近窗口栈」（2026-12-20 本人定）----------
+        // 栈顶在前：初始 [主物品栏, 交易柜台]；打开／点到置顶的容器窗、机械窗压到栈顶；
+        // 关闭窗口从栈里移除；机械窗只保留当前那台；失效成员使用前剔除。
+        enum CtrlPlaceKind { Floor, Counter, Container, Machine }
+        struct CtrlPlace { public CtrlPlaceKind Kind; public int ItemId; }
+        readonly List<CtrlPlace> _ctrlStack = new List<CtrlPlace>();
+
+        void ResetCtrlStack()
+        {
+            _ctrlStack.Clear();
+            _ctrlStack.Add(new CtrlPlace { Kind = CtrlPlaceKind.Floor });
+            _ctrlStack.Add(new CtrlPlace { Kind = CtrlPlaceKind.Counter });
+        }
+
+        void TouchCtrlStack(CtrlPlaceKind kind, int itemId)
+        {
+            if (kind == CtrlPlaceKind.Machine) _ctrlStack.RemoveAll(p => p.Kind == CtrlPlaceKind.Machine);
+            else if (kind == CtrlPlaceKind.Container) _ctrlStack.RemoveAll(p => p.Kind == CtrlPlaceKind.Container && p.ItemId == itemId);
+            else _ctrlStack.RemoveAll(p => p.Kind == kind);
+            _ctrlStack.Insert(0, new CtrlPlace { Kind = kind, ItemId = itemId });
+        }
+
+        void RemoveCtrlPlace(CtrlPlaceKind kind, int itemId)
+        {
+            if (kind == CtrlPlaceKind.Machine) _ctrlStack.RemoveAll(p => p.Kind == CtrlPlaceKind.Machine);
+            else if (kind == CtrlPlaceKind.Container) _ctrlStack.RemoveAll(p => p.Kind == CtrlPlaceKind.Container && p.ItemId == itemId);
+            else _ctrlStack.RemoveAll(p => p.Kind == kind);
+        }
+
+        /// <summary>栈的文本顺序（自测用，例：container:12>machine:34>floor>counter）。</summary>
+        public string CtrlStackText
+        {
+            get
+            {
+                var parts = new List<string>();
+                foreach (var p in _ctrlStack)
+                    parts.Add(p.Kind == CtrlPlaceKind.Container ? "container:" + p.ItemId
+                            : p.Kind == CtrlPlaceKind.Machine ? "machine:" + p.ItemId
+                            : p.Kind == CtrlPlaceKind.Floor ? "floor" : "counter");
+                return string.Join(">", parts);
+            }
+        }
         /// <summary>上一次落点被拒的原因（飘字用；空 = 没被拒）。</summary>
         public string LastDropReason { get; private set; }
         ZoneMap _map;
@@ -95,6 +135,7 @@ namespace Game.UI
             _rootRt = root as RectTransform;
             if (_rootRt == null) _rootRt = root.GetComponentInParent<RectTransform>();
             _state = state;
+            ResetCtrlStack();
         }
 
         public static CounterScreen Build(Transform root, DemoState state)
@@ -453,7 +494,6 @@ namespace Game.UI
         public bool OpenContainer(ItemInstance it)
         {
             if (it == null || it.Def == null || string.IsNullOrEmpty(it.Def.InnerGrid)) return false;
-            _lastContainer = it;
             var exist = _wins.Find(w => w.Container == it);
             if (exist != null) { RaiseWindow(exist); Refresh(); return true; }
             CreateWindow(it);
@@ -468,6 +508,7 @@ namespace Game.UI
             var idx = _wins.IndexOf(w);
             if (idx >= 0 && idx != _wins.Count - 1) { _wins.RemoveAt(idx); _wins.Add(w); }
             w.Rt.SetAsLastSibling();
+            TouchCtrlStack(CtrlPlaceKind.Container, w.Id);
         }
 
         /// <summary>点到哪个窗口（从最上面往下找，被上面的盖住的不算）就把它置顶。返回是否点中了窗口。</summary>
@@ -578,12 +619,14 @@ namespace Game.UI
             if (_map != null) _map.SetBoxSize(it.Id, cols, rows);
             _wins.Add(win);
             win.Rt.SetAsLastSibling();
+            TouchCtrlStack(CtrlPlaceKind.Container, win.Id);
         }
 
         public void CloseWindow(BagWin win)
         {
             if (win == null) return;
             _winPos[win.Id] = TopLeftOf(win.Rt);                 // **走之前把位置记下来**
+            RemoveCtrlPlace(CtrlPlaceKind.Container, win.Id);  // 关掉窗口＝从最近窗口栈里移除（2026-12-20 本人定）
             if (_map != null) _map.SetBoxSize(win.Id, 0, 0);
             Object.Destroy(win.Frame.gameObject);
             _wins.Remove(win);
@@ -743,42 +786,128 @@ namespace Game.UI
         /// </summary>
         public bool CtrlMove(ItemInstance it)
         {
-            if (it == null) return false;
+            if (it?.Def == null) return false;
+            // 固定规则（不参与最近窗口栈，2026-12-20 本人确认保持）
             var isNpcGoods = it.Zone == Zone.Counter && (it.Origin == Zone.Npc || it.Tag == "买走");
-            var to = ItemRules.CtrlDestination(it.Zone, isNpcGoods, _lastContainer != null ? Zone.Bag : (Zone?)null, out var why);
-            var pid = 0;
-            if (to == Zone.Bag)
+            if (it.Zone == Zone.Npc) return MoveCtrlToZone(it, Zone.Counter);
+            if (it.Zone == Zone.Counter) return MoveCtrlToZone(it, isNpcGoods ? Zone.Npc : Zone.Floor);
+            if (it.Zone == Zone.Display || it.Zone == Zone.Signboard || it.Zone == Zone.Trash) return MoveCtrlToZone(it, Zone.Floor);
+            if (it.Zone != Zone.Floor && it.Zone != Zone.Bag && it.Zone != Zone.Machine)
             {
-                // 没有容器（或那件已经不在了）→ 按 02 篇去交易柜台
-                if (_lastContainer == null || !_state.Items.Contains(_lastContainer)) to = Zone.Counter;
-                else pid = _lastContainer.Id;
+                LastDropReason = "这里不支持快捷移动";
+                return false;
             }
-            if (to == Zone.Bag)
-            {
-                if (pid == it.Id)
-                {
-                    LastDropReason = "不能把容器放进它自己";
-                    Debug.Log("[柜台] " + LastDropReason);
-                    return false;
-                }
-                // 关掉窗口只销毁视图；最近打开记录仍在，格子尺寸要按配置重新登记
-                EnsureBoxSize(_lastContainer);
-            }
-            if (to == it.Zone && (to != Zone.Bag || pid == it.Parent)) { LastDropReason = why; return false; }
 
-            if (!_map.Allowed(it, to, pid)) { LastDropReason = _map.LastReason ?? why; Debug.Log("[柜台] " + LastDropReason); Refresh(); return false; }
-            int c, r;
-            var found = to == Zone.Bag
-                ? _map.FindSpotInBox(pid, it, out c, out r)
-                : _map.FindSpot(to, it.Col, it.Row, it.Shape.W, it.Shape.H, it, out c, out r);
-            if (!found)
+            // 剔除失效成员（容器／机器已经不在局里了）
+            for (var i = _ctrlStack.Count - 1; i >= 0; i--)
             {
-                LastDropReason = "那边没有连片空格放它";
+                var p = _ctrlStack[i];
+                if (p.Kind == CtrlPlaceKind.Container)
+                {
+                    var c = _state.Items.Find(x => x.Id == p.ItemId);
+                    if (c?.Def == null || !ItemRules.IsContainer(c.Def)) _ctrlStack.RemoveAt(i);
+                }
+                else if (p.Kind == CtrlPlaceKind.Machine)
+                {
+                    var m = _state.Items.Find(x => x.Id == p.ItemId);
+                    if (m?.Def == null || !CraftEngine.IsMachine(m.Def)) _ctrlStack.RemoveAt(i);
+                }
+            }
+
+            // 从栈顶往下找：跳过它现在所在的地方；先看"性质上收不收"（不收就跳过继续往下找），
+            // 选中了但满了／没连片空格 → 留在原处提示，不自动换下一个候选。
+            var targetKind = CtrlPlaceKind.Floor;
+            var targetZone = Zone.Floor;
+            var targetId = 0;
+            ItemInstance targetMachine = null;
+            string targetArea = null;
+            var picked = false;
+            foreach (var p in _ctrlStack)
+            {
+                if (p.Kind == CtrlPlaceKind.Floor)
+                {
+                    if (it.Zone == Zone.Floor) continue;
+                    if (!_map.Allowed(it, Zone.Floor, 0)) continue;
+                    targetKind = CtrlPlaceKind.Floor; targetZone = Zone.Floor; targetId = 0; targetMachine = null; picked = true; break;
+                }
+                if (p.Kind == CtrlPlaceKind.Counter)
+                {
+                    if (it.Zone == Zone.Counter) continue;
+                    if (!_map.Allowed(it, Zone.Counter, 0)) continue;
+                    targetKind = CtrlPlaceKind.Counter; targetZone = Zone.Counter; targetId = 0; targetMachine = null; picked = true; break;
+                }
+                if (p.Kind == CtrlPlaceKind.Container)
+                {
+                    var box = _state.Items.Find(x => x.Id == p.ItemId);
+                    if (box?.Def == null || !ItemRules.IsContainer(box.Def)) continue;
+                    if (box == it) continue;
+                    if (it.Zone == Zone.Bag && it.Parent == box.Id) continue;
+                    if (ItemRules.IsContainer(it.Def) && IsContainerInside(box, it)) continue;   // 容器不能放进自己的子孙里
+                    if (!ItemRules.TryEnter(box.Def, it.Def, out _)) continue;
+                    targetKind = CtrlPlaceKind.Container; targetZone = Zone.Bag; targetId = box.Id; targetMachine = null; picked = true; break;
+                }
+                if (p.Kind == CtrlPlaceKind.Machine)
+                {
+                    var mach = _state.Items.Find(x => x.Id == p.ItemId);
+                    if (mach?.Def == null || !CraftEngine.IsMachine(mach.Def) || mach == it) continue;
+                    if (it.Zone == Zone.Machine && it.MachineId == mach.Id) continue;
+                    var area = CtrlMachineArea(mach, CraftEngine.MachineOf(_state, mach), it);
+                    if (area == null) continue;                 // 这台机器收不了这种东西 → 跳过看后面的窗口
+                    targetKind = CtrlPlaceKind.Machine; targetMachine = mach; targetArea = area; picked = true; break;
+                }
+            }
+            if (!picked)
+            {
+                LastDropReason = "没有可以快捷移动的去处";
                 Debug.Log("[柜台] " + LastDropReason);
                 Refresh();
                 return false;
             }
-            MoveItem(it, to, c, r, pid);
+
+            if (targetKind == CtrlPlaceKind.Machine)
+            {
+                if (!CraftEngine.PlaceInto(_state, targetMachine, it, targetArea, 0, 0, out var mmsg))
+                { LastDropReason = string.IsNullOrEmpty(mmsg) ? "放不进去" : mmsg; Debug.Log("[柜台] " + LastDropReason); Refresh(); return false; }
+                LastDropReason = null;
+                Refresh();
+                return true;
+            }
+            if (targetKind == CtrlPlaceKind.Container)
+            {
+                var box = _state.Items.Find(x => x.Id == targetId);
+                if (box == null) { LastDropReason = "目标容器已经不在了"; return false; }
+                EnsureBoxSize(box);
+                if (!_map.Allowed(it, Zone.Bag, targetId))
+                { LastDropReason = _map.LastReason ?? "这里放不下这件东西"; Debug.Log("[柜台] " + LastDropReason); Refresh(); return false; }
+                if (!_map.FindSpotInBox(targetId, it, out var c, out var r))
+                { LastDropReason = "那边没有连片空格放它"; Debug.Log("[柜台] " + LastDropReason); Refresh(); return false; }
+                MoveItem(it, Zone.Bag, c, r, targetId);
+                LastDropReason = null;
+                Refresh();
+                return true;
+            }
+            return MoveCtrlToZone(it, targetZone);
+        }
+
+        bool IsContainerInside(ItemInstance box, ItemInstance ancestor)
+        {
+            var cur = box; var guard = 0;
+            while (cur != null && cur.Zone == Zone.Bag && cur.Parent != 0 && guard++ < 64)
+            {
+                if (cur.Parent == ancestor.Id) return true;
+                cur = _state.Items.Find(x => x.Id == cur.Parent);
+            }
+            return false;
+        }
+
+        bool MoveCtrlToZone(ItemInstance it, Zone to)
+        {
+            if (to == it.Zone) { LastDropReason = "已经在那边了"; return false; }
+            if (!_map.Allowed(it, to, 0))
+            { LastDropReason = _map.LastReason ?? "这里不能放这件东西"; Debug.Log("[柜台] " + LastDropReason); Refresh(); return false; }
+            if (!_map.FindSpot(to, it.Col, it.Row, it.W, it.H, it, out var c, out var r))
+            { LastDropReason = "那边没有连片空格放它"; Debug.Log("[柜台] " + LastDropReason); Refresh(); return false; }
+            MoveItem(it, to, c, r, 0);
             LastDropReason = null;
             Refresh();
             return true;
@@ -1128,6 +1257,7 @@ namespace Game.UI
             it.Col = col;
             it.Row = row;
             it.Parent = to == Zone.Bag ? parentId : 0;      // 容器内：记住在哪件容器里
+            if (to != Zone.Machine) { it.MachineId = 0; it.MachineArea = ""; }
         }
 
         /// <summary>Alt＋左键：不在台面上就送上台面；在台面上就按 origin 拿回。</summary>

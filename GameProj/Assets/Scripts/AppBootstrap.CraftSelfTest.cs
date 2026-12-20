@@ -592,6 +592,50 @@ public partial class AppBootstrap
                 scr.BeginDrag(fireForUi);
                 scr.DropAt(scr.ZoneCenterScreen(Zone.Floor));
             }
+            // Ctrl 最近窗口栈（2026-12-20 本人定）：默认主↔柜台；开容器后主↔容器；再开机器后容器↔机器
+            var gmBoxForCtrl = InvOf(mainSt, DemoState.GmStoreItemId);
+            if (gmBoxForCtrl != null)
+            {
+                if (!scr.MachineWindowOpen) scr.UsePrimary(mainPot); // 后续配方测试需要机械窗开着，这里不关
+                scr.OpenContainer(gmBoxForCtrl);                     // 储藏区后打开 → 在栈顶
+                Check(scr.CtrlStackText.StartsWith("container:" + gmBoxForCtrl.Id + ">machine:" + mainPot.Id + ">floor>counter"),
+                      $"Ctrl 窗口栈：最近打开的在最前（{scr.CtrlStackText}）");
+                var ctrlItem = mainSt.PlaceFree(Zone.Floor, 30021);
+                Check(ctrlItem != null && scr.CtrlMove(ctrlItem) && ctrlItem.Zone == Zone.Bag && ctrlItem.Parent == gmBoxForCtrl.Id,
+                      $"Ctrl（主物品栏 → 最近储藏区）：→ {ctrlItem.Zone}/{ctrlItem.Parent}");
+                Check(scr.CtrlMove(ctrlItem) && ctrlItem.Zone == Zone.Machine && ctrlItem.MachineArea == "input",
+                      $"Ctrl（储藏区 → 最近机械窗输入区）：→ {ctrlItem.Zone}/{ctrlItem.MachineArea}");
+                Check(scr.CtrlMove(ctrlItem) && ctrlItem.Zone == Zone.Bag && ctrlItem.Parent == gmBoxForCtrl.Id,
+                      $"Ctrl（机械窗 → 回最近储藏区）：→ {ctrlItem.Zone}/{ctrlItem.Parent}");
+                var ctrlSword = InvOf(mainSt, 30008);
+                if (ctrlSword != null && ctrlSword != ctrlItem)
+                {
+                    if (ctrlSword.Zone != Zone.Floor) { scr.CtrlMove(ctrlSword); }
+                    Check(scr.CtrlMove(ctrlSword) && ctrlSword.Zone == Zone.Bag && ctrlSword.Parent == gmBoxForCtrl.Id,
+                          "Ctrl（剑 从主物品栏 → 最近储藏区）");
+                    Check(scr.CtrlMove(ctrlSword) && ctrlSword.Zone == Zone.Floor,
+                          $"Ctrl：机械窗收不了剑 → 跳过机械窗、落到下一个候选主物品栏（{ctrlSword.Zone}）");
+                }
+                // 点击窗口置顶 → 算最近使用、移到栈顶
+                Check(scr.RaiseOverlayAt(scr.OverlayCanvasToScreen(scr.MachineTitleCanvasPoint))
+                      && scr.CtrlStackText.StartsWith("machine:" + mainPot.Id + ">container:" + gmBoxForCtrl.Id + ">"),
+                      $"Ctrl 窗口栈：点机械窗置顶后它排最前（{scr.CtrlStackText}）");
+                Check(scr.RaiseOverlayAt(scr.WindowPointScreen(gmBoxForCtrl, 100f, 560f))
+                      && scr.CtrlStackText.StartsWith("container:" + gmBoxForCtrl.Id + ">"),
+                      $"Ctrl 窗口栈：点储藏区置顶后它排最前（{scr.CtrlStackText}）");
+                // 关掉就移除
+                scr.CloseContainer(gmBoxForCtrl);
+                Check(!scr.CtrlStackText.Contains("container:"), $"Ctrl 窗口栈：关掉储藏区就移除（{scr.CtrlStackText}）");
+                // 交易柜台玩家的货保持固定回主物品栏（不跟栈走）
+                var counterItem = mainSt.Place(Zone.Counter, 3, 3, 30006);
+                if (counterItem != null) counterItem.Origin = Zone.Floor;    // 正常从主物品栏摆上台面的玩家货
+                Check(counterItem != null && scr.CtrlMove(counterItem) && counterItem.Zone == Zone.Floor,
+                      $"Ctrl：台面玩家的货保持固定回主物品栏（{counterItem.Zone}）");
+                scr.CloseMachineForTest();
+                Check(!scr.CtrlStackText.Contains("machine:"), $"Ctrl 窗口栈：关掉机械窗就移除（{scr.CtrlStackText}）");
+                scr.UsePrimary(mainPot);                             // 重新打开，给后面的配方列表用例用
+                scr.CloseAllContainer();
+            }
             var tip = scr.MachineTestTip(InvOf(mainSt, 30101) ?? mainSt.Place(Zone.Floor, 0, 0, 30101));
             Check(tip.Contains("魔性：炽性（配霜晶）") && tip.Contains("品质："),
                   "界面：悬停生料详情卡显示「魔性：炽性（配霜晶）」与品质档");

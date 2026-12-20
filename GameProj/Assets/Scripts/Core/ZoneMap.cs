@@ -279,13 +279,15 @@ namespace Game.Core
 
             if (to == Zone.Bag)
             {
-                if (it.Zone != Zone.Floor && it.Zone != Zone.Display && it.Zone != Zone.Bag && it.Zone != Zone.Trash)
+                if (it.Zone != Zone.Floor && it.Zone != Zone.Display && it.Zone != Zone.Bag && it.Zone != Zone.Trash
+                    && it.Zone != Zone.Machine)
                 { LastReason = "这里放不下这个东西"; return false; }
                 var ci = _s.Items.Find(x => x.Id == parentId);          // parentId 是"容器实例"的 id
                 if (!ItemRules.TryEnter(ci?.Def, it.Def, out var why)) { LastReason = why; return false; }
                 return true;
             }
             if (it.Zone == Zone.Bag) return to == Zone.Floor || to == Zone.Display;
+            if (it.Zone == Zone.Machine) return to == Zone.Floor || to == Zone.Display;
             if (to == Zone.Display)
             {
                 // NPC 的货只能通过结算买下，不能直接搬进展示柜（01 篇《归属矩阵》）。

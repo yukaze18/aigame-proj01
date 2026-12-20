@@ -119,6 +119,28 @@ namespace Game.UI
             return true;
         }
 
+        /// <summary>
+        /// Ctrl 快捷移动：这台机器对这件东西的自动去处（"input"／"energy"／"rune"）。
+        /// null＝这台机器收不了（在制、没选配方、液体、不是这台机器的料等）→ Ctrl 跳过它继续看后面的窗口。
+        /// </summary>
+        string CtrlMachineArea(ItemInstance machine, MachineState ms, ItemInstance it)
+        {
+            if (machine?.Def == null || ms == null || it?.Def == null || it == machine) return null;
+            if (ms.Job != null || CraftEngine.IsLiquid(it.Def)) return null;
+            if (CraftEngine.HasTag(it.Def, "fire"))
+            {
+                if (!CraftEngine.EnergyKindsAllow(machine.Def, it.Def)) return null;
+                if (it.W != 1 || it.H != 2) return null;
+                return "energy";
+            }
+            if (it.Def.Kind == "rune")
+                return CraftEngine.MachineCols(machine.Def, "rune") > 0 ? "rune" : null;
+            if (it.Def.Kind != "material" || !ms.SelectedRecipeId.HasValue) return null;
+            var recipe = RecipeRegistry.Recipe(ms.SelectedRecipeId.Value);
+            if (recipe == null) return null;
+            return CraftEngine.AllowedSolidReason(_state, ms, recipe, it) == null ? "input" : null;
+        }
+
         void OpenLiquidAmountDialog(ItemInstance liquid)
         {
             if (!MachineWindowOpen || liquid?.Def == null || !CraftEngine.IsLiquid(liquid.Def)) return;
@@ -288,6 +310,7 @@ namespace Game.UI
         {
             CloseRecipePicker();
             _openMachineId = 0;
+            RemoveCtrlPlace(CtrlPlaceKind.Machine, 0);          // 关掉机械窗＝从最近窗口栈移除
             if (_machineWin != null) _machineWin.gameObject.SetActive(false);
             ClearMachineDynamic();
             _itemViews.Clear();
@@ -371,6 +394,7 @@ namespace Game.UI
         {
             if (_machineWin == null || !_machineWin.gameObject.activeSelf) return;
             _machineWin.SetAsLastSibling();
+            if (_openMachineId != 0) TouchCtrlStack(CtrlPlaceKind.Machine, _openMachineId);
             if (_recipePickerOpen && _recipeWin != null && _recipeWin.gameObject.activeSelf) _recipeWin.SetAsLastSibling();
             if (_openBookItemId != 0 && _bookWin != null && _bookWin.gameObject.activeSelf) _bookWin.SetAsLastSibling();
             if (_liquidDialog != null && _liquidDialog.gameObject.activeSelf) _liquidDialog.SetAsLastSibling();

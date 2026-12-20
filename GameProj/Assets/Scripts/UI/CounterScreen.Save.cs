@@ -826,6 +826,7 @@ namespace Game.UI
             HideGm();
             _winPos.Clear();
             _winSeq = 0;
+            ResetCtrlStack();
             PanelOpen = false;
             _prevStaged = 0;
         }
