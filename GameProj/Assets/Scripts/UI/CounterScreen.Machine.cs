@@ -106,6 +106,7 @@ namespace Game.UI
             _liquidDialogMaxMl = 10;
             RefreshLiquidDialog();
             _liquidDialog.gameObject.SetActive(true);
+            _liquidDialog.SetAsLastSibling();
         }
 
         void CloseLiquidDialog()
@@ -191,7 +192,8 @@ namespace Game.UI
 
         public bool TryHandleMachinePotClick(Vector2 screen)
         {
-            if (!MachineWindowOpen || _mContainerRt == null || RecipePickerUnder(screen) || LiquidDialogOpen) return false;
+            if (!MachineWindowOpen || _mContainerRt == null || RecipePickerUnder(screen) || LiquidDialogOpen
+                || ContainerWindowAboveMachineAt(screen)) return false;
             if (!RectTransformUtility.RectangleContainsScreenPoint(_mContainerRt, screen, null)) return false;
             if (_selectedLiquidForPot != null && _state.Items.Contains(_selectedLiquidForPot))
             {
@@ -320,6 +322,7 @@ namespace Game.UI
             _recipePage = 0;
             PositionRecipePicker();
             _recipeWin.gameObject.SetActive(true);
+            _recipeWin.SetAsLastSibling();
         }
 
         void PositionRecipePicker()
@@ -355,7 +358,21 @@ namespace Game.UI
             if (_bookWin != null) _bookWin.gameObject.SetActive(false);
             _openBookItemId = 0; _bookDetailId = 0;
             Refresh();
+            BringMachineWindowToFront();                        // 容器窗口后建会压住机械窗：打开魔锅／机器时提上来
             Debug.Log("[机械] 打开 " + machine.Name);
+        }
+
+        /// <summary>
+        /// 把机械窗提到最上层（与容器窗口共用 _root 兄弟层级）；它自己的配方列表／配方书／液体用量窗跟在它上面。
+        /// 点机械窗、打开机械窗、从容器里打开魔锅都走这条（2026-12-20 本人反馈）。
+        /// </summary>
+        public void BringMachineWindowToFront()
+        {
+            if (_machineWin == null || !_machineWin.gameObject.activeSelf) return;
+            _machineWin.SetAsLastSibling();
+            if (_recipePickerOpen && _recipeWin != null && _recipeWin.gameObject.activeSelf) _recipeWin.SetAsLastSibling();
+            if (_openBookItemId != 0 && _bookWin != null && _bookWin.gameObject.activeSelf) _bookWin.SetAsLastSibling();
+            if (_liquidDialog != null && _liquidDialog.gameObject.activeSelf) _liquidDialog.SetAsLastSibling();
         }
 
         public void CloseMachineForTest() => CloseMachine();
@@ -873,10 +890,15 @@ namespace Game.UI
             if (!MachineWindowOpen || _machineWin == null) return false;
             if (!RectTransformUtility.RectangleContainsScreenPoint(_machineWin, screen, null)) return false;
             if (RecipePickerUnder(screen)) return false;
+            var myIdx = _machineWin.GetSiblingIndex();
             foreach (var w in _wins)
-                if (w.Rt != null && RectTransformUtility.RectangleContainsScreenPoint(w.Rt, screen, null)) return false;
+                if (w.Rt != null && w.Rt.GetSiblingIndex() > myIdx
+                    && RectTransformUtility.RectangleContainsScreenPoint(w.Rt, screen, null)) return false;
             if (_bookWin != null && _bookWin.gameObject.activeSelf &&
-                RectTransformUtility.RectangleContainsScreenPoint(_bookWin, screen, null)) return false;
+                _bookWin.GetSiblingIndex() > myIdx && RectTransformUtility.RectangleContainsScreenPoint(_bookWin, screen, null)) return false;
+            if (_liquidDialog != null && _liquidDialog.gameObject.activeSelf
+                && _liquidDialog.GetSiblingIndex() > myIdx
+                && RectTransformUtility.RectangleContainsScreenPoint(_liquidDialog, screen, null)) return false;
             foreach (var b in _machineWin.GetComponentsInChildren<Button>(true))
             {
                 if (!b.gameObject.activeInHierarchy) continue;
@@ -884,6 +906,7 @@ namespace Game.UI
                 if (brt != null && RectTransformUtility.RectangleContainsScreenPoint(brt, screen, null)) return false;
             }
             if (ItemAt(screen) != null) return false;       // 压在机械窗里的物品上＝操作物品
+            BringMachineWindowToFront();                    // 点到机械窗就置顶
             _machineDragging = true;
             _machineDragStart = _machineWin.anchoredPosition;
             return true;
@@ -1043,6 +1066,7 @@ namespace Game.UI
             if (_machineWin != null) _machineWin.gameObject.SetActive(false);
             ClearMachineDynamic();
             Refresh();
+            if (_bookWin != null) _bookWin.SetAsLastSibling();
         }
 
         void CloseBookWindow()

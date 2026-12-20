@@ -485,6 +485,62 @@ namespace Game.UI
             return false;
         }
 
+        /// <summary>
+        /// 点到容器窗或机械窗就把它置顶：按实际兄弟层级判断谁在上面（后打开／后点击的在上面）。
+        /// 机械窗与容器窗共用这一套层级（2026-12-20 本人反馈：储藏区开着时魔锅弹窗在它下面）。
+        /// </summary>
+        public bool RaiseOverlayAt(Vector2 screen)
+        {
+            var machineOn = MachineWindowOpen && _machineWin != null;
+            var machineHit = machineOn && RectTransformUtility.RectangleContainsScreenPoint(_machineWin, screen, null);
+            BagWin hitWin = null;
+            for (var i = _wins.Count - 1; i >= 0; i--)
+            {
+                var w = _wins[i];
+                if (w?.Rt == null) continue;
+                if (RectTransformUtility.RectangleContainsScreenPoint(w.Rt, screen, null)) { hitWin = w; break; }
+            }
+            if (!machineHit && hitWin == null) return false;
+            if (machineHit && (hitWin == null || _machineWin.GetSiblingIndex() > hitWin.Rt.GetSiblingIndex()))
+            {
+                BringMachineWindowToFront();
+                return true;
+            }
+            if (hitWin != null) { RaiseWindow(hitWin); return true; }
+            return false;
+        }
+
+        /// <summary>某个容器窗现在是否在机械窗上面（自测用；机械窗没开时窗口都算在上面）。</summary>
+        public bool IsWindowAboveMachine(ItemInstance container)
+        {
+            var w = _wins.Find(x => x.Container == container);
+            if (w?.Rt == null) return false;
+            if (!MachineWindowOpen || _machineWin == null) return true;
+            return w.Rt.GetSiblingIndex() > _machineWin.GetSiblingIndex();
+        }
+
+        /// <summary>这点上有没有压在机械窗上面的容器窗口（被盖住的机械窗不响应点击）。</summary>
+        bool ContainerWindowAboveMachineAt(Vector2 screen)
+        {
+            if (!MachineWindowOpen || _machineWin == null) return false;
+            var idx = _machineWin.GetSiblingIndex();
+            foreach (var w in _wins)
+                if (w?.Rt != null && w.Rt.GetSiblingIndex() > idx
+                    && RectTransformUtility.RectangleContainsScreenPoint(w.Rt, screen, null)) return true;
+            return false;
+        }
+
+        /// <summary>容器窗口内一点（以窗口左上为原点、y 向下）的屏幕坐标（自测模拟点击被遮挡的露出部分）。</summary>
+        public Vector2 WindowPointScreen(ItemInstance container, float x, float y)
+        {
+            var w = _wins.Find(x => x.Container == container);
+            if (w?.Rt == null) return Vector2.zero;
+            return RectTransformUtility.WorldToScreenPoint(null, w.Rt.TransformPoint(new Vector3(x, -y, 0f)));
+        }
+
+        /// <summary>画布坐标 → 屏幕坐标（自测模拟点击机械窗用）。</summary>
+        public Vector2 OverlayCanvasToScreen(Vector2 canvasPt) => ScreenFromRootTopLeft(canvasPt);
+
         void CreateWindow(ItemInstance it)
         {
             Tables.ParseSize(it.Def.InnerGrid, out var cols, out var rows);
@@ -587,6 +643,13 @@ namespace Game.UI
         public bool StartWindowDragAtCanvas(Vector2 canvasPt)
         {
             _dragWin = TitleBarAtCanvas(canvasPt);
+            if (_dragWin?.Rt != null && MachineWindowOpen && _machineWin != null
+                && _machineWin.GetSiblingIndex() > _dragWin.Rt.GetSiblingIndex())
+            {
+                var mtl = TopLeftOf(_machineWin); var msz = _machineWin.sizeDelta;
+                if (canvasPt.x >= mtl.x && canvasPt.x <= mtl.x + msz.x && canvasPt.y >= mtl.y && canvasPt.y <= mtl.y + msz.y)
+                    _dragWin = null;                       // 机械窗盖在上面：不抢它下面的容器窗标题栏
+            }
             if (_dragWin?.Rt != null) _dragWinStart = TopLeftOf(_dragWin.Rt);
             return _dragWin != null;
         }
@@ -1009,11 +1072,15 @@ namespace Game.UI
         ItemInstance TopItemAt(Vector2 screen, List<ItemInstance> exclude)
         {
             if (RecipePickerUnder(screen)) return null;                // 配方列表（容器式弹窗）盖住的区域不点到底下
+            var machineOn = MachineWindowOpen && _machineWin != null;
+            var machineIdx = machineOn ? _machineWin.GetSiblingIndex() : -1;
+            var machineCovers = machineOn && RectTransformUtility.RectangleContainsScreenPoint(_machineWin, screen, null);
             for (var i = _wins.Count - 1; i >= 0; i--)
             {
                 var w = _wins[i];
                 if (w?.Rt == null) continue;
                 if (!RectTransformUtility.RectangleContainsScreenPoint(w.Rt, screen, null)) continue;
+                if (machineCovers && machineIdx > w.Rt.GetSiblingIndex()) break;   // 机械窗盖在容器窗上面 → 按机械窗处理
                 foreach (var it in _state.Items)
                 {
                     if (it.Zone != Zone.Bag || it.Parent != w.Id) continue;
@@ -1023,7 +1090,8 @@ namespace Game.UI
                 }
                 return null;
             }
-            if (_trashOpen && _trashWin != null && RectTransformUtility.RectangleContainsScreenPoint(_trashWin, screen, null))
+            if (_trashOpen && _trashWin != null && RectTransformUtility.RectangleContainsScreenPoint(_trashWin, screen, null)
+                && !(machineCovers && machineIdx > _trashWin.GetSiblingIndex()))
             {
                 foreach (var it in _state.Items)
                 {
@@ -1651,6 +1719,8 @@ namespace Game.UI
         {
             if (!_trashOpen || _trashTitleBar == null || _trashWin == null) return false;
             if (!RectTransformUtility.RectangleContainsScreenPoint(_trashTitleBar, screen, null)) return false;
+            if (MachineWindowOpen && _machineWin != null && _machineWin.GetSiblingIndex() > _trashWin.GetSiblingIndex()
+                && RectTransformUtility.RectangleContainsScreenPoint(_machineWin, screen, null)) return false;
             _trashDragStart = TopLeftOf(_trashWin);
             return true;
         }

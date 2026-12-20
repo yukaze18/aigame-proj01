@@ -611,6 +611,23 @@ public partial class AppBootstrap
             scr.ResetMachineWindowPos();
             scr.CloseMachineForTest();
             Check(!scr.MachineWindowOpen, "界面：关闭机械窗");
+
+            // 多窗口层级（2026-12-20 本人反馈）：储藏区窗口开着时打开魔锅，机械窗要置顶；点谁谁置顶
+            var gmBoxForUi = InvOf(mainSt, DemoState.GmStoreItemId);
+            if (gmBoxForUi != null)
+            {
+                Check(scr.OpenContainer(gmBoxForUi) && scr.IsWindowOpen(gmBoxForUi), "界面：打开 GM 储藏区窗口");
+                scr.UsePrimary(mainPot);
+                Check(scr.MachineWindowOpen && !scr.IsWindowAboveMachine(gmBoxForUi),
+                      "界面：储藏区窗口开着时打开魔锅 → 机械窗置顶（不被储藏区压住）");
+                Check(scr.RaiseOverlayAt(scr.WindowPointScreen(gmBoxForUi, 100f, 560f)) && scr.IsWindowAboveMachine(gmBoxForUi),
+                      "界面：点被魔锅盖住的储藏区（露出来的部分）→ 储藏区窗口置顶");
+                Check(scr.RaiseOverlayAt(scr.OverlayCanvasToScreen(scr.MachineTitleCanvasPoint)) && !scr.IsWindowAboveMachine(gmBoxForUi),
+                      "界面：再点魔锅窗口 → 机械窗重新置顶");
+                scr.CloseMachineForTest();
+                scr.CloseAllContainer();
+            }
+            else Check(false, "界面：找不到 GM 储藏区（多窗口层级用例前置）");
         }
         else Check(false, "界面：主场景找不到魔锅（演示套件未摆下？）");
         var mainBook = InvOf(mainSt, 30020);
