@@ -12,21 +12,21 @@ namespace Game.Data
         [JsonProperty("id")] public int Id;
         /// <summary>谁说的（npc.id）</summary>
         [JsonProperty("npc_id")] public int NpcId;
-        /// <summary>chat / story / trade</summary>
+        /// <summary>chat 闲聊 / story 剧情 / trade 买卖</summary>
         [JsonProperty("kind")] public string Kind;
-        /// <summary>什么条件下出现（文字）</summary>
+        /// <summary>出现条件串（写法见 11 篇《效果串与条件串》；留空＝无条件）</summary>
         [JsonProperty("trigger_cond")] public string TriggerCond;
-        /// <summary>抽取优先级</summary>
+        /// <summary>抽取优先级（越大越先）</summary>
         [JsonProperty("priority")] public int Priority;
         /// <summary>权重</summary>
         [JsonProperty("weight")] public int Weight;
-        /// <summary>台词，一句一个元素（| 分隔；避免用中文逗号）</summary>
-        [JsonProperty("lines")] public List<string> Lines;
         /// <summary>是否只说一次（0/1）</summary>
         [JsonProperty("once")] public int Once;
-        /// <summary>说完跳到哪一段</summary>
+        /// <summary>说完跳到哪一段（0＝结束）</summary>
         [JsonProperty("next_dialogue_id")] public int NextDialogueId;
-        /// <summary>说明</summary>
+        /// <summary>这段台词说完时执行的效果串（如 flag+next:21005:2；多个用 ; 分隔；留空＝无）</summary>
+        [JsonProperty("effect")] public string Effect;
+        /// <summary>说明（给人看：这段什么时候播、效果是什么意思）</summary>
         [JsonProperty("desc")] public string Desc;
     }
 

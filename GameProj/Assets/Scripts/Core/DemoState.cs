@@ -4,8 +4,9 @@ using Game.Data;
 
 namespace Game.Core
 {
-    /// <summary>格子区。`Signboard`＝05 篇的左墙招牌位（2 个位，每块招牌占 1 位）。</summary>
-    public enum Zone { Npc, Counter, Floor, Display, Bag, Trash, Signboard, Machine }
+    /// <summary>格子区。`Signboard`＝05 篇的左墙招牌位（2 个位，每块招牌占 1 位）。
+    /// `SquadBag`＝15 篇的小队背包（6×R 派生动态尺寸）；`ExpeditionTemp`＝临时战利品区（不参与格子放置）。</summary>
+    public enum Zone { Npc, Counter, Floor, Display, Bag, Trash, Signboard, Machine, SquadBag, ExpeditionTemp }
 
     /// <summary>摆在某个格子区里的一件货。</summary>
     public class ItemInstance
@@ -89,7 +90,7 @@ namespace Game.Core
         {
             if (n < 1) n = 1;
             var b = Tables.GInt("fee_base", 200);
-            var g = Tables.GFloat("fee_growth", 0.25f);
+            var g = Tables.GFloat("fee_growth", 0.05f);
             return UnityEngine.Mathf.FloorToInt(b * UnityEngine.Mathf.Pow(1f + g, n - 1));
         }
         /// <summary>本期账单 ＝ 本期金额 ＋ 未清欠费。</summary>
@@ -111,6 +112,51 @@ namespace Game.Core
         public readonly HashSet<string> Flags = new HashSet<string>();
         /// <summary>每件事整局演了几次（`event.cap` 按它判）</summary>
         public readonly Dictionary<int, int> EventPlays = new Dictionary<int, int>();
+        // ---------- 12 篇 常客频率（2026-12-22）：跨天保留，进存档 ----------
+        /// <summary>常客本周记录的自然周戳（(Day−1)/7）；周变了清空周计数。</summary>
+        public int RegularWeekStamp = -1;
+        /// <summary>同一 NPC 本自然周已上演次数（`event.week_cap` 按它判）</summary>
+        public readonly Dictionary<int, int> RegularWeekCount = new Dictionary<int, int>();
+        /// <summary>同一 NPC 最近一次到访的 Day（连续天数／相邻来意用）</summary>
+        public readonly Dictionary<int, int> RegularLastDay = new Dictionary<int, int>();
+        /// <summary>同一 NPC 连续到访天数（`event.max_streak_days` 按它判）</summary>
+        public readonly Dictionary<int, int> RegularStreak = new Dictionary<int, int>();
+        /// <summary>同一 NPC 最近一次到访的 trade_kind（`event.no_repeat_kind` 按它判）</summary>
+        public readonly Dictionary<int, string> RegularLastKind = new Dictionary<int, string>();
+        public int RegularWeekOf(int day) => (day - 1) / 7;
+        public int RegularWeekCountOf(int npcId)
+            => RegularWeekStamp == RegularWeekOf(Day) && RegularWeekCount.TryGetValue(npcId, out var v) ? v : 0;
+        public int RegularLastDayOf(int npcId) => RegularLastDay.TryGetValue(npcId, out var v) ? v : 0;
+        public int RegularStreakOf(int npcId) => RegularStreak.TryGetValue(npcId, out var v) ? v : 0;
+        public string RegularLastKindOf(int npcId) => RegularLastKind.TryGetValue(npcId, out var v) ? (v ?? "") : "";
+        public void RecordRegularVisit(Event e)
+        {
+            if (e == null || e.NpcId <= 0) return;
+            var week = RegularWeekOf(Day);
+            if (RegularWeekStamp != week)
+            {
+                RegularWeekStamp = week;
+                RegularWeekCount.Clear();
+            }
+            var npcId = e.NpcId;
+            var lastDay = RegularLastDayOf(npcId);
+            if (lastDay == Day) return;
+            var streak = lastDay == Day - 1 ? RegularStreakOf(npcId) + 1 : 1;
+            RegularLastDay[npcId] = Day;
+            RegularStreak[npcId] = streak;
+            RegularLastKind[npcId] = e.TradeKind ?? "";
+            var count = RegularWeekCount.TryGetValue(npcId, out var c) ? c : 0;
+            RegularWeekCount[npcId] = count + 1;
+        }
+        // ---------- 11 篇 人物与好感度（2026-12-22 第 0 阶段）：跨天保留，进存档 ----------
+        /// <summary>熟识度：`npc.id → 值`（不显示给玩家；只在内部判条件与播到档台词）</summary>
+        public readonly Dictionary<int, int> Affection = new Dictionary<int, int>();
+        /// <summary>势力关系：`faction.id → 值`（16 篇落表前先这样记；暂夹在 −100..100）</summary>
+        public readonly Dictionary<int, int> Faction = new Dictionary<int, int>();
+        /// <summary>已经说过／选过的对话与选项 id（号段 17／18 不重叠，所以放同一份）</summary>
+        public readonly HashSet<int> SeenDialogues = new HashSet<int>();
+        public int AffectionOf(int npcId) => Affection.TryGetValue(npcId, out var v) ? v : 0;
+        public int FactionOf(int factionId) => Faction.TryGetValue(factionId, out var v) ? v : 0;
         // ---------- 06/07 生产：机械运行态、已读配方、玩法熟练度 ----------
         public readonly Dictionary<int, MachineState> Machines = new Dictionary<int, MachineState>();
         public readonly HashSet<int> ReadRecipes = new HashSet<int>();
@@ -118,6 +164,22 @@ namespace Game.Core
         public readonly Dictionary<int, int> CraftExps = new Dictionary<int, int>();
         public readonly List<string> CraftLog = new List<string>();
         public string LastCraftNightLog = "";
+
+        // ---------- SY-19 夜晚行动（15 篇第五版）----------
+        /// <summary>已雇列表（不设人数上限；玩家不列入）：每名 `ExplorerId` ＋ `ExpireDay`（到期日）。</summary>
+        public List<HiredExplorer> HiredExplorers = new List<HiredExplorer>();
+        /// <summary>出战名单：从已雇里选出的最多 4 名佣兵（玩家始终在队、不占名额）。</summary>
+        public List<int> SquadExplorerIds = new List<int>();
+        /// <summary>每日候选窗口（最多 4 名，每天刷新；已雇不出现）。</summary>
+        public List<int> HireWindowIds = new List<int>();
+        /// <summary>累计探险次数（每次出发 +1；跨天保留）。</summary>
+        public int ExpeditionCount;
+        /// <summary>当晚是否已完成探险（出发置 1；进入新的一天复位 0）。</summary>
+        public int ExploredTonight;
+        /// <summary>夜间阶段：0＝白天/未入夜，1＝③夜间行动，2＝④夜间生产（进存档）。</summary>
+        public int NightStage;
+        /// <summary>当前探险的瞬时状态（不进存档；重启/读档/新游戏/新一天清空）。</summary>
+        public ExpeditionRun Run;
 
         public int CraftLevelOf(int craftId) => CraftLevels.TryGetValue(craftId, out var lv) && lv > 0 ? lv : 1;
         public void SetCraftLevel(int craftId, int level) => CraftLevels[craftId] = UnityEngine.Mathf.Clamp(level, 1, 4);
@@ -150,6 +212,7 @@ namespace Game.Core
             Tables.Globals.TryGetValue("init_items", out var rawInit);
             foreach (var (itemId, count) in ParseItemCounts(rawInit))
                 for (var i = 0; i < count; i++) s.PlaceFree(Zone.Floor, itemId);
+            ExpeditionEngine.InitNewGame(s);       // SY-19：新游戏初始状态（已雇/出战空、次数 0、第 1 天候选窗口）
             return s;
         }
 
@@ -443,6 +506,7 @@ namespace Game.Core
             RejectItemIds = new List<int>(e.RejectItemIds);
             RejectKind = e.RejectKind ?? "";
             EventPlays[e.Id] = (EventPlays.TryGetValue(e.Id, out var c) ? c : 0) + 1;
+            RecordRegularVisit(e);
             return e;
         }
 
@@ -495,6 +559,11 @@ namespace Game.Core
             CustomerPresent = false;
             CustomersDone = 0;
             CustomersToday = 0;
+            // SY-19：新的一天清掉夜晚阶段与瞬时探险状态（到期与候选刷新由 ExpeditionEngine.OnNewDay 负责）
+            ExploredTonight = 0;
+            NightStage = 0;
+            Run = null;
+            if (Items != null) Items.RemoveAll(i => i != null && i.Zone == Zone.ExpeditionTemp);
         }
 
         /// <summary>
@@ -524,6 +593,15 @@ namespace Game.Core
             foreach (var x in f.Flags) Flags.Add(x);
             EventPlays.Clear();
             foreach (var kv in f.EventPlays) EventPlays[kv.Key] = kv.Value;
+            RegularWeekStamp = -1;
+            RegularWeekCount.Clear();
+            RegularLastDay.Clear();
+            RegularStreak.Clear();
+            RegularLastKind.Clear();
+            // 11 篇：新游戏清空熟识度／势力／已说过的对话
+            Affection.Clear();
+            Faction.Clear();
+            SeenDialogues.Clear();
             Machines.Clear();
             foreach (var kv in f.Machines) Machines[kv.Key] = kv.Value;
             ReadRecipes.Clear();
@@ -534,6 +612,13 @@ namespace Game.Core
             foreach (var kv in f.CraftExps) CraftExps[kv.Key] = kv.Value;
             CraftLog.Clear();
             LastCraftNightLog = "";
+            HiredExplorers = new List<HiredExplorer>(f.HiredExplorers);
+            SquadExplorerIds = new List<int>(f.SquadExplorerIds);
+            HireWindowIds = new List<int>(f.HireWindowIds);
+            ExpeditionCount = f.ExpeditionCount;
+            ExploredTonight = f.ExploredTonight;
+            NightStage = f.NightStage;
+            Run = null;
             WantKind = f.WantKind;
             RejectKind = f.RejectKind;
             WantTags = new List<string>(f.WantTags);

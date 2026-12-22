@@ -46,6 +46,7 @@ const PROFILE_ARG = profileIdx > 0 ? process.argv[profileIdx + 1] : null;
 const DEFAULT_TARGET = (PROFILE_ARG && { "01":"策划/功能文档/01-店铺-交互原型.html",
                                           "02":"策划/功能文档/02-物品与背包-交互原型.html",
                                           "04":"策划/功能文档/04-日程结算与商会管理费-交互原型.html",
+                                          "15":"策划/功能文档/15-夜晚行动-交互原型.html",
                                           "18":"策划/功能文档/18-存档系统-交互原型.html" }[PROFILE_ARG])
   || "策划/功能文档/01-店铺-交互原型.html";
 const target = path.resolve(ROOT, targetArg || DEFAULT_TARGET);
@@ -1086,6 +1087,319 @@ const STAGE_18 = {
   menu: `(async () => { const A = window.PROTO.api; A.loadSlot(6); A.openMenu(); return document.querySelector("#menu-slot").textContent; })()`,
 };
 
+/* 15 夜晚行动（第五版）：关键状态摆拍，用于出图与人工复核 */
+const STAGE_15 = {
+  night: `(async () => { window.PROTO.demo("end-business"); return document.querySelector("#na-sub").textContent; })()`,
+  early: `(async () => { window.PROTO.demo("early6"); return document.querySelector("#na-status").textContent; })()`,
+  late: `(async () => { window.PROTO.demo("late"); return document.querySelector("#na-status").textContent; })()`,
+  squad: `(async () => { window.PROTO.demo("squad"); return document.querySelector("#sq-sub").textContent; })()`,
+  cashpoor: `(async () => { window.PROTO.demo("cashpoor"); return document.querySelector("#sq-cash").textContent; })()`,
+  no22: `(async () => { window.PROTO.demo("no22"); return window.PROTO.api.spot(72005).detail; })()`,
+  explore: `(async () => { window.PROTO.demo("explore"); return document.querySelector("#ex-title").textContent; })()`,
+  result: `(async () => { window.PROTO.demo("result"); return document.querySelector("#res-added").textContent + "/" + document.querySelector("#res-left").textContent; })()`,
+  bag: `(async () => { window.PROTO.demo("bag"); return document.querySelector("#bag-sub").textContent; })()`,
+  shrink: `(async () => { window.PROTO.demo("shrink"); return window.PROTO.api.overflowItems().length + " 件超出"; })()`,
+};
+
+const ASSERT_15 = `(async () => {
+  const $ = s => document.querySelector(s);
+  const all = s => [...document.querySelectorAll(s)];
+  const seen = [];
+  const assert = (c, l) => { if (!c) throw new Error(l + " —— 不成立"); seen.push(l); };
+  const near = (a, b, tol) => Math.abs(a - b) <= (tol === undefined ? 2 : tol);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const nl = ${NL};
+  const P = window.PROTO, A = P.api, S = P.state;
+  const stRect = () => $("#stage").getBoundingClientRect();
+  const scale = () => stRect().width / 1920 || 1;
+  const srect = s => { const el = typeof s === "string" ? $(s) : s, r = el.getBoundingClientRect(), st = stRect(); return { left:(r.left - st.left)/scale(), top:(r.top - st.top)/scale(), width:r.width/scale(), height:r.height/scale() }; };
+  const shown = el => { if(!el) return false; const cs = getComputedStyle(el); return cs.display !== "none" && cs.visibility !== "hidden"; };
+  const onePage = id => { const on = all(".win.on"); if(on.length !== 1 || !$(id).classList.contains("on")) return false; const r = srect(id); return near(r.left,0) && near(r.top,0) && near(r.width,1920) && near(r.height,1080); };
+  const fire = (el, t, x, y, o = {}) => el.dispatchEvent(new MouseEvent(t, Object.assign({ bubbles:true, cancelable:true, clientX:x, clientY:y }, o)));
+  const key = k => document.dispatchEvent(new KeyboardEvent("keydown", { key:k, bubbles:true, cancelable:true }));
+  const click = async s => { const el = typeof s === "string" ? $(s) : s; el.click(); await wait(12); };
+  const itemEl = id => $('[data-item-id="' + id + '"]');
+  const toastText = () => $("#toast").textContent;
+  const cellPt = (sel, c, r) => { const g = $(sel), b = g.getBoundingClientRect(), cs = +g.dataset.cell, gp = +g.dataset.gap, s = scale(); return [b.left + (c * (cs + gp) + cs / 2) * s, b.top + (r * (cs + gp) + cs / 2) * s]; };
+  const drag = async (el, pt, opts = {}) => {
+    const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    fire(el, "mousedown", x, y);
+    fire(document, "mousemove", x + 8, y + 8);
+    await wait(8);
+    fire(document, "mousemove", pt[0], pt[1]);
+    if(opts.rotate){ key(opts.rotate); await wait(4); fire(document, "mousemove", pt[0] + 1, pt[1] + 1); }
+    fire(document, "mouseup", pt[0], pt[1]);
+    await wait(18);
+  };
+  const candIds = () => all("#sq-cand .cand-card").map(e => +e.dataset.explorer).join(",");
+
+  /* ---------- ① 全屏夜间界面、入口与几何 ---------- */
+  await A.reset(); await wait(10);
+  assert(P && P.version === "15", "原型暴露 PROTO（version=15）");
+  assert(S.phase === "night" && S.win === "night" && S.day === 1 && S.cash === 1000, "初态为第 1 天夜晚、全屏《夜间行动》（营业界面已有，不在原型重画）");
+  assert(onePage("#win-night"), "《夜间行动》占满 1920×1080 全屏页，不是叠在营业界面上的弹窗");
+  assert(getComputedStyle($("#win-night")).borderTopWidth === "0px" && getComputedStyle($("#win-night")).position === "absolute", "全屏页无窗口边框、无浮动窗口位置");
+  assert($("#stage").offsetWidth === 1920 && $("#stage").offsetHeight === 1080, "舞台 1920 × 1080（等比缩放）");
+  assert(["#win-night","#win-squad","#win-explore","#win-result","#win-bag"].every(s => $(s)) && $("#win-home") && $("#win-production"), "5 个夜间页＋全屏夜晚入口页／④ 夜间生产页齐备");
+  assert(!shown($("#btn-end-business")) && !shown($("#hud")), "旧营业 HUD 与顶部按钮在全屏夜间界面中隐藏");
+  assert(all("script[src],link[rel=stylesheet]").length === 0, "单文件、无外部依赖");
+  assert($("#console") && $("#console").offsetHeight > 0 && $("#console").textContent.includes("全屏夜间界面"), "控制台默认打开并写明全屏夜间界面");
+  assert($("#help").textContent.includes("操作步骤") && $("#help").textContent.includes("全屏新界面"), "控制台写明操作步骤与全屏界面规则点");
+  assert(document.querySelector("noscript") && document.querySelector("noscript").textContent.includes("拦截"), "带 <noscript> 提示");
+  assert(P.data.EXPLORERS.length === 13 && P.data.EXPLORERS.filter(e => e.isPlayer).length === 1, "13 行探险者（1 玩家＋12 佣兵）");
+  assert(P.data.SPOTS.length === 5 && P.data.SPOTS.map(s => s.name).join(",") === "林间小径,溪谷猎场,古矿坑道,雾沼深处,龙脊断崖", "5 个地点沿用 15 篇样例");
+  assert(P.data.GLOBAL.squad_bag_cols === 6 && P.data.GLOBAL.squad_bag_base_rows === 2 && P.data.GLOBAL.squad_bag_rows_per_mercenary === 1 && P.data.GLOBAL.squad_bag_power_per_row === 100, "global 初值 6／2／1／100");
+  const T0 = A.team();
+  assert(T0.power === 45 && T0.atk === 15 && T0.def === 15 && T0.vit === 15 && T0.M === 0 && A.bag().rows === 2 && A.bag().cells === 12, "玩家单人：战力 45、三维 15／15／15、小队背包 6×2=12 格");
+  assert(S.selected === 72001 && $("#na-status").textContent === "已选：林间小径 · 总战力要求 0", "默认选中 id 最小的可出发地点 72001，状态行写明已选");
+  assert($("#na-main").textContent === "出发" && $("#na-summary").textContent.includes("6×2（12 格）") && $("#na-summary").textContent.includes("玩家＋0 名雇员"), "摘要显示战力／三维／次数／出战／小队背包，主按钮为【出发】");
+  assert(all("#na-loc-list .loc-card").length === 1 && all(".win.on").length === 1, "累计 0 次时只列 72001，同一时刻只显示一个全屏页");
+  assert(all("#win-bag #g-floor .cell").length === 50 && all("#win-bag #g-storage .cell").length === 16 && all("#win-bag #g-display .cell").length === 12, "店铺合法区域位于全屏《小队背包》内，主物品栏 50／储藏区 16／展示柜 12 格");
+  A.toggleContainer(); await wait(4);
+  assert(S.containerEquipped === true && $("#na-container").textContent.includes("已装备旅行背包") && S.selected === 72001 && A.bag().rows === 2, "切换店铺容器装备状态不影响选中、出发与小队背包容量");
+  A.setContainer(false); await wait(4);
+  await click("#win-night .win-x");
+  assert(S.win === "home" && onePage("#win-home"), "关闭《夜间行动》后进入全屏夜晚入口页（不是营业界面）");
+  assert(shown($("#win-home [data-act=open-night]")), "主界面保留【进入夜间行动】入口");
+  await click("#win-home [data-act=open-night]");
+  assert(S.win === "night" && S.selected === 72001 && onePage("#win-night"), "重新进入全屏《夜间行动》保留上次仍可出发的选中地点");
+  await click("#win-night .win-x");
+
+  /* ---------- ② 全屏《小队与雇佣》：候选、付款、自动出战、解雇 ---------- */
+  await click("#win-home [data-act=open-night]");
+  await click("#win-night .na-side-btns [data-act=open-squad]");
+  assert(S.win === "squad" && onePage("#win-squad"), "从《夜间行动》【小队】进入全屏《小队与雇佣》");
+  assert($("#sq-sub").textContent === "已雇 0 名 · 出战 0／4" && candIds() === "70011,70012,70013,70014", "标题显示已雇／出战；第 1 天候选固定 4 名并按 id 升序");
+  assert($("#sq-cand .cand-card").textContent.includes("周雇佣价 160") && $("#sq-cand .cand-card").textContent.includes("个人战力 50") && $("#sq-cand .cand-card").textContent.includes("锻 15"), "候选卡显示三维、战力、4 项加成与周雇佣价");
+  await click('#sq-cand [data-act="hire"][data-id="70011"]');
+  assert(S.cash === 840 && S.hired.length === 1 && S.active.join(",") === "70011" && S.hired[0].expire_day === 8, "雇 70011：扣 160 μ、expire_day=当天+7、未满 4 自动出战");
+  assert(A.team().power === 95 && A.bag().rows === 3 && A.bag().cells === 18 && candIds() === "70012,70013,70014", "雇 1 人后总战力 95、包重算 6×3=18，已雇从候选移除且不重抽");
+  assert($('#sq-hired .merc-card[data-explorer="70011"]').textContent.includes("剩余 7 天") && $('#sq-hired .merc-card[data-explorer="70011"]').textContent.includes("出战"), "已雇卡显示剩余天数与出战标记");
+  for(const id of [70012,70013,70014]){ await click('#sq-cand [data-act="hire"][data-id="' + id + '"]'); }
+  assert(S.cash === 420 && S.hired.length === 4 && S.active.length === 4, "雇满 70011–70014：剩余现金 420，4 人全部出战");
+  assert(A.team().power === 217 && A.team().atk === 65 && A.team().def === 79 && A.team().vit === 73 && A.bag().rows === 8 && A.bag().cells === 48, "70011–70014 样例队：217／三维 65／79／73／6×8=48 格");
+  assert($("#sq-cand").textContent.includes("今日暂无可雇候选") && all("#sq-cand [data-act=hire]").length === 0, "候选全部雇完后显示今日暂无可雇候选，无【雇佣】按钮");
+  await click('#sq-hired [data-act="ask-fire"][data-id="70014"]');
+  assert(S.confirm && S.confirm.type === "fire" && $("#confirm-text").textContent === "解雇草药师·米娅？已付的雇佣费不退还。" && $("#confirm-ok").textContent === "解雇", "解雇先弹确认窗，文案与确认／取消按钮正确");
+  await click("#confirm-cancel");
+  assert(!S.confirm && S.hired.length === 4 && S.cash === 420, "取消解雇：名单、现金与选中状态不变");
+  await click('#sq-hired [data-act="ask-fire"][data-id="70014"]');
+  await click("#confirm-ok");
+  assert(S.hired.length === 3 && S.active.length === 3 && !S.active.includes(70014) && S.cash === 420, "确认解雇：移除已雇／出战，已付费用不退，不自动补人");
+  assert(A.bag().rows === 6 && A.bag().cells === 36 && A.team().power === 181, "解雇后小队背包按新编队重算 6×6=36 格");
+  await click("#sq-back");
+  assert(S.win === "night" && S.selected === 72001, "关闭全屏《小队与雇佣》回到全屏《夜间行动》，选中仍可出发");
+  await click("#win-night .win-x");
+
+  /* ---------- ③ 地点门槛、自动选中／失效与 72005 ---------- */
+  P.demo("early6"); await wait(14);
+  assert(S.win === "night" && onePage("#win-night") && S.selected === 72002 && A.listedSpots().join(",") === "72001,72002", "early6 全屏《夜间行动》默认选中 72002；72003 尚未解锁而不列出");
+  await click("#win-night .win-x"); await click("#win-home [data-act=open-night]");
+  assert(S.win === "night" && S.selected === 72002, "关闭后重开保留仍可出发的上次选中 72002");
+  await click("#win-night .na-side-btns [data-act=open-squad]");
+  for(const id of [70011,70012,70013,70014]){ await click('#sq-hired .merc-card[data-explorer="' + id + '"]'); }
+  assert(S.active.length === 0 && A.team().power === 45 && A.bag().rows === 2, "切换 4 名佣兵为待命后 M=0、总战力 45、包回到 6×2");
+  assert(S.selected === null && S.invalidReason === "战力不足，去不了这里", "选中失效（战力）：清除选中并记录原因");
+  await click("#sq-back");
+  assert(S.win === "night" && S.selected === null && $("#na-status").textContent === "战力不足，去不了这里", "回到全屏《夜间行动》状态行提示战力不足原因");
+  const c72002 = $('#na-loc-list .loc-card[data-spot="72002"]');
+  assert(c72002.classList.contains("unavailable") && c72002.textContent.includes("战力不足：需要总战力 80（当前 45）"), "72002 卡片置灰并列出未达项（需要总战力 80／当前 45）");
+  assert($("#na-main").classList.contains("dim") && !$("#na-main").hasAttribute("disabled"), "未选到可出发地点时【出发】置灰仍可点（不设 disabled）");
+  await click('#na-loc-list .loc-card[data-spot="72001"]');
+  await click('#na-loc-list .loc-card[data-spot="72002"]');
+  assert(S.selected === 72001 && toastText() === "战力不足，去不了这里", "单击不可出发地点不改变选中，并飘字战力不足");
+  P.demo("early7"); await wait(14);
+  assert(S.selected === 72003 && A.spot(72003).status === "available", "early7：72003 已解锁，217≥140 且三维达标 → 可出发");
+  await click("#win-night .na-side-btns [data-act=open-squad]");
+  await click('#sq-hired .merc-card[data-explorer="70013"]');
+  assert(S.active.length === 3 && A.team().power === 171 && A.team().atk === 47, "关掉 70013：战力 171≥140，但攻击合计 47＜50");
+  assert(S.selected === null && S.invalidReason === "属性不足，去不了这里", "选中失效（属性）：清除选中并记录属性不足");
+  await click("#sq-back");
+  assert($("#na-status").textContent === "属性不足，去不了这里" && !$('#na-loc-list .loc-card[data-spot="72003"]').classList.contains("selected"), "回到全屏《夜间行动》提示属性不足并取消选中");
+  await click('#na-loc-list .loc-card[data-spot="72003"]');
+  assert(toastText() === "属性不足，去不了这里" && S.selected === null, "单击属性不足地点飘字且不选中");
+  P.demo("no22"); await wait(14);
+  assert(S.hired.length === 5 && S.active.length === 4 && S.active.indexOf(70022) < 0 && S.hired.some(h => h.explorer_id === 70022), "no22：5 名已雇，70022 在已雇列表但待命，出战 4 人不含 70022");
+  assert(A.spot(72005).status === "attr" && A.spot(72005).detail === "属性不足：需要攻击 105（当前 99）", "不含 70022 时 72005 为属性不足，未达项只列攻击");
+  const c72005 = $('#na-loc-list .loc-card[data-spot="72005"]');
+  assert(c72005.classList.contains("unavailable") && c72005.textContent.includes("属性不足：需要攻击 105（当前 99）"), "72005 卡片置灰并列出属性未达项");
+  await click('#na-loc-list .loc-card[data-spot="72005"]');
+  assert(toastText() === "属性不足，去不了这里" && S.selected === 72001, "单击 72005 飘字属性不足且选中不变");
+  const combos = A.check72005();
+  assert(combos.total === 4 && combos.with70022 === 4 && combos.without70022 === 0, "穷举 12 名佣兵任选 4：72005 合格 4 组，全部含 70022；不含 0 组");
+  await click("#win-night .na-side-btns [data-act=open-squad]");
+  await click('#sq-hired .merc-card[data-explorer="70022"]');
+  assert(toastText() === "最多选 4 名雇员" && S.active.length === 4 && !S.active.includes(70022), "出战已满 4 时点待命成员：不选中并飘字最多选 4 名雇员");
+  await click('#sq-hired .merc-card[data-explorer="70016"]');
+  await click('#sq-hired .merc-card[data-explorer="70022"]');
+  assert(S.active.includes(70022) && S.active.length === 4 && A.team().power === 317 && A.spot(72005).status === "available", "换上 70022：总战力 317、三维达标，72005 变为可出发");
+  await click("#sq-back");
+  assert(S.win === "night" && !$('#na-loc-list .loc-card[data-spot="72005"]').classList.contains("unavailable"), "回到全屏《夜间行动》72005 卡片亮起可出发");
+  P.demo("cashpoor"); await wait(14);
+  assert(S.win === "squad" && S.cash === 50 && all("#sq-cand .cand-card").length === 4, "cashpoor：第 1 天现金 50，候选 4 名");
+  await click('#sq-cand [data-act="hire"][data-id="70011"]');
+  assert(toastText() === "钱不够，雇不了这个人" && S.cash === 50 && S.hired.length === 0 && all("#sq-cand .cand-card").length === 4, "现金不足：点【雇佣】飘字，不扣钱、不加人、候选不变");
+
+  /* ---------- ④ 出发校验 1→4 与完整探险流程 ---------- */
+  P.demo("early6"); await wait(14);
+  A.clearSelection(); await wait(4);
+  await click("#na-main");
+  assert(toastText() === "先选一个探险地点" && S.explored_tonight === 0 && S.expedition_count === 6 && S.win === "night", "出发校验 2：未选地点 → 先选一个探险地点，不结算不加次数");
+  A.setActive([]); await wait(4); S.selected = 72002;
+  await click("#na-main");
+  assert(toastText() === "战力不足，去不了这里" && S.explored_tonight === 0 && S.expedition_count === 6, "出发校验 3：总战力不足 → 战力不足，不结算不加次数");
+  P.demo("no22"); await wait(14);
+  S.selected = 72005;
+  await click("#na-main");
+  assert(toastText() === "属性不足，去不了这里" && S.explored_tonight === 0 && S.expedition_count === 18, "出发校验 4：三维不足 → 属性不足，不结算不加次数");
+  S.explored_tonight = 1; S.selected = null; await wait(4);
+  assert(A.depart() === false && toastText() === "今晚已探险", "出发校验 1：explored_tonight=1 时先报今晚已探险");
+  S.explored_tonight = 0;
+  P.demo("early6"); await wait(14);
+  A.setContainer(true); await wait(4);
+  await click("#na-main");
+  assert(S.win === "explore" && S.explored_tonight === 1 && S.expedition_count === 7 && S.selected === null, "出发通过：explored_tonight=1、累计次数 6→7、进入全屏《探险进行中》");
+  assert(onePage("#win-explore") && S.run && S.run.index === 1 && S.run.eventsTotal === 3 && S.run.beforeCount === 6 && S.run.afterCount === 7, "《探险进行中》全屏页，第 1 个事件已生成（事件 1／3）");
+  assert(S.run.unlocked.join(",") === "古矿坑道" && A.tempItems().length > 0, "本次出发使累计次数 7，记录新解锁 72003，临时区有产出");
+  assert(all("#ex-bag-grid .cell").length === 48 && all("#ex-bag-grid .item").length === 0, "探险内嵌小队背包 6×8=48 格，初始为空（不按成员分片）");
+  key("Escape"); await wait(6); assert(S.win === "explore", "探险进行中 Esc 不响应");
+  key("F5"); await wait(6); assert(!S.saved, "探险进行中 F5 不保存");
+  assert(!$("#sys-menu").classList.contains("on"), "探险进行中不能打开系统菜单");
+  let temps = A.tempItems().slice();
+  let chosen = temps.find(it => it.rot === 0 && (it.key === "herb" || it.key === "dragon_grass" || it.key === "secret_flower" || it.key === "silver_ore"));
+  if(!chosen){ const made = A.spawn("herb", "temp"); await wait(6); chosen = A.item(made); }
+  const chosenId = chosen.id, beforeTemp = A.tempItems().length, beforeAdded = S.run.added;
+  await drag(itemEl(chosenId), cellPt("#ex-bag-grid", 0, 0), { rotate:"e" });
+  const moved = A.item(chosenId);
+  assert(moved.region === "squad_bag" && moved.rot === 1 && moved.col === 0 && moved.row === 0, "临时区物品拖入内嵌小队背包，拖动中按 E 顺时针旋转 90° 并随形落格");
+  assert(A.tempItems().length === beforeTemp - 1 && S.run.added === beforeAdded + 1, "成功放入：临时区 -1 件，本次新放入 +1 件");
+  const rejId = A.spawn("storage_crate", "temp"); await wait(6);
+  const bagCountBeforeReject = A.bagItems().length;
+  await drag(itemEl(rejId), cellPt("#ex-bag-grid", 2, 0));
+  assert(A.item(rejId).region === "temp" && toastText() === "「储藏区」不能放进小队背包" && A.bagItems().length === bagCountBeforeReject, "拒收 storage：弹回临时区，飘字「储藏区」不能放进小队背包");
+  const tempNow = A.tempItems().length;
+  await click("#ex-main");
+  assert(S.confirm && S.confirm.type === "explore" && $("#confirm-text").textContent === "临时区还有 " + tempNow + " 件未分配，继续将留在野外。" && $("#confirm-ok").textContent === "继续", "临时区有剩余点【继续】：弹确认窗，文案与确认键正确");
+  await click("#confirm-cancel");
+  assert(!S.confirm && S.win === "explore" && A.tempItems().length === tempNow, "取消确认：回到分配，临时区不变");
+  let expectedLeft = 0, guard = 0;
+  while(S.win === "explore" && guard++ < 10){
+    await click("#ex-main");
+    if(S.confirm){
+      assert($("#confirm-text").textContent === "临时区还有 " + A.tempItems().length + " 件未分配，继续将留在野外。", "每次继续／返回前按当前临时区件数重新提示");
+      expectedLeft += A.tempItems().length;
+      assert($("#confirm-ok").textContent === (S.run.index >= S.run.eventsTotal ? "返回" : "继续"), "确认键：非最后事件【继续】，最后事件【返回】");
+      await click("#confirm-ok");
+    }
+  }
+  assert(S.win === "result" && onePage("#win-result"), "最后一个事件确认后进入全屏《探险结果》");
+  const LR = S.lastResult;
+  assert(LR.eventsTotal === 3 && LR.added === 1 && LR.left === expectedLeft && expectedLeft > 0, "结果统计：完成 3 个事件、本次新放入 1 件、留在野外合计与确认件数一致");
+  assert($("#res-added").textContent === "1" && $("#res-left").textContent === String(expectedLeft) && $("#res-events").textContent === "3", "结果页显示完成事件数／新放入／留野外三格");
+  assert(LR.unlocked.join(",") === "古矿坑道" && $("#res-unlock").textContent.includes("新地点解锁：古矿坑道"), "结果页追加新地点解锁：古矿坑道（首达 unlock_expeditions=7）");
+  assert(!$("#win-result").textContent.includes("铁卫·加恩") && !$("#win-result").textContent.includes("林语·艾莉"), "结果页不按成员分行");
+  key("F5"); await wait(8);
+  assert(!!S.saved && S.win === "result" && S.lastSaveInfo.includes("累计探险 7 次") && S.lastSaveInfo.includes("当晚已探险"), "结果页 F5 可保存当前状态（累计 7 次、explored_tonight=1），页面保持");
+  await click("#result-menu");
+  assert(S.sysMenu === true && $("#sys-menu").classList.contains("on") && $("#sys-menu").textContent.includes("保存当前状态"), "结果页右上角【菜单】可打开系统菜单并保存当前状态");
+  await click('#sys-menu [data-act="menu-save"]');
+  assert(!!S.saved && S.sysMenu === true && S.win === "result" && S.lastSaveInfo.includes("当晚已探险"), "系统菜单【保存当前状态】写入当前状态，结果页不关闭");
+  await click('#sys-menu [data-act="menu-close"]');
+  assert(!S.sysMenu && S.win === "result", "关闭系统菜单回到全屏《探险结果》");
+  key("Escape"); await wait(10);
+  assert(S.win === "production" && S.phase === "night_production" && S.explored_tonight === 1 && onePage("#win-production"), "结果页 Esc 与【继续】等效：进入全屏 ④ 夜间生产");
+  assert(A.bagItems().length === 1, "进入 ④ 后保留小队背包物品");
+  await click("#win-production .page-menu");
+  assert(S.sysMenu === true, "④ 全屏页【菜单】可用");
+  await click('#sys-menu [data-act="menu-load"]');
+  assert(S.win === "night" && S.phase === "night" && S.explored_tonight === 1 && onePage("#win-night"), "读档回到 ③ 全屏《夜间行动》，explored_tonight=1，结果页不恢复");
+  assert($("#na-main").textContent === "进入夜间生产" && $("#na-status").textContent === "今晚已探险" && !shown($("#win-result")), "读档后主按钮显示【进入夜间生产】，不卡在结果页");
+  assert(A.bagItems().length === 1, "读档保留小队背包物品");
+  await click("#na-main");
+  assert(S.win === "production" && onePage("#win-production"), "点【进入夜间生产】进入全屏 ④ 夜间生产");
+  await click('#win-production [data-act="open-bag"]');
+  assert(S.win === "bag" && onePage("#win-bag") && shown($("#win-bag #shop-dock")), "从 ④ 进入全屏《小队背包》，店铺合法区域在同一全屏页右侧");
+  assert(all("#bag-grid .cell").length === 48 && A.bagItems().length === 1, "样例队 6×8=48 格；读档后包内 1 件仍在");
+  const outItem = A.bagItems()[0], outId = outItem.id, beforeFloor = A.floorItems().length;
+  await drag(itemEl(outId), cellPt("#g-floor", 0, 3));
+  assert(A.item(outId).region === "floor" && A.bagItems().length === 0 && A.floorItems().length === beforeFloor + 1, "全屏《小队背包》里拖到主物品栏：成功取出");
+  const bottle = A.floorItems().find(it => it.key === "empty_bottle");
+  await drag(itemEl(bottle.id), cellPt("#bag-grid", 5, 7));
+  assert(A.item(bottle.id).region === "squad_bag", "把店铺物品拖入小队背包：全收普通物品");
+  const crate = A.floorItems().find(it => it.key === "storage_crate");
+  await drag(itemEl(crate.id), cellPt("#bag-grid", 2, 2));
+  assert(A.item(crate.id).region === "floor" && toastText() === "「储藏区」不能放进小队背包", "店铺里的 storage 容器也拖不进小队背包：拒收并弹回");
+  await click("#bag-back");
+  assert(S.win === "production" && !S.bagOpen && onePage("#win-production"), "关闭全屏《小队背包》回到 ④ 夜间生产");
+  await click('#win-production [data-act="open-night"]');
+  assert(S.win === "night" && $("#na-main").textContent === "进入夜间生产" && shown($("#na-loc-banner")) && onePage("#win-night"), "④ 可进入全屏《夜间行动》；已探险状态显示地点区提示与【进入夜间生产】");
+  await click("#win-night .na-side-btns [data-act=open-squad]");
+  assert(S.win === "squad" && $("#win-squad").classList.contains("explored") && onePage("#win-squad"), "出发后打开全屏《小队与雇佣》");
+  assert($("#sq-banner").classList.contains("on") && $("#sq-banner").textContent === "今晚已出发 · 明晚可再雇佣", "顶部显示今晚已出发 · 明晚可再雇佣");
+  assert(all("#win-squad [data-act=hire]").length === 0 && all("#sq-cand .cand-card").length === 0 && !shown($("#sq-cand-wrap")) && !shown($("#sq-cash")), "出发后候选区整块隐藏：无候选卡、无【雇佣】按钮、无现金条");
+  const activeBefore = S.active.length;
+  await click('#sq-hired .merc-card[data-explorer="70011"]');
+  assert(S.active.length === activeBefore - 1, "出发后仍可切换出战／待命（70011 → 待命）");
+  await click('#sq-hired .merc-card[data-explorer="70011"]');
+  assert(S.active.length === activeBefore, "再点切回出战");
+  const hiredBefore = S.hired.length, bagBeforeFire = A.bagItems().length;
+  await click('#sq-hired [data-act="ask-fire"][data-id="70014"]');
+  assert($("#confirm-text").textContent === "解雇草药师·米娅？已付的雇佣费不退还。", "出发后解雇确认窗仍可用");
+  await click("#confirm-ok");
+  assert(S.hired.length === hiredBefore - 1 && S.active.indexOf(70014) < 0 && A.bagItems().length === bagBeforeFire, "出发后解雇仍可用，且不清理、不移动小队背包物品");
+  await click("#sq-back");
+  assert(S.win === "night" && S.explored_tonight === 1, "关闭全屏《小队与雇佣》回到已探险状态的《夜间行动》");
+  A.setExpire(70011, S.day + 1); await wait(4);
+  const bagRetained = A.bagItems().length;
+  const nextOk = A.nextDay(); await wait(12);
+  assert(nextOk && S.day === 7 && S.phase === "night" && S.explored_tonight === 0 && S.win === "night", "下一天：explored_tonight 复位 0，重新进入全屏《夜间行动》");
+  assert(!S.hired.some(h => h.explorer_id === 70011) && A.bagItems().length === bagRetained, "到期成员从已雇／出战移除，小队背包跨天保留且不因到期清理");
+  assert(S.windowIds.length === 4 && S.windowIds.slice().sort((a,b) => a - b).join(",") === S.windowIds.join(","), "新一天候选刷新为 4 名并按 id 升序");
+
+  /* ---------- ⑤ 满背包、拒收、缩容不丢与全屏切换 ---------- */
+  await A.reset(); await wait(8);
+  for(let r = 0; r < 2; r++) for(let c = 0; c < 6; c++){ A.spawn("mushroom", "squad_bag", c, r, 0); }
+  await wait(12);
+  assert(A.bagItems().length === 12 && A.bag().cells === 12 && S.win === "night", "玩家单人小队背包填满 6×2=12 格");
+  await click("#win-night .na-side-btns [data-act=open-bag]");
+  assert(S.win === "bag" && onePage("#win-bag"), "《夜间行动》【小队背包】按钮进入全屏《小队背包》页（非弹窗）");
+  const bottle2 = A.floorItems().find(it => it.key === "empty_bottle");
+  await drag(itemEl(bottle2.id), cellPt("#bag-grid", 0, 0));
+  assert(A.item(bottle2.id).region === "floor" && toastText() === "这里没有连片的地方放它" && A.bagItems().length === 12, "小队背包满：拖入弹回原处，飘字这里没有连片的地方放它");
+  await click("#bag-back");
+  assert(S.win === "night" && onePage("#win-night"), "关闭全屏《小队背包》回到《夜间行动》");
+  P.demo("shrink"); await wait(16);
+  assert(S.win === "bag" && S.bagOpen && onePage("#win-bag") && A.bagRows() === 7 && A.bag().cells === 42, "缩容演示在全屏《小队背包》中：M=3、总战力 241、6×7=42 格");
+  assert(A.bagItems().length === 4 && A.overflowItems().length === 3, "缩容后 4 件物品全部保留，其中 3 件超出当前容量");
+  assert($("#bag-warn").classList.contains("on") && $("#bag-warn").textContent.includes("已有 3 件物品超出当前 6×7"), "窗口提示容量缩小，已有物品不丢失、不自动移动，只能取出");
+  assert(all("#bag-overflow .overflow-card").length === 3, "超出容量的物品单独保留展示，仍在原位");
+  const scaleItem = A.bagItems().find(it => it.key === "dragon_scale");
+  const scaleBefore = { col:scaleItem.col, row:scaleItem.row, rot:scaleItem.rot };
+  const putBack = A.move(scaleItem.id, "squad_bag", 5, 0, 0);
+  assert(putBack.ok === false && putBack.msg === "小队背包容量不足", "容量不足期间尝试放入：失败并提示小队背包容量不足");
+  assert(A.item(scaleItem.id).col === scaleBefore.col && A.item(scaleItem.id).row === scaleBefore.row && A.item(scaleItem.id).rot === scaleBefore.rot, "缩容后已有物品不自动移动／落位");
+  await drag(itemEl(scaleItem.id), cellPt("#g-floor", 0, 3));
+  assert(A.item(scaleItem.id).region === "floor" && A.item(scaleItem.id).col === 0 && A.item(scaleItem.id).row === 3, "容量不足期间仍可把超出容量的物品取出到主物品栏");
+  assert(A.bagItems().length === 3 && A.overflowItems().length === 2, "取出 1 件后包内剩 3 件，超出容量 2 件");
+  const wood = A.bagItems().find(it => it.key === "dragon_wood"), herbLeft = A.bagItems().find(it => it.key === "herb");
+  assert(wood && wood.col === 2 && wood.row === 6 && wood.rot === 1 && herbLeft && herbLeft.col === 4 && herbLeft.row === 8 && herbLeft.rot === 1, "其余物品保持原位与原朝向");
+  await click("#bag-back");
+  assert(S.win === "squad" && !S.bagOpen && onePage("#win-squad"), "关闭全屏《小队背包》回到全屏《小队与雇佣》");
+  await click('#sq-hired .merc-card[data-explorer="70022"]');
+  assert(S.active.includes(70022) && A.bagRows() === 9 && A.overflowItems().length === 0 && A.bagItems().length === 3, "70022 切回出战：容量恢复 6×9，剩余物品重新可放入");
+  await click("#sq-back");
+  assert(S.win === "night" && onePage("#win-night"), "关闭全屏《小队与雇佣》回到《夜间行动》");
+  await click("#win-night .na-side-btns [data-act=open-bag]");
+  await wait(8);
+  assert(S.win === "bag" && onePage("#win-bag") && !$("#bag-warn").classList.contains("on"), "容量恢复后警告消失，可继续放入");
+  await click("#bag-back");
+
+  /* ---------- ⑥ 收尾 ---------- */
+  assert(P.data.EXPLORERS.find(e => e.id === 70022).atk === 26 && P.data.EXPLORERS.find(e => e.id === 70022).def === 24 && P.data.EXPLORERS.find(e => e.id === 70022).vit === 26, "70022 卡恩三维 26／24／26（样例数值）");
+  assert(P.data.SPOTS.find(s => s.id === 72005).power === 280 && P.data.SPOTS.find(s => s.id === 72005).need.atk === 105 && P.data.SPOTS.find(s => s.id === 72005).need.def === 95 && P.data.SPOTS.find(s => s.id === 72005).need.vit === 100, "72005 门槛 280／105／95／100（样例数值）");
+  A.reset(); await wait(8);
+  return "PASS  " + seen.length + " 项：" + nl + "  " + seen.join(nl + "  ");
+})()`;
 const ASSERT_18 = `(async () => {
   const $ = s => document.querySelector(s);
   const all = s => [...document.querySelectorAll(s)];
@@ -1274,14 +1588,23 @@ const PROFILES = {
     stageHelp: "--stage 只认 slots / menu",
     assert: ASSERT_18,
   },
+  "15": {
+    id: "15",
+    title: "15 夜晚行动",
+    file: "策划/功能文档/15-夜晚行动-交互原型.html",
+    stages: STAGE_15,
+    stageHelp: "--stage 只认 night / early / late / squad / cashpoor / no22 / explore / result / bag / shrink",
+    assert: ASSERT_15,
+  },
 };
 
 const PROFILE = PROFILES[PROFILE_ARG] ||
   (/18-/.test(path.basename(target)) ? PROFILES["18"]
+    : /15-/.test(path.basename(target)) ? PROFILES["15"]
     : /04-/.test(path.basename(target)) ? PROFILES["04"]
       : /02-/.test(path.basename(target)) ? PROFILES["02"] : PROFILES["01"]);
 if (PROFILE_ARG && !PROFILES[PROFILE_ARG]) {
-  console.error("--profile 只认 01 / 02 / 04 / 18");
+  console.error("--profile 只认 01 / 02 / 04 / 15 / 18");
   process.exit(2);
 }
 const profileLabel = "【" + PROFILE.title + "】" + path.relative(ROOT, target);

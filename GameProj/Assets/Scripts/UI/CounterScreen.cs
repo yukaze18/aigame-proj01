@@ -67,7 +67,7 @@ namespace Game.UI
             public ItemInstance Container;
             public Image Frame; public RectTransform Rt; public RectTransform TitleBar; public Text Title;
             public RectTransform Grid; public int Cols, Rows;
-            public float Cell = BagCell, Gap = 2f;                    // 全场景格径唯一：26 px、间距 2 px（02 篇《区域与格子配置》）
+            public float Cell = GridCell, Gap = GridGap;              // 全游戏格径唯一：26 px、间距 2 px（02 篇《区域与格子配置》）
             public int Id => Container != null ? Container.Id : 0;
         }
         readonly List<BagWin> _wins = new List<BagWin>();
@@ -78,8 +78,10 @@ namespace Game.UI
         /// **弹出容器窗口的格径**：与场景格子同一个数（26 px／gap 2，02 篇《区域与格子配置》“格径唯一”）。
         /// 本人 2026-12-12 定的规则：弹窗也算"格子区"，不许另设格径。
         /// </summary>
-        public const float BagCell = 26f;
-        public const float BagGap = 2f;
+        public const float GridCell = 26f;
+        public const float GridGap = 2f;
+        public const float BagCell = GridCell;
+        public const float BagGap = GridGap;
         /// <summary>容器实例 id → 窗口位置（**位置记忆**：关掉再打开回到上次的位置）。</summary>
         readonly Dictionary<int, Vector2> _winPos = new Dictionary<int, Vector2>();
         int _winSeq;
@@ -135,6 +137,7 @@ namespace Game.UI
             _rootRt = root as RectTransform;
             if (_rootRt == null) _rootRt = root.GetComponentInParent<RectTransform>();
             _state = state;
+            _dlg = new DialogueRunner(_state);
             ResetCtrlStack();
         }
 
@@ -253,6 +256,21 @@ namespace Game.UI
                 abtn.targetGraphic = aimg;
                 abtn.onClick.AddListener(OnTalkAreaClick);
             }
+            // 11 篇：对话选项按钮（3 个，摆在气泡正上方；默认藏起来，遇选项才出现）。
+            // **必须在 talk-area 之后建**——否则透明点击层会盖住按钮、点不到。
+            if (Tables.Layout.TryGetValue("bubble", out var bubOpt))
+            {
+                _optBtns = new Button[3];
+                for (var i = 0; i < 3; i++)
+                {
+                    var idx = i;
+                    var ob = UiKit.Btn(_root, "dialogue-opt-" + i, "", UiSkin.ThemePx("font_size_small", 15),
+                        new Vector2(bubOpt.X, bubOpt.Y - 6f - (3 - i) * 28f), new Vector2(bubOpt.W, 24f),
+                        () => OnDialogueOption(idx), "bubble_bg", new Color(0.24f, 0.27f, 0.24f));
+                    ob.gameObject.SetActive(false);
+                    _optBtns[i] = ob;
+                }
+            }
             // **【下一位】与【赶走】合并成一个按钮**（本人 2026-12-10）：台上有人＝赶走；台上没人＝请下一位
             if (Tables.Layout.TryGetValue("btn_leave", out var bl))
             {
@@ -270,6 +288,7 @@ namespace Game.UI
             BuildMachineOverlay();      // 06/07 机械功能弹窗（五区＋右侧按钮；默认隐藏）
             BuildOverlays02();          // 飘字 / 详情卡 / 右键菜单（最后加 = 在最上层）
             BuildSaveUi();              // 18 篇：标题画面 / 存档槽列表 / 系统菜单 / 确认弹窗（压在最上层）
+            BuildNightUi();             // SY-19：5 个夜间全屏窗口 / 确认弹窗 / 主界面【夜间行动】入口
         }
 
         /// <summary>
@@ -1217,8 +1236,8 @@ namespace Game.UI
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, screen, null, out var local)) return false;
             var x = local.x;
             var y = -local.y;                       // rt 的 pivot 在左上：local.y 向上为正
-            col = Mathf.FloorToInt(x / (r.Cell + r.Gap));
-            row = Mathf.FloorToInt(y / (r.Cell + r.Gap));
+            col = Mathf.FloorToInt(x / (GridCell + GridGap));
+            row = Mathf.FloorToInt(y / (GridCell + GridGap));
             return col >= 0 && row >= 0 && col < r.Cols && row < r.Rows;
         }
 
@@ -1530,13 +1549,12 @@ namespace Game.UI
             foreach (var g in group) Rotate(g);              // 外接矩形与掏空形状一起转（原来这里把 Dragging 转了两次）
             if (_itemViews.TryGetValue(Dragging.Id, out var rt))
             {
-                float cp = 26f, gap = 2f;
+                float cp = GridCell, gap = GridGap;
                 if (Dragging.Zone == Zone.Bag)
                 {
                     var w = _wins.Find(x => x.Id == Dragging.Parent);
                     if (w != null) { cp = w.Cell; gap = w.Gap; }
                 }
-                else if (_zoneRows.ContainsKey(Dragging.Zone)) { cp = _zoneRows[Dragging.Zone].Cell; gap = _zoneRows[Dragging.Zone].Gap; }
                 rt.sizeDelta = new Vector2(Dragging.Shape.W * cp + (Dragging.Shape.W - 1) * gap,
                                            Dragging.Shape.H * cp + (Dragging.Shape.H - 1) * gap);
             }
@@ -2117,6 +2135,8 @@ namespace Game.UI
         public void AddCash(int n) { _state.Cash += n; Refresh(); }
         /// <summary>给 GM 工具用：当前现金。</summary>
         public int CashNow => _state.Cash;
+        /// <summary>GM／自测用：当前局的状态（熟识度、旗子、势力等；不要拿它做界面）。</summary>
+        public DemoState StateNow => _state;
 
         /// <summary>跳到第 N 天：**未开业状态**（钱、货、关系都保留；欠费清零）。</summary>
         public void JumpToDay(int day)
@@ -2135,6 +2155,7 @@ namespace Game.UI
             CloseAllContainer();
             HideGm();
             HideCustomer();
+            ExitNightToDay();                         // SY-19：跳日回到白天，关夜间窗口并清瞬时探险状态
             Refresh();
             if (_gmMsg != null) _gmMsg.text = "已跳到第 " + day + " 天（未开业）";
             Debug.Log($"[GM] 跳到第 {day} 天（未开业）");
@@ -2149,8 +2170,8 @@ namespace Game.UI
             {
                 for (var c = 0; c < row.Cols; c++)
                 {
-                    var img = UiKit.Panel(grid, "cell", new Vector2(c * (row.Cell + row.Gap), r * (row.Cell + row.Gap)),
-                                          new Vector2(row.Cell, row.Cell), "slot_bg", bg);
+                    var img = UiKit.Panel(grid, "cell", new Vector2(c * (GridCell + GridGap), r * (GridCell + GridGap)),
+                                          new Vector2(GridCell, GridCell), "slot_bg", bg);
                     img.raycastTarget = false;
                     var outline = img.gameObject.AddComponent<Outline>();
                     outline.effectColor = line;
@@ -2366,6 +2387,8 @@ namespace Game.UI
             RefreshBookWindow();
             RefreshRecipePickerWindow();
             RefreshSaveUi();
+            RefreshNight();
+            SyncDialogueTradeLock();
         }
 
         /// <summary>
@@ -2464,8 +2487,8 @@ namespace Game.UI
             {
                 if (it.Zone == Zone.Trash && !_trashOpen) return;     // 垃圾桶关着＝看不见（东西还在桶里）
                 if (!_zones.TryGetValue(it.Zone, out zoneRt)) return;
-                if (!Tables.Layout.TryGetValue(ZoneKey(it.Zone), out var row)) return;
-                cp = row.Cell; gap = row.Gap;
+                if (!Tables.Layout.ContainsKey(ZoneKey(it.Zone))) return;
+                cp = GridCell; gap = GridGap;
             }
             var size = new Vector2(it.W * cp + (it.W - 1) * gap, it.H * cp + (it.H - 1) * gap);
             var pos = new Vector2(it.Col * (cp + gap), it.Row * (cp + gap));
@@ -2758,9 +2781,8 @@ namespace Game.UI
         public Vector2 CellScreenPoint(Zone z, int col, int row)
         {
             if (!_zones.TryGetValue(z, out var rt)) return Vector2.zero;
-            float cp, gap;
-            if (_zoneRows.TryGetValue(z, out var r)) { cp = r.Cell; gap = r.Gap; }
-            else return Vector2.zero;
+            if (!_zoneRows.ContainsKey(z)) return Vector2.zero;
+            float cp = GridCell, gap = GridGap;
             var local = new Vector3(col * (cp + gap) + cp * 0.5f, -(row * (cp + gap) + cp * 0.5f), 0f);
             return RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(local));
         }
@@ -2815,6 +2837,8 @@ namespace Game.UI
             if (_state.GameOver) return;
             if (!_state.Opened)
             {
+                // SY-19：夜间窗口遮住了主界面；调试/自测直接调用时等价于先回到白天再开业
+                if (_state.NightStage != 0 || _nightWin != NightWindow.None) ExitNightToDay();
                 _state.Opened = true;
                 // **03 篇《开业抽取规则》：开业那一刻抽今天的事件（只抽这一次）**——今天接待几位 ＝ 事件数
                 var drew = _state.BeginDay();
@@ -2831,6 +2855,7 @@ namespace Game.UI
                 // 结业门控（本人 2026-12-09）：**没解锁就不响应点击**——原来"点了飘字「还有客人没走完」"已删
                 if (!CanCloseNow) { Debug.Log("[柜台] 结束营业：未解锁（客人没全部接待过），点击不生效"); return; }
                 _state.Opened = false;
+                NightEnterAfterClose();                 // SY-19：进入 ③ 夜间行动并打开《夜间行动》
                 Debug.Log("[柜台] 结束营业：进入夜间行动（手动结业）");
             }
             Refresh();
@@ -2847,25 +2872,128 @@ namespace Game.UI
         /// <summary>点【窗口与立绘】区域＝推进对话（**对话按钮已删**，本人 2026-12-10）；遇到选项才停（等对话篇）</summary>
         void OnTalkAreaClick() => OnDialogClick();
 
-        /// <summary>对话：走《对话与选项》（SY-09）。现在只回一句，等那个系统落地。</summary>
+        /// <summary>对话：走《对话与选项》（SY-09）。11 篇第 1 阶段：台词／选项／条件／效果已接（见 Core/Story.cs）。</summary>
         void OnDialogClick()
         {
             if (_state.GameOver) return;
-            // 到来对话有多句：点【窗口与立绘】这片区域往下翻一句（对话篇落地前的最小可用做法）
-            if (_bubbleIdx + 1 < _bubbleLines.Count) { _bubbleIdx++; Bubble(_bubbleLines[_bubbleIdx]); return; }
-            Debug.Log(_state.CurrentNpc != null
-                ? "[柜台] 对话：「" + _state.CurrentNpc.Name + "」看着你，等你开口。（对话与选项系统还没接）"
-                : "[柜台] 对话：柜台前没人。");
+            // ① 台词／选项进行中：点【窗口与立绘】＝翻下一句；遇到选项就停（等点选项按钮）
+            if (_dlg != null && _dlg.Active)
+            {
+                if (_dlg.WaitingChoice) return;
+                _dlg.Advance();
+                RefreshDialogueUi();
+                return;
+            }
+            // ② 离场告别台词（离开对话留在气泡里慢慢翻）
+            if (_bubbleIdx + 1 < _bubbleLines.Count) { _bubbleIdx++; ShowBubbleLine(_bubbleLines[_bubbleIdx]); return; }
+            // ③ 台上有人、没在播对话：开口闲聊（取满足条件、还没说过的 chat 里优先级最高的一段）
+            if (_state.CustomerPresent && _state.CurrentNpc != null && _dlg != null)
+            {
+                _dlg.Format = FormatStoryLine;
+                if (_dlg.StartChat(_state.CurrentNpc.Id)) { RefreshDialogueUi(); return; }
+                Debug.Log("[柜台] 对话：「" + _state.CurrentNpc.Name + "」今天没什么想说的。");
+                return;
+            }
+            Debug.Log("[柜台] 对话：柜台前没人。");
         }
+
+        /// <summary>11 篇：把对话运行器此刻的状态画到气泡与选项按钮上。</summary>
+        void RefreshDialogueUi()
+        {
+            if (_dlg == null) return;
+            if (!_dlg.Active) { SetOptionButtons(null); SyncDialogueTradeLock(); return; }
+            if (!string.IsNullOrEmpty(_dlg.CurrentLine))
+            {
+                var label = _dlg.CurrentSpeakerLabel;
+                if (_bubble != null) _bubble.text = string.IsNullOrEmpty(label) ? _dlg.CurrentLine : label + "\n" + _dlg.CurrentLine;
+            }
+            SetOptionButtons(_dlg.Options);
+            SyncDialogueTradeLock();
+        }
+
+        /// <summary>12 篇《对话与交易互斥规则》：对话播放期间交易主按钮隐藏。</summary>
+        void SyncDialogueTradeLock()
+        {
+            if (_tpBtn != null) _tpBtn.gameObject.SetActive(!(_dlg != null && _dlg.Active));
+        }
+
+        void ShowBubbleLine(DialogueViewLine line)
+        {
+            if (_bubble == null) return;
+            var label = line.SpeakerLabel ?? "";
+            _bubble.text = string.IsNullOrEmpty(label) ? line.Text : label + "\n" + line.Text;
+        }
+
+        void SetOptionButtons(List<DialogueOption> opts)
+        {
+            if (_optBtns == null) return;
+            for (var i = 0; i < _optBtns.Length; i++)
+            {
+                if (_optBtns[i] == null) continue;
+                var on = opts != null && i < opts.Count;
+                _optBtns[i].gameObject.SetActive(on);
+                if (on) UiKit.SetLabel(_optBtns[i], opts[i].Text ?? "");
+            }
+        }
+
+        void OnDialogueOption(int i)
+        {
+            if (_dlg == null) return;
+            _dlg.Choose(i);
+            if (_dlg.PendingLeave)
+            {
+                // 12 篇《强制离开规则》：选项 effect 含 leave → 立即中止对话并走离场
+                var extras = _dlg.TakeForcedLeaveExtras();
+                OnLeaveClick(extras);
+                return;
+            }
+            RefreshDialogueUi();
+        }
+
+        /// <summary>台词占位符（{attract}／{items}）按台上这件事换中文——到来对话与运行器共用。</summary>
+        string FormatStoryLine(string raw)
+        {
+            var ev = _state.CurrentEvent;
+            var attract = ev != null ? string.Join("／", AttractNamesOf(ev)) : "";
+            var items = ev != null ? ItemNamesOf(ev) : "";
+            return (raw ?? "").Replace("{attract}", attract).Replace("{items}", items);
+        }
+
+        // 自测用：当前气泡／选项的状态
+        public string DialogueCurrentLine => _dlg != null ? _dlg.CurrentLine : "";
+        public bool DialogueActiveNow => _dlg != null && _dlg.Active;
+        public bool DialogueWaitingChoice => _dlg != null && _dlg.WaitingChoice;
+        public int DialogueOptionCountNow => _dlg != null && _dlg.Options != null ? _dlg.Options.Count : 0;
+        public string DialogueOptionTextNow(int i)
+            => _dlg != null && _dlg.Options != null && i >= 0 && i < _dlg.Options.Count ? (_dlg.Options[i].Text ?? "") : "";
+        public void ClickDialogueOption(int i) => OnDialogueOption(i);
+        public void ClickTalkArea() => OnDialogClick();
 
         /// <summary>睡袋：结束一天。夜里那两段（夜间行动／夜间生产）还没接。</summary>
         void OnSleepClick()
         {
             if (_state.GameOver) return;
-            if (_state.Opened) { Debug.Log("[柜台] 睡袋：先【结束营业】再睡。"); return; }
+            // SY-19 v2：白天禁睡——只有结束营业并进入夜晚（NightStage>=1）才允许跨天
+            if (_state.Opened || _state.NightStage < 1)
+            {
+                ShowToast(Tables.T("night_sleep_day_blocked", "白天不能睡觉，先结束营业"));
+                Debug.Log("[柜台] 睡袋：白天/未结束营业不能睡觉（需先结束营业进入夜间）");
+                return;
+            }
+            if (_nightWin == NightWindow.Explore || (_state.Run != null && !_state.Run.IsFinished))
+            {
+                Debug.Log("[柜台] 睡袋：《探险进行中》不能离开，先完成本次探险");
+                return;
+            }
             // 新的一天：**清掉今天的计划**——今天演哪几件事，**次日【开业】那一刻再抽**（03 篇）
             _state.Day++;
             _state.ResetDay();
+            // 11 篇：新的一天清掉对话运行器的瞬时状态（熟识度／旗子照旧跨天保留）
+            if (_dlg != null) _dlg.Reset();
+            SetOptionButtons(null);
+            _bubbleLines.Clear(); _bubbleIdx = 0;
+            ExitNightToDay();                         // SY-19：关掉夜间窗口、清瞬时探险状态、NightStage=0
+            ExpeditionEngine.OnNewDay(_state);        // SY-19：到期回池 → explored_tonight=0 → 刷候选
             if (_bubble != null) _bubble.text = $"第 {_state.Day} 天。点【开业】看今天要来几位。";
             // **过夜：垃圾桶清空**（02 篇《丢弃规则》——进新的一天那一刻永久移除）
             var cleared = _state.ClearTrash();
@@ -2893,8 +3021,10 @@ namespace Game.UI
 
         /// <summary>点【下一位】：把名单里的下一位请上场，并**把他的货摆上 NPC 物品柜台**（本人 2026-12-04）。</summary>
         // ---------- 到来对话（`event.dialogue_arrive` → `dialogue` 表，§3.21 骨架落地；本人 2026-12-12） ----------
-        readonly List<string> _bubbleLines = new List<string>();
+        readonly List<DialogueViewLine> _bubbleLines = new List<DialogueViewLine>();
         int _bubbleIdx;
+        Button[] _optBtns;      // 11 篇：对话选项按钮（3 个）
+        DialogueRunner _dlg;    // 11 篇：对话运行器（台词／选项／条件／效果）
         public string BubbleLineNow => _bubble != null ? _bubble.text : "";
         public int BubbleLineCount => _bubbleLines.Count;
 
@@ -2908,11 +3038,13 @@ namespace Game.UI
             var lines = new List<string>();
             if (ev == null || ev.DialogueArrive <= 0) return lines;
             var d = Tables.DialogueOf(ev.DialogueArrive);
-            if (d?.Lines == null || d.Lines.Count == 0) return lines;
+            if (d == null) return lines;
+            var dlines = Tables.LinesOfDialogue(d.Id);
+            if (dlines == null || dlines.Count == 0) return lines;
             var attract = string.Join("／", AttractNamesOf(ev));
             var items = ItemNamesOf(ev);
-            foreach (var raw in d.Lines)
-                lines.Add((raw ?? "").Replace("{attract}", attract).Replace("{items}", items));
+            foreach (var ln in dlines)
+                lines.Add((ln.Text ?? "").Replace("{attract}", attract).Replace("{items}", items));
             return lines;
         }
 
@@ -3010,18 +3142,40 @@ namespace Game.UI
                 _portraitShape.color = new Color(0.30f, 0.34f, 0.30f);
             }
             if (_npcName != null && _state.CurrentNpc != null) _npcName.text = _state.CurrentNpc.Name;
-            // **到来台词**：有 `dialogue_arrive` 就照表说（归因卖家会说「你店里收 … 吗？」），没有就退回原来的占位句
-            var arrive = ArriveLines(ev);
+            // **到来台词**：有 `dialogue_arrive` 就交给对话运行器（会翻页、会停选项、会执行效果）；
+            // 没有就退回原来的占位句。专属入场 `npc.entrance`（有的话）播在这段对话最前面。
             _bubbleLines.Clear(); _bubbleIdx = 0;
-            if (arrive.Count > 0) { _bubbleLines.AddRange(arrive); Bubble(arrive[0]); }
-            else if (_bubble != null) _bubble.text = Tables.T("bubble_open", "「我看到了橱窗里的三瓶醒神药水。」");
+            if (_dlg != null) _dlg.Format = FormatStoryLine;
+            var entrance = _state.CurrentNpc != null ? _state.CurrentNpc.Entrance : "";
+            if (ev.DialogueArrive > 0 && _dlg != null && _dlg.Start(ev.DialogueArrive, entrance))
+            {
+                RefreshDialogueUi();
+            }
+            else
+            {
+                SetOptionButtons(null);
+                // 12 篇《空对话与兜底规则》：没有可播段（id=0／查无此行／once 链全无可播段）
+                // 显示默认占位句，不重显已播过的到来台词
+                if (_bubble != null) _bubble.text = Tables.T("bubble_open", "「我看到了橱窗里的三瓶醒神药水。」");
+            }
             Debug.Log($"[柜台] 下一位上场：{(_state.CurrentNpc != null ? _state.CurrentNpc.Name : "?")} · 事件 {ev.Id}（{ev.TradeKind}）· 带来 {placed.Count} 件货");
             SettleCalendarVisit(ev);            // 日历到访：首日提醒只说话；缴费日当场结算（04 篇）
             Refresh();
         }
 
-        void OnLeaveClick()
+        void OnLeaveClick(List<DialogueViewLine> extraAfter = null)
         {
+            // 11 篇：离开对话当场结算效果（置旗／熟识度不会因为少点一下而丢），台词留着在气泡里慢慢翻。
+            var evLeave = _state.CurrentEvent;
+            List<DialogueViewLine> leaveLines = null;
+            if (_dlg != null)
+            {
+                _dlg.Format = FormatStoryLine;
+                leaveLines = evLeave != null && evLeave.DialogueLeave > 0
+                    ? _dlg.PlayLeave(evLeave.DialogueLeave) : null;
+                if (leaveLines == null) _dlg.Reset();
+            }
+            SetOptionButtons(null);
             // 离场：台面上的货按 origin 退回原处（01 篇《客人离开规则》）
             foreach (var it in _state.Items.FindAll(i => i.Zone == Zone.Counter))
             {
@@ -3039,6 +3193,23 @@ namespace Game.UI
                 _state.Items.Remove(it);
             }
             _state.CustomersDone++;    // 这位已经结束交易（右上角的数字减一）
+            // 11 篇：离开对话的第一句盖过默认的「好，我先走了。」（剩下的句子点窗口区域往下翻）
+            if (extraAfter != null && extraAfter.Count > 0)
+            {
+                if (leaveLines == null || leaveLines.Count == 0)
+                {
+                    leaveLines = new List<DialogueViewLine>
+                    {
+                        new DialogueViewLine(Tables.T("bubble_leave", "「好，我先走了。」"), "")
+                    };
+                }
+                leaveLines.AddRange(extraAfter);
+            }
+            if (leaveLines != null && leaveLines.Count > 0)
+            {
+                _bubbleLines.Clear(); _bubbleLines.AddRange(leaveLines); _bubbleIdx = 0;
+                ShowBubbleLine(leaveLines[0]);
+            }
             Debug.Log("[柜台] 客人离场");
             Refresh();
         }
@@ -3046,6 +3217,8 @@ namespace Game.UI
         void OnPrimary()
         {
             if (_state.GameOver) return;
+            // 12 篇《对话与交易互斥规则》：对话播放期间交易关闭
+            if (_dlg != null && _dlg.Active) return;
             _budgetBefore = _state.Budget;        // 记下交易前的预算，供交易记录算"超出折算"
             var mode = CurrentMode();
             var batch = Settleable(mode);
@@ -3117,6 +3290,16 @@ namespace Game.UI
             TradeLog.Add(rec);                                        // 01 篇《交易记录规则》：每次结算记一条
             if (_bubble != null) _bubble.text = Tables.T("bubble_deal", "「交易完成。还有别的货吗？」");   // 成交台词
             Debug.Log("[柜台] 结算：" + rec);
+            // 11 篇：成交后的对话挂点（预算用完且有 broke 对话 → 播 broke；否则播 dealt）。
+            // 对话里的选项、置旗、熟识度都由 Core/Story.cs 的 DialogueRunner 跑。
+            var dealEv = _state.CurrentEvent;
+            if (dealEv != null && _dlg != null)
+            {
+                _dlg.Format = FormatStoryLine;
+                var hook = (_state.Budget <= 0 && dealEv.DialogueBroke > 0) ? dealEv.DialogueBroke : dealEv.DialogueDealt;
+                if (hook > 0 && _dlg.Start(hook)) RefreshDialogueUi();
+                else SetOptionButtons(null);
+            }
             Refresh();
         }
 
@@ -3588,7 +3771,7 @@ namespace Game.UI
         {
             if (it?.Def == null) return false;
             if (MachineWindowOpen && it.Zone != Zone.Machine && TryAddItemToOpenMachine(it)) return true;
-            if (it.Def.Kind == "recipe_book") { OpenRecipeBook(it); return true; }
+            if (it.Def.Kind == "recipe_book" || CraftEngine.IsFoodGuide(it.Def)) { OpenRecipeBook(it); return true; }
             if (CraftEngine.IsMachine(it.Def)) { ToggleMachine(it); return true; }
             if (Tables.HasUse(it.Def.Id, "process"))
             {
@@ -3716,7 +3899,7 @@ namespace Game.UI
                 return true;
             }
             if (CraftEngine.IsMachine(it.Def)) { ToggleMachine(it); return true; }
-            if (it.Def.Kind == "recipe_book") { OpenRecipeBook(it); return true; }
+            if (it.Def.Kind == "recipe_book" || CraftEngine.IsFoodGuide(it.Def)) { OpenRecipeBook(it); return true; }
             if (ItemRules.IsContainer(it.Def)) { ToggleContainer(it); return true; }   // 单击＝开关（本人 2026-12-07）
             if (_source == null) { SelectSource(it); return true; }
             if (_source == it)

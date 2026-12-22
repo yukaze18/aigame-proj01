@@ -14,6 +14,7 @@ namespace Game.Core
         public int Sublimation;       // 执行那一刻的升华值（定格）
         public int Maintenance;       // 效率减免后的每夜维护费（定格）
         public int NightsWorked;      // 已经加过进度的夜数（第一晚的维护费在执行时已扣）
+        public int Strikes;           // 已经完成的锻打次数（锻造专用；每过一夜 +1）
         public int OutputQuality;     // 执行那一刻判定的品质档（1–4；失败固定 1）
         public bool WillFail;         // 执行那一刻预判：炼金的火候不足/配比过量
     }
@@ -50,10 +51,24 @@ namespace Game.Core
     {
         public const int CookCraftId = 110001;
         public const int AlchemyCraftId = 110002;
+        public const int ForgeCraftId = 110003;
         public const int CookBookHomeId = 30019;
         public const int CookBookMagicId = 30020;
+        public const int FoodGuideItemId = 30044;
         public const int PotItemId = 30018;
         public const int AlchemyMachineItemId = 30300;
+
+        public static bool IsFoodGuide(Item def) => def != null && def.Id == FoodGuideItemId;
+
+        /// <summary>配方等级的校验是否生效：烹饪暂时取消等级限制（本人 2026-12-20），其他玩法照旧。</summary>
+        public static bool LevelGateApplies(RecipeSpec r) => r != null && r.CraftId != CookCraftId;
+
+        public static bool LevelOk(DemoState st, RecipeSpec r)
+        {
+            if (r == null || !LevelGateApplies(r)) return true;
+            var outDef = r.OutputDef;
+            return outDef == null || outDef.Level <= st.CraftLevelOf(r.CraftId);
+        }
 
         public static MachineState MachineOf(DemoState st, ItemInstance machine)
         {
@@ -272,7 +287,9 @@ namespace Game.Core
         {
             if (r == null || r.WorkNeed <= 0) return 0;
             int w = machineDef != null && machineDef.WorkPerNight > 0 ? machineDef.WorkPerNight : 12;
-            return (r.WorkNeed + w - 1) / w;
+            int nights = (r.WorkNeed + w - 1) / w;
+            if (r.StrikeTimes > nights) nights = r.StrikeTimes;
+            return nights;
         }
 
         public static int NightsOf(Cook r, Item machineDef)
@@ -290,6 +307,17 @@ namespace Game.Core
             if (recipe == null) return "先选一个配方";
             if (item?.Def == null) return "不是这道配方的料";
             if (ms != null && ms.InProgress) return "这台还在用";
+            if (recipe.MainItemId > 0)
+            {
+                int mainHave = ms != null ? CountInArea(st, ms.MachineId, "input", item.Def.Id) : 0;
+                if (item.Def.Id == recipe.MainItemId)
+                    return mainHave >= 1 ? "胚子只放 1 件" : null;
+                if (recipe.HasSolid(item.Def.Id)) return null;
+                var forgeHint = RecipeRegistry.PrerequisiteHint(item.Def.Id, recipe);
+                if (forgeHint != null) return forgeHint;
+                if (IsRawMagic(item.Def)) return "需先完成处理";
+                return "不是这道配方的料";
+            }
             if (recipe.IsSeasoning(item.Def.Id))
             {
                 int have = ms != null ? CountInArea(st, ms.MachineId, "input", item.Def.Id) : 0;
@@ -669,7 +697,7 @@ namespace Game.Core
             // 3 等级
             var outDef = recipe.OutputDef;
             int needLevel = outDef != null ? outDef.Level : 1;
-            if (needLevel > st.CraftLevelOf(recipe.CraftId)) { res.Message = "等级还不够，做不了这件"; res.Step = 3; return res; }
+            if (LevelGateApplies(recipe) && needLevel > st.CraftLevelOf(recipe.CraftId)) { res.Message = "等级还不够，做不了这件"; res.Step = 3; return res; }
             // 4 能量
             int eff = Efficiency(st, ms);
             int eCost = EnergyCost(eff);
@@ -680,16 +708,31 @@ namespace Game.Core
                 if (!EnergyKindsAllow(machine.Def, energy.Def)) { res.Message = "这件能量不合这台机器"; res.Step = 4; return res; }
             }
             // 5 材料：输入区固体 → 调味 → 锅底液体
-            var byId = new Dictionary<int, int>();
-            foreach (var s in recipe.Solids)
-                byId[s.ItemId] = (byId.TryGetValue(s.ItemId, out var v) ? v : 0) + s.Count;
-            int missing = 0;
-            foreach (var kv in byId)
+            if (recipe.MainItemId > 0)
             {
-                int have = CountInArea(st, ms.MachineId, "input", kv.Key);
-                if (have < kv.Value) missing += kv.Value - have;
+                if (CountInArea(st, ms.MachineId, "input", recipe.MainItemId) < 1)
+                { res.Message = "缺胚子"; res.Step = 5; return res; }
+                int missingAddon = 0;
+                foreach (var a in recipe.Addons)
+                {
+                    int have = CountInArea(st, ms.MachineId, "input", a.ItemId);
+                    if (have < a.Count) missingAddon += a.Count - have;
+                }
+                if (missingAddon > 0) { res.Message = "还缺 " + missingAddon + " 件"; res.Step = 5; return res; }
             }
-            if (missing > 0) { res.Message = "还缺 " + missing + " 件"; res.Step = 5; return res; }
+            else
+            {
+                var byId = new Dictionary<int, int>();
+                foreach (var s in recipe.Solids)
+                    byId[s.ItemId] = (byId.TryGetValue(s.ItemId, out var v) ? v : 0) + s.Count;
+                int missing = 0;
+                foreach (var kv in byId)
+                {
+                    int have = CountInArea(st, ms.MachineId, "input", kv.Key);
+                    if (have < kv.Value) missing += kv.Value - have;
+                }
+                if (missing > 0) { res.Message = "还缺 " + missing + " 件"; res.Step = 5; return res; }
+            }
             int missSeason = 0;
             if (recipe.Seasonings != null)
                 foreach (var sid in recipe.Seasonings)
@@ -844,6 +887,7 @@ namespace Game.Core
                     Sublimation = sub,
                     Maintenance = maint,
                     NightsWorked = 0,
+                    Strikes = 0,
                     OutputQuality = plan.Quality,
                     WillFail = plan.WillFail,
                 };
@@ -905,7 +949,10 @@ namespace Game.Core
                 }
                 job.Progress += job.WorkPerNight;
                 job.NightsWorked++;
-                if (job.Progress >= recipe.WorkNeed)
+                job.Strikes++;
+                bool workDone = job.Progress >= recipe.WorkNeed;
+                bool strikeDone = recipe.StrikeTimes <= 0 || job.Strikes >= recipe.StrikeTimes;
+                if (workDone && strikeDone)
                 {
                     var plan = PlanFromJob(recipe, job);
                     ConsumeRecipeMaterials(st, ms, recipe);
@@ -919,7 +966,9 @@ namespace Game.Core
                 }
                 else
                 {
-                    log.Add("「" + recipe.Name + "」" + profile.InProgressWord + " · " + job.Progress + "/" + recipe.WorkNeed + " 点");
+                    string line = "「" + recipe.Name + "」" + profile.InProgressWord + " · " + job.Progress + "/" + recipe.WorkNeed + " 点";
+                    if (recipe.StrikeTimes > 0) line += " · 锻打 " + job.Strikes + "/" + recipe.StrikeTimes + " 次";
+                    log.Add(line);
                 }
             }
             st.LastCraftNightLog = string.Join("；", log);
@@ -1014,7 +1063,7 @@ namespace Game.Core
             if (!RecipeRegistry.IsVisible(st, r)) { msg = "先看配方书"; return false; }
             if (!RecipeRegistry.IsRead(st, r)) { msg = "先看配方书"; return false; }
             var outDef = r.OutputDef;
-            if (outDef != null && outDef.Level > st.CraftLevelOf(r.CraftId)) { msg = "等级还不够，做不了这件"; return false; }
+            if (LevelGateApplies(r) && outDef != null && outDef.Level > st.CraftLevelOf(r.CraftId)) { msg = "等级还不够，做不了这件"; return false; }
             ms.SelectedRecipeId = recipeId;
             ms.Heat = r.HeatLevel;
             var energy = EnergyItemOf(st, ms.MachineId);
@@ -1053,7 +1102,10 @@ namespace Game.Core
                 var r = RecipeRegistry.Recipe(ms.Job.RecipeId);
                 var p = RecipeRegistry.ProfileOfRecipe(r);
                 string s = p.InProgressWord + " · " + ms.Job.Progress + "／" + (r != null ? r.WorkNeed : 0) +
-                           " 点（每晚 " + ms.Job.WorkPerNight + " 点）";
+                           " 点（每晚 " + ms.Job.WorkPerNight + " 点";
+                if (r != null && r.StrikeTimes > 0)
+                    s += "，锻打 " + ms.Job.Strikes + "／" + r.StrikeTimes + " 次";
+                s += "）";
                 if (ms.Job.WillFail) s += " · 将失败";
                 return s;
             }
@@ -1064,7 +1116,17 @@ namespace Game.Core
             var profile = RecipeRegistry.ProfileOfRecipe(recipe);
             if (profile.HeatIsMinimum)
             {
-                string s = "标准火候 " + recipe.HeatLevel + " · 工作量 " + recipe.WorkNeed + " 点";
+                string s;
+                if (recipe.StrikeTimes > 0)
+                {
+                    var main = recipe.MainDef;
+                    s = "标准火候 " + recipe.HeatLevel + " · 工作量 " + recipe.WorkNeed + " 点 · 锻打 " +
+                        recipe.StrikeTimes + " 次；胚子：" + (main != null ? main.Name : "");
+                }
+                else
+                {
+                    s = "标准火候 " + recipe.HeatLevel + " · 工作量 " + recipe.WorkNeed + " 点";
+                }
                 var energy = EnergyItemOf(st, ms.MachineId);
                 int heat = EffectiveHeat(ms, energy);
                 if (heat < recipe.HeatLevel) s += " · 火候不足，会得到失败产物";

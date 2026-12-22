@@ -36,11 +36,14 @@
       "display_threshold": 0,
       "leave_on_broke": 0,
       "cap": 0,
-      "dialogue_arrive": 0,
-      "dialogue_dealt": 0,
-      "dialogue_broke": 0,
-      "dialogue_leave": 0,
-      "desc": "首日必出：买药品、点名长明灯"
+      "dialogue_arrive": 17030,
+      "dialogue_dealt": 17031,
+      "dialogue_broke": 17032,
+      "dialogue_leave": 17033,
+      "desc": "首日必出：买药品、点名长明灯",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61002,
@@ -71,7 +74,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "随机池：他要「药品」这一类"
+      "desc": "随机池：他要「药品」这一类",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61003,
@@ -106,7 +112,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "随机池：他带兽皮来卖"
+      "desc": "随机池：他带兽皮来卖",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61004,
@@ -141,7 +150,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "赠送：流程在下一批接"
+      "desc": "赠送：流程在下一批接",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61005,
@@ -172,7 +184,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "随机散客：小刃（第 3 位演员）"
+      "desc": "随机散客：小刃（第 3 位演员）",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61006,
@@ -205,7 +220,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "随机散客：老陶（第 4 位演员）"
+      "desc": "随机散客：老陶（第 4 位演员）",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61007,
@@ -238,7 +256,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "04 篇《首日提醒规则》：第 1 天最后一位上门，只说「6 天后商会来收管理费 X μ」，不收钱。"
+      "desc": "04 篇《首日提醒规则》：第 1 天最后一位上门，只说「6 天后商会来收管理费 X μ」，不收钱。",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61008,
@@ -269,7 +290,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "04 篇《上门收费规则》：**只有 fixed_days 为空**的这一行由引擎按 fee_period_days 插进名单（第 7、14、21…天）。"
+      "desc": "04 篇《上门收费规则》：**只有 fixed_days 为空**的这一行由引擎按 fee_period_days 插进名单（第 7、14、21…天）。",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61009,
@@ -303,7 +327,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "卖家吸引客：带来的货是材料（30004 兽皮／30005 银锭）→ 只命中「收购招牌·材料」（05 篇《卖家客进池规则》）"
+      "desc": "卖家吸引客：带来的货是材料（30004 兽皮／30005 银锭）→ 只命中「收购招牌·材料」（05 篇《卖家客进池规则》）",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61010,
@@ -337,7 +364,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "卖家吸引客：货带 magic 标签（30003 长明灯／30013 魔法水晶）→ 只命中「收购招牌·魔法宝物」"
+      "desc": "卖家吸引客：货带 magic 标签（30003 长明灯／30013 魔法水晶）→ 只命中「收购招牌·魔法宝物」",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61011,
@@ -370,7 +400,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "卖家吸引客：货是工具（tool，tags=weapon,tool）→ 两块招牌都不收，**永不应进卖家池**（反例断言用）"
+      "desc": "卖家吸引客：货是工具（tool，tags=weapon,tool）→ 两块招牌都不收，**永不应进卖家池**（反例断言用）",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61012,
@@ -404,7 +437,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "卖家吸引客：同为材料类（第二条）→ 用来验「每块招牌 count=1 只招 1 位」"
+      "desc": "卖家吸引客：同为材料类（第二条）→ 用来验「每块招牌 count=1 只招 1 位」",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61020,
@@ -435,7 +471,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "买家吸引客·宝物**一档**（阈值 300）：该类展示值到 300 才进池"
+      "desc": "买家吸引客·宝物**一档**（阈值 300）：该类展示值到 300 才进池",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61021,
@@ -466,7 +505,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "买家吸引客·宝物**二档**（阈值 600）：到 600 时**取代**一档（低档不再出现）"
+      "desc": "买家吸引客·宝物**二档**（阈值 600）：到 600 时**取代**一档（低档不再出现）",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61022,
@@ -497,7 +539,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "买家吸引客·宝物**三档**（阈值 1200）"
+      "desc": "买家吸引客·宝物**三档**（阈值 1200）",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61023,
@@ -528,7 +573,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "买家吸引客·成品**一档**（阈值 300）"
+      "desc": "买家吸引客·成品**一档**（阈值 300）",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61024,
@@ -559,7 +607,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "买家吸引客·成品**二档**（阈值 600）"
+      "desc": "买家吸引客·成品**二档**（阈值 600）",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61025,
@@ -590,7 +641,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "买家吸引客·成品**三档**（阈值 1200）"
+      "desc": "买家吸引客·成品**三档**（阈值 1200）",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61026,
@@ -603,7 +657,7 @@
       "cond_day_max": 0,
       "cond_flag": "",
       "fixed_days": [],
-      "npc_id": 21002,
+      "npc_id": 21009,
       "npc_art": "",
       "item_ids": [],
       "budget": 500,
@@ -623,7 +677,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "买家吸引客·**阈值 0**：柜里有 `weapon` 标签的货就进池（不看展示值）"
+      "desc": "买家吸引客·**阈值 0**：柜里有 `weapon` 标签的货就进池（不看展示值）",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61027,
@@ -654,7 +711,10 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "买家吸引客·**阈值 0**：柜里有 `kind=material` 的货就进池"
+      "desc": "买家吸引客·**阈值 0**：柜里有 `kind=material` 的货就进池",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
     },
     {
       "id": 61028,
@@ -685,7 +745,200 @@
       "dialogue_dealt": 0,
       "dialogue_broke": 0,
       "dialogue_leave": 0,
-      "desc": "买家吸引客·**阈值 0**：柜里有 `kind=medicine` 的货就进池"
+      "desc": "买家吸引客·**阈值 0**：柜里有 `kind=medicine` 的货就进池",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
+    },
+    {
+      "id": 61050,
+      "trade_kind": "sell",
+      "source": "story",
+      "name": "鸦·第一次来（旧匕首）",
+      "priority": 20,
+      "weight": 0,
+      "cond_day_min": 1,
+      "cond_day_max": 0,
+      "cond_flag": "",
+      "fixed_days": [
+        5
+      ],
+      "npc_id": 21005,
+      "npc_art": "",
+      "item_ids": [
+        30002
+      ],
+      "budget": 180,
+      "want_tags": [],
+      "want_item_ids": [],
+      "want_kind": "",
+      "reject_tags": [],
+      "reject_item_ids": [],
+      "reject_kind": "",
+      "want_rate": 1.0,
+      "display_threshold": 0,
+      "leave_on_broke": 0,
+      "cap": 1,
+      "dialogue_arrive": 17010,
+      "dialogue_dealt": 17011,
+      "dialogue_broke": 0,
+      "dialogue_leave": 17013,
+      "desc": "鸦线第 1 回（第 5 天固定）：她来卖一件旧匕首（30002）。离开时由 17013 置旗 `next:21005:2` ＝她下回还会来。",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
+    },
+    {
+      "id": 61051,
+      "trade_kind": "buy",
+      "source": "story",
+      "name": "鸦·老样子（烈酒）",
+      "priority": 10,
+      "weight": 10,
+      "cond_day_min": 1,
+      "cond_day_max": 0,
+      "cond_flag": "next:21005:2",
+      "fixed_days": [],
+      "npc_id": 21005,
+      "npc_art": "",
+      "item_ids": [],
+      "budget": 160,
+      "want_tags": [],
+      "want_item_ids": [
+        30050
+      ],
+      "want_kind": "",
+      "reject_tags": [],
+      "reject_item_ids": [],
+      "reject_kind": "",
+      "want_rate": 1.0,
+      "display_threshold": 0,
+      "leave_on_broke": 0,
+      "cap": 0,
+      "dialogue_arrive": 17012,
+      "dialogue_dealt": 17017,
+      "dialogue_broke": 0,
+      "dialogue_leave": 17018,
+      "desc": "鸦线第 2 回（回访池）：`cond_flag=next:21005:2`；只买「老样子」烈酒（30050，开局背包里有 2 瓶）。卖出后 17017 → 17014 问她那句「这酒，对旧伤有用吗」，并在 17014 说完时把本回旗换成 `next:21005:3`。",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
+    },
+    {
+      "id": 61052,
+      "trade_kind": "sell",
+      "source": "story",
+      "name": "鸦·布包里的附魔石",
+      "priority": 10,
+      "weight": 10,
+      "cond_day_min": 1,
+      "cond_day_max": 0,
+      "cond_flag": "next:21005:3",
+      "fixed_days": [],
+      "npc_id": 21005,
+      "npc_art": "",
+      "item_ids": [
+        30009
+      ],
+      "budget": 150,
+      "want_tags": [],
+      "want_item_ids": [],
+      "want_kind": "",
+      "reject_tags": [],
+      "reject_item_ids": [],
+      "reject_kind": "",
+      "want_rate": 1.0,
+      "display_threshold": 0,
+      "leave_on_broke": 0,
+      "cap": 1,
+      "dialogue_arrive": 17020,
+      "dialogue_dealt": 17021,
+      "dialogue_broke": 0,
+      "dialogue_leave": 17024,
+      "desc": "鸦线第 3 回（回访池）：`cond_flag=next:21005:3`；带附魔石（30009）来卖。成交后 17021 按「上次问没问过旧伤」只出现一个选项：问过→18003→17022，没问过→18004→17023。整局只演一次（cap=1）。",
+      "week_cap": 0,
+      "max_streak_days": 0,
+      "no_repeat_kind": 0
+    },
+    {
+      "id": 61060,
+      "trade_kind": "buy",
+      "source": "story",
+      "name": "米拉·来买药剂材料",
+      "priority": 10,
+      "weight": 100,
+      "cond_day_min": 1,
+      "cond_day_max": 0,
+      "cond_flag": "",
+      "fixed_days": [],
+      "npc_id": 21001,
+      "npc_art": "",
+      "item_ids": [],
+      "budget": 240,
+      "want_tags": [],
+      "want_item_ids": [
+        30309,
+        30310,
+        30340,
+        30342,
+        30344,
+        30033,
+        30034,
+        30035
+      ],
+      "want_kind": "",
+      "reject_tags": [],
+      "reject_item_ids": [],
+      "reject_kind": "",
+      "want_rate": 1.0,
+      "display_threshold": 0,
+      "leave_on_broke": 0,
+      "cap": 0,
+      "dialogue_arrive": 17034,
+      "dialogue_dealt": 17035,
+      "dialogue_broke": 0,
+      "dialogue_leave": 17036,
+      "desc": "米拉常客线·买药剂材料（回访池）：来买月见花／焰铃花等炼金药材；高权重 100；每周上限 5 次、最多连来 2 天、相邻两次不能同向（买卖交替）。",
+      "week_cap": 5,
+      "max_streak_days": 2,
+      "no_repeat_kind": 1
+    },
+    {
+      "id": 61061,
+      "trade_kind": "sell",
+      "source": "story",
+      "name": "米拉·来卖药水",
+      "priority": 10,
+      "weight": 100,
+      "cond_day_min": 1,
+      "cond_day_max": 0,
+      "cond_flag": "",
+      "fixed_days": [],
+      "npc_id": 21001,
+      "npc_art": "",
+      "item_ids": [
+        30320,
+        30321
+      ],
+      "budget": 160,
+      "want_tags": [],
+      "want_item_ids": [],
+      "want_kind": "",
+      "reject_tags": [],
+      "reject_item_ids": [],
+      "reject_kind": "",
+      "want_rate": 1.0,
+      "display_threshold": 0,
+      "leave_on_broke": 0,
+      "cap": 0,
+      "dialogue_arrive": 17037,
+      "dialogue_dealt": 17038,
+      "dialogue_broke": 0,
+      "dialogue_leave": 17039,
+      "desc": "米拉常客线·卖药水（回访池）：带自己做的中低级药水（清创药水／暖身药水）来卖；高权重 100；每周上限 5 次、最多连来 2 天、相邻两次不能同向（买卖交替）。",
+      "week_cap": 5,
+      "max_streak_days": 2,
+      "no_repeat_kind": 1
     }
   ]
 }

@@ -1,0 +1,25 @@
+{
+  "rows": [
+    {
+      "id": 20001,
+      "name": "教廷",
+      "desc": "审判者的白与铁；执法机构，查非人者与违禁品（视觉语言见《势力设计准则》§一）",
+      "ally_faction_ids": [],
+      "hostile_faction_ids": []
+    },
+    {
+      "id": 20002,
+      "name": "商会",
+      "desc": "松散行会的记账人；每周上门收管理费（视觉语言见《势力设计准则》§二）",
+      "ally_faction_ids": [],
+      "hostile_faction_ids": []
+    },
+    {
+      "id": 20003,
+      "name": "贵族／宫廷",
+      "desc": "金与圆的主场；伊莎贝拉是它在店里的第一张脸（视觉语言见《势力设计准则》§五）",
+      "ally_faction_ids": [],
+      "hostile_faction_ids": []
+    }
+  ]
+}

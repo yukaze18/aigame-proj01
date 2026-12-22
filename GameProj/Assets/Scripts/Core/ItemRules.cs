@@ -49,6 +49,22 @@ namespace Game.Core
         /// <summary>**是不是容器只看 `is_container`**（本人 2026-12-08：不再看 `inner_grid` 非空、也不再看 `slot_kinds`）。</summary>
         public static bool IsContainer(Item def) => def != null && def.IsContainer;
 
+        // ---------- SY-19 小队背包收容（15 篇第五版：写死「全收物品、拒收 storage」） ----------
+
+        /// <summary>
+        /// 是不是储藏类：`kind == "storage"` 或 `container_kind == "storage"`。
+        /// 15 篇：小队背包拒收 storage（既拒收储藏类容器本身，也不让它进小队背包）。
+        /// </summary>
+        public static bool IsStorage(Item def)
+            => def != null && (def.Kind == "storage" || def.ContainerKind == "storage");
+
+        /// <summary>
+        /// 小队背包收容判定（写死，不读 `accept_kind`/`reject_kind`）：物品实例合法且不是 storage → 收；其余拒收。
+        /// 存放位置/连片空格由 `ZoneMap` 另行判定（沿用 02 篇）。
+        /// </summary>
+        public static bool SquadBagAccepts(ItemInstance it)
+            => it != null && it.Def != null && !IsStorage(it.Def);
+
         /// <summary>
         /// 清单命中判定（`accept_kind` / `reject_kind` 共用）：`*` 通配；
         /// 否则按 **kind / sub_kind / tags / container_kind** 比。

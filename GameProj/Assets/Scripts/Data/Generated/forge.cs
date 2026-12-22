@@ -14,25 +14,27 @@ namespace Game.Data
         [JsonProperty("name")] public string Name;
         /// <summary>属于哪个玩法</summary>
         [JsonProperty("craft_id")] public int CraftId;
-        /// <summary>主材</summary>
+        /// <summary>必需胚子</summary>
         [JsonProperty("main_item_id")] public int MainItemId;
-        /// <summary>附加材 {item_id,count} 数组</summary>
+        /// <summary>附加材 {item_id,count} 数组（1–3 种，每种 1–3 件）</summary>
         [JsonProperty("addon_items")] public JToken AddonItems;
-        /// <summary>产出物</summary>
+        /// <summary>成功产出物</summary>
         [JsonProperty("output_item_id")] public int OutputItemId;
         /// <summary>产出件数</summary>
         [JsonProperty("output_count")] public int OutputCount;
-        /// <summary>锻打次数／阶段</summary>
+        /// <summary>锻打阶段数（≥1）</summary>
         [JsonProperty("strike_times")] public int StrikeTimes;
-        /// <summary>累计工作量（0＝立即）</summary>
+        /// <summary>累计工作量（≥12）</summary>
         [JsonProperty("work_need")] public int WorkNeed;
-        /// <summary>依赖工具</summary>
-        [JsonProperty("tool_item_id")] public int ToolItemId;
-        /// <summary>品质规则 {cond_key,quality_id} 数组</summary>
+        /// <summary>最低成功火候档 1–4</summary>
+        [JsonProperty("heat_level")] public int HeatLevel;
+        /// <summary>失败产物（固定 1 件、品质 1 档）</summary>
+        [JsonProperty("fail_item_id")] public int FailItemId;
+        /// <summary>品质规则 {cond_key,quality_id} 数组（四键）</summary>
         [JsonProperty("quality_rules")] public JToken QualityRules;
-        /// <summary>解锁物</summary>
+        /// <summary>解锁配方书 item.id（0＝初始可用）</summary>
         [JsonProperty("unlock_item_id")] public int UnlockItemId;
-        /// <summary>第几天可见</summary>
+        /// <summary>第几天可见（0＝第 1 天）</summary>
         [JsonProperty("visible_from_day")] public int VisibleFromDay;
         /// <summary>说明</summary>
         [JsonProperty("desc")] public string Desc;

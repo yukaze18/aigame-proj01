@@ -1,0 +1,64 @@
+{
+  "rows": [
+    {
+      "id": 72001,
+      "name": "林间小径",
+      "need_power": 0,
+      "unlock_expeditions": 0,
+      "need_atk": 0,
+      "need_def": 0,
+      "need_vit": 0,
+      "event_count": 3,
+      "art": "night_spot_72001",
+      "desc": "烹饪与炼金基础材料；少量锻造矿料。"
+    },
+    {
+      "id": 72002,
+      "name": "溪谷猎场",
+      "need_power": 80,
+      "unlock_expeditions": 3,
+      "need_atk": 25,
+      "need_def": 20,
+      "need_vit": 20,
+      "event_count": 3,
+      "art": "night_spot_72002",
+      "desc": "魔物生料（烹饪）；水边炼金材料；少量锻造。"
+    },
+    {
+      "id": 72003,
+      "name": "古矿坑道",
+      "need_power": 140,
+      "unlock_expeditions": 7,
+      "need_atk": 50,
+      "need_def": 55,
+      "need_vit": 40,
+      "event_count": 4,
+      "art": "night_spot_72003",
+      "desc": "锻造矿石与金属；炼金矿物；探索与奇遇。"
+    },
+    {
+      "id": 72004,
+      "name": "雾沼深处",
+      "need_power": 200,
+      "unlock_expeditions": 12,
+      "need_atk": 70,
+      "need_def": 65,
+      "need_vit": 80,
+      "event_count": 4,
+      "art": "night_spot_72004",
+      "desc": "炼金花草木／树脂；烹饪魔物；稀有奇遇。"
+    },
+    {
+      "id": 72005,
+      "name": "龙脊断崖",
+      "need_power": 280,
+      "unlock_expeditions": 18,
+      "need_atk": 105,
+      "need_def": 95,
+      "need_vit": 100,
+      "event_count": 5,
+      "art": "night_spot_72005",
+      "desc": "全类别高阶：高级魔物、龙血木／龙息草、稀有锻造矿料。"
+    }
+  ]
+}

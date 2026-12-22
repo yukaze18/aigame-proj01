@@ -19,6 +19,8 @@ namespace Game.Core
                 case Zone.Bag: return "bag";
                 case Zone.Trash: return "trash";
                 case Zone.Signboard: return "signboard";      // 05 篇：左墙招牌位（`ui_layout.signboard`）
+                case Zone.SquadBag: return "squad_bag";       // 15 篇：小队背包（全队共用，6×R 派生尺寸）
+                case Zone.ExpeditionTemp: return "expedition_temp";  // 15 篇：临时战利品区（不参与格子放置）
                 default: return "display";
             }
         }
@@ -33,6 +35,8 @@ namespace Game.Core
                 case "bag": return Zone.Bag;
                 case "trash": return Zone.Trash;
                 case "signboard": return Zone.Signboard;
+                case "squad_bag": return Zone.SquadBag;
+                case "expedition_temp": return Zone.ExpeditionTemp;
                 default: return Zone.Display;
             }
         }
@@ -61,7 +65,16 @@ namespace Game.Core
             _size = sizes;
         }
 
-        public (int cols, int rows) Size(Zone z) => _size.TryGetValue(z, out var v) ? v : (0, 0);
+        /// <summary>区域尺寸。小队背包（动态）优先用登记值（`ExpeditionEngine.SyncSquadBagSize`），没登记就按当前小队实时算。</summary>
+        public (int cols, int rows) Size(Zone z)
+            => z == Zone.SquadBag ? SquadBagSize() : (_size.TryGetValue(z, out var v) ? v : (0, 0));
+        public (int cols, int rows) SquadBagSize()
+        {
+            if (_size.TryGetValue(Zone.SquadBag, out var v)) return v;
+            if (_s == null) return (0, 0);
+            var t = ExpeditionEngine.Team(_s);
+            return (t.BagCols, t.BagRows);
+        }
         public void SetSize(Zone z, int cols, int rows) => _size[z] = (cols, rows);
         public void SetBoxSize(int parentId, int cols, int rows) => _box[parentId] = (cols, rows);
         public (int cols, int rows) BoxSize(int parentId) => _box.TryGetValue(parentId, out var v) ? v : (0, 0);
@@ -114,6 +127,14 @@ namespace Game.Core
         public bool CanPlace(Zone z, int col, int row, ItemInstance it, ItemInstance ignore = null, int parentId = 0)
         {
             if (it == null) return false;
+            if (z == Zone.ExpeditionTemp) return false;                   // 临时战利品区不参与格子放置
+            if (z == Zone.SquadBag)
+            {
+                if (!ExpeditionEngine.SquadBagAccepts(it)) return false;  // 全收物品、仅拒收 storage；不受 slot_kinds 白名单限制
+                var (sc, sr) = SquadBagSize();
+                if (col < 0 || row < 0 || col + it.Shape.W > sc || row + it.Shape.H > sr) return false;
+                return !Occupied(Zone.SquadBag, col, row, ignore ?? it);
+            }
             if (z != Zone.Bag && z != Zone.Trash && !SlotAllows(it.Def, z)) return false;
             var ig = ignore ?? it;
             if (z == Zone.Bag)
@@ -131,6 +152,20 @@ namespace Game.Core
         public bool CanPlaceIgnoring(Zone z, int col, int row, ItemInstance it, ICollection<int> ignoreIds, int parentId = 0)
         {
             if (it == null) return false;
+            if (z == Zone.ExpeditionTemp) return false;
+            if (z == Zone.SquadBag)
+            {
+                if (!ExpeditionEngine.SquadBagAccepts(it)) return false;
+                var (sc, sr) = SquadBagSize();
+                if (col < 0 || row < 0 || col + it.Shape.W > sc || row + it.Shape.H > sr) return false;
+                foreach (var other in _s.Items)
+                {
+                    if (other == null || other.Zone != Zone.SquadBag) continue;
+                    if (ignoreIds != null && ignoreIds.Contains(other.Id)) continue;
+                    if (Hits(it, col, row, other)) return false;
+                }
+                return true;
+            }
             if (z != Zone.Bag && z != Zone.Trash && !SlotAllows(it.Def, z)) return false;
             if (z == Zone.Bag)
             {
@@ -242,8 +277,33 @@ namespace Game.Core
         {
             LastReason = null;
             if (it == null) { LastReason = "这里放不下这个东西"; return false; }
+            // 15 篇：临时战利品区只能拖进小队背包；其它区域不能往临时区拖（临时区不参与格子放置）
+            if (it.Zone == Zone.ExpeditionTemp && to != Zone.SquadBag)
+            {
+                LastReason = Tables.T("night_temp_only_bag", "临时战利品只能放进小队背包");
+                return false;
+            }
+            if (to == Zone.ExpeditionTemp)
+            {
+                LastReason = Tables.T("night_temp_not_target", "这里放不下这个东西");
+                return false;
+            }
             if (it.Zone == to && (to != Zone.Bag || it.Parent == parentId)) return true;
 
+            // 15 篇：小队背包全收物品、拒收 storage；可从 Floor/Display/Bag/Trash/Machine/Temp 拖入（白名单不拦）
+            if (to == Zone.SquadBag)
+            {
+                if (!ExpeditionEngine.SquadBagAccepts(it))
+                {
+                    LastReason = Tables.T("night_squad_bag_reject", "小队背包不收储藏类容器");
+                    return false;
+                }
+                if (it.Zone == Zone.Floor || it.Zone == Zone.Display || it.Zone == Zone.Bag || it.Zone == Zone.Trash
+                    || it.Zone == Zone.Machine || it.Zone == Zone.SquadBag || it.Zone == Zone.ExpeditionTemp)
+                    return true;
+                LastReason = Tables.T("toast_region_not_allowed", "这里放不下这个东西");
+                return false;
+            }
             if (to == Zone.Trash) return true;                       // 任意区域 → 垃圾桶：丢弃（单向）
             // 区域对不对由 slot_kinds 决定（02 篇《入格规则》）；容器内部另走 accept_kind / reject_kind。
             // 客人的货本来就不配 npc 白名单：从台面放回 Origin=Npc 是他的退货路径，只走归属规则。
@@ -280,13 +340,20 @@ namespace Game.Core
             if (to == Zone.Bag)
             {
                 if (it.Zone != Zone.Floor && it.Zone != Zone.Display && it.Zone != Zone.Bag && it.Zone != Zone.Trash
-                    && it.Zone != Zone.Machine)
+                    && it.Zone != Zone.Machine && it.Zone != Zone.SquadBag)
                 { LastReason = "这里放不下这个东西"; return false; }
                 var ci = _s.Items.Find(x => x.Id == parentId);          // parentId 是"容器实例"的 id
                 if (!ItemRules.TryEnter(ci?.Def, it.Def, out var why)) { LastReason = why; return false; }
                 return true;
             }
             if (it.Zone == Zone.Bag) return to == Zone.Floor || to == Zone.Display;
+            // 小队背包可拖出到店铺合法区域（主物品栏／展示柜／容器走上面的 to == Bag 规则）
+            if (it.Zone == Zone.SquadBag)
+            {
+                if (to == Zone.Floor || to == Zone.Display) return true;
+                LastReason = Tables.T("toast_region_not_allowed", "这里放不下这个东西");
+                return false;
+            }
             if (it.Zone == Zone.Machine) return to == Zone.Floor || to == Zone.Display;
             if (to == Zone.Display)
             {

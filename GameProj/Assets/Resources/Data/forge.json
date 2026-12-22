@@ -1,3 +1,613 @@
 {
-  "rows": []
+  "rows": [
+    {
+      "id": 140001,
+      "name": "长剑",
+      "craft_id": 110003,
+      "main_item_id": 30400,
+      "addon_items": [
+        {
+          "item_id": 30405,
+          "count": 2
+        },
+        {
+          "item_id": 30004,
+          "count": 1
+        }
+      ],
+      "output_item_id": 30008,
+      "output_count": 1,
+      "strike_times": 2,
+      "work_need": 24,
+      "heat_level": 2,
+      "fail_item_id": 30413,
+      "quality_rules": [
+        {
+          "cond_key": "magic=1&heat=4&input_quality>=3&portion>=2",
+          "quality_id": 33004
+        },
+        {
+          "cond_key": "magic=1&heat>=3",
+          "quality_id": 33003
+        },
+        {
+          "cond_key": "input_quality>=2",
+          "quality_id": 33002
+        }
+      ],
+      "unlock_item_id": 30420,
+      "visible_from_day": 1,
+      "desc": "长剑：剑胚×1；附加材铁锭×2、兽皮×1；最低火候 2；失败产物长剑残坯。"
+    },
+    {
+      "id": 140002,
+      "name": "皮甲",
+      "craft_id": 110003,
+      "main_item_id": 30404,
+      "addon_items": [
+        {
+          "item_id": 30004,
+          "count": 2
+        },
+        {
+          "item_id": 30405,
+          "count": 1
+        }
+      ],
+      "output_item_id": 30015,
+      "output_count": 1,
+      "strike_times": 1,
+      "work_need": 12,
+      "heat_level": 1,
+      "fail_item_id": 30414,
+      "quality_rules": [
+        {
+          "cond_key": "magic=1&heat=4&input_quality>=3&portion>=2",
+          "quality_id": 33004
+        },
+        {
+          "cond_key": "magic=1&heat>=3",
+          "quality_id": 33003
+        },
+        {
+          "cond_key": "input_quality>=2",
+          "quality_id": 33002
+        }
+      ],
+      "unlock_item_id": 30420,
+      "visible_from_day": 1,
+      "desc": "皮甲：护甲胚×1；附加材兽皮×2、铁锭×1；最低火候 1；失败产物皮甲残片。"
+    },
+    {
+      "id": 140003,
+      "name": "银纹战斧",
+      "craft_id": 110003,
+      "main_item_id": 30402,
+      "addon_items": [
+        {
+          "item_id": 30005,
+          "count": 2
+        },
+        {
+          "item_id": 30034,
+          "count": 1
+        }
+      ],
+      "output_item_id": 30409,
+      "output_count": 1,
+      "strike_times": 2,
+      "work_need": 36,
+      "heat_level": 3,
+      "fail_item_id": 30415,
+      "quality_rules": [
+        {
+          "cond_key": "magic=1&heat=4&input_quality>=3&portion>=2",
+          "quality_id": 33004
+        },
+        {
+          "cond_key": "magic=1&heat>=3",
+          "quality_id": 33003
+        },
+        {
+          "cond_key": "input_quality>=2",
+          "quality_id": 33002
+        }
+      ],
+      "unlock_item_id": 30420,
+      "visible_from_day": 1,
+      "desc": "银纹战斧：斧胚×1；附加材银锭×2、焰髓×1；最低火候 3；失败产物战斧残刃。"
+    },
+    {
+      "id": 140004,
+      "name": "银纹战锤",
+      "craft_id": 110003,
+      "main_item_id": 30401,
+      "addon_items": [
+        {
+          "item_id": 30005,
+          "count": 2
+        },
+        {
+          "item_id": 30033,
+          "count": 1
+        }
+      ],
+      "output_item_id": 30410,
+      "output_count": 1,
+      "strike_times": 2,
+      "work_need": 36,
+      "heat_level": 3,
+      "fail_item_id": 30416,
+      "quality_rules": [
+        {
+          "cond_key": "magic=1&heat=4&input_quality>=3&portion>=2",
+          "quality_id": 33004
+        },
+        {
+          "cond_key": "magic=1&heat>=3",
+          "quality_id": 33003
+        },
+        {
+          "cond_key": "input_quality>=2",
+          "quality_id": 33002
+        }
+      ],
+      "unlock_item_id": 30421,
+      "visible_from_day": 1,
+      "desc": "银纹战锤：锤胚×1；附加材银锭×2、霜晶×1；最低火候 3；失败产物战锤残坯。"
+    },
+    {
+      "id": 140005,
+      "name": "炎晶魔杖",
+      "craft_id": 110003,
+      "main_item_id": 30403,
+      "addon_items": [
+        {
+          "item_id": 30034,
+          "count": 2
+        },
+        {
+          "item_id": 30009,
+          "count": 1
+        },
+        {
+          "item_id": 30013,
+          "count": 1
+        }
+      ],
+      "output_item_id": 30411,
+      "output_count": 1,
+      "strike_times": 3,
+      "work_need": 60,
+      "heat_level": 4,
+      "fail_item_id": 30417,
+      "quality_rules": [
+        {
+          "cond_key": "magic=1&heat=4&input_quality>=3&portion>=2",
+          "quality_id": 33004
+        },
+        {
+          "cond_key": "magic=1&heat>=3",
+          "quality_id": 33003
+        },
+        {
+          "cond_key": "input_quality>=2",
+          "quality_id": 33002
+        }
+      ],
+      "unlock_item_id": 30421,
+      "visible_from_day": 1,
+      "desc": "炎晶魔杖：魔杖胚×1；附加材焰髓×2、附魔石×1、魔法水晶×1；最低火候 4（需魔火）；失败产物魔杖残坯。"
+    },
+    {
+      "id": 140006,
+      "name": "龙鳞铠甲",
+      "craft_id": 110003,
+      "main_item_id": 30404,
+      "addon_items": [
+        {
+          "item_id": 30407,
+          "count": 2
+        },
+        {
+          "item_id": 30408,
+          "count": 2
+        },
+        {
+          "item_id": 30006,
+          "count": 1
+        }
+      ],
+      "output_item_id": 30412,
+      "output_count": 1,
+      "strike_times": 5,
+      "work_need": 96,
+      "heat_level": 4,
+      "fail_item_id": 30418,
+      "quality_rules": [
+        {
+          "cond_key": "magic=1&heat=4&input_quality>=3&portion>=2",
+          "quality_id": 33004
+        },
+        {
+          "cond_key": "magic=1&heat>=3",
+          "quality_id": 33003
+        },
+        {
+          "cond_key": "input_quality>=2",
+          "quality_id": 33002
+        }
+      ],
+      "unlock_item_id": 30422,
+      "visible_from_day": 1,
+      "desc": "龙鳞铠甲：护甲胚×1；附加材星银锭×2、龙鳞×2、宝石×1；最低火候 4（需魔火）；失败产物龙铠残片。"
+    },
+    {
+      "id": 140007,
+      "name": "精钢长剑",
+      "craft_id": 110003,
+      "main_item_id": 30400,
+      "addon_items": [
+        {
+          "item_id": 30406,
+          "count": 2
+        },
+        {
+          "item_id": 30004,
+          "count": 1
+        }
+      ],
+      "output_item_id": 30426,
+      "output_count": 1,
+      "strike_times": 3,
+      "work_need": 36,
+      "heat_level": 3,
+      "fail_item_id": 30413,
+      "quality_rules": [
+        {
+          "cond_key": "magic=1&heat=4&input_quality>=3&portion>=2",
+          "quality_id": 33004
+        },
+        {
+          "cond_key": "magic=1&heat>=3",
+          "quality_id": 33003
+        },
+        {
+          "cond_key": "input_quality>=2",
+          "quality_id": 33002
+        }
+      ],
+      "unlock_item_id": 30421,
+      "visible_from_day": 1,
+      "desc": "精钢长剑：剑胚×1；附加材精钢锭×2、兽皮×1；最低火候 3；失败产物长剑残坯。"
+    },
+    {
+      "id": 140008,
+      "name": "星陨巨剑",
+      "craft_id": 110003,
+      "main_item_id": 30400,
+      "addon_items": [
+        {
+          "item_id": 30407,
+          "count": 2
+        },
+        {
+          "item_id": 30408,
+          "count": 2
+        },
+        {
+          "item_id": 30006,
+          "count": 1
+        }
+      ],
+      "output_item_id": 30428,
+      "output_count": 1,
+      "strike_times": 5,
+      "work_need": 96,
+      "heat_level": 4,
+      "fail_item_id": 30413,
+      "quality_rules": [
+        {
+          "cond_key": "magic=1&heat=4&input_quality>=3&portion>=2",
+          "quality_id": 33004
+        },
+        {
+          "cond_key": "magic=1&heat>=3",
+          "quality_id": 33003
+        },
+        {
+          "cond_key": "input_quality>=2",
+          "quality_id": 33002
+        }
+      ],
+      "unlock_item_id": 30422,
+      "visible_from_day": 1,
+      "desc": "星陨巨剑：剑胚×1；附加材星银锭×2、龙鳞×2、宝石×1；最低火候 4（需魔火）；失败产物长剑残坯。"
+    },
+    {
+      "id": 140009,
+      "name": "铁锤",
+      "craft_id": 110003,
+      "main_item_id": 30401,
+      "addon_items": [
+        {
+          "item_id": 30405,
+          "count": 2
+        },
+        {
+          "item_id": 30004,
+          "count": 1
+        }
+      ],
+      "output_item_id": 30423,
+      "output_count": 1,
+      "strike_times": 1,
+      "work_need": 12,
+      "heat_level": 1,
+      "fail_item_id": 30416,
+      "quality_rules": [
+        {
+          "cond_key": "magic=1&heat=4&input_quality>=3&portion>=2",
+          "quality_id": 33004
+        },
+        {
+          "cond_key": "magic=1&heat>=3",
+          "quality_id": 33003
+        },
+        {
+          "cond_key": "input_quality>=2",
+          "quality_id": 33002
+        }
+      ],
+      "unlock_item_id": 30420,
+      "visible_from_day": 1,
+      "desc": "铁锤：锤胚×1；附加材铁锭×2、兽皮×1；最低火候 1；失败产物战锤残坯。"
+    },
+    {
+      "id": 140010,
+      "name": "龙鳞战锤",
+      "craft_id": 110003,
+      "main_item_id": 30401,
+      "addon_items": [
+        {
+          "item_id": 30407,
+          "count": 2
+        },
+        {
+          "item_id": 30408,
+          "count": 2
+        },
+        {
+          "item_id": 30006,
+          "count": 1
+        }
+      ],
+      "output_item_id": 30429,
+      "output_count": 1,
+      "strike_times": 5,
+      "work_need": 96,
+      "heat_level": 4,
+      "fail_item_id": 30416,
+      "quality_rules": [
+        {
+          "cond_key": "magic=1&heat=4&input_quality>=3&portion>=2",
+          "quality_id": 33004
+        },
+        {
+          "cond_key": "magic=1&heat>=3",
+          "quality_id": 33003
+        },
+        {
+          "cond_key": "input_quality>=2",
+          "quality_id": 33002
+        }
+      ],
+      "unlock_item_id": 30422,
+      "visible_from_day": 1,
+      "desc": "龙鳞战锤：锤胚×1；附加材星银锭×2、龙鳞×2、宝石×1；最低火候 4（需魔火）；失败产物战锤残坯。"
+    },
+    {
+      "id": 140011,
+      "name": "铁斧",
+      "craft_id": 110003,
+      "main_item_id": 30402,
+      "addon_items": [
+        {
+          "item_id": 30405,
+          "count": 2
+        },
+        {
+          "item_id": 30004,
+          "count": 1
+        }
+      ],
+      "output_item_id": 30424,
+      "output_count": 1,
+      "strike_times": 1,
+      "work_need": 12,
+      "heat_level": 1,
+      "fail_item_id": 30415,
+      "quality_rules": [
+        {
+          "cond_key": "magic=1&heat=4&input_quality>=3&portion>=2",
+          "quality_id": 33004
+        },
+        {
+          "cond_key": "magic=1&heat>=3",
+          "quality_id": 33003
+        },
+        {
+          "cond_key": "input_quality>=2",
+          "quality_id": 33002
+        }
+      ],
+      "unlock_item_id": 30420,
+      "visible_from_day": 1,
+      "desc": "铁斧：斧胚×1；附加材铁锭×2、兽皮×1；最低火候 1；失败产物战斧残刃。"
+    },
+    {
+      "id": 140012,
+      "name": "星银战斧",
+      "craft_id": 110003,
+      "main_item_id": 30402,
+      "addon_items": [
+        {
+          "item_id": 30407,
+          "count": 2
+        },
+        {
+          "item_id": 30408,
+          "count": 2
+        },
+        {
+          "item_id": 30006,
+          "count": 1
+        }
+      ],
+      "output_item_id": 30430,
+      "output_count": 1,
+      "strike_times": 5,
+      "work_need": 96,
+      "heat_level": 4,
+      "fail_item_id": 30415,
+      "quality_rules": [
+        {
+          "cond_key": "magic=1&heat=4&input_quality>=3&portion>=2",
+          "quality_id": 33004
+        },
+        {
+          "cond_key": "magic=1&heat>=3",
+          "quality_id": 33003
+        },
+        {
+          "cond_key": "input_quality>=2",
+          "quality_id": 33002
+        }
+      ],
+      "unlock_item_id": 30422,
+      "visible_from_day": 1,
+      "desc": "星银战斧：斧胚×1；附加材星银锭×2、龙鳞×2、宝石×1；最低火候 4（需魔火）；失败产物战斧残刃。"
+    },
+    {
+      "id": 140013,
+      "name": "学徒魔杖",
+      "craft_id": 110003,
+      "main_item_id": 30403,
+      "addon_items": [
+        {
+          "item_id": 30405,
+          "count": 2
+        },
+        {
+          "item_id": 30033,
+          "count": 1
+        }
+      ],
+      "output_item_id": 30425,
+      "output_count": 1,
+      "strike_times": 1,
+      "work_need": 12,
+      "heat_level": 1,
+      "fail_item_id": 30417,
+      "quality_rules": [
+        {
+          "cond_key": "magic=1&heat=4&input_quality>=3&portion>=2",
+          "quality_id": 33004
+        },
+        {
+          "cond_key": "magic=1&heat>=3",
+          "quality_id": 33003
+        },
+        {
+          "cond_key": "input_quality>=2",
+          "quality_id": 33002
+        }
+      ],
+      "unlock_item_id": 30420,
+      "visible_from_day": 1,
+      "desc": "学徒魔杖：魔杖胚×1；附加材铁锭×2、霜晶×1；最低火候 1；失败产物魔杖残坯。"
+    },
+    {
+      "id": 140014,
+      "name": "龙晶魔杖",
+      "craft_id": 110003,
+      "main_item_id": 30403,
+      "addon_items": [
+        {
+          "item_id": 30407,
+          "count": 2
+        },
+        {
+          "item_id": 30408,
+          "count": 2
+        },
+        {
+          "item_id": 30013,
+          "count": 1
+        }
+      ],
+      "output_item_id": 30431,
+      "output_count": 1,
+      "strike_times": 5,
+      "work_need": 96,
+      "heat_level": 4,
+      "fail_item_id": 30417,
+      "quality_rules": [
+        {
+          "cond_key": "magic=1&heat=4&input_quality>=3&portion>=2",
+          "quality_id": 33004
+        },
+        {
+          "cond_key": "magic=1&heat>=3",
+          "quality_id": 33003
+        },
+        {
+          "cond_key": "input_quality>=2",
+          "quality_id": 33002
+        }
+      ],
+      "unlock_item_id": 30422,
+      "visible_from_day": 1,
+      "desc": "龙晶魔杖：魔杖胚×1；附加材星银锭×2、龙鳞×2、魔法水晶×1；最低火候 4（需魔火）；失败产物魔杖残坯。"
+    },
+    {
+      "id": 140015,
+      "name": "精钢胸甲",
+      "craft_id": 110003,
+      "main_item_id": 30404,
+      "addon_items": [
+        {
+          "item_id": 30406,
+          "count": 2
+        },
+        {
+          "item_id": 30004,
+          "count": 1
+        }
+      ],
+      "output_item_id": 30427,
+      "output_count": 1,
+      "strike_times": 2,
+      "work_need": 36,
+      "heat_level": 3,
+      "fail_item_id": 30414,
+      "quality_rules": [
+        {
+          "cond_key": "magic=1&heat=4&input_quality>=3&portion>=2",
+          "quality_id": 33004
+        },
+        {
+          "cond_key": "magic=1&heat>=3",
+          "quality_id": 33003
+        },
+        {
+          "cond_key": "input_quality>=2",
+          "quality_id": 33002
+        }
+      ],
+      "unlock_item_id": 30421,
+      "visible_from_day": 1,
+      "desc": "精钢胸甲：护甲胚×1；附加材精钢锭×2、兽皮×1；最低火候 3；失败产物皮甲残片。"
+    }
+  ]
 }

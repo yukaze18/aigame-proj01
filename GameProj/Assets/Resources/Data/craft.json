@@ -27,7 +27,7 @@
       "machine_item_id": 30300,
       "unlock_item_id": 30393,
       "maintenance_cost": 25,
-      "desc": "骨架：08 篇不在本轮范围"
+      "desc": "炼金术：炼金釜（30300）、炼金工具（30393）"
     },
     {
       "id": 110003,
@@ -36,10 +36,10 @@
       "level_max": 4,
       "growth_source": "output",
       "skill_ids": [],
-      "machine_item_id": 0,
-      "unlock_item_id": 0,
+      "machine_item_id": 30419,
+      "unlock_item_id": 30420,
       "maintenance_cost": 40,
-      "desc": "骨架：09 篇不在本轮范围"
+      "desc": "锻造：魔导锻造机（30419）、基础锻造术（30420）"
     },
     {
       "id": 110004,

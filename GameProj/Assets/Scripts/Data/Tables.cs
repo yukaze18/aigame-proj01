@@ -19,6 +19,10 @@ namespace Game.Data
         public static readonly List<Alchemy> Alchemies = new List<Alchemy>();
         static readonly Dictionary<int, Alchemy> _alchemiesById = new Dictionary<int, Alchemy>();
         public static Alchemy Alchemy(int id) => _alchemiesById.TryGetValue(id, out var v) ? v : null;
+        /// <summary>锻造配方（forge）：与 cook/alchemy 一起归一化进 RecipeRegistry。</summary>
+        public static readonly List<Forge> Forges = new List<Forge>();
+        static readonly Dictionary<int, Forge> _forgesById = new Dictionary<int, Forge>();
+        public static Forge Forge(int id) => _forgesById.TryGetValue(id, out var v) ? v : null;
         static readonly Dictionary<int, Craft> _craftsById = new Dictionary<int, Craft>();
         public static Craft Craft(int id) => _craftsById.TryGetValue(id, out var v) ? v : null;
         public static readonly List<Proficiency> Proficiencies = new List<Proficiency>();
@@ -28,6 +32,27 @@ namespace Game.Data
         /// <summary>对话（`dialogue` 表，§3.21 骨架）：`event.dialogue_arrive` 指向这里。</summary>
         public static readonly Dictionary<int, Game.Data.Dialogue> Dialogues = new Dictionary<int, Game.Data.Dialogue>();
         public static Game.Data.Dialogue DialogueOf(int id) => Dialogues.TryGetValue(id, out var v) ? v : null;
+        /// <summary>11 篇（2026-12-22）：对话台词（`dialogue_line`，**一句一行**）。按对话 id 分组、order 升序。</summary>
+        public static readonly Dictionary<int, DialogueLine> DialogueLines = new Dictionary<int, DialogueLine>();
+        static readonly Dictionary<int, List<DialogueLine>> _linesByDialogue = new Dictionary<int, List<DialogueLine>>();
+        static readonly List<DialogueLine> EmptyLines = new List<DialogueLine>();
+        public static List<DialogueLine> LinesOfDialogue(int dialogueId)
+            => _linesByDialogue.TryGetValue(dialogueId, out var v) ? v : EmptyLines;
+        /// <summary>11 篇：对话选项（`dialogue_option`，§3.22）。按对话 id 分组、order 升序。</summary>
+        public static readonly Dictionary<int, DialogueOption> DialogueOptions = new Dictionary<int, DialogueOption>();
+        static readonly Dictionary<int, List<DialogueOption>> _optionsByDialogue = new Dictionary<int, List<DialogueOption>>();
+        static readonly List<DialogueOption> EmptyOptions = new List<DialogueOption>();
+        public static List<DialogueOption> OptionsOfDialogue(int dialogueId)
+            => _optionsByDialogue.TryGetValue(dialogueId, out var v) ? v : EmptyOptions;
+        /// <summary>11 篇：好感度档位（`affection`，§3.14）。按 npc 分组、need 升序。</summary>
+        public static readonly List<Affection> Affections = new List<Affection>();
+        static readonly Dictionary<int, List<Affection>> _affectionsByNpc = new Dictionary<int, List<Affection>>();
+        static readonly List<Affection> EmptyAffections = new List<Affection>();
+        public static List<Affection> AffectionsOf(int npcId)
+            => _affectionsByNpc.TryGetValue(npcId, out var v) ? v : EmptyAffections;
+        /// <summary>11 篇：派系（`faction`，§3.15）。16 篇落表前先用名字与归属。</summary>
+        public static readonly Dictionary<int, Faction> Factions = new Dictionary<int, Faction>();
+        public static Faction FactionOf(int id) => Factions.TryGetValue(id, out var v) ? v : null;
         /// <summary>tag_color：标签名 → 颜色（面板上 [标签] 用它的色与中文名；**物品名不带色**，两者一眼分得开）</summary>
         public static readonly Dictionary<string, TagColor> TagColors = new Dictionary<string, TagColor>();
         public static TagColor TagColorOf(string tag)
@@ -47,6 +72,26 @@ namespace Game.Data
         public static readonly List<Level> Levels = new List<Level>();
         /// <summary>global：全局参数（key → value 字符串；房租的起点／递增比例／周期都在这）</summary>
         public static readonly Dictionary<string, string> Globals = new Dictionary<string, string>();
+
+        // ── SY-19 夜晚行动（15 篇第五版）──
+        public static readonly Dictionary<int, Explorer> Explorers = new Dictionary<int, Explorer>();
+        public static readonly List<ExpeditionSpot> ExpeditionSpots = new List<ExpeditionSpot>();
+        static readonly Dictionary<int, ExpeditionSpot> _spotsById = new Dictionary<int, ExpeditionSpot>();
+        public static ExpeditionSpot Spot(int id) => _spotsById.TryGetValue(id, out var v) ? v : null;
+        public static readonly List<ExpeditionEvent> ExpeditionEvents = new List<ExpeditionEvent>();
+        static readonly Dictionary<int, ExpeditionEvent> _expeditionEventsById = new Dictionary<int, ExpeditionEvent>();
+        public static ExpeditionEvent ExpeditionEvent(int id) => _expeditionEventsById.TryGetValue(id, out var v) ? v : null;
+        public static readonly List<ExpeditionPool> ExpeditionPools = new List<ExpeditionPool>();
+        static readonly Dictionary<int, List<ExpeditionPool>> _poolsByEvent = new Dictionary<int, List<ExpeditionPool>>();
+        public static List<ExpeditionPool> PoolsOfEvent(int eventId)
+            => _poolsByEvent.TryGetValue(eventId, out var v) ? v : EmptyExpeditionPools;
+        static readonly List<ExpeditionPool> EmptyExpeditionPools = new List<ExpeditionPool>();
+        public static readonly List<ExpeditionStrategy> ExpeditionStrategies = new List<ExpeditionStrategy>();
+        static readonly Dictionary<string, List<ExpeditionStrategy>> _strategiesByKind = new Dictionary<string, List<ExpeditionStrategy>>();
+        public static List<ExpeditionStrategy> StrategiesForKind(string kind)
+            => !string.IsNullOrEmpty(kind) && _strategiesByKind.TryGetValue(kind, out var v) ? v : EmptyStrategies;
+        static readonly List<ExpeditionStrategy> EmptyStrategies = new List<ExpeditionStrategy>();
+        public static Explorer PlayerExplorer { get; private set; }
 
         /// <summary>今天的店铺等级：`day_from ≤ 今天` 里**最大的那一行**（没有就 null）。**不做按天特判**。</summary>
         public static Level LevelFor(int day)
@@ -120,13 +165,83 @@ namespace Game.Data
             foreach (var r in TableLoader.Load<CraftTable>("craft").rows) { Crafts.Add(r); _craftsById[r.Id] = r; }
             foreach (var r in TableLoader.Load<CookTable>("cook").rows) { Cooks.Add(r); _cooksById[r.Id] = r; }
             foreach (var r in TableLoader.Load<AlchemyTable>("alchemy").rows) { Alchemies.Add(r); _alchemiesById[r.Id] = r; }
+            foreach (var r in TableLoader.Load<ForgeTable>("forge").rows) { Forges.Add(r); _forgesById[r.Id] = r; }
             foreach (var r in TableLoader.Load<ProficiencyTable>("proficiency").rows) Proficiencies.Add(r);
             foreach (var r in TableLoader.Load<NpcTable>("npc").rows) Npcs[r.Id] = r;
             foreach (var r in TableLoader.Load<EventTable>("event").rows) Events[r.Id] = r;
             foreach (var r in TableLoader.Load<DialogueTable>("dialogue").rows) Dialogues[r.Id] = r;
+            // 11 篇：对话台词（一句一行）
+            foreach (var r in TableLoader.Load<DialogueLineTable>("dialogue_line").rows)
+            {
+                DialogueLines[r.Id] = r;
+                if (!_linesByDialogue.TryGetValue(r.DialogueId, out var ll))
+                {
+                    ll = new List<DialogueLine>(); _linesByDialogue[r.DialogueId] = ll;
+                }
+                ll.Add(r);
+            }
+            foreach (var kv in _linesByDialogue)
+                kv.Value.Sort((a, b) => { var c = a.Order.CompareTo(b.Order); return c != 0 ? c : a.Id.CompareTo(b.Id); });
+            // 11 篇：对话选项 / 好感度档位 / 派系
+            foreach (var r in TableLoader.Load<DialogueOptionTable>("dialogue_option").rows)
+            {
+                DialogueOptions[r.Id] = r;
+                if (!_optionsByDialogue.TryGetValue(r.DialogueId, out var ol))
+                {
+                    ol = new List<DialogueOption>(); _optionsByDialogue[r.DialogueId] = ol;
+                }
+                ol.Add(r);
+            }
+            foreach (var kv in _optionsByDialogue)
+                kv.Value.Sort((a, b) => { var c = a.Order.CompareTo(b.Order); return c != 0 ? c : a.Id.CompareTo(b.Id); });
+            foreach (var r in TableLoader.Load<AffectionTable>("affection").rows)
+            {
+                Affections.Add(r);
+                if (!_affectionsByNpc.TryGetValue(r.NpcId, out var al))
+                {
+                    al = new List<Affection>(); _affectionsByNpc[r.NpcId] = al;
+                }
+                al.Add(r);
+            }
+            foreach (var kv in _affectionsByNpc) kv.Value.Sort((a, b) => a.Need.CompareTo(b.Need));
+            foreach (var r in TableLoader.Load<FactionTable>("faction").rows) Factions[r.Id] = r;
             foreach (var r in TableLoader.Load<LevelTable>("level").rows) Levels.Add(r);
             Levels.Sort((a, b) => a.DayFrom.CompareTo(b.DayFrom));
             foreach (var r in TableLoader.Load<GlobalTable>("global").rows) Globals[r.Id] = r.Value;
+            foreach (var r in TableLoader.Load<ExplorerTable>("explorer").rows)
+            {
+                Explorers[r.Id] = r;
+                if (r.IsPlayer == 1) PlayerExplorer = r;
+            }
+            foreach (var r in TableLoader.Load<ExpeditionSpotTable>("expedition_spot").rows)
+            {
+                ExpeditionSpots.Add(r); _spotsById[r.Id] = r;
+            }
+            ExpeditionSpots.Sort((a, b) => a.Id.CompareTo(b.Id));
+            foreach (var r in TableLoader.Load<ExpeditionEventTable>("expedition_event").rows)
+            {
+                ExpeditionEvents.Add(r); _expeditionEventsById[r.Id] = r;
+            }
+            foreach (var r in TableLoader.Load<ExpeditionPoolTable>("expedition_pool").rows)
+            {
+                ExpeditionPools.Add(r);
+                if (!_poolsByEvent.TryGetValue(r.EventId, out var list))
+                {
+                    list = new List<ExpeditionPool>(); _poolsByEvent[r.EventId] = list;
+                }
+                list.Add(r);
+            }
+            foreach (var kv in _poolsByEvent) kv.Value.Sort((a, b) => a.Id.CompareTo(b.Id));
+            foreach (var r in TableLoader.Load<ExpeditionStrategyTable>("expedition_strategy").rows)
+            {
+                ExpeditionStrategies.Add(r);
+                if (!_strategiesByKind.TryGetValue(r.Kind ?? "", out var sl))
+                {
+                    sl = new List<ExpeditionStrategy>(); _strategiesByKind[r.Kind ?? ""] = sl;
+                }
+                sl.Add(r);
+            }
+            foreach (var kv in _strategiesByKind) kv.Value.Sort((a, b) => a.ActionCost != b.ActionCost ? a.ActionCost.CompareTo(b.ActionCost) : a.Id.CompareTo(b.Id));
             foreach (var r in TableLoader.Load<TagColorTable>("tag_color").rows) TagColors[r.Id] = r;
             foreach (var r in TableLoader.Load<ItemKindTable>("item_kind").rows) ItemKinds[r.Kind] = r;
             foreach (var r in TableLoader.Load<UiThemeTable>("ui_theme").rows) Theme[r.Key] = r;
@@ -137,7 +252,8 @@ namespace Game.Data
                                   $"事件 {Events.Count} · 等级 {Levels.Count} · 全局 {Globals.Count} · 标签色 {TagColors.Count} · " +
                                   $"类型字典 {ItemKinds.Count} · " +
                                   $"使用配置 {ItemEffects.Count} · 主题 {Theme.Count} · 版式 {Layout.Count} · 文案 {Text.Count} · " +
-                                  $"玩法 {Crafts.Count} · 烹饪配方 {Cooks.Count} · 炼金配方 {Alchemies.Count} · 熟练度 {Proficiencies.Count}");
+                                  $"玩法 {Crafts.Count} · 烹饪配方 {Cooks.Count} · 炼金配方 {Alchemies.Count} · 锻造配方 {Forges.Count} · 熟练度 {Proficiencies.Count}");
+            UnityEngine.Debug.Log($"[Tables] 夜晚行动：探险者 {Explorers.Count} · 地点 {ExpeditionSpots.Count} · 事件 {ExpeditionEvents.Count} · 产出池 {ExpeditionPools.Count} · 策略 {ExpeditionStrategies.Count}");
         }
 
         public static string T(string key, string fallback = "")

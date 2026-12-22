@@ -34,9 +34,12 @@ namespace Game.Core
         public int VisibleFromDay;
         public int WorkNeed;
         public int HeatLevel;
+        public int StrikeTimes;
+        public int MainItemId;
         public int OutputItemId;
         public int OutputCount;
         public int FailItemId;
+        public List<ItemStack> Addons = new List<ItemStack>();
         public List<ItemStack> Solids = new List<ItemStack>();
         public List<ItemStack> BaseItems = new List<ItemStack>();
         public List<ItemStack> AuxItems = new List<ItemStack>();
@@ -46,7 +49,9 @@ namespace Game.Core
 
         public Item OutputDef => Tables.Item(OutputItemId);
         public Item FailDef => Tables.Item(FailItemId);
+        public Item MainDef => Tables.Item(MainItemId);
         public bool IsImmediate => WorkNeed <= 0;
+        public bool IsForge => MainItemId > 0;
         public int SolidRequiredTotal { get { int n = 0; foreach (var s in Solids) n += s.Count; return n; } }
         public int LiquidRequiredTotal { get { int n = 0; foreach (var s in Liquids) n += s.Count; return n; } }
         /// <summary>portion 的分母：固体要求件数＋液体要求份数（调味不算）。</summary>
@@ -108,6 +113,8 @@ namespace Game.Core
         public HashSet<string> GrowthOutputKinds = new HashSet<string>();
         public bool ShowSeasonings;
         public bool ShowFailureInfo;
+        public bool ShowLiquidUi = true;
+        public string LiquidRejectHint = "这里不收液体";
     }
 
     /// <summary>
@@ -129,6 +136,7 @@ namespace Game.Core
             BuildProfiles();
             foreach (var r in Tables.Cooks) Add(FromCook(r));
             foreach (var r in Tables.Alchemies) Add(FromAlchemy(r));
+            foreach (var r in Tables.Forges) Add(FromForge(r));
         }
 
         /// <summary>自测/重载用：表重新加载后强制重建。</summary>
@@ -218,6 +226,27 @@ namespace Game.Core
                 if (int.TryParse(t, out var id) && id > 0) alchemy.BaseLiquidIds.Add(id);
             }
             _profiles["alchemy"] = alchemy;
+
+            var forge = new ProductionProfile
+            {
+                RuleTable = "forge",
+                VesselGlyph = "炉",
+                VesselWord = "炉",
+                ClickVesselHint = "锻造不需要液体",
+                InProgressWord = "锻造中",
+                ImmediateStatus = "立即出品",
+                ImmediateToast = "立即出品",
+                HeatIsMinimum = true,
+                PortionFailFactor = 2,
+                RequireBaseLiquid = false,
+                ShowSeasonings = false,
+                ShowFailureInfo = true,
+                ShowLiquidUi = false,
+                LiquidRejectHint = "锻造不需要液体",
+            };
+            forge.QualityKeys = new HashSet<string> { "heat", "magic", "input_quality", "portion" };
+            forge.GrowthOutputKinds = new HashSet<string> { "equip" };
+            _profiles["forge"] = forge;
         }
 
         static List<ItemStack> ParseStacks(JToken token)
@@ -293,6 +322,24 @@ namespace Game.Core
             spec.Solids.AddRange(spec.BaseItems);
             spec.Solids.AddRange(spec.AuxItems);
             spec.Liquids.AddRange(ParseStacks(r.LiquidItems));
+            return spec;
+        }
+
+        public static RecipeSpec FromForge(Forge r)
+        {
+            if (r == null) return null;
+            var spec = new RecipeSpec
+            {
+                Id = r.Id, CraftId = r.CraftId, RuleTable = "forge", Name = r.Name ?? "", Desc = r.Desc ?? "",
+                UnlockItemId = r.UnlockItemId, VisibleFromDay = r.VisibleFromDay,
+                WorkNeed = r.WorkNeed, HeatLevel = r.HeatLevel,
+                StrikeTimes = r.StrikeTimes, MainItemId = r.MainItemId,
+                OutputItemId = r.OutputItemId, OutputCount = r.OutputCount, FailItemId = r.FailItemId,
+                Rules = ParseRules(r.QualityRules),
+            };
+            if (r.MainItemId > 0) spec.Solids.Add(new ItemStack { ItemId = r.MainItemId, Count = 1 });
+            spec.Addons.AddRange(ParseStacks(r.AddonItems));
+            spec.Solids.AddRange(spec.Addons);
             return spec;
         }
 

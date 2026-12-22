@@ -202,7 +202,7 @@
       "cond_kind": "",
       "cond_subject": "",
       "cond_value": 0.0,
-      "desc": "研磨：月光花→月光花粉"
+      "desc": "研磨：月见花→月见花粉"
     },
     {
       "id": 31018,
@@ -239,6 +239,66 @@
       "cond_subject": "",
       "cond_value": 0.0,
       "desc": "萃取：焰铃花→焰铃花萃取液"
+    },
+    {
+      "id": 31021,
+      "item_id": 30044,
+      "use_kind": "read",
+      "target_kind": "",
+      "effect_type": "open_guide",
+      "effect_params": "",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "食材处理指南：单击/双击打开指南弹窗"
+    },
+    {
+      "id": 31022,
+      "item_id": 30302,
+      "use_kind": "process",
+      "target_kind": "material",
+      "effect_type": "extract",
+      "effect_params": "from=30344;to=30345;count=1;keep_quality=1",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "萃取：龙息草→龙息草萃取液"
+    },
+    {
+      "id": 31023,
+      "item_id": 30420,
+      "use_kind": "read",
+      "target_kind": "",
+      "effect_type": "unlock_entries",
+      "effect_params": "craft_id=110003",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "配方书《基础锻造术》：按 forge.unlock_item_id 倒查它包含的配方"
+    },
+    {
+      "id": 31024,
+      "item_id": 30421,
+      "use_kind": "read",
+      "target_kind": "",
+      "effect_type": "unlock_entries",
+      "effect_params": "craft_id=110003",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "配方书《进阶锻造术》：按 forge.unlock_item_id 倒查它包含的配方"
+    },
+    {
+      "id": 31025,
+      "item_id": 30422,
+      "use_kind": "read",
+      "target_kind": "",
+      "effect_type": "unlock_entries",
+      "effect_params": "craft_id=110003",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "配方书《高阶锻造术》：按 forge.unlock_item_id 倒查它包含的配方"
     }
   ]
 }

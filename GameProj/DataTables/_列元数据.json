@@ -1,5 +1,83 @@
 {
   "tables": {
+    "affection": {
+      "cn": "好感度档位表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "编号（号段 22）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "npc_id",
+          "cn": "哪个人物（npc.id）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "level",
+          "cn": "第几档（1 起）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "need",
+          "cn": "需要多少熟识度（达到即触发）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "effect_type",
+          "cn": "这一档给什么（现在只用 line：到了就说 text 这一句）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "effect_params",
+          "cn": "效果参数（现在留空）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "story_event_id",
+          "cn": "解锁的故事事件（暂时留 0；条件串直接写 aff(npc)>=N 也能解锁）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "text",
+          "cn": "到档后他说的一句（接在当次对话后面播，不弹任何数字）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "desc",
+          "cn": "说明（给人看：哪条线里的哪一档）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 3
+    },
     "alchemy": {
       "cn": "alchemy",
       "columns": [
@@ -234,7 +312,7 @@
           "key": 0
         }
       ],
-      "rows": 44
+      "rows": 13
     },
     "craft": {
       "cn": "craft",
@@ -344,7 +422,7 @@
         {
           "col": 2,
           "field": "kind",
-          "cn": "chat / story / trade",
+          "cn": "chat 闲聊 / story 剧情 / trade 买卖",
           "type": "string",
           "elem": null,
           "key": 0
@@ -352,7 +430,7 @@
         {
           "col": 3,
           "field": "trigger_cond",
-          "cn": "什么条件下出现（文字）",
+          "cn": "出现条件串（写法见 11 篇《效果串与条件串》；留空＝无条件）",
           "type": "string",
           "elem": null,
           "key": 0
@@ -360,7 +438,7 @@
         {
           "col": 4,
           "field": "priority",
-          "cn": "抽取优先级",
+          "cn": "抽取优先级（越大越先）",
           "type": "int",
           "elem": null,
           "key": 0
@@ -375,14 +453,6 @@
         },
         {
           "col": 6,
-          "field": "lines",
-          "cn": "台词，一句一个元素（| 分隔；避免用中文逗号）",
-          "type": "array",
-          "elem": "string",
-          "key": 0
-        },
-        {
-          "col": 7,
           "field": "once",
           "cn": "是否只说一次（0/1）",
           "type": "int",
@@ -390,9 +460,157 @@
           "key": 0
         },
         {
-          "col": 8,
+          "col": 7,
           "field": "next_dialogue_id",
-          "cn": "说完跳到哪一段",
+          "cn": "说完跳到哪一段（0＝结束）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "effect",
+          "cn": "这段台词说完时执行的效果串（如 flag+next:21005:2；多个用 ; 分隔；留空＝无）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 9,
+          "field": "desc",
+          "cn": "说明（给人看：这段什么时候播、效果是什么意思）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 29
+    },
+    "dialogue_line": {
+      "cn": "对话台词表（一句一行）",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "台词编号（号段 19；一句一行）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "dialogue_id",
+          "cn": "属于哪段对话（dialogue.id）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "order",
+          "cn": "这段对话里的第几句（小的在前）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "speaker",
+          "cn": "本行说话人：npc（留空同此，指段头 npc_id）／player（主角）／narrator（旁白）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "text",
+          "cn": "这一句的正文（字符串；中文逗号随便写）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "desc",
+          "cn": "说明（给人看：这句是谁在什么时候说的）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 59
+    },
+    "dialogue_option": {
+      "cn": "对话选项表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "编号（号段 18）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "dialogue_id",
+          "cn": "属于哪段对话（dialogue.id）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "order",
+          "cn": "选项顺序（小的在上）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "text",
+          "cn": "选项文本（玩家看到的按钮字）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "cond",
+          "cn": "出现条件串（写法见 11 篇；留空＝总出现）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "effect",
+          "cn": "选中时执行的效果串（多个用 ; 分隔；留空＝无）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "result_event_id",
+          "cn": "选完触发哪个事件（暂时留 0；以后接）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "next_dialogue_id",
+          "cn": "选完跳到哪段对话（0＝对话到此结束）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "once",
+          "cn": "是否只能选一次（0/1）",
           "type": "int",
           "elem": null,
           "key": 0
@@ -400,13 +618,13 @@
         {
           "col": 9,
           "field": "desc",
-          "cn": "说明",
+          "cn": "说明（给人看：选了这个会发生什么）",
           "type": "string",
           "elem": null,
           "key": 0
         }
       ],
-      "rows": 3
+      "rows": 4
     },
     "event": {
       "cn": "事件表（一次到访）",
@@ -642,9 +860,541 @@
           "type": "string",
           "elem": null,
           "key": 0
+        },
+        {
+          "col": 29,
+          "field": "week_cap",
+          "cn": "同一 NPC 每自然周最多被抽中几次（0＝不限）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 30,
+          "field": "max_streak_days",
+          "cn": "同一 NPC 最多连续来几天（0＝不限）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 31,
+          "field": "no_repeat_kind",
+          "cn": "1＝同一 NPC 相邻两次到访 trade_kind 不能相同",
+          "type": "int",
+          "elem": null,
+          "key": 0
         }
       ],
-      "rows": 21
+      "rows": 26
+    },
+    "expedition_event": {
+      "cn": "探险事件表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "事件编号（号段 74）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "spot_id",
+          "cn": "所属地点 expedition_spot.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "name",
+          "cn": "事件名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "kind",
+          "cn": "事件类型：gather／battle／explore／treasure",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "weight",
+          "cn": "在所属地点事件池中的权重（>0）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "loot_draws",
+          "cn": "本次事件从产出池抽取战利品的次数（≥1）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "desc",
+          "cn": "事件说明；不参与判定",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "art",
+          "cn": "事件专属原画资源名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "rarity",
+          "cn": "事件稀有度：blue／purple／gold",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 20
+    },
+    "expedition_pool": {
+      "cn": "探险产出池表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "产出池行编号（号段 73）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "event_id",
+          "cn": "所属事件 expedition_event.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "item_id",
+          "cn": "产出物品 item.id（kind=material）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "bonus_kind",
+          "cn": "分类：cook／alchemy／forge／none",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "weight",
+          "cn": "抽取权重（>0）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "qty_min",
+          "cn": "单次抽取最少件数（≥1）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "qty_max",
+          "cn": "单次抽取最多件数（≥qty_min）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "desc",
+          "cn": "说明；不参与判定",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 130
+    },
+    "expedition_spot": {
+      "cn": "探险地点表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "地点编号（号段 72）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "name",
+          "cn": "地点名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "need_power",
+          "cn": "可出发所需的最低小队总战力；0＝不要求",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "unlock_expeditions",
+          "cn": "出现（解锁）所需的最低累计探险次数",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "need_atk",
+          "cn": "小队攻击合计下限；0＝不要求",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "need_def",
+          "cn": "小队防御合计下限；0＝不要求",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "need_vit",
+          "cn": "小队体魄合计下限；0＝不要求",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "event_count",
+          "cn": "每次探险的事件个数",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "art",
+          "cn": "地点图／背景资源名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 9,
+          "field": "desc",
+          "cn": "地点说明；不参与判定",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 5
+    },
+    "expedition_strategy": {
+      "cn": "探险应对策略表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "策略编号（号段 75）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "kind",
+          "cn": "适用事件类型 gather/battle/explore/treasure",
+          "type": "string",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 2,
+          "field": "name",
+          "cn": "策略名",
+          "type": "string",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 3,
+          "field": "action_cost",
+          "cn": "额外消耗行动值（0/1/2；每个事件触发时另扣基础 1）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 4,
+          "field": "high_tier_bonus",
+          "cn": "高阶材料权重加成（百分点，0/40/90）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 5,
+          "field": "feedback",
+          "cn": "选择后的反馈文案",
+          "type": "string",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 6,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 7,
+          "field": "required_talent",
+          "cn": "需要的佣兵天赋：cook／alchemy／forge；留空＝通用策略",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "grant_kind",
+          "cn": "选择后必得的材料类别：cook／alchemy／forge／none",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 9,
+          "field": "grant_draws",
+          "cn": "必得材料额外抽取次数（≥0）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 24
+    },
+    "explorer": {
+      "cn": "探险者表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "探险者编号（号段 70）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "name",
+          "cn": "姓名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "is_player",
+          "cn": "1＝玩家本人；0＝可雇佣佣兵",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "atk",
+          "cn": "攻击",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "def",
+          "cn": "防御",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "vit",
+          "cn": "体魄",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "bonus_cook",
+          "cn": "烹饪材料产出加成（百分点）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "bonus_alchemy",
+          "cn": "炼金材料产出加成（百分点）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "bonus_forge",
+          "cn": "锻造材料产出加成（百分点）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 9,
+          "field": "bonus_all",
+          "cn": "全部材料产出加成（百分点）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 10,
+          "field": "open_day",
+          "cn": "第几天起进入可抽池；玩家行填 0",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 11,
+          "field": "hire_price",
+          "cn": "周雇佣价（μ／连续 7 天）；玩家行填 0",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 12,
+          "field": "art",
+          "cn": "立绘资源名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 13,
+          "field": "desc",
+          "cn": "人物说明；不参与判定",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 14,
+          "field": "bag_cols",
+          "cn": "背包贡献列数（与成员独立累加；玩家为基础列数）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 15,
+          "field": "bag_rows",
+          "cn": "背包贡献行数（与成员独立累加；玩家为基础行数）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 16,
+          "field": "talent",
+          "cn": "生产线天赋：cook／alchemy／forge／留空",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 13
+    },
+    "faction": {
+      "cn": "派系表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "派系编号（号段 20）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "name",
+          "cn": "派系名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "ally_faction_ids",
+          "cn": "同盟派系（faction.id，可多；留空＝无）",
+          "type": "array",
+          "elem": "int",
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "hostile_faction_ids",
+          "cn": "敌对派系（faction.id，可多；留空＝无）",
+          "type": "array",
+          "elem": "int",
+          "key": 0
+        }
+      ],
+      "rows": 3
     },
     "forge": {
       "cn": "forge",
@@ -676,7 +1426,7 @@
         {
           "col": 3,
           "field": "main_item_id",
-          "cn": "主材",
+          "cn": "必需胚子",
           "type": "int",
           "elem": null,
           "key": 0
@@ -684,7 +1434,7 @@
         {
           "col": 4,
           "field": "addon_items",
-          "cn": "附加材 {item_id,count} 数组",
+          "cn": "附加材 {item_id,count} 数组（1–3 种，每种 1–3 件）",
           "type": "json",
           "elem": null,
           "key": 0
@@ -692,7 +1442,7 @@
         {
           "col": 5,
           "field": "output_item_id",
-          "cn": "产出物",
+          "cn": "成功产出物",
           "type": "int",
           "elem": null,
           "key": 0
@@ -708,7 +1458,7 @@
         {
           "col": 7,
           "field": "strike_times",
-          "cn": "锻打次数／阶段",
+          "cn": "锻打阶段数（≥1）",
           "type": "int",
           "elem": null,
           "key": 0
@@ -716,45 +1466,53 @@
         {
           "col": 8,
           "field": "work_need",
-          "cn": "累计工作量（0＝立即）",
+          "cn": "累计工作量（≥12）",
           "type": "int",
           "elem": null,
           "key": 0
         },
         {
           "col": 9,
-          "field": "tool_item_id",
-          "cn": "依赖工具",
+          "field": "heat_level",
+          "cn": "最低成功火候档 1–4",
           "type": "int",
           "elem": null,
           "key": 0
         },
         {
           "col": 10,
-          "field": "quality_rules",
-          "cn": "品质规则 {cond_key,quality_id} 数组",
-          "type": "json",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 11,
-          "field": "unlock_item_id",
-          "cn": "解锁物",
+          "field": "fail_item_id",
+          "cn": "失败产物（固定 1 件、品质 1 档）",
           "type": "int",
           "elem": null,
           "key": 0
         },
         {
+          "col": 11,
+          "field": "quality_rules",
+          "cn": "品质规则 {cond_key,quality_id} 数组（四键）",
+          "type": "json",
+          "elem": null,
+          "key": 0
+        },
+        {
           "col": 12,
-          "field": "visible_from_day",
-          "cn": "第几天可见",
+          "field": "unlock_item_id",
+          "cn": "解锁配方书 item.id（0＝初始可用）",
           "type": "int",
           "elem": null,
           "key": 0
         },
         {
           "col": 13,
+          "field": "visible_from_day",
+          "cn": "第几天可见（0＝第 1 天）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 14,
           "field": "desc",
           "cn": "说明",
           "type": "string",
@@ -762,7 +1520,7 @@
           "key": 0
         }
       ],
-      "rows": 0
+      "rows": 15
     },
     "garden": {
       "cn": "garden",
@@ -918,7 +1676,7 @@
           "key": 0
         }
       ],
-      "rows": 10
+      "rows": 22
     },
     "item": {
       "cn": "物品表",
@@ -1196,7 +1954,7 @@
           "key": 0
         }
       ],
-      "rows": 114
+      "rows": 128
     },
     "item_effect": {
       "cn": "使用配置与效果",
@@ -1282,7 +2040,7 @@
           "key": 0
         }
       ],
-      "rows": 20
+      "rows": 25
     },
     "item_kind": {
       "cn": "物品类型字典（item.kind → 中文名 + 颜色）",
@@ -1455,6 +2213,30 @@
           "col": 5,
           "field": "desc",
           "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "story",
+          "cn": "来历（常客可读的一句身世；没有就留空）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "is_regular",
+          "cn": "是否常客：1＝会回来、进「常客回访池」（0／1）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "entrance",
+          "cn": "专属入场：常客上场时台词气泡里的一句（留空＝无）",
           "type": "string",
           "elem": null,
           "key": 0
@@ -1724,7 +2506,7 @@
           "key": 0
         }
       ],
-      "rows": 50
+      "rows": 127
     },
     "ui_text": {
       "cn": "界面文案表",
@@ -1762,7 +2544,7 @@
           "key": 0
         }
       ],
-      "rows": 133
+      "rows": 384
     },
     "ui_theme": {
       "cn": "界面主题表",
@@ -1808,7 +2590,7 @@
           "key": 0
         }
       ],
-      "rows": 54
+      "rows": 69
     }
   }
 }

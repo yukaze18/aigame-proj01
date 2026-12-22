@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""把 08 第二版（炼金术）落到 xlsx 表：改 alchemy 结构、补样例配方与炼金物品/工具效果/全局配置。
+"""把 08 第三版（炼金术）落到 xlsx 表：改 alchemy 结构、补样例配方与炼金药材/物品/工具效果/全局配置。
 
 可重复运行：表里已有同 id 的行会更新，不会重复追加。
 改完表后必须再跑 `python Tools/export-tables.py` 重新生成 JSON 与 C# 类。
@@ -90,47 +90,47 @@ def update_alchemy():
 
     rows = [
         dict(id=130001, name="清创药水", craft_id=110002,
-             base_items=json.dumps([{"item_id": 30023, "count": 2}], ensure_ascii=False),
-             aux_items=json.dumps([{"item_id": 30029, "count": 1}, {"item_id": 30036, "count": 1}], ensure_ascii=False),
+             base_items=json.dumps([{"item_id": 30307, "count": 1}, {"item_id": 30340, "count": 2}], ensure_ascii=False),
+             aux_items=json.dumps([{"item_id": 30033, "count": 1}, {"item_id": 30036, "count": 1}], ensure_ascii=False),
              liquid_items=json.dumps([{"item_id": 30027, "count": 2}], ensure_ascii=False),
              output_item_id=30320, output_count=1, work_need=12, heat_level=2, fail_item_id=30311,
              quality_rules=q(4), unlock_item_id=30390, visible_from_day=1,
-             desc="炼金药水：主药月光菜心、辅料盐与净化盐，净水为基底；过夜熬制。失败产物清创药渣。"),
+             desc="炼金药水：主药月见花粉与银叶木，辅料霜晶与净化盐，净水为基底；过夜熬制。失败产物清创药渣。"),
         dict(id=130002, name="暖身药水", craft_id=110002,
-             base_items=json.dumps([{"item_id": 30024, "count": 2}], ensure_ascii=False),
-             aux_items=json.dumps([{"item_id": 30034, "count": 1}, {"item_id": 30029, "count": 1}], ensure_ascii=False),
+             base_items=json.dumps([{"item_id": 30308, "count": 1}, {"item_id": 30340, "count": 1}], ensure_ascii=False),
+             aux_items=json.dumps([{"item_id": 30034, "count": 1}, {"item_id": 30342, "count": 1}], ensure_ascii=False),
              liquid_items=json.dumps([{"item_id": 30303, "count": 2}], ensure_ascii=False),
              output_item_id=30321, output_count=1, work_need=12, heat_level=1, fail_item_id=30312,
              quality_rules=q(4), unlock_item_id=30390, visible_from_day=1,
-             desc="炼金药水：主药红莓果、辅料焰髓与盐，清油为基底；过夜熬制。失败产物暖身药渣。"),
+             desc="炼金药水：主药焰铃花粉与银叶木，辅料焰髓与槲寄生，清油为基底；过夜熬制。失败产物暖身药渣。"),
         dict(id=130003, name="醒神药水", craft_id=110002,
-             base_items=json.dumps([{"item_id": 30023, "count": 1}, {"item_id": 30035, "count": 1}], ensure_ascii=False),
-             aux_items=json.dumps([{"item_id": 30307, "count": 1}, {"item_id": 30033, "count": 1}], ensure_ascii=False),
+             base_items=json.dumps([{"item_id": 30307, "count": 2}, {"item_id": 30340, "count": 1}], ensure_ascii=False),
+             aux_items=json.dumps([{"item_id": 30033, "count": 1}, {"item_id": 30342, "count": 1}], ensure_ascii=False),
              liquid_items=json.dumps([{"item_id": 30027, "count": 2}, {"item_id": 30305, "count": 1}], ensure_ascii=False),
              output_item_id=30001, output_count=1, work_need=24, heat_level=3, fail_item_id=30313,
              quality_rules=q(4), unlock_item_id=30390, visible_from_day=1,
-             desc="炼金药水：月光菜心与苦艾草为主药，月光花粉与霜晶为辅料，净水＋苦艾草萃取液为锅底液体。"),
+             desc="炼金药水：月见花粉与银叶木为主药，霜晶与槲寄生为辅料，净水＋苦艾草萃取液为锅底液体。"),
         dict(id=130004, name="抗蚀药水", craft_id=110002,
-             base_items=json.dumps([{"item_id": 30023, "count": 2}], ensure_ascii=False),
-             aux_items=json.dumps([{"item_id": 30036, "count": 2}, {"item_id": 30029, "count": 1}], ensure_ascii=False),
+             base_items=json.dumps([{"item_id": 30340, "count": 2}, {"item_id": 30307, "count": 1}], ensure_ascii=False),
+             aux_items=json.dumps([{"item_id": 30036, "count": 2}, {"item_id": 30343, "count": 1}], ensure_ascii=False),
              liquid_items=json.dumps([{"item_id": 30304, "count": 2}, {"item_id": 30305, "count": 1}], ensure_ascii=False),
              output_item_id=30322, output_count=1, work_need=24, heat_level=2, fail_item_id=30314,
              quality_rules=q(4), unlock_item_id=30391, visible_from_day=1,
-             desc="炼金药水：主药月光菜心，辅料净化盐与盐，酒精为基底＋苦艾草萃取液；过夜熬制。"),
+             desc="炼金药水：主药银叶木与月见花粉，辅料净化盐与龙血树脂，酒精为基底＋苦艾草萃取液；过夜熬制。"),
         dict(id=130005, name="熔火药水", craft_id=110002,
-             base_items=json.dumps([{"item_id": 30121, "count": 2}], ensure_ascii=False),
-             aux_items=json.dumps([{"item_id": 30308, "count": 2}, {"item_id": 30009, "count": 1}], ensure_ascii=False),
-             liquid_items=json.dumps([{"item_id": 30304, "count": 3}, {"item_id": 30306, "count": 2}], ensure_ascii=False),
+             base_items=json.dumps([{"item_id": 30308, "count": 2}, {"item_id": 30340, "count": 1}], ensure_ascii=False),
+             aux_items=json.dumps([{"item_id": 30034, "count": 2}, {"item_id": 30343, "count": 1}, {"item_id": 30009, "count": 1}], ensure_ascii=False),
+             liquid_items=json.dumps([{"item_id": 30304, "count": 3}, {"item_id": 30306, "count": 2}, {"item_id": 30345, "count": 1}], ensure_ascii=False),
              output_item_id=30323, output_count=1, work_need=48, heat_level=4, fail_item_id=30315,
              quality_rules=q(4), unlock_item_id=30391, visible_from_day=1,
-             desc="炼金药水：主药龙息椒，辅料焰铃花粉与附魔石，酒精为基底＋焰铃花萃取液；火候 4 需魔火。"),
+             desc="炼金药水：主药焰铃花粉与银叶木，辅料焰髓、龙血树脂与附魔石，酒精为基底＋焰铃花萃取液与龙息草萃取液；火候 4 需魔火。"),
         dict(id=130006, name="龙晶药剂", craft_id=110002,
-             base_items=json.dumps([{"item_id": 30013, "count": 1}, {"item_id": 30121, "count": 1}], ensure_ascii=False),
-             aux_items=json.dumps([{"item_id": 30308, "count": 2}, {"item_id": 30033, "count": 2}, {"item_id": 30009, "count": 1}], ensure_ascii=False),
+             base_items=json.dumps([{"item_id": 30341, "count": 1}, {"item_id": 30307, "count": 1}], ensure_ascii=False),
+             aux_items=json.dumps([{"item_id": 30308, "count": 2}, {"item_id": 30033, "count": 2}, {"item_id": 30343, "count": 1}], ensure_ascii=False),
              liquid_items=json.dumps([{"item_id": 30304, "count": 4}, {"item_id": 30306, "count": 2}], ensure_ascii=False),
              output_item_id=30324, output_count=1, work_need=84, heat_level=4, fail_item_id=30316,
              quality_rules=q(4), unlock_item_id=30392, visible_from_day=1,
-             desc="炼金药水：主药魔法水晶与龙息椒，辅料焰铃花粉、霜晶与附魔石，酒精为基底＋焰铃花萃取液；火候 4 需魔火。"),
+             desc="炼金药水：主药龙血木与月见花粉，辅料焰铃花粉、霜晶与龙血树脂，酒精为基底＋焰铃花萃取液；火候 4 需魔火。"),
     ]
     for i, row in enumerate(rows):
         r = 6 + i
@@ -165,23 +165,23 @@ def update_items():
                  slot="floor,display", quality=33002, input_area="8x6", output_area="8x6",
                  rune_area="8x6", energy_kinds="fire", work_per_night=12, liquid_capacity=600),
         item_row(30301, "研磨器", "grinder", "tool", "", 110002, 1, "1x1", 150, 120,
-                 "研磨工具：月光花→月光花粉、焰铃花→焰铃花粉；可重复使用，不消耗"),
+                 "研磨工具：月见花→月见花粉、焰铃花→焰铃花粉；可重复使用，不消耗"),
         item_row(30302, "萃取器", "extractor", "tool", "", 110002, 1, "1x1", 240, 200,
-                 "萃取工具：苦艾草→苦艾草萃取液、焰铃花→焰铃花萃取液；可重复使用，不消耗"),
+                 "萃取工具：苦艾草→苦艾草萃取液、焰铃花→焰铃花萃取液、龙息草→龙息草萃取液；可重复使用，不消耗"),
         item_row(30303, "清油", "clear_oil", "material", "liquid", 110002, 1, "2x2", 5, 5,
-                 "炼金基底液体（油）；1 件＝1 份＝10 ml", liquid_ml=10),
+                 "炼金与烹饪共用的油基底；1 件＝1 份＝10 ml", liquid_ml=10),
         item_row(30304, "酒精", "alcohol", "material", "liquid", 110002, 1, "2x2", 15, 15,
                  "炼金基底液体（酒精）；1 件＝1 份＝10 ml", liquid_ml=10),
         item_row(30305, "苦艾草萃取液", "wormwood_extract", "material", "liquid", 110002, 1, "2x2", 35, 30,
                  "萃取液：由苦艾草萃取；1 件＝1 份＝10 ml", liquid_ml=10),
         item_row(30306, "焰铃花萃取液", "bellflower_extract", "material", "liquid", 110002, 2, "2x2", 45, 40,
                  "萃取液：由焰铃花萃取；1 件＝1 份＝10 ml", liquid_ml=10),
-        item_row(30307, "月光花粉", "moonflower_powder", "material", "", 110002, 1, "1x1", 25, 20,
-                 "研磨产物：月光花研磨而成；炼金配方直接引用"),
+        item_row(30307, "月见花粉", "moonblossom_powder", "material", "", 110002, 1, "1x1", 25, 20,
+                 "研磨产物：月见花研磨而成；炼金配方直接引用"),
         item_row(30308, "焰铃花粉", "bellflower_powder", "material", "", 110002, 1, "1x1", 35, 30,
                  "研磨产物：焰铃花研磨而成；炼金配方直接引用"),
-        item_row(30309, "月光花", "moonflower", "material", "", 110002, 1, "2x2", 10, 8,
-                 "可用研磨器研成月光花粉"),
+        item_row(30309, "月见花", "moonblossom", "material", "", 110002, 1, "2x2", 12, 10,
+                 "可用研磨器研成月见花粉"),
         item_row(30310, "焰铃花", "bellflower", "material", "", 110002, 2, "2x2", 20, 16,
                  "可用研磨器研成焰铃花粉，或用萃取器萃成焰铃花萃取液"),
         item_row(30311, "清创药渣", "cleansing_dregs", "material", "", 110002, 1, "1x1", 10, 5,
@@ -214,6 +214,18 @@ def update_items():
                  "炼金配方书：含龙晶药剂配方", slot="floor,display", quality=33002),
         item_row(30393, "炼金工具", "alchemy_toolkit", "tool", "", 110002, 1, "1x1", 400, 350,
                  "炼金术开线工具：买齐它和炼金釜并摆出炼金釜后开线"),
+        item_row(30340, "银叶木", "silverleaf_wood", "material", "", 110002, 1, "2x2", 12, 10,
+                 "魔法木材：银白色叶脉；可作炼金主药或辅料"),
+        item_row(30341, "龙血木", "dragonblood_wood", "material", "", 110002, 4, "2x2", 120, 100,
+                 "沁有龙血树脂的深红木材；4 级炼金主药"),
+        item_row(30342, "槲寄生", "mistletoe", "material", "", 110002, 1, "2x2", 16, 14,
+                 "寄生类魔法草药；直接作炼金辅料"),
+        item_row(30343, "龙血树脂", "dragonblood_resin", "material", "", 110002, 2, "2x2", 40, 35,
+                 "龙血木凝出的深红树脂；直接作炼金辅料"),
+        item_row(30344, "龙息草", "dragonbreath_herb", "material", "", 110002, 2, "2x2", 25, 20,
+                 "可用萃取器萃成龙息草萃取液"),
+        item_row(30345, "龙息草萃取液", "dragonbreath_extract", "material", "liquid", 110002, 3, "2x2", 60, 50,
+                 "萃取液：由龙息草萃取；1 件＝1 份＝10 ml", liquid_ml=10),
     ]
     for row in rows:
         set_row(ws, 2, 1, row)
@@ -226,7 +238,7 @@ def update_effects():
     rows = [
         dict(**{"*id": 31017, "item_id": 30301, "use_kind": "process", "target_kind": "material",
                 "effect_type": "grind", "effect_params": "from=30309;to=30307;count=1;keep_quality=1",
-                "cond_kind": "", "cond_subject": "", "cond_value": 0, "desc": "研磨：月光花→月光花粉"}),
+                "cond_kind": "", "cond_subject": "", "cond_value": 0, "desc": "研磨：月见花→月见花粉"}),
         dict(**{"*id": 31018, "item_id": 30301, "use_kind": "process", "target_kind": "material",
                 "effect_type": "grind", "effect_params": "from=30310;to=30308;count=1;keep_quality=1",
                 "cond_kind": "", "cond_subject": "", "cond_value": 0, "desc": "研磨：焰铃花→焰铃花粉"}),
@@ -236,6 +248,9 @@ def update_effects():
         dict(**{"*id": 31020, "item_id": 30302, "use_kind": "process", "target_kind": "material",
                 "effect_type": "extract", "effect_params": "from=30310;to=30306;count=1;keep_quality=1",
                 "cond_kind": "", "cond_subject": "", "cond_value": 0, "desc": "萃取：焰铃花→焰铃花萃取液"}),
+        dict(**{"*id": 31022, "item_id": 30302, "use_kind": "process", "target_kind": "material",
+                "effect_type": "extract", "effect_params": "from=30344;to=30345;count=1;keep_quality=1",
+                "cond_kind": "", "cond_subject": "", "cond_value": 0, "desc": "萃取：龙息草→龙息草萃取液"}),
     ]
     for row in rows:
         set_row(ws, 2, 1, row)
@@ -250,8 +265,7 @@ def update_craft():
         if str(ws.cell(r, 1).value) == "110002":
             ws.cell(r, hdr.index("machine_item_id") + 1).value = 30300
             ws.cell(r, hdr.index("unlock_item_id") + 1).value = 30393
-            if not ws.cell(r, hdr.index("desc") + 1).value:
-                ws.cell(r, hdr.index("desc") + 1).value = "炼金术：炼金釜（30300）、炼金工具（30393）"
+            ws.cell(r, hdr.index("desc") + 1).value = "炼金术：炼金釜（30300）、炼金工具（30393）"
             break
     wb.save(os.path.join(TABLE_DIR, "craft.xlsx"))
     print("craft.xlsx 已更新：炼金术 machine_item_id=30300 / unlock_item_id=30393")
@@ -263,8 +277,9 @@ def update_global():
     kit = ";".join([
         "30300:1", "30393:1", "30301:1", "30302:1", "30390:1", "30391:1", "30392:1",
         "30303:4", "30304:4", "30305:2", "30306:2", "30307:2", "30308:2", "30309:2", "30310:2",
-        "30023:2", "30024:2", "30029:2", "30030:2", "30033:2", "30034:2", "30035:2", "30036:2",
-        "30009:2", "30121:2", "30013:1", "30001:1", "30027:4", "30038:2", "30039:2",
+        "30340:4", "30341:2", "30342:2", "30343:2", "30344:2", "30345:2",
+        "30033:2", "30034:2", "30035:2", "30036:2", "30009:2", "30001:1",
+        "30027:4", "30038:2", "30039:2",
         "30311:1", "30312:1", "30313:1", "30314:1", "30315:1", "30316:1",
         "30320:1", "30321:1", "30322:1", "30323:1", "30324:1",
     ])

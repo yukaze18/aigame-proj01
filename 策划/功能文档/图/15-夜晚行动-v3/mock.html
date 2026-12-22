@@ -1,0 +1,145 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>SY-19 v3 UI 提案</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#05090c;color:#f2e8d2;font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+body{position:relative}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:saturate(.92) brightness(.86)}
+.vig{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,8,12,.86) 0%,rgba(3,8,12,.18) 20%,rgba(3,8,12,.08) 48%,rgba(3,8,12,.72) 72%,rgba(3,8,12,.96) 100%)}
+.top{position:absolute;left:0;right:0;top:0;height:108px;padding:20px 54px;display:flex;justify-content:space-between;align-items:flex-start;z-index:10}
+.top .crumb{font-size:16px;letter-spacing:1px;color:#d8c9a8;opacity:.95}
+.top h1{font-size:40px;font-weight:800;letter-spacing:2px;margin-top:2px;text-shadow:0 2px 10px #000}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border:1px solid rgba(229,192,123,.5);background:rgba(7,15,17,.72);border-radius:3px;font-size:15px;color:#f0dfba;backdrop-filter:blur(3px)}
+.topright{display:flex;gap:12px;align-items:center;padding-top:6px}
+.ap{border-color:rgba(232,199,112,.8);color:#f5d48a;font-weight:700;font-size:19px;padding:10px 22px}
+.dots{display:flex;gap:7px;margin-left:8px}.dot{width:12px;height:12px;border-radius:2px;background:#587061}.dot.on{background:#9bd77c}.dot.cur{background:#f0d48a}
+.dialog{position:absolute;left:230px;right:230px;bottom:206px;min-height:134px;background:linear-gradient(180deg,rgba(6,13,15,.93),rgba(4,9,11,.96));border:1px solid rgba(229,192,123,.42);border-left:4px solid #d9ad63;border-radius:3px;padding:18px 30px 20px;z-index:12;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.dialog .who{font-size:15px;letter-spacing:2px;color:#e6be74;margin-bottom:4px}
+.dialog p{font-family:"STSong","SimSun",serif;font-size:22px;line-height:1.55;color:#f3ead8;letter-spacing:.5px}
+.dialog .feedback-tag{display:inline-block;font-size:14px;color:#f0d48a;border:1px solid rgba(240,212,138,.45);padding:3px 10px;margin-bottom:4px;background:rgba(240,212,138,.08)}
+.dock{position:absolute;left:0;right:0;bottom:0;height:180px;background:linear-gradient(180deg,rgba(8,17,18,.94),rgba(4,9,10,.99));border-top:1px solid rgba(229,192,123,.42);z-index:30;display:flex;align-items:stretch;padding:14px 30px 12px;gap:24px;box-shadow:0 -10px 40px rgba(0,0,0,.45)}
+.dock .sec{min-width:0}
+.squadbox{width:770px;display:flex;flex-direction:column;gap:8px}
+.sec-title{font-size:14px;letter-spacing:2px;color:#d9ad63;font-weight:700}
+.sec-title small{font-weight:400;letter-spacing:0;color:#9d9382;margin-left:8px}
+.members{display:flex;gap:8px;flex:1}
+.mcard{flex:1;min-width:0;background:rgba(27,44,42,.72);border:1px solid rgba(118,130,104,.35);border-radius:2px;padding:8px 10px}
+.mcard .n{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcard .s{font-size:12px;color:#cfc4ad;margin-top:3px}
+.mcard .b{font-size:11px;color:#a8a08e;margin-top:3px}
+.mcard.player{border-color:rgba(229,192,123,.55)}
+.bagbox{flex:1;display:flex;flex-direction:column;gap:6px;border-left:1px solid rgba(118,130,104,.28);padding-left:22px}
+.bagrow{display:flex;gap:18px;align-items:flex-start;flex:1}
+.grid{position:relative;background:rgba(9,20,20,.6);border:1px solid rgba(144,128,98,.55);padding:0;flex:none}
+.cell{position:absolute;background:rgba(23,42,39,.8);border:1px solid rgba(106,112,94,.5)}
+.item{position:absolute;border-radius:2px;border:1px solid rgba(255,238,190,.45);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),0 2px 8px rgba(0,0,0,.25);color:#fff7e6;font-size:11px;font-weight:700;line-height:1.15;padding:3px 4px;overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.7);z-index:2}
+.baginfo{font-size:13px;color:#cdbf9f;line-height:1.6}.baginfo b{color:#f0d48a}
+.actionbox{width:250px;border-left:1px solid rgba(118,130,104,.28);padding-left:22px;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch}
+.btn{display:flex;align-items:center;justify-content:center;height:56px;border-radius:2px;font-size:20px;font-weight:700;letter-spacing:2px;border:1px solid rgba(229,192,123,.35);background:#2d3f33;color:#f4ead3}
+.btn.primary{background:linear-gradient(180deg,#789d5d,#5c8148);border-color:#a6c981;color:#fff8e7;box-shadow:0 3px 0 #344b2d}
+.btn.dead{background:#3b3932;color:#938b7c;border-color:#5a5448}
+.popup{position:absolute;left:50%;transform:translateX(-50%);z-index:20;background:linear-gradient(180deg,rgba(10,21,23,.985),rgba(6,13,15,.985));border:1px solid rgba(229,192,123,.58);border-radius:4px;box-shadow:0 24px 80px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.5);padding:22px 26px 24px}
+.popup h2{font-size:24px;letter-spacing:2px;color:#f3dfb4;font-weight:800;display:flex;align-items:center;gap:12px}
+.popup h2 small{font-size:13px;font-weight:400;color:#a99e8a;letter-spacing:0}
+.popup .rule{height:1px;background:linear-gradient(90deg,rgba(229,192,123,.6),rgba(229,192,123,.08));margin:14px 0 16px}
+.choice-pop{width:760px;top:238px}
+.opt{display:flex;align-items:center;gap:18px;height:92px;padding:0 18px;margin-bottom:10px;background:rgba(30,49,46,.75);border:1px solid rgba(118,130,104,.4);border-radius:2px;position:relative}
+.opt:last-child{margin-bottom:0}
+.opt.hover{border-color:#e6bd72;background:rgba(44,64,53,.92);box-shadow:0 0 0 1px rgba(230,189,114,.22),inset 0 0 30px rgba(230,189,114,.06)}
+.opt .left{flex:1;min-width:0}.opt .on{font-size:22px;font-weight:800;color:#f6ebd5}.opt .od{font-size:13px;color:#bfb39c;margin-top:4px}
+.opt .right{text-align:right;flex:none}.opt .cost{font-size:14px;color:#f0d48a}.opt .boost{font-size:13px;color:#9ed083;margin-top:4px}
+.opt .arrow{width:24px;color:#f0d48a;font-size:24px;opacity:0}.opt.hover .arrow{opacity:1}
+.loot-pop{width:930px;top:164px;padding-bottom:20px}
+.loot-body{display:flex;gap:26px}
+.tempgrid{position:relative;flex:none;background:rgba(7,17,18,.8);border:1px solid rgba(144,128,98,.55)}
+.loot-side{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.loot-side .lead{font-size:15px;line-height:1.7;color:#e8dcc4}
+.loot-side .note{font-size:13px;line-height:1.8;color:#b7ab95;margin-top:10px}
+.loot-side .note b{color:#f0d48a}
+.pickcount{display:inline-flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:#f0d48a}
+.tag{display:inline-block;padding:2px 8px;border:1px solid rgba(229,192,123,.4);font-size:12px;color:#e7c27c;margin-right:6px}
+.loc-cards{position:absolute;left:56px;top:126px;width:390px;z-index:12;display:flex;flex-direction:column;gap:10px}
+.loc-head{font-size:16px;color:#e6be74;letter-spacing:2px;font-weight:700;margin-bottom:4px}
+.lcard{position:relative;background:rgba(8,18,20,.86);border:1px solid rgba(118,130,104,.4);border-radius:2px;padding:12px 14px;backdrop-filter:blur(3px)}
+.lcard.sel{border-color:#e6bd72;background:rgba(25,44,38,.92);box-shadow:0 0 0 1px rgba(230,189,114,.2)}
+.lcard.lock{opacity:.6}
+.lcard .ln{font-size:19px;font-weight:800;color:#f4ead3;display:flex;justify-content:space-between;align-items:center}
+.lcard .lt{font-size:11px;color:#9bd77c}.lcard.lock .lt{color:#cdb67e}
+.lcard .ld{font-size:12px;color:#bfb39c;line-height:1.5;margin-top:5px}
+.lcard .lm{font-size:11px;color:#a89d86;margin-top:5px}
+.loc-summary{position:absolute;right:56px;top:126px;z-index:12;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.loc-summary .chip{font-size:14px;padding:8px 14px}
+.loc-title{position:absolute;left:56px;top:34px;z-index:12}
+.loc-title h1{font-size:40px;letter-spacing:4px;text-shadow:0 2px 12px #000}
+.loc-title .sub{font-size:15px;color:#d4c4a4;margin-top:3px}
+.loc-actions{position:absolute;right:56px;bottom:32px;z-index:20;display:flex;gap:12px;align-items:center}
+.loc-actions .btn{width:190px;height:58px;background:rgba(8,18,20,.86);backdrop-filter:blur(3px)}
+.loc-actions .btn.primary{background:linear-gradient(180deg,#789d5d,#5c8148)}
+.loc-rule{position:absolute;left:56px;bottom:34px;z-index:20;font-size:14px;color:#d8c9a8;background:rgba(6,13,15,.78);border:1px solid rgba(229,192,123,.3);padding:10px 16px;border-radius:2px}
+.scene-tag{position:absolute;right:56px;top:130px;z-index:12;font-size:13px;color:#b8ad98;background:rgba(6,13,15,.7);padding:6px 12px;border:1px solid rgba(118,130,104,.35)}
+</style></head><body>
+<div class="bg" id="bg"></div><div class="vig"></div>
+<!-- 事件场景 -->
+<div id="eventScene" style="display:none">
+  <div class="top">
+    <div><div class="crumb">林间小径 · 事件 1 ／ 3 · 夜间行动</div><h1>林间兽群</h1></div>
+    <div class="topright"><span class="chip" id="kind">魔物遭遇</span><span class="chip ap" id="ap">行动值 4 / 4</span><span class="dots"><i class="dot on"></i><i class="dot cur"></i><i class="dot"></i></span></div>
+  </div>
+  <div class="dialog" id="dialog">
+    <div class="who" id="who">林间兽群 · 魔物遭遇</div>
+    <div id="fb" style="display:none" class="feedback-tag"></div>
+    <p id="dlgText">山雉与魔化鹌鹑从灌木里惊起，拦住小径。队伍要如何应对？</p>
+  </div>
+  <div class="popup choice-pop" id="choicePop">
+    <h2>选择应对方式 <small>选择后关闭；行动值由此扣除</small></h2><div class="rule"></div>
+    <div class="opt"><div class="left"><div class="on">试探周旋</div><div class="od">保持距离试探，魔物没占到便宜，收获也有限。</div></div><div class="right"><div class="cost">不消耗行动值</div><div class="boost">高阶材料权重 +0%</div></div><div class="arrow">›</div></div>
+    <div class="opt hover"><div class="left"><div class="on">侧翼包抄</div><div class="od">小队绕到侧翼夹击，魔物退走，掉落的材料更完整。</div></div><div class="right"><div class="cost">消耗行动值 1</div><div class="boost">高阶材料权重 +40%</div></div><div class="arrow">›</div></div>
+    <div class="opt"><div class="left"><div class="on">正面强攻</div><div class="od">全员压上正面强攻，赢得干脆，也更容易找到高阶材料。</div></div><div class="right"><div class="cost">消耗行动值 2</div><div class="boost">高阶材料权重 +90%</div></div><div class="arrow">›</div></div>
+  </div>
+  <div class="popup loot-pop" id="lootPop" style="display:none">
+    <h2>临时战利品区 <small>仅当前事件 · 继续后未分配将留在野外</small></h2><div class="rule"></div>
+    <div class="loot-body"><div class="tempgrid" id="tempgrid"></div>
+      <div class="loot-side"><div><div class="lead">战利品按真实形状占格，<br>从弹窗拖入下方常驻的小队背包，或 <b>Ctrl＋单击</b> 自动入包。</div><div class="pickcount"><span class="tag">本事件</span>临时区 6 件 · 已分配 1 件</div></div><div class="note"><b>Q / E</b> 旋转　·　<a style="color:#f0d48a">长按 0.3 秒</a>拖动<br>放不下会整批弹回；未分配的留在野外。</div></div></div>
+  </div>
+  <div class="dock">
+    <div class="sec squadbox"><div class="sec-title">本次小队 <small>玩家＋2 名雇员 · 总战力 135 · 攻 37／防 49／体 49</small></div><div class="members">
+      <div class="mcard player"><div class="n">玩家（店主）</div><div class="s">攻 15／防 15／体 15 · 战力 45</div><div class="b">烹 +5% 炼 +5% 锻 +5% 全 +0%</div></div>
+      <div class="mcard"><div class="n">铁卫·加恩</div><div class="s">攻 12／防 22／体 16 · 战力 50</div><div class="b">烹 +0% 炼 +0% 锻 +15% 全 +5%</div></div>
+      <div class="mcard"><div class="n">林语·艾莉</div><div class="s">攻 10／防 12／体 18 · 战力 40</div><div class="b">烹 +20% 炼 +0% 锻 +0% 全 +5%</div></div>
+    </div></div>
+    <div class="sec bagbox"><div class="sec-title">小队背包 <small>6×5 · 30 格 · 全队共用</small></div><div class="bagrow"><div class="grid" id="baggrid"></div><div class="baginfo">全队共用一只包，不按成员分片。<br><b>Ctrl＋单击</b> 可把临时战利品自动入包。<br>已占 <b id="bagocc">0</b> 格 · 容量 30 格<br><span style="color:#9d9382">剩余行动值：<b id="dockap">4 / 4</b></span></div></div></div>
+    <div class="sec actionbox"><div><div class="sec-title">本事件</div><div class="baginfo" id="docktip" style="margin-top:8px">先在上方弹窗选择应对方式</div></div><div class="btn primary" id="continueBtn" style="opacity:.35">继续 →</div></div>
+  </div>
+</div>
+<!-- 夜间行动/地点 -->
+<div id="locScene" style="display:none">
+  <div class="loc-title"><h1>夜间行动</h1><div class="sub">第 1 天 · 夜晚　·　可选地点，也可直接休息</div></div>
+  <div class="loc-summary"><span class="chip">小队总战力 <b>135</b></span><span class="chip">三维 攻 37／防 49／体 49</span><span class="chip">累计探险次数 <b>0</b></span><span class="chip">小队背包 6×5 · 30 格</span></div>
+  <div class="loc-cards"><div class="loc-head">探险地点</div>
+    <div class="lcard sel"><div class="ln">林间小径 <span class="lt">可出发</span></div><div class="ld">烹饪与炼金基础材料；少量锻造矿料。</div><div class="lm">累计 ≥ 0 次 · 总战力 0 · 事件 3</div></div>
+    <div class="lcard lock"><div class="ln">溪谷猎场 <span class="lt">需累计 3 次</span></div><div class="ld">魔物生料（烹饪）；水边炼金材料；少量锻造。</div><div class="lm">总战力 80 · 攻 25／防 20／体 20</div></div>
+    <div class="lcard lock"><div class="ln">古矿坑道 <span class="lt">需累计 7 次</span></div><div class="ld">锻造矿石与金属；炼金矿物；探索与奇遇。</div><div class="lm">总战力 140 · 攻 50／防 55／体 40</div></div>
+    <div class="lcard lock"><div class="ln">雾沼深处 <span class="lt">需累计 12 次</span></div><div class="ld">炼金花草木／树脂；烹饪魔物；稀有奇遇。</div><div class="lm">总战力 200 · 攻 70／防 65／体 80</div></div>
+    <div class="lcard lock"><div class="ln">龙脊断崖 <span class="lt">需累计 18 次</span></div><div class="ld">全类别高阶：高级魔物、龙血木／龙息草。</div><div class="lm">总战力 280 · 攻 105／防 95／体 100</div></div>
+  </div>
+  <div class="loc-rule">已选：林间小径 · 总战力要求 0　｜　关闭后右下角仍保留【夜间行动】</div>
+  <div class="loc-actions"><div class="btn">小队</div><div class="btn">小队背包</div><div class="btn primary">出发 →</div></div>
+</div>
+<script>
+const q=new URLSearchParams(location.search); const s=q.get('screen')||'event-strategy';
+const bg=document.getElementById('bg'); const event=document.getElementById('eventScene'); const loc=document.getElementById('locScene');
+const CELL=26,GAP=2;
+function grid(el,cols,rows){el.style.width=(cols*CELL+(cols-1)*GAP)+'px';el.style.height=(rows*CELL+(rows-1)*GAP)+'px';for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){let d=document.createElement('div');d.className='cell';d.style.left=c*(CELL+GAP)+'px';d.style.top=r*(CELL+GAP)+'px';d.style.width=CELL+'px';d.style.height=CELL+'px';el.appendChild(d);}}
+const COLORS={salt:'#c7b06d',hide:'#8a6a46',meat:'#b56a52',berry:'#b85c5c',silver:'#9aa8b7',crystal:'#7fb7c9'};
+function item(el,col,row,w,h,label,color){let d=document.createElement('div');d.className='item';d.style.left=col*(CELL+GAP)+'px';d.style.top=row*(CELL+GAP)+'px';d.style.width=(w*CELL+(w-1)*GAP)+'px';d.style.height=(h*CELL+(h-1)*GAP)+'px';d.style.background=color;d.textContent=label;el.appendChild(d);}
+function bag(el,items){grid(el,6,5);items.forEach(x=>item(el,...x));}
+if(s==='location'){ event.style.display='none'; loc.style.display='block'; bg.style.backgroundImage="url('spot-bg.png')"; bg.style.filter='saturate(.95) brightness(.72)'; }
+else { loc.style.display='none'; event.style.display='block'; bg.style.backgroundImage="url('event-bg.png')";
+  bag(document.getElementById('baggrid'), s==='event-loot'?[[0,0,2,2,'红莓果',COLORS.berry]]:[]); document.getElementById('bagocc').textContent=s==='event-loot'?'4':'0';
+  const temp=document.getElementById('tempgrid'); if(s==='event-loot'){ grid(temp,10,6); temp.style.padding='0'; item(temp,0,0,2,2,'净化盐',COLORS.salt); item(temp,2,0,2,1,'兽皮',COLORS.hide); item(temp,4,0,2,2,'山雉腿肉',COLORS.meat); item(temp,6,0,2,1,'银锭',COLORS.silver); item(temp,0,2,2,2,'霜晶',COLORS.crystal); item(temp,2,2,2,1,'兽皮',COLORS.hide);
+    document.getElementById('choicePop').style.display='none'; document.getElementById('lootPop').style.display='block'; document.getElementById('ap').textContent='行动值 3 / 4'; document.getElementById('dockap').textContent='3 / 4'; document.getElementById('who').textContent='侧翼包抄 · 已选择';
+    const fb=document.getElementById('fb'); fb.style.display='inline-block'; fb.textContent='高阶材料概率 +40%'; document.getElementById('dlgText').textContent='小队绕到侧翼夹击，魔物退走，掉落的材料更完整。';
+    document.getElementById('continueBtn').style.opacity='1'; document.getElementById('docktip').textContent='临时区有剩余，继续将留在野外';
+  } else { temp.style.display='none'; document.getElementById('lootPop').style.display='none'; }
+}
+</script>
+</body></html>

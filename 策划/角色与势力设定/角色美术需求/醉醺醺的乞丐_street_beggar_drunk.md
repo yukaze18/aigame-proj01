@@ -1,0 +1,74 @@
+# 美术需求 · 醉醺醺的乞丐（street_beggar_drunk）
+
+> 状态：**暂缓出图（视觉语言未定）**
+> 一句话：一身酒气、衣领歪着、走路发晃的醉乞丐——手里常提半只破壶，醉得糊涂，但不脏不丑。
+> ⚠️ 按 [街头设定](../势力/街头.md) 与 [《势力设计准则》](../../势力设计准则.md) §三，**街头视觉语言尚未写入准则**——**未定之前不要先画**。下文外形与 `--zh/--en` 只是**占位提案**；须**本人先定街头视觉语言并写进《势力设计准则》**后，再按准则改定稿内容段、更新本文件状态才允许出图。
+
+## 基本信息
+| 项 | 值 |
+|---|---|
+| resource_name（`--tag` / 入库名） | `street_beggar_drunk` |
+| npc_id ／ explorer_id | `21045` ／ —（未入 `npc.xlsx`，预定） |
+| 归属 | 街头 |
+| 目标文件 | `GameProj/Assets/Resources/Art/Npc_Draw/street_beggar_drunk.png` |
+| 画幅与裁切 | 1024×1536；正面、切到膝盖（三分之四身） |
+| 依据 | [街头 §3.10 醉醺醺的乞丐](../势力/街头.md#310-醉醺醺的乞丐) ｜ [准则 §三](../../势力设计准则.md)（街头未定） |
+
+## 角色要点（出图时看的）
+- 年龄／性别／体型：约五十岁上下的男性（占位提案）；瘦、肩膀略塌；**站姿但微微摇晃**（本档既有：他晃、有酒气）。
+- 发型发色／脸与神态：蓬乱黑发夹着灰丝，几缕贴在额角；脸颊微红；**眼睛半睁、醉眼朦胧却温和**，嘴角挂着一点迷糊的笑；**醉态但别丑化**——不脏、不狰狞、不滑稽夸张，看着还像个要脸的人。
+- 服装（分层＋配色）：旧灰褐色粗布短袍**歪斜地披着**，一边领口敞着、露出一截内衬；肩头与下摆打补丁、磨出破边；麻绳腰带**松松地歪挂**在腰侧；衣摆一边塞着一边散着。配色限灰褐、土灰、麻绳本白。
+- 道具（≤2 件）：**半只豁口的旧陶壶**（壶身一道裂纹，用布条缠着）——1 件即可，不添其他。
+- 可反复用的小动作／姿态：打嗝按胸口、扶着东西找平衡 → 立绘取**重心略偏、一肩高一肩低、头微微歪着、一手提壶**的姿态。
+- 与同势力／相近角色的并排区分：与**老年乞丐 `beggar`**（站得直、灰褐兜帽斗篷、长木手杖、旧兽皮）比——他衣服歪、没斗篷和手杖、提壶、脸泛红；与**断腿乞丐**比——他是**站着发晃**的、无碗无拐；与**小刃 `scamp`**比——成年、醉酒、无木剑。
+
+## 必须画
+- **醉态**：脸颊微红、眼神半睁朦胧、身体微晃（一肩高一肩低）、衣领歪、腰带松。
+- 灰褐粗布旧短袍＋补丁＋破边＋松垮的麻绳腰带；衣服穿得**歪**。
+- 半只破陶壶（1 件道具，裂纹用布条缠着）。
+- 温和、无害、有点讪讪的神情；**不丑化**（不流口水、不呕吐、不青紫烂疮）。
+- 日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸）。
+- 正面、三分之四身切膝、纯白平背景无场景。
+
+## 不要画
+- 丑化/漫画化：夸张红鼻子、斗鸡眼、流口水、呕吐物、鼻涕、脓疮、满身污泥、脏到恶心。
+- 多只酒瓶、酒坛、酒杯、酒葫芦、满地酒渍（道具只留半只破壶）。
+- 老年乞丐的三件套：**兜帽斗篷、长木手杖、肩背旧兽皮**；不要木剑（小刃）。
+- 站得笔直清醒、正规站姿；不要躺倒、瘫坐、被人搀扶（那是第二个人）。
+- 墙根、店门、柜台、灯笼/光影（**纯白背景无场景**）。
+- 圣徽/十字、商会铜钱徽、整齐制服、高立领、亮色布料、新衣。
+- 多余道具：拐杖、碗、麻袋、钱袋、书；道具超过 2 件。
+- 欧美骨相。
+
+## ComfyUI 内容段（直接复制）
+
+### --zh
+```
+醉醺醺的乞丐：约五十岁上下、瘦削的男性，蓬乱黑发夹着灰丝、几缕贴在额角，脸颊微红，眼睛半睁、醉眼朦胧却温和，嘴角挂着一点迷糊的笑，站着微微摇晃、一肩高一肩低、头微微歪着，正面朝镜头，三分之四身取景、画幅切在膝盖：从头顶画到大腿，双腿继续向下出画、底部不收口，旧灰褐色粗布短袍歪斜地披着，一边领口敞着露出一截旧内衬，肩头与下摆打着补丁、磨出破边，麻绳腰带松松地歪挂在腰侧、衣摆一塞一散，一只手提着半只豁口的旧陶壶、壶身一道裂纹用布条缠着，另一只手松松垂着，神情迷糊而温和、不谄媚不凶狠，醉态但不脏不丑，成人体型、清瘦、写实人体，动漫式渲染，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），置于纯白平背景、无场景
+```
+
+### --en
+```
+a drunken street beggar, a thin man around fifty, dishevelled black hair with grey strands, a few locks stuck to his forehead, flushed cheeks, half-lidded dazed warm eyes, a vague tipsy smile, standing and swaying slightly with one shoulder higher than the other, head tilted, facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, a ragged grey-brown rough cloth tunic worn crooked, one side of the collar hanging open showing a bit of worn lining, patches on the shoulder and hem with frayed edges, a hemp rope belt hanging loose and off-centre, one corner of the hem tucked and the other hanging, one hand holding a half-broken old clay jug with a crack bound in a strip of cloth, the other hand hanging loosely, tipsy but gentle and harmless, not ingratiating, not fierce, drunk but not filthy and not ugly, adult proportions, thin build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, stylized anime rendering, isolated on a plain flat white background, no scenery
+```
+
+### 出图命令（固定参数，不要改）
+```bash
+python ComfyUI/脚本/gen.py --zh "<粘贴上面的 zh>" --en "<粘贴上面的 en>" --size 1024x1536 --seed <自选整数> --tag street_beggar_drunk --no-style
+```
+
+## 出图后自检
+- [ ] ⚠️ **先确认：本人已把「街头」视觉语言写进《势力设计准则》，且本文件状态已改为「可出图」**——否则不出图
+- [ ] 日式动漫脸（东亚五官、大眼、小鼻小嘴），不是欧美骨相
+- [ ] 正面对着镜头；切到膝盖，双腿继续向下出画、底部不收口
+- [ ] 剪影四周有留白、不贴边
+- [ ] 醉态可读：脸颊微红、眼神半睁、身体微晃、衣领歪、腰带松；**没有丑化**（无呕吐、鼻涕、脏污、怪脸）
+- [ ] 道具只有 1 件（半只破壶），≤2 件，没有多余的灯／场景／酒瓶
+- [ ] 无斗篷、无长手杖、无旧兽皮、无木剑（与 `beggar`、`scamp` 分开）
+- [ ] 灰褐粗布＋补丁＋破边＋绳腰带；无圣徽、无商会铜钱徽、无制服感
+- [ ] 与并排角色能一眼分开：与 `beggar`（站得直、斗篷、手杖）比是**歪衣、提壶、醉脸**；与断腿乞丐比是**站着晃、无碗无拐**；与 `scamp` 比是**成年、醉酒、无木剑**
+
+## 出图后流程（确认闸门）
+1. 出 1 张先给本人看图，**本人点头后**才往下。
+2. 抠图 → 入库 → 配表 → `python Tools/export-tables.py`（详见 [角色立绘·出图与入库](../../../ComfyUI/经验/角色立绘·出图与入库.md)）。
+3. 配表归属：街头 14 位无名成员**尚未入 `npc.xlsx`**，先只把图入库；配表等「全员入表」任务补行后再填（`npc.art = street_beggar_drunk`，预定 `npc_id = 21045`）。

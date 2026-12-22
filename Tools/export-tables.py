@@ -522,6 +522,379 @@ def validate_alchemy(sheets):
           % len(sheets["alchemy"]["rows"]))
 
 
+def validate_forge(sheets):
+    """09《锻造》导出器校验（炼金之后同一套写法）。
+    · craft_id 固定 110003，5 种胚子与产出装备 tags 一一对应；
+    · addon_items 1–3 种、每种 1–3 件，且不同于必需胚子；
+    · strike_times ≥ 1、work_need ≥ 12、heat_level 1–4；
+    · 失败产物为 material，且不得进入任何锻造配方；
+    · quality_rules 只用 heat / magic / input_quality / portion 四键，比较符只用 = / >= / <=；
+    · 解锁书存在、kind = recipe_book，并有 craft_id=110003 的 read / unlock_entries 效果；
+    · 5 种胚子各至少 3 道不同配方，产出的不同装备至少 3 件并覆盖低（1 级）／中（2–3 级）／高（4 级）。
+    """
+    if "forge" not in sheets:
+        return
+    items = {int(r["id"]): r for r in sheets.get("item", {}).get("rows", []) if r.get("id")}
+    quals = {int(r["id"]) for r in sheets.get("quality", {}).get("rows", []) if r.get("id")}
+    crafts = {int(r["id"]): r for r in sheets.get("craft", {}).get("rows", []) if r.get("id")}
+    effects = sheets.get("item_effect", {}).get("rows", [])
+    blank_tags = {"剑胚": "weapon", "锤胚": "weapon", "斧胚": "weapon",
+                  "魔杖胚": "weapon", "护甲胚": "armor"}
+    allowed_keys = {"heat": (1, 4), "magic": (0, 1),
+                    "input_quality": (1, 4), "portion": (1, 2)}
+    errors = []
+
+    def item_tags(defn):
+        raw = defn.get("tags") or []
+        if isinstance(raw, list):
+            return {str(x).strip() for x in raw if str(x).strip()}
+        return {x.strip() for x in str(raw).replace("，", ",").split(",") if x.strip()}
+
+    def has_forge_read(book_id):
+        for e in effects:
+            if int(e.get("item_id") or 0) != book_id:
+                continue
+            if e.get("use_kind") != "read" or e.get("effect_type") != "unlock_entries":
+                continue
+            params = {}
+            for token in str(e.get("effect_params") or "").split(";"):
+                if "=" in token:
+                    k, v = token.split("=", 1)
+                    params[k.strip()] = v.strip()
+            if params.get("craft_id") == "110003":
+                return True
+        return False
+
+    # 5 种必需胚子在 item 表里都存在且是材料。
+    for name in blank_tags:
+        hits = [d for d in items.values() if str(d.get("name", "")) == name]
+        if not hits:
+            errors.append("item 缺少必需胚子「%s」" % name)
+        elif all(d.get("kind") != "material" for d in hits):
+            errors.append("必需胚子「%s」必须 kind = material" % name)
+
+    craft = crafts.get(110003)
+    if craft is None:
+        errors.append("craft 110003（锻造）不存在")
+    elif craft.get("rule_table") != "forge":
+        errors.append("craft 110003 的 rule_table 必须是 forge（实际 %r）" % craft.get("rule_table"))
+
+    rows = sheets["forge"]["rows"]
+    fail_ids = set()
+    coverage = {name: {"recipes": 0, "outputs": set(), "levels": set()} for name in blank_tags}
+    for i, r in enumerate(rows):
+        def err(msg):
+            errors.append("forge 第 %d 行（id=%s）：%s" % (6 + i, r.get("id"), msg))
+
+        if int(r.get("craft_id") or 0) != 110003:
+            err("craft_id 必须是 110003（实际 %s）" % r.get("craft_id"))
+        main_id = int(r.get("main_item_id") or 0)
+        main = items.get(main_id)
+        expected_tag = None
+        if main is None:
+            err("main_item_id %s 不存在" % main_id)
+        else:
+            expected_tag = blank_tags.get(str(main.get("name", "")))
+            if expected_tag is None:
+                err("main_item_id %s（%s）不是 5 种必需胚子之一" % (main_id, main.get("name")))
+            elif main.get("kind") != "material":
+                err("必需胚子 %s（%s）必须 kind = material" % (main_id, main.get("name")))
+
+        addons = r.get("addon_items") or []
+        addon_ids = set()
+        if not isinstance(addons, list) or not addons:
+            err("addon_items 不能为空（至少 1 种附加材）")
+            addons = []
+        elif len(addons) > 3:
+            err("addon_items 最多 3 种（实际 %d 种）" % len(addons))
+        for ent in addons:
+            if not isinstance(ent, dict) or "item_id" not in ent or "count" not in ent:
+                err("addon_items 条目要写成 {item_id,count}")
+                continue
+            try:
+                iid = int(ent["item_id"]); cnt = int(ent["count"])
+            except Exception:
+                err("addon_items 的 item_id/count 必须是整数")
+                continue
+            if iid in addon_ids:
+                err("addon_items 重复引用 item %s" % iid)
+            addon_ids.add(iid)
+            if iid not in items:
+                err("addon_items 引用不存在的 item.id %s" % iid)
+            if cnt < 1 or cnt > 3:
+                err("addon_items 的每种件数必须 1–3（item %s 实际 %s）" % (iid, cnt))
+            if iid == main_id:
+                err("必需胚子 %s 不得同时写入 addon_items" % iid)
+
+        out_id = int(r.get("output_item_id") or 0)
+        out = items.get(out_id)
+        if out is None:
+            err("output_item_id %s 不存在" % out_id)
+        else:
+            if out.get("kind") != "equip":
+                err("产出物 %s 必须 kind = equip（实际 %s）" % (out_id, out.get("kind")))
+            if expected_tag and expected_tag not in item_tags(out):
+                err("产出物 %s 的 tags 必须含 %s 以匹配胚子类别" % (out_id, expected_tag))
+        if main is not None and expected_tag and out is not None:
+            cov = coverage[str(main.get("name", ""))]
+            cov["recipes"] += 1
+            cov["outputs"].add(out_id)
+            cov["levels"].add(int(out.get("level") or 0))
+        if int(r.get("output_count") or 0) < 1:
+            err("output_count 必须 ≥ 1")
+
+        if int(r.get("strike_times") or 0) < 1:
+            err("strike_times 必须 ≥ 1")
+        if int(r.get("work_need") or 0) < 12:
+            err("work_need 必须 ≥ 12（实际 %s）" % r.get("work_need"))
+        hl = int(r.get("heat_level") or 0)
+        if hl < 1 or hl > 4:
+            err("heat_level 必须 1–4（实际 %s）" % r.get("heat_level"))
+        if int(r.get("visible_from_day") or 0) < 0:
+            err("visible_from_day 不得为负数")
+
+        fid = int(r.get("fail_item_id") or 0)
+        fd = items.get(fid)
+        if fd is None:
+            err("fail_item_id %s 不存在" % fid)
+        else:
+            fail_ids.add(fid)
+            if fd.get("kind") != "material":
+                err("失败产物 %s 必须 kind = material（实际 %s）" % (fid, fd.get("kind")))
+            if fid == out_id:
+                err("失败产物不能与产出装备共用 id %s" % fid)
+
+        rules = r.get("quality_rules") or []
+        if not isinstance(rules, list) or not rules:
+            err("quality_rules 不能为空")
+            rules = []
+        for q in rules:
+            if not isinstance(q, dict) or "cond_key" not in q or "quality_id" not in q:
+                err("quality_rules 条目要写成 {cond_key,quality_id}")
+                continue
+            try:
+                qid = int(q["quality_id"])
+                if qid not in quals:
+                    err("quality_rules 引用了不存在的 quality_id %s" % qid)
+            except Exception:
+                err("quality_rules.quality_id 非法")
+            cond = str(q.get("cond_key", "")).strip()
+            if not cond:
+                err("quality_rules.cond_key 不能为空")
+                continue
+            for clause in cond.split("&"):
+                clause = clause.strip()
+                m = re.match(r"^([a-z_]+)(>=|<=|=)(-?\d+)$", clause)
+                if not m or m.group(1) not in allowed_keys:
+                    err("quality_rules.cond_key 非法：%r（只允许 heat/magic/input_quality/portion 与 =/>=/<=）" % clause)
+                    continue
+                key, val = m.group(1), int(m.group(3))
+                lo, hi = allowed_keys[key]
+                if val < lo or val > hi:
+                    err("quality_rules.%s 超出 %d–%d：%s" % (key, lo, hi, val))
+
+        ul = int(r.get("unlock_item_id") or 0)
+        if ul:
+            book = items.get(ul)
+            if book is None:
+                err("unlock_item_id %s 不存在" % ul)
+            else:
+                if book.get("kind") != "recipe_book":
+                    err("unlock_item_id %s 必须 kind = recipe_book（实际 %s）" % (ul, book.get("kind")))
+                if not has_forge_read(ul):
+                    err("解锁书 %s 缺少 craft_id=110003 的 read / unlock_entries 效果" % ul)
+
+    # 装备数量不变式：每个胚子至少有 3 道配方、3 件不同产出，并覆盖低／中／高 3 档。
+    for name in blank_tags:
+        cov = coverage[name]
+        if cov["recipes"] < 3 or len(cov["outputs"]) < 3:
+            errors.append("胚子「%s」至少要 3 道不同配方产出 3 件不同装备（实际 %d 道／%d 件）"
+                          % (name, cov["recipes"], len(cov["outputs"])))
+        levels = cov["levels"]
+        if len(levels) < 3 or 1 not in levels or not (levels & {2, 3}) or 4 not in levels:
+            errors.append("胚子「%s」必须覆盖低（1 级）／中（2–3 级）／高（4 级）3 个产出等级（实际 %s）"
+                          % (name, sorted(levels)))
+
+    # 失败产物不得作为任何锻造配方的必需胚子或附加材。
+    for i, r in enumerate(rows):
+        used = [int(r.get("main_item_id") or 0)]
+        for ent in (r.get("addon_items") or []):
+            if isinstance(ent, dict):
+                try:
+                    used.append(int(ent.get("item_id") or 0))
+                except Exception:
+                    pass
+        for iid in used:
+            if iid in fail_ids:
+                errors.append("forge 第 %d 行（id=%s）：失败产物 %s 不得进入任何配方材料"
+                              % (6 + i, r.get("id"), iid))
+
+    if errors:
+        raise SystemExit("✗ forge 校验未通过（%d 条）：\n  - %s" % (len(errors), "\n  - ".join(errors)))
+    print("  ↳ 校验 forge：%d 行通过（胚子类别／附加材／火候／失败产物／四键品质／配方书 read／低中高 3 档）"
+          % len(rows))
+
+
+def validate_night15(sheets):
+    """15《夜晚行动》第五版：四张表引用／枚举／权重／数量区间校验（只要有表就查）。"""
+    names = ("explorer", "expedition_spot", "expedition_event", "expedition_pool", "expedition_strategy")
+    if not any(n in sheets for n in names):
+        return
+    for n in names:
+        if n not in sheets:
+            raise SystemExit("✗ 夜晚行动四表不齐：缺 %s.xlsx" % n)
+    explorers = sheets["explorer"]["rows"]
+    spots = sheets["expedition_spot"]["rows"]
+    events = sheets["expedition_event"]["rows"]
+    pools = sheets["expedition_pool"]["rows"]
+    strategies = sheets["expedition_strategy"]["rows"]
+    items = {int(r["id"]): r for r in sheets.get("item", {}).get("rows", []) if r.get("id")}
+    errors = []
+
+    def err(sheet, idx, rid, msg):
+        errors.append("%s 第 %d 行（id=%s）：%s" % (sheet, 6 + idx, rid, msg))
+
+    players = [r for r in explorers if int(r.get("is_player", 0)) == 1]
+    mercs = [r for r in explorers if int(r.get("is_player", 0)) == 0]
+    if len(players) != 1:
+        err("explorer", 0, "-", "is_player=1 的行必须恰好 1 行（实际 %d）" % len(players))
+    if len(mercs) != 12:
+        err("explorer", 0, "-", "佣兵（is_player=0）必须固定 12 行（实际 %d）" % len(mercs))
+    for i, r in enumerate(explorers):
+        rid = r.get("id")
+        for f in ("atk", "def", "vit", "bonus_cook", "bonus_alchemy", "bonus_forge", "bonus_all", "bag_cols", "bag_rows"):
+            if int(r.get(f, 0)) < 0:
+                err("explorer", i, rid, "%s 不能为负" % f)
+        if int(r.get("is_player", 0)) == 1 and (int(r.get("open_day", -1)) != 0 or int(r.get("hire_price", -1)) != 0):
+            err("explorer", i, rid, "玩家行 open_day=0、hire_price=0")
+        if int(r.get("is_player", 0)) == 1 and (int(r.get("bag_cols", 0)) < 1 or int(r.get("bag_rows", 0)) < 1):
+            err("explorer", i, rid, "玩家行必须给背包基础尺寸（bag_cols>=1、bag_rows>=1，初值 8/4）")
+        if int(r.get("is_player", 0)) == 0 and (int(r.get("open_day", 0)) < 1 or int(r.get("hire_price", 0)) <= 0):
+            err("explorer", i, rid, "佣兵行 open_day>=1、hire_price>0")
+        if not str(r.get("name", "")).strip():
+            err("explorer", i, rid, "name 不能为空")
+        if str(r.get("talent", "") or "") not in ("", "cook", "alchemy", "forge"):
+            err("explorer", i, rid, "talent 只能是 cook/alchemy/forge/留空")
+    day1_mercs = [r for r in mercs if int(r.get("open_day", 0)) == 1]
+    if len(day1_mercs) != 3 or sorted(str(r.get("talent", "")) for r in day1_mercs) != ["alchemy", "cook", "forge"]:
+        err("explorer", 0, "-", "首日（open_day=1）必须恰好 3 名佣兵，且天赋分别为 cook/alchemy/forge")
+
+    spot_ids = {int(r["id"]) for r in spots if r.get("id")}
+    for i, r in enumerate(spots):
+        rid = r.get("id")
+        for f in ("need_power", "unlock_expeditions", "need_atk", "need_def", "need_vit"):
+            if int(r.get(f, 0)) < 0:
+                err("expedition_spot", i, rid, "%s 不能为负" % f)
+        if int(r.get("event_count", 0)) < 1:
+            err("expedition_spot", i, rid, "event_count 必须 >= 1")
+        if not str(r.get("name", "")).strip():
+            err("expedition_spot", i, rid, "name 不能为空")
+    if not any(int(r.get("unlock_expeditions", -1)) == 0 and int(r.get("need_power", -1)) == 0
+               and int(r.get("need_atk", -1)) == 0 and int(r.get("need_def", -1)) == 0
+               and int(r.get("need_vit", -1)) == 0 for r in spots):
+        err("expedition_spot", 0, "-", "必须有一行 0/0/0/0/0 的开局地点（72001）")
+
+    ev_ids = set(); spot_weight = {}
+    for i, r in enumerate(events):
+        rid = r.get("id")
+        if rid in ev_ids:
+            err("expedition_event", i, rid, "id 重复")
+        ev_ids.add(rid)
+        sid = int(r.get("spot_id", 0))
+        if sid not in spot_ids:
+            err("expedition_event", i, rid, "spot_id=%s 不存在" % sid)
+        else:
+            spot_weight[sid] = spot_weight.get(sid, 0) + int(r.get("weight", 0))
+        if str(r.get("kind", "")) not in ("gather", "battle", "explore", "treasure"):
+            err("expedition_event", i, rid, "kind 只能是 gather/battle/explore/treasure")
+        if str(r.get("rarity", "")) not in ("blue", "purple", "gold"):
+            err("expedition_event", i, rid, "rarity 只能是 blue/purple/gold")
+        if int(r.get("weight", 0)) <= 0:
+            err("expedition_event", i, rid, "weight 必须 > 0")
+        if int(r.get("loot_draws", 0)) < 1:
+            err("expedition_event", i, rid, "loot_draws 必须 >= 1")
+        if not str(r.get("name", "")).strip():
+            err("expedition_event", i, rid, "name 不能为空")
+    for sid in sorted(spot_ids):
+        if spot_weight.get(sid, 0) <= 0:
+            err("expedition_event", 0, sid, "地点至少一行事件且权重和 > 0")
+
+    ev_weight = {}
+    for i, r in enumerate(pools):
+        rid = r.get("id")
+        eid = int(r.get("event_id", 0))
+        if eid not in ev_ids:
+            err("expedition_pool", i, rid, "event_id=%s 不存在" % eid)
+        else:
+            ev_weight[eid] = ev_weight.get(eid, 0) + int(r.get("weight", 0))
+        iid = int(r.get("item_id", 0))
+        it = items.get(iid)
+        if not it:
+            err("expedition_pool", i, rid, "item_id=%s 不存在" % iid)
+        elif str(it.get("kind", "")) != "material":
+            err("expedition_pool", i, rid, "item_id=%s 的 kind 必须是 material（实际 %s）" % (iid, it.get("kind")))
+        if str(r.get("bonus_kind", "")) not in ("cook", "alchemy", "forge", "none"):
+            err("expedition_pool", i, rid, "bonus_kind 只能是 cook/alchemy/forge/none")
+        if int(r.get("weight", 0)) <= 0:
+            err("expedition_pool", i, rid, "weight 必须 > 0")
+        if int(r.get("qty_min", 0)) < 1:
+            err("expedition_pool", i, rid, "qty_min 必须 >= 1")
+        if int(r.get("qty_max", 0)) < int(r.get("qty_min", 0)):
+            err("expedition_pool", i, rid, "qty_max 必须 >= qty_min")
+    for eid in sorted(ev_ids):
+        if ev_weight.get(eid, 0) <= 0:
+            err("expedition_pool", 0, eid, "每个事件至少一行产出池且权重和 > 0")
+
+    strat_kinds = {}; strat_talent = {}
+    for i, r in enumerate(strategies):
+        rid = r.get("id")
+        k = str(r.get("kind", ""))
+        if k not in ("gather", "battle", "explore", "treasure"):
+            err("expedition_strategy", i, rid, "kind 只能是 gather/battle/explore/treasure")
+        else:
+            strat_kinds[k] = strat_kinds.get(k, 0) + 1
+        if int(r.get("action_cost", -1)) < 0:
+            err("expedition_strategy", i, rid, "action_cost 不能为负")
+        if int(r.get("high_tier_bonus", -1)) < 0:
+            err("expedition_strategy", i, rid, "high_tier_bonus 不能为负")
+        if not str(r.get("name", "")).strip() or not str(r.get("feedback", "")).strip():
+            err("expedition_strategy", i, rid, "name/feedback 不能为空")
+        rt = str(r.get("required_talent", "") or ""); gk = str(r.get("grant_kind", "none") or "none")
+        gd = int(r.get("grant_draws", 0) or 0)
+        if rt not in ("", "cook", "alchemy", "forge"):
+            err("expedition_strategy", i, rid, "required_talent 只能是 cook/alchemy/forge/留空")
+        if gk not in ("none", "cook", "alchemy", "forge"):
+            err("expedition_strategy", i, rid, "grant_kind 只能是 none/cook/alchemy/forge")
+        if gd < 0:
+            err("expedition_strategy", i, rid, "grant_draws 不能为负")
+        if rt:
+            if gk != rt or gd < 1:
+                err("expedition_strategy", i, rid, "天赋策略必须 grant_kind=required_talent 且 grant_draws>=1")
+            strat_talent[(k, rt)] = strat_talent.get((k, rt), 0) + 1
+    for k in ("gather", "battle", "explore", "treasure"):
+        if strat_kinds.get(k, 0) < 1:
+            err("expedition_strategy", 0, "-", "事件类型 %s 至少要有一条策略" % k)
+        for t in ("cook", "alchemy", "forge"):
+            if strat_talent.get((k, t), 0) < 1:
+                err("expedition_strategy", 0, "-", "事件类型 %s 缺少 %s 天赋策略" % (k, t))
+
+    g = {str(r.get("id")): r.get("value") for r in sheets.get("global", {}).get("rows", [])}
+    for k in ("expedition_action_points", "expedition_action_per_mercenary", "expedition_action_max",
+              "expedition_event_base_cost", "expedition_high_tier_price", "expedition_temp_cols",
+              "expedition_candidate_base", "expedition_candidate_per_map",
+              "talent_cook_fallback_item", "talent_alchemy_fallback_item", "talent_forge_fallback_item"):
+        try:
+            v = int(g.get(k, ""))
+        except Exception:
+            v = 0
+        if v <= 0:
+            err("global", 0, k, "小队背包参数必须是正整数（当前 %r）" % g.get(k))
+    if errors:
+        raise SystemExit("✗ 夜晚行动四表校验未通过（%d 条）：\n  - %s" % (len(errors), "\n  - ".join(errors)))
+    print("  ↳ 校验 night15：四表通过（explorer %d／spot %d／event %d／pool %d）"
+          % (len(explorers), len(spots), len(events), len(pools)))
+
+
 def main():
     if not os.path.isdir(TABLE_DIR):
         raise SystemExit("✗ 找不到表目录 %s（先跑 Tools/init-tables-xlsx.py）" % TABLE_DIR)
@@ -545,6 +918,8 @@ def main():
     resolve_formula_columns(sheets)
     validate_cook(sheets)
     validate_alchemy(sheets)
+    validate_forge(sheets)
+    validate_night15(sheets)
 
     for name, t in sheets.items():
         cn_name, cols, rows = t["cn"], t["cols"], t["rows"]

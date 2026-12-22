@@ -66,6 +66,12 @@ namespace Game.Data
         [JsonProperty("dialogue_leave")] public int DialogueLeave;
         /// <summary>说明</summary>
         [JsonProperty("desc")] public string Desc;
+        /// <summary>同一 NPC 每自然周最多被抽中几次（0＝不限）</summary>
+        [JsonProperty("week_cap")] public int WeekCap;
+        /// <summary>同一 NPC 最多连续来几天（0＝不限）</summary>
+        [JsonProperty("max_streak_days")] public int MaxStreakDays;
+        /// <summary>1＝同一 NPC 相邻两次到访 trade_kind 不能相同</summary>
+        [JsonProperty("no_repeat_kind")] public int NoRepeatKind;
     }
 
     public class EventTable { public List<Event> rows; }

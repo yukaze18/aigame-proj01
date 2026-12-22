@@ -20,6 +20,12 @@ namespace Game.Data
         [JsonProperty("art_variants")] public List<string> ArtVariants;
         /// <summary>说明</summary>
         [JsonProperty("desc")] public string Desc;
+        /// <summary>来历（常客可读的一句身世；没有就留空）</summary>
+        [JsonProperty("story")] public string Story;
+        /// <summary>是否常客：1＝会回来、进「常客回访池」（0／1）</summary>
+        [JsonProperty("is_regular")] public int IsRegular;
+        /// <summary>专属入场：常客上场时台词气泡里的一句（留空＝无）</summary>
+        [JsonProperty("entrance")] public string Entrance;
     }
 
     public class NpcTable { public List<Npc> rows; }

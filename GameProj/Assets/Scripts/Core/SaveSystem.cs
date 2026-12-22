@@ -51,6 +51,7 @@ namespace Game.Core
         public int Sublimation { get; set; }
         public int Maintenance { get; set; }
         public int NightsWorked { get; set; }
+        public int Strikes { get; set; }
         public int OutputQuality { get; set; }
         public bool WillFail { get; set; }
     }
@@ -93,6 +94,25 @@ namespace Game.Core
         public Dictionary<int, int> CraftExps { get; set; }
         public Dictionary<int, SaveMachineDto> Machines { get; set; }
         public List<SaveWindowPosition> ContainerWindows { get; set; }
+        // ---- 11 篇 人物与好感度（2026-12-22）：**可选字段**——旧档缺省 null，不算损坏；
+        //      不加入 RequiredStateFields，旧档照常能读（熟识度按 0、已说过的对话按空）。 ----
+        public Dictionary<int, int> Affection { get; set; }
+        public Dictionary<int, int> Faction { get; set; }
+        public List<int> SeenDialogues { get; set; }
+        // ---- 12 篇 常客频率（2026-12-22）：可选字段，旧档缺省按空；不进 RequiredStateFields ----
+        public int RegularWeekStamp { get; set; }
+        public Dictionary<int, int> RegularWeekCount { get; set; }
+        public Dictionary<int, int> RegularLastDay { get; set; }
+        public Dictionary<int, int> RegularStreak { get; set; }
+        public Dictionary<int, string> RegularLastKind { get; set; }
+        // ---- SY-19 夜晚行动（15 篇第五版）：**可选字段**——旧档缺省 null/0，不算损坏；
+        //      这六项不加入 RequiredStateFields，避免旧档变 Corrupt。 ----
+        public List<HiredExplorer> HiredExplorers { get; set; }
+        public List<int> SquadExplorerIds { get; set; }
+        public List<int> HireWindowIds { get; set; }
+        public int ExpeditionCount { get; set; }
+        public int ExploredTonight { get; set; }
+        public int NightStage { get; set; }
     }
 
     public class SaveSlotInfo
@@ -306,6 +326,16 @@ namespace Game.Core
             }
             foreach (var w in d.ContainerWindows)
                 if (w == null || !ids.Contains(w.ItemId)) return "容器窗口位置引用失效：" + (w != null ? w.ItemId : 0);
+            // 18 篇：hired_explorers 中 explorer_id 在表里不存在＝关键引用失效（判存档损坏）；
+            // squad_explorer_ids / hire_window_ids 的集合清洗交给读档后的 ExpeditionEngine.SanitizeState。
+            if (d.HiredExplorers != null)
+            {
+                foreach (var h in d.HiredExplorers)
+                {
+                    if (h == null) return "已雇探险者条目为空";
+                    if (!Tables.Explorers.ContainsKey(h.ExplorerId)) return "已雇探险者 id 不在配置表：" + h.ExplorerId;
+                }
+            }
             return null;
         }
 
@@ -351,10 +381,31 @@ namespace Game.Core
                 CraftExps = new Dictionary<int, int>(),
                 Machines = new Dictionary<int, SaveMachineDto>(),
                 ContainerWindows = new List<SaveWindowPosition>(),
+                Affection = new Dictionary<int, int>(),
+                Faction = new Dictionary<int, int>(),
+                SeenDialogues = new List<int>(),
+                RegularWeekStamp = st.RegularWeekStamp,
+                RegularWeekCount = new Dictionary<int, int>(),
+                RegularLastDay = new Dictionary<int, int>(),
+                RegularStreak = new Dictionary<int, int>(),
+                RegularLastKind = new Dictionary<int, string>(),
+                HiredExplorers = new List<HiredExplorer>(),
+                SquadExplorerIds = new List<int>(),
+                HireWindowIds = new List<int>(),
+                ExpeditionCount = st.ExpeditionCount,
+                ExploredTonight = st.ExploredTonight,
+                NightStage = st.NightStage,
             };
             foreach (var e in st.Today) d.Today.Add(e.Id);
             foreach (var f in st.Flags) d.Flags.Add(f);
             foreach (var kv in st.EventPlays) d.EventPlays[kv.Key] = kv.Value;
+            foreach (var kv in st.Affection) d.Affection[kv.Key] = kv.Value;
+            foreach (var kv in st.Faction) d.Faction[kv.Key] = kv.Value;
+            foreach (var id in st.SeenDialogues) d.SeenDialogues.Add(id);
+            foreach (var kv in st.RegularWeekCount) d.RegularWeekCount[kv.Key] = kv.Value;
+            foreach (var kv in st.RegularLastDay) d.RegularLastDay[kv.Key] = kv.Value;
+            foreach (var kv in st.RegularStreak) d.RegularStreak[kv.Key] = kv.Value;
+            foreach (var kv in st.RegularLastKind) d.RegularLastKind[kv.Key] = kv.Value;
             foreach (var it in st.Items)
             {
                 if (it == null || it.Def == null) continue;
@@ -406,6 +457,7 @@ namespace Game.Core
                         Sublimation = m.Job.Sublimation,
                         Maintenance = m.Job.Maintenance,
                         NightsWorked = m.Job.NightsWorked,
+                        Strikes = m.Job.Strikes,
                         OutputQuality = m.Job.OutputQuality,
                         WillFail = m.Job.WillFail,
                     };
@@ -416,16 +468,25 @@ namespace Game.Core
             if (windows != null)
                 foreach (var w in windows)
                     if (w != null) d.ContainerWindows.Add(new SaveWindowPosition { ItemId = w.ItemId, X = w.X, Y = w.Y });
+            if (st.HiredExplorers != null)
+                foreach (var h in st.HiredExplorers)
+                    if (h != null) d.HiredExplorers.Add(new HiredExplorer { ExplorerId = h.ExplorerId, ExpireDay = h.ExpireDay });
+            if (st.SquadExplorerIds != null) d.SquadExplorerIds.AddRange(st.SquadExplorerIds);
+            if (st.HireWindowIds != null) d.HireWindowIds.AddRange(st.HireWindowIds);
             return d;
         }
 
         public static string BuildJson(DemoState st, DateTime now, IEnumerable<SaveWindowPosition> windows)
+            => BuildJsonFromDto(BuildDto(st, windows), now);
+
+        /// <summary>把一份 state DTO 包成完整存档 JSON（自测造旧档／坏档也走这里）。</summary>
+        public static string BuildJsonFromDto(SaveStateDto dto, DateTime now)
         {
             var root = new JObject
             {
                 ["format_version"] = FormatVersion,
                 ["saved_at"] = now.ToString(SavedAtFormat, CultureInfo.InvariantCulture),
-                ["state"] = JObject.FromObject(BuildDto(st, windows)),
+                ["state"] = JObject.FromObject(dto),
             };
             return root.ToString(Formatting.Indented);
         }
@@ -586,6 +647,23 @@ namespace Game.Core
             foreach (var f in d.Flags) st.Flags.Add(f);
             st.EventPlays.Clear();
             foreach (var kv in d.EventPlays) st.EventPlays[kv.Key] = kv.Value;
+            // 11 篇：旧档没有这三项时按空处理
+            st.Affection.Clear();
+            if (d.Affection != null) foreach (var kv in d.Affection) st.Affection[kv.Key] = kv.Value;
+            st.Faction.Clear();
+            if (d.Faction != null) foreach (var kv in d.Faction) st.Faction[kv.Key] = kv.Value;
+            st.SeenDialogues.Clear();
+            if (d.SeenDialogues != null) foreach (var id in d.SeenDialogues) st.SeenDialogues.Add(id);
+            // 12 篇：旧档没有常客频率记录时按空处理
+            st.RegularWeekStamp = d.RegularWeekCount != null ? d.RegularWeekStamp : -1;
+            st.RegularWeekCount.Clear();
+            if (d.RegularWeekCount != null) foreach (var kv in d.RegularWeekCount) st.RegularWeekCount[kv.Key] = kv.Value;
+            st.RegularLastDay.Clear();
+            if (d.RegularLastDay != null) foreach (var kv in d.RegularLastDay) st.RegularLastDay[kv.Key] = kv.Value;
+            st.RegularStreak.Clear();
+            if (d.RegularStreak != null) foreach (var kv in d.RegularStreak) st.RegularStreak[kv.Key] = kv.Value;
+            st.RegularLastKind.Clear();
+            if (d.RegularLastKind != null) foreach (var kv in d.RegularLastKind) st.RegularLastKind[kv.Key] = kv.Value;
 
             st.ReadRecipes.Clear();
             foreach (var id in d.ReadRecipes) st.ReadRecipes.Add(id);
@@ -613,6 +691,7 @@ namespace Game.Core
                         Sublimation = md.Job.Sublimation,
                         Maintenance = md.Job.Maintenance,
                         NightsWorked = md.Job.NightsWorked,
+                        Strikes = md.Job.Strikes,
                         OutputQuality = md.Job.OutputQuality,
                         WillFail = md.Job.WillFail,
                     };
@@ -624,6 +703,20 @@ namespace Game.Core
             st.CraftLog.Clear();
             st.LastCraftNightLog = "";
             st.ApplyWantFieldsFromEvent();
+
+            // SY-19 夜晚行动（可选字段：旧档缺省空/0）：恢复后统一清洗引用、清瞬时 Run/Temp、到期清理
+            st.HiredExplorers = new List<HiredExplorer>();
+            if (d.HiredExplorers != null)
+                foreach (var h in d.HiredExplorers)
+                    if (h != null)
+                        st.HiredExplorers.Add(new HiredExplorer { ExplorerId = h.ExplorerId, ExpireDay = h.ExpireDay });
+            st.SquadExplorerIds = d.SquadExplorerIds != null ? new List<int>(d.SquadExplorerIds) : new List<int>();
+            st.HireWindowIds = d.HireWindowIds != null ? new List<int>(d.HireWindowIds) : new List<int>();
+            st.ExpeditionCount = d.ExpeditionCount;
+            st.ExploredTonight = d.ExploredTonight;
+            st.NightStage = d.NightStage;
+            st.Run = null;
+            ExpeditionEngine.SanitizeState(st);
         }
 
         public static void DeleteAllForTest()

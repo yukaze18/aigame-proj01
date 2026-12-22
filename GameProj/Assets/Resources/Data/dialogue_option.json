@@ -1,0 +1,52 @@
+{
+  "rows": [
+    {
+      "id": 18001,
+      "dialogue_id": 17014,
+      "order": 1,
+      "text": "问下去：伤在哪儿？",
+      "cond": "",
+      "effect": "flag+yax_wound_asked",
+      "result_event_id": 0,
+      "next_dialogue_id": 17015,
+      "once": 1,
+      "desc": "鸦线第 2 回：选它＝把「问过旧伤」记下来（置旗 yax_wound_asked），跳 17015；第 3 回的选项 18003 就是靠这个旗子出现。不给熟识度。"
+    },
+    {
+      "id": 18002,
+      "dialogue_id": 17014,
+      "order": 2,
+      "text": "不多问，只把药推过去。",
+      "cond": "",
+      "effect": "aff:21005+1",
+      "result_event_id": 0,
+      "next_dialogue_id": 17016,
+      "once": 1,
+      "desc": "鸦线第 2 回：选它＝不问（不给 yax_wound_asked），但熟识度 +1——鸦更愿意和不多问的人待着。跳 17016。"
+    },
+    {
+      "id": 18003,
+      "dialogue_id": 17021,
+      "order": 1,
+      "text": "「你的旧伤，后来还疼吗？」",
+      "cond": "flag:yax_wound_asked",
+      "effect": "aff:21005+1",
+      "result_event_id": 0,
+      "next_dialogue_id": 17022,
+      "once": 1,
+      "desc": "鸦线第 3 回：只在第 2 回问过旧伤时出现（条件 flag:yax_wound_asked）；熟识度 +1，跳 17022。"
+    },
+    {
+      "id": 18004,
+      "dialogue_id": 17021,
+      "order": 2,
+      "text": "「上次我没多问。现在你想说吗？」",
+      "cond": "!flag:yax_wound_asked",
+      "effect": "aff:21005+1",
+      "result_event_id": 0,
+      "next_dialogue_id": 17023,
+      "once": 1,
+      "desc": "鸦线第 3 回：只在第 2 回没问过时出现（条件 !flag:yax_wound_asked）；熟识度 +1，跳 17023。"
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+{
+  "rows": [
+    {
+      "id": 74001,
+      "spot_id": 72001,
+      "name": "林下采莓",
+      "kind": "gather",
+      "weight": 45,
+      "loot_draws": 4,
+      "desc": "沿着潮湿树根翻找，红莓果、苦艾草和清泉藏在落叶下面。",
+      "art": "night_event_74001",
+      "rarity": "blue"
+    },
+    {
+      "id": 74002,
+      "spot_id": 72001,
+      "name": "林间兽群",
+      "kind": "battle",
+      "weight": 25,
+      "loot_draws": 3,
+      "desc": "山雉与魔化鹌鹑从灌木里惊起，拦住小径。",
+      "art": "night_event_74002",
+      "rarity": "blue"
+    },
+    {
+      "id": 74003,
+      "spot_id": 72001,
+      "name": "倒木后的药圃",
+      "kind": "explore",
+      "weight": 20,
+      "loot_draws": 3,
+      "desc": "倒木背面有一小片被遮住的药圃，土里埋着结晶与空瓶。",
+      "art": "night_event_74003",
+      "rarity": "blue"
+    },
+    {
+      "id": 74004,
+      "spot_id": 72001,
+      "name": "林间旧匣",
+      "kind": "treasure",
+      "weight": 10,
+      "loot_draws": 2,
+      "desc": "树洞里卡着一只旧木匣，里面留着些值钱东西。",
+      "art": "night_event_74004",
+      "rarity": "gold"
+    },
+    {
+      "id": 74005,
+      "spot_id": 72002,
+      "name": "溪边采药",
+      "kind": "gather",
+      "weight": 30,
+      "loot_draws": 4,
+      "desc": "浅水边长着成片的药草与野花。",
+      "art": "night_event_74005",
+      "rarity": "blue"
+    },
+    {
+      "id": 74006,
+      "spot_id": 72002,
+      "name": "溪谷魔物",
+      "kind": "battle",
+      "weight": 35,
+      "loot_draws": 3,
+      "desc": "蜥尾与蝠翼的魔物守着溪湾，不让小队靠近。",
+      "art": "night_event_74006",
+      "rarity": "purple"
+    },
+    {
+      "id": 74007,
+      "spot_id": 72002,
+      "name": "浅滩矿砂",
+      "kind": "explore",
+      "weight": 25,
+      "loot_draws": 3,
+      "desc": "退水后的浅滩露出一层含矿砂砾，水边还生着银叶木。",
+      "art": "night_event_74007",
+      "rarity": "purple"
+    },
+    {
+      "id": 74008,
+      "spot_id": 72002,
+      "name": "猎人藏物",
+      "kind": "treasure",
+      "weight": 10,
+      "loot_draws": 2,
+      "desc": "一处废弃猎棚里留着有用东西。",
+      "art": "night_event_74008",
+      "rarity": "purple"
+    },
+    {
+      "id": 74009,
+      "spot_id": 72003,
+      "name": "矿壁碎矿",
+      "kind": "gather",
+      "weight": 30,
+      "loot_draws": 4,
+      "desc": "矿壁上嵌着容易撬下的矿料，石缝里结着霜晶与药草。",
+      "art": "night_event_74009",
+      "rarity": "purple"
+    },
+    {
+      "id": 74010,
+      "spot_id": 72003,
+      "name": "坑道蝙蝠",
+      "kind": "battle",
+      "weight": 20,
+      "loot_draws": 3,
+      "desc": "成群蝠翼魔物从坑道深处扑出。",
+      "art": "night_event_74010",
+      "rarity": "purple"
+    },
+    {
+      "id": 74011,
+      "spot_id": 72003,
+      "name": "废弃矿车",
+      "kind": "explore",
+      "weight": 30,
+      "loot_draws": 3,
+      "desc": "翻倒的矿车下面压着未运走的矿料与一簇晶石。",
+      "art": "night_event_74011",
+      "rarity": "purple"
+    },
+    {
+      "id": 74012,
+      "spot_id": 72003,
+      "name": "矿脉晶簇",
+      "kind": "treasure",
+      "weight": 20,
+      "loot_draws": 2,
+      "desc": "岩缝里长出一簇少见晶矿。",
+      "art": "night_event_74012",
+      "rarity": "purple"
+    },
+    {
+      "id": 74013,
+      "spot_id": 72004,
+      "name": "雾沼采苔",
+      "kind": "gather",
+      "weight": 20,
+      "loot_draws": 4,
+      "desc": "雾里成片的焰铃花与月见花贴着水面生长。",
+      "art": "night_event_74013",
+      "rarity": "blue"
+    },
+    {
+      "id": 74014,
+      "spot_id": 72004,
+      "name": "沼泽巨蟾",
+      "kind": "battle",
+      "weight": 30,
+      "loot_draws": 3,
+      "desc": "巨蟾从泥水里跃出，鬣狗群在雾中游走。",
+      "art": "night_event_74014",
+      "rarity": "gold"
+    },
+    {
+      "id": 74015,
+      "spot_id": 72004,
+      "name": "雾中花圃",
+      "kind": "explore",
+      "weight": 35,
+      "loot_draws": 3,
+      "desc": "雾最浓处有一小片罕见花草与寄生药草。",
+      "art": "night_event_74015",
+      "rarity": "blue"
+    },
+    {
+      "id": 74016,
+      "spot_id": 72004,
+      "name": "沉沼遗物",
+      "kind": "treasure",
+      "weight": 15,
+      "loot_draws": 2,
+      "desc": "淤泥里露出一件旧时遗物，旁边凝着龙血树脂。",
+      "art": "night_event_74016",
+      "rarity": "gold"
+    },
+    {
+      "id": 74017,
+      "spot_id": 72005,
+      "name": "断崖采草",
+      "kind": "gather",
+      "weight": 15,
+      "loot_draws": 4,
+      "desc": "断崖石缝里长着龙息草、龙血木与秘境花。",
+      "art": "night_event_74017",
+      "rarity": "purple"
+    },
+    {
+      "id": 74018,
+      "spot_id": 72005,
+      "name": "龙裔守崖者",
+      "kind": "battle",
+      "weight": 35,
+      "loot_draws": 3,
+      "desc": "龙裔守崖者从高处的岩石上下来，身边跟着高阶魔物。",
+      "art": "night_event_74018",
+      "rarity": "gold"
+    },
+    {
+      "id": 74019,
+      "spot_id": 72005,
+      "name": "龙脊矿脉",
+      "kind": "explore",
+      "weight": 30,
+      "loot_draws": 3,
+      "desc": "断崖背面的矿脉裸露在外，矿脉旁生着龙血木与龙息草。",
+      "art": "night_event_74019",
+      "rarity": "gold"
+    },
+    {
+      "id": 74020,
+      "spot_id": 72005,
+      "name": "龙巢残片",
+      "kind": "treasure",
+      "weight": 20,
+      "loot_draws": 2,
+      "desc": "龙巢边缘散落着龙血木、龙息草与稀有矿料。",
+      "art": "night_event_74020",
+      "rarity": "gold"
+    }
+  ]
+}

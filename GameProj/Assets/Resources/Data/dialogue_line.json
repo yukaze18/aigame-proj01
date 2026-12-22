@@ -1,0 +1,476 @@
+{
+  "rows": [
+    {
+      "id": 19001,
+      "dialogue_id": 17001,
+      "order": 1,
+      "speaker": "npc",
+      "text": "你店里收 {attract} 吗？",
+      "desc": "17001 第 1 句（材料招牌 61009 卖家吸引客）"
+    },
+    {
+      "id": 19002,
+      "dialogue_id": 17001,
+      "order": 2,
+      "speaker": "npc",
+      "text": "我带了 {items} 你看看。",
+      "desc": "17001 第 2 句"
+    },
+    {
+      "id": 19003,
+      "dialogue_id": 17002,
+      "order": 1,
+      "speaker": "npc",
+      "text": "你店里收 {attract} 吗？",
+      "desc": "17002 第 1 句（材料招牌·第二条 61012）"
+    },
+    {
+      "id": 19004,
+      "dialogue_id": 17002,
+      "order": 2,
+      "speaker": "npc",
+      "text": "我带了 {items} 你看看。",
+      "desc": "17002 第 2 句"
+    },
+    {
+      "id": 19005,
+      "dialogue_id": 17003,
+      "order": 1,
+      "speaker": "npc",
+      "text": "你店里收 {attract} 吗？",
+      "desc": "17003 第 1 句（魔法招牌 61010）"
+    },
+    {
+      "id": 19006,
+      "dialogue_id": 17003,
+      "order": 2,
+      "speaker": "npc",
+      "text": "我带了 {items} 你看看。",
+      "desc": "17003 第 2 句"
+    },
+    {
+      "id": 19007,
+      "dialogue_id": 17010,
+      "order": 1,
+      "speaker": "narrator",
+      "text": "她推门进来，先扫了一眼柜台。",
+      "desc": "17010 第 1 句（鸦第 1 回到来）"
+    },
+    {
+      "id": 19008,
+      "dialogue_id": 17010,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「收旧东西吗？」",
+      "desc": "17010 第 2 句"
+    },
+    {
+      "id": 19009,
+      "dialogue_id": 17011,
+      "order": 1,
+      "speaker": "narrator",
+      "text": "她点了一下头，没多话。",
+      "desc": "17011 第 1 句（第 1 回成交后）"
+    },
+    {
+      "id": 19010,
+      "dialogue_id": 17013,
+      "order": 1,
+      "speaker": "npc",
+      "text": "「下次我还来。」",
+      "desc": "17013 第 1 句（第 1 回离开）"
+    },
+    {
+      "id": 19011,
+      "dialogue_id": 17013,
+      "order": 2,
+      "speaker": "narrator",
+      "text": "她拉低兜帽，推门走了。",
+      "desc": "17013 第 2 句"
+    },
+    {
+      "id": 19012,
+      "dialogue_id": 17012,
+      "order": 1,
+      "speaker": "narrator",
+      "text": "她把几枚硬币放在柜台上。",
+      "desc": "17012 第 1 句（第 2 回到来）"
+    },
+    {
+      "id": 19013,
+      "dialogue_id": 17012,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「老样子。烈酒，一瓶。」",
+      "desc": "17012 第 2 句（含中文逗号）"
+    },
+    {
+      "id": 19014,
+      "dialogue_id": 17017,
+      "order": 1,
+      "speaker": "narrator",
+      "text": "她数出钱，把酒瓶推近自己。",
+      "desc": "17017 第 1 句（第 2 回成交后）"
+    },
+    {
+      "id": 19015,
+      "dialogue_id": 17014,
+      "order": 1,
+      "speaker": "npc",
+      "text": "「这酒，对旧伤有用吗？」",
+      "desc": "17014 第 1 句（问话；后面接 18001／18002）"
+    },
+    {
+      "id": 19016,
+      "dialogue_id": 17015,
+      "order": 1,
+      "speaker": "npc",
+      "text": "「……旧伤。」她把袖子往下拉了拉。",
+      "desc": "17015 第 1 句（问下去之后）"
+    },
+    {
+      "id": 19017,
+      "dialogue_id": 17015,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「老东西了，不碍事。」",
+      "desc": "17015 第 2 句"
+    },
+    {
+      "id": 19018,
+      "dialogue_id": 17016,
+      "order": 1,
+      "speaker": "narrator",
+      "text": "她接过酒瓶，点了下头。",
+      "desc": "17016 第 1 句（不多问之后）"
+    },
+    {
+      "id": 19019,
+      "dialogue_id": 17016,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「……谢了。」声音很轻，像是没打算让你听见。",
+      "desc": "17016 第 2 句"
+    },
+    {
+      "id": 19020,
+      "dialogue_id": 17018,
+      "order": 1,
+      "speaker": "narrator",
+      "text": "她把硬币一枚一枚收回去。",
+      "desc": "17018 第 1 句（没卖出就离开）"
+    },
+    {
+      "id": 19021,
+      "dialogue_id": 17018,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「……等你有了再说。」",
+      "desc": "17018 第 2 句"
+    },
+    {
+      "id": 19022,
+      "dialogue_id": 17020,
+      "order": 1,
+      "speaker": "narrator",
+      "text": "她把一个布包放在柜台上。",
+      "desc": "17020 第 1 句（第 3 回到来）"
+    },
+    {
+      "id": 19023,
+      "dialogue_id": 17020,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「你看看这个。……不是偷的。」",
+      "desc": "17020 第 2 句"
+    },
+    {
+      "id": 19024,
+      "dialogue_id": 17021,
+      "order": 1,
+      "speaker": "narrator",
+      "text": "她收下钱，却没走。",
+      "desc": "17021 第 1 句（第 3 回成交后）"
+    },
+    {
+      "id": 19025,
+      "dialogue_id": 17021,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「你这里，比别处清净。」",
+      "desc": "17021 第 2 句"
+    },
+    {
+      "id": 19026,
+      "dialogue_id": 17022,
+      "order": 1,
+      "speaker": "npc",
+      "text": "「伤在左肩。……很多年了。」",
+      "desc": "17022 第 1 句（问过旧伤那一支）"
+    },
+    {
+      "id": 19027,
+      "dialogue_id": 17022,
+      "order": 2,
+      "speaker": "narrator",
+      "text": "她说完就闭上嘴，像是后悔讲了这一句。",
+      "desc": "17022 第 2 句"
+    },
+    {
+      "id": 19028,
+      "dialogue_id": 17023,
+      "order": 1,
+      "speaker": "npc",
+      "text": "「现在不想。」她顿了顿。",
+      "desc": "17023 第 1 句（没问过那一支）"
+    },
+    {
+      "id": 19029,
+      "dialogue_id": 17023,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「……以后也许。」",
+      "desc": "17023 第 2 句"
+    },
+    {
+      "id": 19030,
+      "dialogue_id": 17024,
+      "order": 1,
+      "speaker": "npc",
+      "text": "「走了。」她掀起兜帽，没再回头。",
+      "desc": "17024 第 1 句（第 3 回离开）"
+    },
+    {
+      "id": 19031,
+      "dialogue_id": 17025,
+      "order": 1,
+      "speaker": "npc",
+      "text": "「今天货不多。」",
+      "desc": "17025 第 1 句（鸦闲聊）"
+    },
+    {
+      "id": 19032,
+      "dialogue_id": 17025,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「……你也挺忙的。」",
+      "desc": "17025 第 2 句"
+    },
+    {
+      "id": 19040,
+      "dialogue_id": 17030,
+      "order": 1,
+      "speaker": "narrator",
+      "text": "隔壁药铺的米拉抱着药篮，在门口先探了探头，才走到柜台前。",
+      "desc": "米拉·首日到来 第 1 句（旁白）"
+    },
+    {
+      "id": 19041,
+      "dialogue_id": 17030,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「那个……老板，我听说你今天开张，就想着过来看看。你这里备了药品吗？」",
+      "desc": "米拉·首日到来 第 2 句"
+    },
+    {
+      "id": 19042,
+      "dialogue_id": 17030,
+      "order": 3,
+      "speaker": "npc",
+      "text": "「我自己也是开药铺的，就在旁边。往后缺什么，我常来你这里补一点，行吗？」",
+      "desc": "米拉·首日到来 第 3 句"
+    },
+    {
+      "id": 19043,
+      "dialogue_id": 17030,
+      "order": 4,
+      "speaker": "npc",
+      "text": "「对了，长明灯你这里也有吗？我铺子里那盏旧了，照着药柜总不够亮。」",
+      "desc": "米拉·首日到来 第 4 句（点名长明灯）"
+    },
+    {
+      "id": 19044,
+      "dialogue_id": 17031,
+      "order": 1,
+      "speaker": "narrator",
+      "text": "她接过药，先低头看了看瓶口，才把钱数出来。",
+      "desc": "米拉·首日成交后 第 1 句（旁白）"
+    },
+    {
+      "id": 19045,
+      "dialogue_id": 17031,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「谢谢你，老板。我按市价给，你别少收……要是不够，我再补。」",
+      "desc": "米拉·首日成交后 第 2 句"
+    },
+    {
+      "id": 19046,
+      "dialogue_id": 17032,
+      "order": 1,
+      "speaker": "narrator",
+      "text": "她把钱袋翻过来看了看，有点不好意思地停住手。",
+      "desc": "米拉·首日预算用完 第 1 句（旁白）"
+    },
+    {
+      "id": 19047,
+      "dialogue_id": 17032,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「啊……我是不是买太多了。你这里还要做生意，我不能再拿了。」",
+      "desc": "米拉·首日预算用完 第 2 句"
+    },
+    {
+      "id": 19048,
+      "dialogue_id": 17032,
+      "order": 3,
+      "speaker": "npc",
+      "text": "「今天先不买了，你忙你的。改天我再来。」",
+      "desc": "米拉·首日预算用完 第 3 句"
+    },
+    {
+      "id": 19049,
+      "dialogue_id": 17033,
+      "order": 1,
+      "speaker": "npc",
+      "text": "「那我先回去了，铺子里还炖着药呢。今天真的谢谢你，老板。」",
+      "desc": "米拉·首日离开 第 1 句"
+    },
+    {
+      "id": 19050,
+      "dialogue_id": 17033,
+      "order": 2,
+      "speaker": "narrator",
+      "text": "她把药篮往怀里拢了拢，出门前还回身轻轻摆了摆手。",
+      "desc": "米拉·首日离开 第 2 句（旁白）"
+    },
+    {
+      "id": 19051,
+      "dialogue_id": 17034,
+      "order": 1,
+      "speaker": "narrator",
+      "text": "米拉抱着药篮过来，先往柜台上的药材看了一眼。",
+      "desc": "米拉·买药剂材料·到来 第 1 句（旁白）"
+    },
+    {
+      "id": 19052,
+      "dialogue_id": 17034,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「老板，今天有能匀给我的药材吗？我那边有几味快用完了……要是你留着有用，就当我没问。」",
+      "desc": "米拉·买药剂材料·到来 第 2 句"
+    },
+    {
+      "id": 19053,
+      "dialogue_id": 17034,
+      "order": 3,
+      "speaker": "npc",
+      "text": "「你按你的价来就好，我不讲价。」",
+      "desc": "米拉·买药剂材料·到来 第 3 句"
+    },
+    {
+      "id": 19054,
+      "dialogue_id": 17035,
+      "order": 1,
+      "speaker": "narrator",
+      "text": "她把药材一样样收进药篮，仔细系好绳结。",
+      "desc": "米拉·买药剂材料·成交后 第 1 句（旁白）"
+    },
+    {
+      "id": 19055,
+      "dialogue_id": 17035,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「这些正好。钱你点一下，别少算了……谢谢你，老板。」",
+      "desc": "米拉·买药剂材料·成交后 第 2 句"
+    },
+    {
+      "id": 19056,
+      "dialogue_id": 17036,
+      "order": 1,
+      "speaker": "npc",
+      "text": "「那我先回去了，铺子里还温着药。改天我再来看看。」",
+      "desc": "米拉·买药剂材料·离开 第 1 句"
+    },
+    {
+      "id": 19057,
+      "dialogue_id": 17036,
+      "order": 2,
+      "speaker": "narrator",
+      "text": "她朝门口走了两步，又回头补了一句「麻烦你了」。",
+      "desc": "米拉·买药剂材料·离开 第 2 句（旁白）"
+    },
+    {
+      "id": 19058,
+      "dialogue_id": 17037,
+      "order": 1,
+      "speaker": "narrator",
+      "text": "米拉把两只药瓶并排放在柜台上，手指还按在瓶塞上没松开。",
+      "desc": "米拉·卖药水·到来 第 1 句（旁白）"
+    },
+    {
+      "id": 19059,
+      "dialogue_id": 17037,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「那个……老板，我多做了一点清创药水和暖身药水。你这里要是用得上，就收下吧；要是嫌占地方，我拿回去就是。」",
+      "desc": "米拉·卖药水·到来 第 2 句"
+    },
+    {
+      "id": 19060,
+      "dialogue_id": 17037,
+      "order": 3,
+      "speaker": "npc",
+      "text": "「都是我自己做的，药材也是正经来的，你放心。」",
+      "desc": "米拉·卖药水·到来 第 3 句"
+    },
+    {
+      "id": 19061,
+      "dialogue_id": 17038,
+      "order": 1,
+      "speaker": "narrator",
+      "text": "她收回手，像是松了口气。",
+      "desc": "米拉·卖药水·成交后 第 1 句（旁白）"
+    },
+    {
+      "id": 19062,
+      "dialogue_id": 17038,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「谢谢你，老板。要是卖不动，你跟我说一声，我拿回去，不让你为难。」",
+      "desc": "米拉·卖药水·成交后 第 2 句"
+    },
+    {
+      "id": 19063,
+      "dialogue_id": 17039,
+      "order": 1,
+      "speaker": "npc",
+      "text": "「那我先走了，不耽误你做生意。那个……下次我再来。」",
+      "desc": "米拉·卖药水·离开 第 1 句"
+    },
+    {
+      "id": 19064,
+      "dialogue_id": 17039,
+      "order": 2,
+      "speaker": "narrator",
+      "text": "她走时把空药篮抱得很稳，脚步很轻。",
+      "desc": "米拉·卖药水·离开 第 2 句（旁白）"
+    },
+    {
+      "id": 19065,
+      "dialogue_id": 17040,
+      "order": 1,
+      "speaker": "npc",
+      "text": "「老板，今天店里忙不忙？我看你一直没歇。」",
+      "desc": "米拉·闲聊 第 1 句"
+    },
+    {
+      "id": 19066,
+      "dialogue_id": 17040,
+      "order": 2,
+      "speaker": "npc",
+      "text": "「我就在旁边，有事你喊我一声就行……当然，不方便就算了。」",
+      "desc": "米拉·闲聊 第 2 句"
+    }
+  ]
+}

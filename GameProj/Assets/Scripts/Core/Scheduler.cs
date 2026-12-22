@@ -69,6 +69,10 @@ namespace Game.Core
             if (lv != null)
             {
                 var rng = new System.Random(1000 + st.Day);
+                // ⑤ 常客回访池（11 篇，2026-12-22）：**不占招牌／展示／散客的名额**；
+                //     candidates＝source=story、npc.is_regular=1、fixed_days 为空、Eligible（回访旗等条件已满足）。
+                //     抽不到就**不消费旗子**，第二天还在池里 ——「他今天没来」是自然发生的。
+                drawn.AddRange(DrawRegularPool(st, rng, taken, npcTaken));
                 drawn.AddRange(DrawSellerPool(st, lv, rng, taken, npcTaken));   // ② 招牌招卖家客
                 drawn.AddRange(DrawBuyerPool(st, lv, rng, taken, npcTaken));    // ③ 展示柜招买家客
                 drawn.AddRange(DrawRandomPool(st, lv, rng, taken, npcTaken));   // ④ 随机散客
@@ -92,6 +96,41 @@ namespace Game.Core
             foreach (var e in all)
                 if (e.NpcId > 0 && seenNpc.Add(e.NpcId)) onePer.Add(e);
             return onePer;
+        }
+
+        // ---------- ⑤ 常客回访池（11 篇） ----------
+
+        /// <summary>
+        /// 常客回访：只认 `source=story` ＋ `npc.is_regular=1` ＋ **没有 fixed_days** 的事件；
+        /// 上回对话结束时置的回访旗（写在事件 `cond_flag` 上，如 `next:21005:2`）已经满足才进池。
+        /// 每天最多 `global.regular_max_per_day` 位（默认 1；0＝关掉回访池）；按 `event.weight` 抽。
+        /// **抽不到不消费旗子**——第二天还在池里（这就是「今天没来、明天来了」）。
+        /// 不占招牌／展示／散客的名额；当天已由必出演过的人不重复上场。
+        /// </summary>
+        static List<TEvent> DrawRegularPool(DemoState st, System.Random rng,
+                                             HashSet<int> taken, HashSet<int> npcTaken)
+        {
+            var picked = new List<TEvent>();
+            var quota = Tables.GInt("regular_max_per_day", 1);
+            if (quota <= 0) return picked;
+            while (picked.Count < quota)
+            {
+                var cand = new List<TEvent>();
+                foreach (var e in Tables.Events.Values)
+                {
+                    if (e.Source != "story") continue;
+                    if (e.FixedDays != null && e.FixedDays.Count > 0) continue;   // 固定日事件走必出
+                    if (e.NpcId <= 0 || !Tables.Npcs.TryGetValue(e.NpcId, out var npc) || npc.IsRegular != 1) continue;
+                    if (!Eligible(e, st, taken, npcTaken)) continue;
+                    if (!RegularLimitOk(e, st)) continue;
+                    cand.Add(e);
+                }
+                if (cand.Count == 0) break;
+                var pick = PickWeighted(cand, rng);
+                picked.Add(pick); taken.Add(pick.Id);
+                if (pick.NpcId > 0) npcTaken.Add(pick.NpcId);
+            }
+            return picked;
         }
 
         // ---------- ② 卖家客池（招牌） ----------
@@ -330,6 +369,20 @@ namespace Game.Core
         }
 
         // ---------- 共用 ----------
+
+        /// <summary>
+        /// 12 篇《常客频率》三项约束（只作用于常客回访池）：
+        /// `week_cap` 自然周上限／`max_streak_days` 最多连来几天／`no_repeat_kind` 相邻两次来意不得相同。
+        /// </summary>
+        static bool RegularLimitOk(TEvent e, DemoState st)
+        {
+            if (e.NpcId <= 0) return true;
+            if (e.WeekCap > 0 && st.RegularWeekCountOf(e.NpcId) >= e.WeekCap) return false;
+            if (e.MaxStreakDays > 0 && st.RegularLastDayOf(e.NpcId) == st.Day - 1
+                && st.RegularStreakOf(e.NpcId) >= e.MaxStreakDays) return false;
+            if (e.NoRepeatKind != 0 && st.RegularLastKindOf(e.NpcId) == (e.TradeKind ?? "")) return false;
+            return true;
+        }
 
         /// <summary>进池的四条普通判据（03 篇）：天数区间、状态旗、次数上限、没被别人抽走。</summary>
         static bool Eligible(TEvent e, DemoState st, HashSet<int> taken, HashSet<int> npcTaken)

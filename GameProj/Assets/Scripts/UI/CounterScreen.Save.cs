@@ -328,6 +328,7 @@ namespace Game.UI
         public void OpenSystemMenu()
         {
             if (_atTitle || _state.GameOver || _sysMenuRt == null) return;
+            if (NightBlocksMenu) return;                 // SY-19：《探险进行中》／夜间确认弹窗不允许打开系统菜单
             HideMenu();
             HideTip();
             _sysMenuOpen = true;
@@ -685,13 +686,15 @@ namespace Game.UI
                 if (LiquidDialogOpen) return false;
                 if (Dragging != null) return false;
                 if (DialogueInProgress) return false;
+                if (NightBlocksSave) return false;       // SY-19：探险进行中/夜间拖拽/夜间确认弹窗不保存
                 return true;
             }
         }
 
-        /// <summary>对话进行中（多句到来对话还没翻到最后一句；选项等待属对话篇）。</summary>
+        /// <summary>对话进行中（多句到来对话还没翻到最后一句；11 篇：运行器还有台词/选项也算）。</summary>
         public bool DialogueInProgress
-            => _bubbleLines != null && _bubbleLines.Count > 0 && _bubbleIdx < _bubbleLines.Count - 1;
+            => (_bubbleLines != null && _bubbleLines.Count > 0 && _bubbleIdx < _bubbleLines.Count - 1)
+               || (_dlg != null && _dlg.Active);
 
         void DoLoadSlot(int slot)
         {
@@ -720,6 +723,7 @@ namespace Game.UI
             _atTitle = false;
             if (_titleRoot != null) _titleRoot.gameObject.SetActive(false);
             ApplySavedWindowPositions(info2.State);
+            NightPrepareAfterLoad();                     // SY-19：清瞬时探险状态、同步小队背包、按 NightStage 回夜间
             ForceCloseSlots();
             CloseSystemMenu();
             if (_toastRt != null) _toastRt.gameObject.SetActive(false);
@@ -745,6 +749,7 @@ namespace Game.UI
             if (_titleRoot != null) _titleRoot.gameObject.SetActive(false);
             ForceCloseSlots();
             if (_toastRt != null) _toastRt.gameObject.SetActive(false);
+            NightPrepareAfterNewGame();                  // SY-19：新游戏：同步小队背包、关夜间窗口
             Refresh();
         }
 
@@ -822,6 +827,8 @@ namespace Game.UI
             ResetToggleHistory();
             _bubbleLines.Clear();
             _bubbleIdx = 0;
+            if (_dlg != null) _dlg.Reset();
+            SetOptionButtons(null);
             if (_settle != null) _settle.gameObject.SetActive(false);
             HideGm();
             _winPos.Clear();
@@ -829,6 +836,7 @@ namespace Game.UI
             ResetCtrlStack();
             PanelOpen = false;
             _prevStaged = 0;
+            NightResetRuntime();                         // SY-19：关夜间窗口、清 Run / 临时战利品（瞬时状态）
         }
 
         // ------------------------------------------------------------------ F5／Esc 的引擎侧入口
@@ -845,6 +853,7 @@ namespace Game.UI
         {
             if (_atTitle || _state.GameOver) return false;
             if (Dragging != null) return true;
+            if (NightEscape()) return true;              // SY-19：夜间窗口先吃 Esc（结果=继续／探险=不响应／其余关闭）
             if (MenuOpen) { HideMenu(); return true; }
             if (TooltipOn) { HideTip(); return true; }
             if (LiquidDialogOpen) { CloseLiquidDialogOnEscape(); return true; }
@@ -879,6 +888,7 @@ namespace Game.UI
             HideOne(_tipRt != null ? _tipRt.gameObject : null);
             HideOne(_liquidDialog != null ? _liquidDialog.gameObject : null);
             HideOne(_console != null ? _console.gameObject : null);      // 开发控制台不算柜台主界面
+            HideOne(_nightLayer != null ? _nightLayer.gameObject : null); // SY-19：夜间页不算店铺主界面截图
 
             var canvas = _root.GetComponent<Canvas>();
             if (canvas == null) canvas = _root.GetComponentInParent<Canvas>();
@@ -1166,8 +1176,11 @@ namespace Game.UI
 
         public void BeginDialogueForTest(params string[] lines)
         {
+            if (_dlg != null) _dlg.Reset();
+            SetOptionButtons(null);
             _bubbleLines.Clear();
-            if (lines != null) _bubbleLines.AddRange(lines);
+            if (lines != null)
+                foreach (var s in lines) _bubbleLines.Add(new DialogueViewLine(s, ""));
             _bubbleIdx = 0;
         }
 

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Game.Core;
+using Game.Data;
 
 namespace Game.UI
 {
@@ -88,6 +90,56 @@ namespace Game.UI
                     Id = "add_alchemy_kit", Name = "添加全部炼金测试物品",
                     Desc = "创建/清空 GM 炼金储存区（40×20），放入炼金釜、研磨器、萃取器、基底、药水与失败产物",
                     Run = (scr, v) => scr.GmAddAlchemyKit()
+                },
+                // ---- 11 篇 人物与好感度（2026-12-22）：置旗／加熟识度／加势力关系——调常客线用 ----
+                new GmTool
+                {
+                    Id = "set_flag", Name = "置一个旗子",
+                    Desc = "往状态旗子里加一个名字（如 next:21005:2；撤旗在对话效果里用 flag-）。下次【开业】抽事件时生效",
+                    InputLabel = "旗名", DefaultValue = "next:21005:2",
+                    Run = (scr, v) =>
+                    {
+                        var flag = (v ?? "").Trim();
+                        if (flag.Length == 0) throw new ArgumentException("旗子名不能为空");
+                        scr.StateNow.Flags.Add(flag);
+                        return "已置旗「" + flag + "」（第 " + scr.StateNow.Day + " 天；下次开业抽事件时生效）";
+                    }
+                },
+                new GmTool
+                {
+                    Id = "add_affection", Name = "加／减熟识度",
+                    Desc = "写法 人物id:增减量（如 21005:1）；只改状态，不播到档台词，也不显示数字",
+                    InputLabel = "人物:增减", DefaultValue = "21005:1",
+                    Run = (scr, v) =>
+                    {
+                        var p = (v ?? "").Split(':');
+                        if (p.Length != 2) throw new ArgumentException("写法是 人物id:增减量，例如 21005:1");
+                        int id, delta;
+                        if (!int.TryParse(p[0].Trim(), out id) || !int.TryParse(p[1].Trim(), out delta))
+                            throw new ArgumentException("人物 id 和增减量都要是整数");
+                        if (!Tables.Npcs.ContainsKey(id)) throw new ArgumentException("没有这个人物 id：" + id);
+                        var old = scr.StateNow.AffectionOf(id);
+                        StoryEffects.AddAffection(scr.StateNow, id, delta, null);
+                        return "「" + Tables.Npcs[id].Name + "」熟识度 " + old + " → " + scr.StateNow.AffectionOf(id);
+                    }
+                },
+                new GmTool
+                {
+                    Id = "add_faction", Name = "加／减势力关系",
+                    Desc = "写法 派系id:增减量（如 20001:-1；教廷 20001／商会 20002／贵族 20003）；范围 −100..100",
+                    InputLabel = "派系:增减", DefaultValue = "20001:-1",
+                    Run = (scr, v) =>
+                    {
+                        var p = (v ?? "").Split(':');
+                        if (p.Length != 2) throw new ArgumentException("写法是 派系id:增减量，例如 20001:-1");
+                        int id, delta;
+                        if (!int.TryParse(p[0].Trim(), out id) || !int.TryParse(p[1].Trim(), out delta))
+                            throw new ArgumentException("派系 id 和增减量都要是整数");
+                        if (!Tables.Factions.ContainsKey(id)) throw new ArgumentException("没有这个派系 id：" + id);
+                        var old = scr.StateNow.FactionOf(id);
+                        StoryEffects.AddFaction(scr.StateNow, id, delta);
+                        return "「" + Tables.Factions[id].Name + "」关系 " + old + " → " + scr.StateNow.FactionOf(id);
+                    }
                 },
             };
         }

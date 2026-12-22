@@ -69,6 +69,31 @@ public partial class AppBootstrap
         }
     }
 
+    static DemoState FreshForge()
+    {
+        var s = DemoState.CreateDemo();
+        s.Cash = 2000;
+        s.SetCraftLevel(CraftEngine.ForgeCraftId, 4);
+        PlaceFloor(s, 30419);                // 魔导锻造机
+        PlaceFloor(s, 30420);                // 基础锻造术
+        PlaceFloor(s, 30421);                // 进阶锻造术
+        PlaceFloor(s, 30422);                // 高阶锻造术
+        foreach (var r in Tables.Forges) s.ReadRecipes.Add(r.Id);
+        return s;
+    }
+
+    static void PlaceFloor(DemoState s, int itemId)
+    {
+        if (s.PlaceFree(Zone.Floor, itemId) == null) s.Place(Zone.Floor, 0, 0, itemId);
+    }
+
+    static ItemInstance ForgeMachineOf(DemoState s)
+    {
+        foreach (var it in s.Items)
+            if (it.Zone != Zone.Machine && it.Def != null && it.Def.Id == 30419) return it;
+        return null;
+    }
+
     static void SelfTestCrafting(CounterScreen scr, DemoState mainSt, Action<bool, string> Check)
     {
         // ---------- ① 表：06 §3.25 字段改动 + 07 配置表 ----------
@@ -81,9 +106,9 @@ public partial class AppBootstrap
               "表：液体按 liquid_ml>0 识别（净水 10 ml/件）；空瓶 liquid_capacity=100");
         Check(Tables.Item(30038)?.Size == "1x2" && Tables.Item(30039)?.Size == "1x2",
               "表：凡火与魔火均为 1×2 火源物品");
-        Check(ItemRules.EnchantFor(Tables.Item(30009), Tables.Item(30126)) == null
+        Check(ItemRules.EnchantFor(Tables.Item(30009), Tables.Item(30114)) == null
               && ItemRules.EnchantFor(Tables.Item(30009), Tables.Item(30008)) != null,
-              "附魔规则：附魔石可附武器；兽骨高汤不能作为附魔目标");
+              "附魔规则：附魔石可附武器；魔物食材不能作为附魔目标");
         Check(Tables.ItemKinds.Count == 14 && Tables.ItemKinds.ContainsKey("machine") && Tables.ItemKinds["machine"].Id == 34009
               && Tables.ItemKinds["food"].Id == 34013 && Tables.ItemKinds["rune"].Id == 34014
               && !Tables.ItemKinds.ContainsKey("station"),
@@ -131,33 +156,28 @@ public partial class AppBootstrap
                 if (r.WorkNeed != 0) badFormal++;
             }
         }
-        Check(dishN == 18 && procN == 13 && potionN == 13 && badLiquid == 0 && badFormal == 0,
-              $"表：cook 44 行＝18 道正式菜（work_need 全 0）＋13 条对应辅料处理法＋13 条万能精华药水处理法；每条都有液体条目（缺液体 {badLiquid}）");
+        Check(dishN == 8 && procN == 5 && potionN == 0 && badLiquid == 0 && badFormal == 0,
+              $"表：cook 13 行＝8 道正式菜（work_need 全 0）＋5 条对应辅料处理法；每条都有液体条目（缺液体 {badLiquid}）");
         Check(Tables.Cook(120101) != null && Tables.Cook(120101).Name == "镇魔·霜晶·烈焰蜥尾肉"
-              && Tables.Cook(120201) != null && Tables.Cook(120201).Name == "镇魔·万能精华药水·烈焰蜥尾肉"
-              && Tables.Cook(120017) != null && Tables.Cook(120017).Name == "红龙全席"
+              && Tables.Cook(120107) != null && Tables.Cook(120107).Name == "镇魔·霜晶·焰纹舞菇" && Tables.Cook(120107).WorkNeed == 24
+              && Tables.Cook(120017) != null && Tables.Cook(120017).Name == "魔物全席"
+              && Tables.Cook(120009) != null && Tables.Cook(120009).Name == "暗沼鬣狗腿肉烩面"
+              && RecipeRegistry.Recipe(120017).Solids.Count == 5 && RecipeRegistry.Recipe(120017).Seasonings.Count == 1
               && Tables.Cook(120006).WorkNeed == 0 && Tables.Cook(120006).OutputItemId == 30206 && Tables.Cook(120006).HeatLevel == 3,
-              "表：处理法命名「镇魔·〈辅料〉·〈生料名〉」＋万能精华药水行；首日菜用红莓果煎饼（火候 3）");
-        Check(Tables.Item(30037) != null && Tables.Item(30037).Name == "万能精华药水",
-              "表：魔法药水已改名「万能精华药水」");
-        bool liqPotionNoWater = true;
-        foreach (var rid in new[] { 120212, 120213 })
-        {
-            var pr = Tables.Cook(rid);
-            if (pr == null) { liqPotionNoWater = false; continue; }
-            foreach (var st in CraftEngine.Stacks(pr)) if (st.ItemId == 30027) liqPotionNoWater = false;
-        }
-        Check(liqPotionNoWater, "表：万能精华药水处理液体生料（红龙涎/兽骨高汤）不另加水");
+              "表：处理法命名「镇魔·〈辅料〉·〈生料名〉」（120107 为 2 晚样本）＋魔物全席 5 种镇魔后素材；首日菜红莓果煎饼（火候 3）");
+        Check(Tables.Item(30037) == null && Tables.Item(30028) == null && Tables.Item(30031) == null
+              && Tables.Item(30044) != null && Tables.Item(30044).Kind == "document",
+              "表：精简：万能精华药水/魔酒/圣水已移除；食材处理指南 30044 保留");
         int rawMagic = 0, processedOk = 0, rawDesc = 0;
-        for (var id = 30101; id <= 30125; id += 2)
+        foreach (var id in new[] { 30101, 30103, 30105, 30107, 30113 })
         {
             var raw = Tables.Item(id); var proc = Tables.Item(id + 1);
             if (raw != null && (raw.Desc ?? "").Contains("魔性：")) rawDesc++;
             if (raw != null && ItemRules.HasTag(raw, "magic")) rawMagic++;
             if (proc != null && ItemRules.HasTag(proc, "magic") && !(proc.Desc ?? "").Contains("魔性：")) processedOk++;
         }
-        Check(rawDesc == 13 && rawMagic == 13 && processedOk == 13,
-              "表：13 种生料 desc 写「魔性：…（配…）」、tags 含 magic；镇魔后同名不同 id、tags 含 magic 且不再标魔性");
+        Check(rawDesc == 5 && rawMagic == 5 && processedOk == 5,
+              "表：5 种生料 desc 写「魔性：…（配…）」、tags 含 magic；镇魔后同名不同 id、tags 含 magic 且不再标魔性");
 
         // ---------- ② 符文三轴 / 数值 ----------
         Check(CraftEngine.WorkPerNight(potDef, 0) == 12 && CraftEngine.WorkPerNight(potDef, 50) == 18
@@ -197,16 +217,17 @@ public partial class AppBootstrap
         // input_magic 按种类、调味不计；portion 按(食材份＋液体份)/配方总份向下取整
         var sMagic = FreshCooking(); var potMagic = PotOf(sMagic);
         CraftEngine.SetRecipe(sMagic, potMagic, 120017, out _);
-        AddLiq(sMagic, potMagic, 30124, 2, out _); AddLiq(sMagic, potMagic, 30028, 1, out _);
-        PutIn(sMagic, potMagic, 30112, "input", out _); PutIn(sMagic, potMagic, 30122, "input", out _);
+        AddLiq(sMagic, potMagic, 30027, 4, out _);
+        PutIn(sMagic, potMagic, 30102, "input", out _); PutIn(sMagic, potMagic, 30104, "input", out _);
+        PutIn(sMagic, potMagic, 30106, "input", out _); PutIn(sMagic, potMagic, 30108, "input", out _);
         PutIn(sMagic, potMagic, 30114, "input", out _); PutIn(sMagic, potMagic, 30030, "input", out _);
         var qiMagic = CraftEngine.ComputeQualityInputs(sMagic, CraftEngine.MachineOf(sMagic, potMagic), Tables.Cook(120017), 4, true);
-        Check(qiMagic.InputMagic == 3 && qiMagic.InputQuality == 1,
-              "品质：input_magic 按魔物素材种类计（全席 3 种）；调味月光盐不计入 input_quality");
+        Check(qiMagic.InputMagic == 5 && qiMagic.InputQuality == 1,
+              "品质：input_magic 按魔物素材种类计（全席 5 种）；调味月光盐不计入 input_quality");
         foreach (var it in CraftEngine.ItemsIn(sMagic, potMagic.Id, "input")) if (it.Def.Id != 30030) it.Quality = 3;
         foreach (var kv in CraftEngine.MachineOf(sMagic, potMagic).LiquidQuality) for (var i = 0; i < kv.Value.Count; i++) kv.Value[i] = 3;
         int qMagic = CraftEngine.QualityLevelFor(sMagic, CraftEngine.MachineOf(sMagic, potMagic), Tables.Cook(120017), 4, true, 0);
-        Check(qMagic == 4, "品质：魔火＋魔焰 4＋全席三类魔物素材＋最低品质 3 → 4 档");
+        Check(qMagic == 4, "品质：魔火＋魔焰 4＋全席五类魔物素材＋最低品质 3 → 4 档");
         var sPortion = FreshCooking(); var potPortion = PotOf(sPortion);
         CraftEngine.SetRecipe(sPortion, potPortion, 120006, out _);
         AddLiq(sPortion, potPortion, 30027, 2, out _);
@@ -230,7 +251,9 @@ public partial class AppBootstrap
         sV.ReadRecipes.Add(120001);
         msV.SelectedRecipeId = 120007; sV.ReadRecipes.Add(120007);
         var vLv = CraftEngine.Validate(sV, potV);
-        Check(vLv.Step == 3 && vLv.Message == "等级还不够，做不了这件", "七道校验 3：配方 2 级、熟练度 1 级 →「等级还不够，做不了这件」");
+        Check(vLv.Step != 3 && vLv.Message != "等级还不够，做不了这件"
+              && CraftEngine.SetRecipe(sV, potV, 120007, out _),
+              "七道校验 3：烹饪已取消等级限制（1 级也能选 2 级配方、不再卡在第 3 道）");
         sV.SetCraftLevel(CraftEngine.CookCraftId, 4);
         CraftEngine.SetRecipe(sV, potV, 120001, out _);
         var vNoEnergy = CraftEngine.Validate(sV, potV);
@@ -325,8 +348,8 @@ public partial class AppBootstrap
         Check(outsMF.Count == 3 && outsMF[0].Quality == 4, "镇魔品质：对应辅料＋魔火＋标准火候 → 4 档");
         // 24 点两晚 + 第二晚维护费 / 付不起停一晚
         var s2N = FreshCooking(); var pot2N = PotOf(s2N);
-        CraftEngine.SetRecipe(s2N, pot2N, 120105, out _);
-        AddLiq(s2N, pot2N, 30027, 2, out _); PutIn(s2N, pot2N, 30109, "input", out _); PutIn(s2N, pot2N, 30034, "input", out _);
+        CraftEngine.SetRecipe(s2N, pot2N, 120107, out _);
+        AddLiq(s2N, pot2N, 30027, 2, out _); PutIn(s2N, pot2N, 30113, "input", out _); PutIn(s2N, pot2N, 30033, "input", out _);
         PutIn(s2N, pot2N, 30038, "energy", out _);
         int c0 = s2N.Cash;
         CraftEngine.Execute(s2N, pot2N);
@@ -346,8 +369,8 @@ public partial class AppBootstrap
         // 增幅 +100%：2 晚缩成 1 晚
         var sAmp = FreshCooking(); var potAmp = PotOf(sAmp);
         PutIn(sAmp, potAmp, 30043, "rune", out _);
-        CraftEngine.SetRecipe(sAmp, potAmp, 120105, out _);
-        AddLiq(sAmp, potAmp, 30027, 2, out _); PutIn(sAmp, potAmp, 30109, "input", out _); PutIn(sAmp, potAmp, 30034, "input", out _);
+        CraftEngine.SetRecipe(sAmp, potAmp, 120107, out _);
+        AddLiq(sAmp, potAmp, 30027, 2, out _); PutIn(sAmp, potAmp, 30113, "input", out _); PutIn(sAmp, potAmp, 30033, "input", out _);
         PutIn(sAmp, potAmp, 30038, "energy", out _);
         CraftEngine.Execute(sAmp, potAmp);
         var msAmp = CraftEngine.MachineOf(sAmp, potAmp);
@@ -355,32 +378,11 @@ public partial class AppBootstrap
         CraftEngine.OnNight(sAmp);
         Check(msAmp.Job == null && CraftEngine.ItemsIn(sAmp, potAmp.Id, "output").Count == 3,
               "增幅：24 点的两晚处理缩为 1 晚（增幅提升每晚工作量，不改产出件数）");
-        // 液体生料处理：红龙涎/兽骨高汤走锅底；液体产物直接留在锅里（不进输出区、不需容器）
+        // 机械窗：容器位已取消（空瓶放不进机械）
         var sLiqOut = FreshCooking(); var potLO = PotOf(sLiqOut);
-        AddInv(sLiqOut, 30125, 1);
-        PutIn(sLiqOut, potLO, 30043, "rune", out _);
-        CraftEngine.SetRecipe(sLiqOut, potLO, 120113, out _);
-        AddLiq(sLiqOut, potLO, 30125, 2, out _);
-        PutIn(sLiqOut, potLO, 30034, "input", out _);
-        PutIn(sLiqOut, potLO, 30039, "energy", out _);
-        var vNeedBox = CraftEngine.Validate(sLiqOut, potLO);
-        Check(msLO_HeatCheck(sLiqOut, potLO), "液体生料处理：标准火候 2（焰髓），魔火可调");
-        Check(vNeedBox.Ok && vNeedBox.Step == 0, "液体产物：不再要求容器（直接留在锅里）");
         var emptyBottle = InvOf(sLiqOut, 30014) ?? sLiqOut.Place(Zone.Floor, 0, 0, 30014);
         Check(!CraftEngine.PlaceInto(sLiqOut, potLO, emptyBottle, "container", 0, 0, out var boxWhy) && boxWhy.Length > 0,
               "机械窗：容器位已取消（空瓶放不进机械）");
-        var rxLO = CraftEngine.Execute(sLiqOut, potLO); CraftEngine.OnNight(sLiqOut);
-        var msLO = CraftEngine.MachineOf(sLiqOut, potLO);
-        Check(rxLO.Ok && CraftEngine.ItemsIn(sLiqOut, potLO.Id, "output").Count == 0
-              && msLO.LiquidMl.TryGetValue(30126, out var loMl) && loMl == 20 && msLO.Job == null,
-              "液体生料处理：过夜后 2 份镇魔后高汤（20 ml）直接留在锅里，输出区为空");
-        // 万能精华药水处理液体生料：只需 2 份生料＋精华药水，不另加水
-        var sPotion2 = FreshCooking(); var potPotion2 = PotOf(sPotion2);
-        CraftEngine.SetRecipe(sPotion2, potPotion2, 120212, out _);
-        AddLiq(sPotion2, potPotion2, 30123, 2, out _);
-        PutIn(sPotion2, potPotion2, 30037, "input", out _);
-        PutIn(sPotion2, potPotion2, 30039, "energy", out _);
-        Check(CraftEngine.Validate(sPotion2, potPotion2).Ok, "万能精华药水·液体生料：2 份红龙涎＋精华药水，不另加水，校验通过");
 
         // 液体物品可一次注入多瓶：按 10 ml 累计扣量，逐瓶保留品质
         var sPartial = FreshCooking(); var potPartial = PotOf(sPartial);
@@ -426,58 +428,39 @@ public partial class AppBootstrap
         PutIn(sSw, potSw, 30021, "input", out _); PutIn(sSw, potSw, 30025, "input", out _);
         var msSw = CraftEngine.MachineOf(sSw, potSw);
         int inBefore = CraftEngine.ItemsIn(sSw, potSw.Id, "input").Count; int mlBefore = msSw.LiquidMl[30027];
-        CraftEngine.SetRecipe(sSw, potSw, 120002, out _);
-        Check(msSw.SelectedRecipeId == 120002 && CraftEngine.ItemsIn(sSw, potSw.Id, "input").Count == inBefore
+        CraftEngine.SetRecipe(sSw, potSw, 120006, out _);
+        Check(msSw.SelectedRecipeId == 120006 && CraftEngine.ItemsIn(sSw, potSw.Id, "input").Count == inBefore
               && msSw.LiquidMl[30027] == mlBefore,
               "换配方不消耗、不自动清空：输入区与锅底液体原样保留，火候重新落新配方标准档");
-        var rawReason = CraftEngine.AllowedSolidReason(sSw, msSw, Tables.Cook(120002), InvOf(sSw, 30101) ?? sSw.Place(Zone.Floor, 0, 0, 30101));
-        var wrongReason = CraftEngine.AllowedSolidReason(sSw, msSw, Tables.Cook(120002), sSw.Place(Zone.Floor, 0, 0, 30021));
+        var rawReason = CraftEngine.AllowedSolidReason(sSw, msSw, Tables.Cook(120006), InvOf(sSw, 30101) ?? sSw.Place(Zone.Floor, 0, 0, 30101));
+        var wrongReason = CraftEngine.AllowedSolidReason(sSw, msSw, Tables.Cook(120006), sSw.Place(Zone.Floor, 0, 0, 30021));
         Check(rawReason == "需先完成处理" && wrongReason == "不是这道配方的料",
               "投料限制：未处理的魔物生料 →「需先完成处理」；非配方材料 →「不是这道配方的料」");
         PutIn(sSw, potSw, 30029, "input", out _);
         var dupSea = sSw.Place(Zone.Floor, 0, 0, 30029);
-        Check(CraftEngine.AllowedSolidReason(sSw, msSw, Tables.Cook(120002), dupSea) == "调味一种一件",
+        Check(CraftEngine.AllowedSolidReason(sSw, msSw, Tables.Cook(120006), dupSea) == "调味一种一件",
               "调味：同种第二件弹回 →「调味一种一件」");
-        // 配方外液体不参与判定、不消耗、保留在锅内
-        var sOutL = FreshCooking(); var potOL = PotOf(sOutL);
-        CraftEngine.SetRecipe(sOutL, potOL, 120001, out _);
-        var msOL = CraftEngine.MachineOf(sOutL, potOL);
-        msOL.LiquidMl[30028] = 10; msOL.LiquidQuality[30028] = new List<int> { 1 };
-        AddLiq(sOutL, potOL, 30027, 4, out _);
-        PutIn(sOutL, potOL, 30021, "input", out _); PutIn(sOutL, potOL, 30025, "input", out _); PutIn(sOutL, potOL, 30029, "input", out _);
-        PutIn(sOutL, potOL, 30038, "energy", out _);
-        var outLRes = CraftEngine.Execute(sOutL, potOL);
-        Check(outLRes.Ok && msOL.LiquidMl.ContainsKey(30028) && msOL.LiquidMl[30028] == 10 && !msOL.LiquidMl.ContainsKey(30027),
-              "配方外液体：不参与判定、不消耗、留在锅内；配方内液体（净水 4 份）当场消耗");
         // 火候 / 凡火 vs 魔火
         var sH = FreshCooking(); var potH = PotOf(sH);
         PutIn(sH, potH, 30038, "energy", out _);
-        CraftEngine.SetRecipe(sH, potH, 120016, out var hMsg1);
+        CraftEngine.SetRecipe(sH, potH, 120017, out var hMsg1);
         var msH = CraftEngine.MachineOf(sH, potH);
         Check(msH.Heat == 3 && hMsg1 == "凡火到不了魔焰", "火候：标准 4 的菜用凡火 → 自动落 3 档并提示「凡火到不了魔焰」");
         CraftEngine.AdjustHeat(sH, potH, +1, out var hMsg2);
         Check(msH.Heat == 3 && hMsg2 == "凡火到不了魔焰", "火候：凡火上限 3，【火＋】在 3 档不再上 4");
         foreach (var it in CraftEngine.ItemsIn(sH, potH.Id, "energy")) { it.Zone = Zone.Floor; it.MachineId = 0; it.MachineArea = ""; }
         PutIn(sH, potH, 30039, "energy", out _);
-        CraftEngine.SetRecipe(sH, potH, 120016, out var hMsg3);
+        CraftEngine.SetRecipe(sH, potH, 120017, out var hMsg3);
         Check(msH.Heat == 4 && hMsg3 == "", "火候：换魔火后可选 4 档「魔焰」；标准 4 的菜自动落 4 档");
         CraftEngine.AdjustHeat(sH, potH, -1, out _);
         Check(msH.Heat == 3, "火候：每次【火−】／【火＋】调整 1 档（4→3）");
 
-        // ---------- ⑥b 首道菜与 1–4 级各至少一条端到端跑通（选第一条正式菜，按表投料） ----------
-        for (var lv = 1; lv <= 4; lv++)
+        // ---------- ⑥b 精简后全部正式菜端到端跑通（按表投料） ----------
+        int dishesRun = 0;
+        foreach (var pick in Tables.Cooks)
         {
-            Cook pick = null;
-            foreach (var r in Tables.Cooks)
-            {
-                if (CraftEngine.IsProcessing(r)) continue;
-                var od = Tables.Item(r.OutputItemId);
-                if (od != null && od.Level == lv) { pick = r; break; }
-            }
-            Check(pick != null, "内容覆盖：等级 " + lv + " 至少有一道正式菜配置");
-            if (pick == null) continue;
+            if (CraftEngine.IsProcessing(pick)) continue;
             var sx = FreshCooking();
-            sx.SetCraftLevel(CraftEngine.CookCraftId, lv);
             var potx = PotOf(sx);
             var selOk = CraftEngine.SetRecipe(sx, potx, pick.Id, out var selWhy);
             foreach (var inp in CraftEngine.Stacks(pick))
@@ -502,8 +485,10 @@ public partial class AppBootstrap
             var rx = CraftEngine.Execute(sx, potx);
             var ox = CraftEngine.ItemsIn(sx, potx.Id, "output");
             Check(selOk && rx.Ok && rx.Message == "立即出菜" && ox.Count == pick.OutputCount && ox[0].Def.Id == pick.OutputItemId,
-                  "等级 " + lv + " 端到端：「" + pick.Name + "」立即出菜 ×" + pick.OutputCount + "（当场出、无在制）");
+                  "端到端：「" + pick.Name + "」立即出菜 ×" + pick.OutputCount + "（当场出、无在制）");
+            dishesRun++;
         }
+        Check(dishesRun == 8, "内容覆盖：精简后 8 道正式菜全部可端到端出品");
 
         // ---------- ⑦ 界面：机械窗 + 配方书（主场景上验一次） ----------
         mainSt.FillGmCookKit(out _, out _);
@@ -665,8 +650,12 @@ public partial class AppBootstrap
                   && scr.RecipePickerPageCount == Math.Max(1, (unlockedN + 23) / 24),
                   $"界面：配方列表只列已解锁（共 {scr.RecipePickerTotal} 条；每页 24 个 2×2 格）");
             var firstPageIds = new List<int>(scr.RecipePickerCardIds);
-            Check(scr.PressButton("rp-next") && scr.RecipePickerPage == 1 && scr.RecipePickerCardIds.Count > 0
-                  && scr.RecipePickerCardIds[0] != firstPageIds[0], "界面：配方列表可翻页");
+            if (unlockedN > 24)
+                Check(scr.PressButton("rp-next") && scr.RecipePickerPage == 1 && scr.RecipePickerCardIds.Count > 0
+                      && scr.RecipePickerCardIds[0] != firstPageIds[0], "界面：配方列表可翻页");
+            else
+                Check(scr.RecipePickerPageCount == 1 && scr.PressButton("rp-next") && scr.RecipePickerPage == 0
+                      && firstPageIds.Count == unlockedN, "界面：精简后配方不足一页（13 条）→【下一页】不翻页");
             mainSt.ReadRecipes.Remove(120101);
             scr.Refresh();
             Check(scr.RecipePickerTotal == unlockedN - 1, "界面：未解锁（未读）的配方不进配方列表");
@@ -738,6 +727,175 @@ public partial class AppBootstrap
             Check(!scr.BookWindowOpen, "界面：关闭配方书弹窗");
         }
         else Check(false, "界面：主场景找不到《魔物采食图鉴》");
+        var mainGuide = InvOf(mainSt, CraftEngine.FoodGuideItemId);
+        if (mainGuide != null)
+        {
+            scr.UsePrimary(mainGuide);
+            Check(scr.BookWindowOpen && scr.HasButton("b-close"), "界面：双击食材处理指南打开指南弹窗");
+            var gtxt = scr.FoodGuideText();
+            Check(gtxt.Contains("炽性→霜晶") && gtxt.Contains("镇魔·") && gtxt.Contains("烈焰蜥尾肉")
+                  && gtxt.Contains("焰纹舞菇") && gtxt.Contains("处理步骤"),
+                  "指南：列出魔性→辅料、处理步骤与生料一览");
+            scr.CloseBookForTest();
+            Check(!scr.BookWindowOpen, "界面：关闭食材处理指南弹窗");
+        }
+        else Check(false, "界面：主场景找不到食材处理指南（GM 烹饪套件未放入）");
+
+        // ---------- ⑧ 09 锻造（forge 行、双工期、失败产物、无液体 UI） ----------
+        SelfTestForge(scr, mainSt, Check);
+    }
+
+    static void SelfTestForge(CounterScreen scr, DemoState mainSt, Action<bool, string> Check)
+    {
+        // ---------- 表 / profile ----------
+        var pf = RecipeRegistry.ProfileOfRule("forge");
+        bool coverage = true;
+        foreach (var blank in new[] { 30400, 30401, 30402, 30403, 30404 })
+        {
+            var rs = new List<RecipeSpec>();
+            foreach (var r in RecipeRegistry.All)
+                if (r.IsForge && r.MainItemId == blank) rs.Add(r);
+            var levels = new HashSet<int>();
+            foreach (var r in rs) if (r.OutputDef != null) levels.Add(r.OutputDef.Level);
+            if (rs.Count < 3 || !levels.Contains(1) || !(levels.Contains(2) || levels.Contains(3)) || !levels.Contains(4))
+                coverage = false;
+        }
+        Check(Tables.Forges.Count == 15 && coverage && pf != null && pf.RuleTable == "forge" && pf.VesselGlyph == "炉"
+              && pf.QualityKeys.SetEquals(new[] { "heat", "magic", "input_quality", "portion" })
+              && pf.GrowthOutputKinds.SetEquals(new[] { "equip" }),
+              "锻造表：forge 15 行；5 种胚子各至少 3 条配方且覆盖低／中／高 3 个装备等级；forge profile（炉、品质四键 heat/magic/input_quality/portion、成长仅 equip）");
+        var r1 = RecipeRegistry.Recipe(140001);
+        Check(r1 != null && r1.IsForge && r1.MainItemId == 30400 && r1.Addons.Count == 2
+              && r1.Addons.Exists(a => a.ItemId == 30405 && a.Count == 2)
+              && r1.Addons.Exists(a => a.ItemId == 30004 && a.Count == 1)
+              && r1.HeatLevel == 2 && r1.StrikeTimes == 2 && r1.WorkNeed == 24
+              && r1.FailItemId == 30413 && r1.OutputItemId == 30008 && r1.RequiredTotal == 4,
+              "锻造表：140001 长剑（剑胚 30400×1、铁锭 30405×2、兽皮 30004×1、火候 2、锻打 2、工作量 24、失败 30413、要求总量 4）");
+
+        // ---------- 成功流程：执行 → 锻打 0 → 两夜出品长剑 ----------
+        var s = FreshForge();
+        var fm = ForgeMachineOf(s);
+        var ms = CraftEngine.MachineOf(s, fm);
+        var selOk = CraftEngine.SetRecipe(s, fm, 140001, out var selWhy);
+        Check(selOk && ms.SelectedRecipeId == 140001 && ms.Heat == 2,
+              "锻造选配方：140001 选中 → 火候自动落标准档 2（" + selWhy + "）");
+        PutIn(s, fm, 30400, "input", out _);          // 剑胚×1
+        PutIn(s, fm, 30405, "input", out _);          // 铁锭×2
+        PutIn(s, fm, 30405, "input", out _);
+        PutIn(s, fm, 30004, "input", out _);          // 兽皮×1
+        PutIn(s, fm, 30038, "energy", out var fireWhy); // 凡火
+        var v0 = CraftEngine.Validate(s, fm);
+        int cash0 = s.Cash;
+        var run = CraftEngine.Execute(s, fm);
+        Check(v0.Ok && run.Ok && ms.Job != null && ms.Job.Strikes == 0 && ms.Job.Progress == 0
+              && ms.Job.WorkPerNight == 12 && !ms.Job.WillFail
+              && CraftEngine.ItemsIn(s, fm.Id, "output").Count == 0
+              && CraftEngine.ItemsIn(s, fm.Id, "input").Count == 4
+              && s.Cash == cash0 - 40 && CraftEngine.EnergyItemOf(s, fm.Id) == null,
+              "锻造执行：胚子＋附加材＋凡火投齐 → 在制（0/24 点、锻打 0 次、每晚 12 点）、扣火源与首晚 40 μ、材料锁在输入区" + fireWhy);
+        CraftEngine.OnNight(s);
+        Check(ms.Job != null && ms.Job.Progress == 12 && ms.Job.Strikes == 1
+              && CraftEngine.ItemsIn(s, fm.Id, "output").Count == 0
+              && CraftEngine.StatusLine(s, fm).Contains("锻打 1／2 次"),
+              "锻造过夜 1：12/24 点、锻打 1/2 次，尚未出品；状态行含锻打进度");
+        CraftEngine.OnNight(s);
+        var outs = CraftEngine.ItemsIn(s, fm.Id, "output");
+        Check(ms.Job == null && outs.Count == 1 && outs[0].Def.Id == 30008
+              && CraftEngine.ItemsIn(s, fm.Id, "input").Count == 0,
+              "锻造过夜 2：工作量与锻打同时满足 → 出品长剑 30008 ×1，输入区胚子与附加材消耗");
+
+        // ---------- 失败：火候低于最低档 → 长剑残坯 品质 1 ----------
+        var sf = FreshForge();
+        var fmf = ForgeMachineOf(sf);
+        var msf = CraftEngine.MachineOf(sf, fmf);
+        CraftEngine.SetRecipe(sf, fmf, 140001, out _);
+        CraftEngine.AdjustHeat(sf, fmf, -1, out _);
+        PutIn(sf, fmf, 30400, "input", out _); PutIn(sf, fmf, 30405, "input", out _);
+        PutIn(sf, fmf, 30405, "input", out _); PutIn(sf, fmf, 30004, "input", out _);
+        PutIn(sf, fmf, 30038, "energy", out _);
+        int expF0 = sf.CraftExps.TryGetValue(CraftEngine.ForgeCraftId, out var ef0) ? ef0 : 0;
+        var runF = CraftEngine.Execute(sf, fmf);
+        Check(runF.Ok && msf.Job != null && msf.Job.WillFail && msf.Job.OutputQuality == 1
+              && CraftEngine.StatusLine(sf, fmf).Contains("将失败"),
+              "锻造火候门槛：最低 2 的配方调到 1 档 → 执行时锁定失败产物（将失败；品质 1 档）");
+        CraftEngine.OnNight(sf);
+        Check(msf.Job != null && msf.Job.Progress == 12 && msf.Job.Strikes == 1,
+              "锻造失败也走完工期：第 1 夜仍按工作量和锻打推进，不出品");
+        CraftEngine.OnNight(sf);
+        var outf = CraftEngine.ItemsIn(sf, fmf.Id, "output");
+        int expF1 = sf.CraftExps.TryGetValue(CraftEngine.ForgeCraftId, out var ef1) ? ef1 : 0;
+        Check(msf.Job == null && outf.Count == 1 && outf[0].Def.Id == 30413 && outf[0].Quality == 1
+              && expF1 == expF0,
+              "锻造火候不足：两夜后产出长剑残坯 30413 ×1（品质 1 档）、不给熟练度");
+
+        // ---------- 锻打下限：增幅 100% 仍至少 strike_times 夜（龙鳞铠甲 96 点 / 5 次） ----------
+        var sk = FreshForge();
+        var fmk = ForgeMachineOf(sk);
+        var msk = CraftEngine.MachineOf(sk, fmk);
+        PutIn(sk, fmk, 30039, "energy", out _);       // 魔火
+        PutIn(sk, fmk, 30043, "rune", out _);         // 增幅 +100%
+        var selK = CraftEngine.SetRecipe(sk, fmk, 140006, out var selKWhy);
+        PutIn(sk, fmk, 30404, "input", out _);        // 护甲胚×1
+        PutIn(sk, fmk, 30407, "input", out _); PutIn(sk, fmk, 30407, "input", out _); // 星银锭×2
+        PutIn(sk, fmk, 30408, "input", out _); PutIn(sk, fmk, 30408, "input", out _); // 龙鳞×2
+        PutIn(sk, fmk, 30006, "input", out _);        // 宝石×1
+        var runK = CraftEngine.Execute(sk, fmk);
+        Check(selK && msk.Heat == 4 && runK.Ok && msk.Job != null && msk.Job.WorkPerNight == 24 && !msk.Job.WillFail,
+              "锻打下限：龙鳞铠甲（火候 4／两倍增幅每晚 24 点）魔火执行通过（" + selKWhy + "）");
+        for (var n = 1; n <= 4; n++) CraftEngine.OnNight(sk);
+        Check(msk.Job != null && msk.Job.Progress == 96 && msk.Job.Strikes == 4
+              && CraftEngine.ItemsIn(sk, fmk.Id, "output").Count == 0,
+              "锻打下限：增幅后第 4 夜工作量已满 96，但锻打 4/5 次 → 未出品");
+        CraftEngine.OnNight(sk);
+        var outk = CraftEngine.ItemsIn(sk, fmk.Id, "output");
+        Check(msk.Job == null && outk.Count == 1 && outk[0].Def.Id == 30412,
+              "锻打下限：第 5 夜锻打满 5 次才出品龙鳞铠甲 30412（超出工作量作废）");
+
+        // ---------- 存档：锻打次数与预判失败往返 ----------
+        var sSv = FreshForge();
+        var fmSv = ForgeMachineOf(sSv);
+        CraftEngine.SetRecipe(sSv, fmSv, 140001, out _);
+        CraftEngine.AdjustHeat(sSv, fmSv, -1, out _);
+        PutIn(sSv, fmSv, 30400, "input", out _); PutIn(sSv, fmSv, 30405, "input", out _);
+        PutIn(sSv, fmSv, 30405, "input", out _); PutIn(sSv, fmSv, 30004, "input", out _);
+        PutIn(sSv, fmSv, 30038, "energy", out _);
+        CraftEngine.Execute(sSv, fmSv);
+        CraftEngine.OnNight(sSv);
+        var dto = SaveSystem.BuildDto(sSv, null);
+        bool dtoForge = false;
+        foreach (var kv in dto.Machines)
+            if (kv.Key == fmSv.Id && kv.Value.Job != null && kv.Value.Job.Strikes == 1 && kv.Value.Job.WillFail) dtoForge = true;
+        var loaded = new DemoState();
+        SaveSystem.ApplyState(loaded, dto);
+        var lFm = ForgeMachineOf(loaded);
+        var lMs = lFm != null ? CraftEngine.MachineOf(loaded, lFm) : null;
+        Check(dtoForge && lMs != null && lMs.Job != null && lMs.Job.Strikes == 1
+              && lMs.Job.Progress == 12 && lMs.Job.WillFail,
+              "锻造存档：在制锻打次数（1）与预判失败（WillFail）写入 DTO 并读回不变");
+
+        // ---------- 界面：魔导锻造机窗口（中央「炉」、无锅底液体行/倒空、状态与制作说明） ----------
+        var uiMachine = InvOf(mainSt, 30419) ?? mainSt.PlaceFree(Zone.Floor, 30419) ?? mainSt.Place(Zone.Floor, 0, 0, 30419);
+        if (InvOf(mainSt, 30420) == null) PlaceFloor(mainSt, 30420);
+        mainSt.SetCraftLevel(CraftEngine.ForgeCraftId, 4);
+        mainSt.ReadRecipes.Add(140001);
+        if (uiMachine != null)
+        {
+            if (!(scr.MachineWindowOpen && scr.OpenMachineId == uiMachine.Id)) scr.UsePrimary(uiMachine);
+            scr.MachineTestSelect(uiMachine, 140001, out var uiWhy);
+            scr.Refresh();
+            bool glyphOk = false;
+            foreach (var t in UnityEngine.Object.FindObjectsOfType<UnityEngine.UI.Text>())
+                if (t != null && t.gameObject.activeInHierarchy && t.gameObject.name == "m-pot-icon" && t.text == "炉") glyphOk = true;
+            var detail = scr.RecipeDetailText(RecipeRegistry.Recipe(140001));
+            Check(scr.MachineWindowOpen && scr.OpenMachineId == uiMachine.Id && glyphOk
+                  && scr.MachinePotLineNow == "" && !scr.HasButton("m-empty-pot")
+                  && scr.MachineStatusNow.Contains("锻打") && scr.MachineStatusNow.Contains("胚子")
+                  && detail.Contains("胚子") && detail.Contains("锻打") && detail.Contains("失败产物"),
+                  "锻造界面：魔导锻造机窗口中央图标「炉」；无锅底液体行与【倒空】；状态/制作说明含锻打与胚子（" + uiWhy + "）");
+            scr.CloseMachineForTest();
+            scr.Refresh();
+        }
+        else Check(false, "锻造界面：主场景找不到魔导锻造机 30419");
     }
 
     static bool msLO_HeatCheck(DemoState s, ItemInstance pot)
@@ -749,7 +907,7 @@ public partial class AppBootstrap
 
     static void SelfTestAlchemy(CounterScreen scr, Action<bool, string> Check)
     {
-        // ---------- 表：08 第二版结构、基底、工具转换 ----------
+        // ---------- 表：08 第三版结构、基底、工具转换 ----------
         var craftA = Tables.Craft(CraftEngine.AlchemyCraftId);
         Check(Tables.Alchemies.Count == 6 && craftA != null && craftA.MachineItemId == 30300 && craftA.UnlockItemId == 30393
               && craftA.RuleTable == "alchemy" && craftA.MaintenanceCost == 25,
@@ -761,17 +919,18 @@ public partial class AppBootstrap
               && Tables.Item(30001)?.Kind == "medicine" && Tables.Item(30320)?.Kind == "medicine",
               "表：三种基底 id 在 global；炼金釜 600 ml／每晚 12 点；药水 medicine");
         var r1 = RecipeRegistry.Recipe(130001);
-        Check(r1 != null && r1.BaseItems.Count == 1 && r1.AuxItems.Count == 2 && r1.Liquids.Count == 1
-              && r1.FailItemId == 30311 && r1.Solids.Count == 3 && r1.RequiredTotal == 6 && r1.WorkNeed == 12 && r1.HeatLevel == 2,
-              "表：清创药水归一化（主药 1、辅料 2、液体 1、失败产物 30311、要求总量 6 点、work_need 12）");
+        Check(r1 != null && r1.BaseItems.Count == 2 && r1.AuxItems.Count == 2 && r1.Liquids.Count == 1
+              && r1.FailItemId == 30311 && r1.Solids.Count == 4 && r1.RequiredTotal == 7 && r1.WorkNeed == 12 && r1.HeatLevel == 2,
+              "表：清创药水归一化（主药 2、辅料 2、液体 1、失败产物 30311、要求总量 7 点、work_need 12）");
         int procRows = 0;
         foreach (var e in Tables.ItemEffects.Values) if (e.UseKind == "process") procRows++;
-        Check(procRows == 4 && ItemProcessing.CanProcess(Tables.Item(30301), Tables.Item(30309))
+        Check(procRows == 5 && ItemProcessing.CanProcess(Tables.Item(30301), Tables.Item(30309))
               && ItemProcessing.CanProcess(Tables.Item(30301), Tables.Item(30310))
               && ItemProcessing.CanProcess(Tables.Item(30302), Tables.Item(30035))
               && ItemProcessing.CanProcess(Tables.Item(30302), Tables.Item(30310))
+              && ItemProcessing.CanProcess(Tables.Item(30302), Tables.Item(30344))
               && !ItemProcessing.CanProcess(Tables.Item(30301), Tables.Item(30035)),
-              "表：item_effect 4 条 process 转换（研磨月光花/焰铃花、萃取苦艾草/焰铃花）");
+              "表：item_effect 5 条 process 转换（研磨月见花/焰铃花、萃取苦艾草/焰铃花/龙息草）");
         var qtext = scr.RecipeQualityText(r1);
         var dtext = scr.RecipeDetailText(RecipeRegistry.Recipe(130003));
         Check(qtext.Contains("输入最低品质") && qtext.Contains("投料比例") && !qtext.Contains("magic=") && !qtext.Contains("cond_key")
@@ -782,8 +941,9 @@ public partial class AppBootstrap
         // ---------- 基底必需 / 液体不足 ----------
         var sBase = FreshAlchemy(); var potB = InvOf(sBase, 30300);
         CraftEngine.SetRecipe(sBase, potB, 130001, out _);
-        PutIn(sBase, potB, 30023, "input", out _); PutIn(sBase, potB, 30023, "input", out _);
-        PutIn(sBase, potB, 30029, "input", out _); PutIn(sBase, potB, 30036, "input", out _);
+        PutIn(sBase, potB, 30307, "input", out _); PutIn(sBase, potB, 30340, "input", out _);
+        PutIn(sBase, potB, 30340, "input", out _); PutIn(sBase, potB, 30033, "input", out _);
+        PutIn(sBase, potB, 30036, "input", out _);
         PutIn(sBase, potB, 30038, "energy", out _);
         var vNoBase = CraftEngine.Validate(sBase, potB);
         Check(vNoBase.Step == 5 && vNoBase.Message == "缺基底液体", "炼金校验 5：未注入基底 →「缺基底液体」");
@@ -796,7 +956,7 @@ public partial class AppBootstrap
         var msB = CraftEngine.MachineOf(sBase, potB);
         foreach (var it in CraftEngine.ItemsIn(sBase, potB.Id, "input")) it.Quality = 2;
         if (msB.LiquidQuality.TryGetValue(30027, out var ql)) for (var i = 0; i < ql.Count; i++) ql[i] = 2;
-        msB.LiquidMl[30028] = 10; msB.LiquidQuality[30028] = new List<int> { 4 }; // 配方外液体：不参与
+        msB.LiquidMl[30303] = 10; msB.LiquidQuality[30303] = new List<int> { 4 }; // 配方外液体（清油）：不参与
         var qiA = CraftEngine.ComputeQualityInputs(sBase, msB, r1, 2, false);
         Check(qiA.InputQuality == 2 && qiA.InputMagic == 0 && qiA.Portion == 1,
               "炼金品质：input_quality 取主药/辅料/配方内液体最低档（配方外液体与品质不计）；portion=1");
@@ -806,8 +966,9 @@ public partial class AppBootstrap
         CraftEngine.SetRecipe(sH, potH, 130001, out _);
         CraftEngine.AdjustHeat(sH, potH, -1, out _);
         AddLiq(sH, potH, 30027, 2, out _);
-        PutIn(sH, potH, 30023, "input", out _); PutIn(sH, potH, 30023, "input", out _);
-        PutIn(sH, potH, 30029, "input", out _); PutIn(sH, potH, 30036, "input", out _);
+        PutIn(sH, potH, 30307, "input", out _); PutIn(sH, potH, 30340, "input", out _);
+        PutIn(sH, potH, 30340, "input", out _); PutIn(sH, potH, 30033, "input", out _);
+        PutIn(sH, potH, 30036, "input", out _);
         PutIn(sH, potH, 30038, "energy", out _);
         var msH = CraftEngine.MachineOf(sH, potH);
         int expH0 = sH.CraftExps.TryGetValue(CraftEngine.AlchemyCraftId, out var eh0) ? eh0 : 0;
@@ -826,31 +987,33 @@ public partial class AppBootstrap
         // ---------- 配比超过 2 倍 → 失败产物；取消不产出 ----------
         var sO = FreshAlchemy(); var potO = InvOf(sO, 30300);
         CraftEngine.SetRecipe(sO, potO, 130001, out _);
-        AddLiq(sO, potO, 30027, 9, out _);
-        PutIn(sO, potO, 30023, "input", out _); PutIn(sO, potO, 30023, "input", out _);
-        PutIn(sO, potO, 30029, "input", out _); PutIn(sO, potO, 30036, "input", out _);
+        AddLiq(sO, potO, 30027, 10, out _);
+        PutIn(sO, potO, 30307, "input", out _); PutIn(sO, potO, 30340, "input", out _);
+        PutIn(sO, potO, 30340, "input", out _); PutIn(sO, potO, 30033, "input", out _);
+        PutIn(sO, potO, 30036, "input", out _);
         PutIn(sO, potO, 30038, "energy", out _);
         var msO = CraftEngine.MachineOf(sO, potO);
         var vO = CraftEngine.Validate(sO, potO);
         var runO = CraftEngine.Execute(sO, potO);
-        Check(vO.Ok && runO.Ok && msO.Job != null && msO.Job.WillFail, "炼金：总投料 13 > 6×2 → 预判配比过量失败（校验仍按失败产物查输出区）");
+        Check(vO.Ok && runO.Ok && msO.Job != null && msO.Job.WillFail, "炼金：总投料 15 > 7×2 → 预判配比过量失败（校验仍按失败产物查输出区）");
         int cashOCancel = sO.Cash; int inOCancel = CraftEngine.ItemsIn(sO, potO.Id, "input").Count;
         CraftEngine.Cancel(sO, potO, out _);
         Check(msO.Job == null && CraftEngine.ItemsIn(sO, potO.Id, "input").Count == inOCancel
-              && msO.LiquidMl[30027] == 90 && sO.Cash == cashOCancel
+              && msO.LiquidMl[30027] == 100 && sO.Cash == cashOCancel
               && CraftEngine.ItemsIn(sO, potO.Id, "output").Count == 0 && CraftEngine.EnergyItemOf(sO, potO.Id) == null,
               "炼金取消：材料仍在输入区、锅底液体保留、不产出失败产物；能量与已扣维护费不退");
 
         // ---------- 恰好 2 倍仍成功；成功药水过夜出品并给熟练度 ----------
         var sB = FreshAlchemy(); var potBs = InvOf(sB, 30300);
         CraftEngine.SetRecipe(sB, potBs, 130001, out _);
-        AddLiq(sB, potBs, 30027, 8, out _);
-        PutIn(sB, potBs, 30023, "input", out _); PutIn(sB, potBs, 30023, "input", out _);
-        PutIn(sB, potBs, 30029, "input", out _); PutIn(sB, potBs, 30036, "input", out _);
+        AddLiq(sB, potBs, 30027, 9, out _);
+        PutIn(sB, potBs, 30307, "input", out _); PutIn(sB, potBs, 30340, "input", out _);
+        PutIn(sB, potBs, 30340, "input", out _); PutIn(sB, potBs, 30033, "input", out _);
+        PutIn(sB, potBs, 30036, "input", out _);
         PutIn(sB, potBs, 30038, "energy", out _);
         var msBs = CraftEngine.MachineOf(sB, potBs);
         int expB0 = sB.CraftExps.TryGetValue(CraftEngine.AlchemyCraftId, out var eb0) ? eb0 : 0;
-        Check(CraftEngine.Validate(sB, potBs).Ok, "炼金：总投料正好 2 倍（12＝6×2）仍可执行");
+        Check(CraftEngine.Validate(sB, potBs).Ok, "炼金：总投料正好 2 倍（14＝7×2）仍可执行");
         foreach (var it in CraftEngine.ItemsIn(sB, potBs.Id, "input")) it.Quality = 2;
         if (msBs.LiquidQuality.TryGetValue(30027, out var qB)) for (var i = 0; i < qB.Count; i++) qB[i] = 2;
         CraftEngine.Execute(sB, potBs);
@@ -865,9 +1028,11 @@ public partial class AppBootstrap
         // ---------- 魔火门槛：火候 4 的配方用凡火达不到 ----------
         var sF = FreshAlchemy(); var potF = InvOf(sF, 30300);
         CraftEngine.SetRecipe(sF, potF, 130005, out var selF);
-        AddLiq(sF, potF, 30304, 3, out _); AddLiq(sF, potF, 30306, 2, out _);
-        PutIn(sF, potF, 30121, "input", out _); PutIn(sF, potF, 30121, "input", out _);
-        PutIn(sF, potF, 30308, "input", out _); PutIn(sF, potF, 30308, "input", out _); PutIn(sF, potF, 30009, "input", out _);
+        AddLiq(sF, potF, 30304, 3, out _); AddLiq(sF, potF, 30306, 2, out _); AddLiq(sF, potF, 30345, 1, out _);
+        PutIn(sF, potF, 30308, "input", out _); PutIn(sF, potF, 30308, "input", out _);
+        PutIn(sF, potF, 30340, "input", out _); PutIn(sF, potF, 30034, "input", out _);
+        PutIn(sF, potF, 30034, "input", out _); PutIn(sF, potF, 30343, "input", out _);
+        PutIn(sF, potF, 30009, "input", out _);
         PutIn(sF, potF, 30038, "energy", out var fireWhy);
         var msF = CraftEngine.MachineOf(sF, potF);
         Check(msF.Heat == 3 && msF.SelectedRecipeId == 130005, $"炼金火候：标准 4 的配方装凡火 → 火候落到 3（{selF}/{fireWhy}）");
@@ -889,7 +1054,7 @@ public partial class AppBootstrap
         foreach (var it in ts.Items) if (it.Def != null && it.Def.Id == 30307) powder = it;
         Check(gr.Ok && gr.Processed == 1 && !ts.Items.Contains(moon) && ts.Items.Contains(grinder)
               && powder != null && powder.Col == 4 && powder.Row == 4 && powder.Quality == 3,
-              "研磨器：月光花→月光花粉（同格落位、品质继承、工具不消耗、不占夜晚）");
+              "研磨器：月见花→月见花粉（同格落位、品质继承、工具不消耗、不占夜晚）");
         var extractor = ts.Place(Zone.Floor, 0, 2, 30302);
         var herb = ts.Place(Zone.Floor, 8, 4, 30035); herb.Quality = 2;
         var er = ItemProcessing.ProcessOne(ts, map, extractor, herb);
@@ -903,21 +1068,22 @@ public partial class AppBootstrap
         var g2 = ts2.Place(Zone.Floor, 0, 0, 30301);
         var m1 = ts2.Place(Zone.Floor, 2, 2, 30309);
         var m2 = ts2.Place(Zone.Floor, 6, 2, 30309);
-        var bad = ts2.Place(Zone.Floor, 10, 2, 30022);
+        var bad = ts2.Place(Zone.Floor, 10, 2, 30008);
         var batchBad = ItemProcessing.ProcessBatch(ts2, map2, g2, new List<ItemInstance> { m1, bad });
         Check(!batchBad.Ok && batchBad.Message == "这件材料不能用来加工" && ts2.Items.Contains(m1) && ts2.Items.Contains(bad),
               "框选批量：含不合法材料 → 整批不加工（任一件不合法整批不动）");
         var batchOk = ItemProcessing.ProcessBatch(ts2, map2, g2, new List<ItemInstance> { m1, m2 });
         Check(batchOk.Ok && batchOk.Processed == 2 && !ts2.Items.Contains(m1) && !ts2.Items.Contains(m2),
-              "框选批量：两件月光花各加工 1 件（整批成功）");
+              "框选批量：两件月见花各加工 1 件（整批成功）");
 
         // ---------- 存档：失败判定与液体剩余 ml 往返 ----------
         var sSave = FreshAlchemy(); var potSave = InvOf(sSave, 30300);
         CraftEngine.SetRecipe(sSave, potSave, 130001, out _);
         CraftEngine.AdjustHeat(sSave, potSave, -1, out _);
         AddLiq(sSave, potSave, 30027, 2, out _);
-        PutIn(sSave, potSave, 30023, "input", out _); PutIn(sSave, potSave, 30023, "input", out _);
-        PutIn(sSave, potSave, 30029, "input", out _); PutIn(sSave, potSave, 30036, "input", out _);
+        PutIn(sSave, potSave, 30307, "input", out _); PutIn(sSave, potSave, 30340, "input", out _);
+        PutIn(sSave, potSave, 30340, "input", out _); PutIn(sSave, potSave, 30033, "input", out _);
+        PutIn(sSave, potSave, 30036, "input", out _);
         PutIn(sSave, potSave, 30038, "energy", out _);
         var bottleS = InvOf(sSave, 30027); bottleS.RemainingMl = 7;
         int bottleSId = bottleS.Id;

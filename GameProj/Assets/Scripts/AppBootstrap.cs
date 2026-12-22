@@ -81,6 +81,117 @@ public partial class AppBootstrap : MonoBehaviour
             yield break;
         }
         // 截图用：-stageUi 摆出深色详情卡 ＋ 深色右键菜单；-stageDrag 摆出"拖附魔石＋目标绿边"
+        // SY-19 夜间行动五窗口截图（-stageNight / -stageNightSquad / -stageNightExplore / -stageNightResult / -stageNightBag）
+        if (System.Array.IndexOf(args, "-stageNight") >= 0 || System.Array.IndexOf(args, "-stageNightSquad") >= 0
+            || System.Array.IndexOf(args, "-stageNightExplore") >= 0 || System.Array.IndexOf(args, "-stageNightResult") >= 0
+            || System.Array.IndexOf(args, "-stageNightBag") >= 0 || System.Array.IndexOf(args, "-stageNightEntry") >= 0
+            || System.Array.IndexOf(args, "-stageNightExploreTall") >= 0
+            || System.Array.IndexOf(args, "-stageNightStrategy") >= 0 || System.Array.IndexOf(args, "-stageNightResolved") >= 0)
+        {
+            input.enabled = false;
+            screen.EnterGameForTest();
+            var tallBag = System.Array.IndexOf(args, "-stageNightExploreTall") >= 0;
+            if (tallBag)
+            {
+                // 满编队伍（9×8 背包）：验底部小队背包固定 26px＋滚轮滚动
+                state.Day = 15;
+                foreach (var eid in new[] { 70019, 70020, 70021, 70022 })
+                {
+                    state.HiredExplorers.Add(new HiredExplorer { ExplorerId = eid, ExpireDay = state.Day + 7 });
+                    state.SquadExplorerIds.Add(eid);
+                }
+                state.ExpeditionCount = 18;
+                state.Place(Zone.SquadBag, 0, 0, 30001);      // 第 1 行：验顶部可视
+                state.Place(Zone.SquadBag, 0, 7, 30014);      // 最后一行：验滚到底部才可见
+            }
+            else
+            {
+                // 造一支有 1 名佣兵的小队（已解锁 2 个地点 → 2 个佣兵空位，留 1 空位可雇佣）
+                state.ExpeditionCount = 4;
+                state.HiredExplorers.Add(new HiredExplorer { ExplorerId = 70011, ExpireDay = state.Day + 7 });
+                state.SquadExplorerIds.Add(70011);
+                state.HireWindowIds.Add(70012);
+                state.HireWindowIds.Add(70013);
+                state.HireWindowIds.Add(70014);
+            }
+            ExpeditionEngine.EnterNightAction(state);
+            if (System.Array.IndexOf(args, "-stageNightEntry") >= 0)
+            {
+                // 验“关门后只出现入口按钮、不强制进夜间窗口”
+                screen.EnterGameForTest();
+                yield return null;
+            }
+            else
+            {
+            screen.NightOpenEntry();
+            yield return null;
+            }
+            if (System.Array.IndexOf(args, "-stageNightSquad") >= 0)
+            {
+                screen.PressButton("night-squad");
+                yield return null;
+            }
+            if (System.Array.IndexOf(args, "-stageNightExplore") >= 0 || System.Array.IndexOf(args, "-stageNightExploreTall") >= 0
+                || System.Array.IndexOf(args, "-stageNightStrategy") >= 0
+                || System.Array.IndexOf(args, "-stageNightResolved") >= 0 || System.Array.IndexOf(args, "-stageNightResult") >= 0)
+            {
+                screen.PressButton("night-main");           // 出发 → 探索窗停在策略阶段（未选策略、临时区为空）
+                yield return null;
+                if (System.Array.IndexOf(args, "-stageNightScroll") >= 0)
+                {
+                    screen.NightScrollAt(new Vector2(860f, 960f), -3f);
+                    yield return null;
+                }
+                if (System.Array.IndexOf(args, "-stageNightResolved") >= 0 || System.Array.IndexOf(args, "-stageNightResult") >= 0)
+                {
+                    var runStage = state.Run;
+                    if (runStage != null && runStage.PendingStrategy && runStage.CurrentEvent != null)
+                    {
+                        var strats = Tables.StrategiesForKind(runStage.CurrentEvent.Kind);
+                        if (strats.Count > 0) screen.PressButton("explore-strategy-" + strats[0].Id);
+                    }
+                    yield return null;
+                }
+                if (System.Array.IndexOf(args, "-stageNightResult") >= 0)
+                {
+                    var movedOne = false;
+                    for (var guard = 0; guard < 16 && !screen.NightResultOpenNow; guard++)
+                    {
+                        var runNow = state.Run;
+                        if (runNow != null && runNow.PendingStrategy && runNow.CurrentEvent != null)
+                        {
+                            var strats = Tables.StrategiesForKind(runNow.CurrentEvent.Kind);
+                            if (strats.Count > 0) screen.PressButton("explore-strategy-" + strats[0].Id);
+                            yield return null;
+                            if (!movedOne)
+                            {
+                                var firstTemp = state.Items.Find(i => i.Zone == Zone.ExpeditionTemp);
+                                if (firstTemp != null)
+                                {
+                                    firstTemp.Zone = Zone.SquadBag; firstTemp.Col = 0; firstTemp.Row = 0; firstTemp.Parent = 0;
+                                    movedOne = true;
+                                }
+                            }
+                            continue;
+                        }
+                        if (screen.NightConfirmOpenNow) screen.PressButton("night-confirm-ok");
+                        else screen.PressButton("explore-main");
+                        yield return null;
+                    }
+                }
+            }
+            if (System.Array.IndexOf(args, "-stageNightBag") >= 0)
+            {
+                state.ExploredTonight = 1;        // 出发后才显示【小队背包】入口
+                screen.Refresh();
+                state.Place(Zone.SquadBag, 0, 0, 30024);
+                state.Place(Zone.SquadBag, 2, 0, 30005);
+                screen.PressButton("night-bag");
+                yield return null;
+            }
+            yield return null;
+        }
+        // 截图用：-stageUi 摆出深色详情卡 ＋ 深色右键菜单；-stageDrag 摆出"拖附魔石＋目标绿边"
         if (System.Array.IndexOf(args, "-stageUi") >= 0 || System.Array.IndexOf(args, "-stageDrag") >= 0
             || System.Array.IndexOf(args, "-stageTip") >= 0 || System.Array.IndexOf(args, "-stageSelect") >= 0
             || System.Array.IndexOf(args, "-stageMarquee") >= 0 || System.Array.IndexOf(args, "-stageGroupDrag") >= 0
@@ -491,6 +602,7 @@ public partial class AppBootstrap : MonoBehaviour
         Check(scr.LeftCountNow == 5, "开业后客人还没来：当前客人**仍是 5**（都还没结束交易）");
         Check(scr.NpcShelfCount == 0, "客人没来时：NPC 柜台仍然空着");
         scr.ClickNext();
+        while (scr.DialogueActiveNow && !scr.DialogueWaitingChoice) scr.ClickTalkArea();
         Check(scr.PortraitVisible, "点【下一位】：客人上场，立绘出现");
         Check(scr.LeaveButtonText == "赶走", $"合并按钮：客人上场后同一个按钮变成【赶走】（现在＝{scr.LeaveButtonText}）");
         Check(!scr.PortraitPlaceholderVisible, "有正式立绘时**剪影占位不显示**（不与米拉同框）——本人 2026-12-10 修的 bug");
@@ -540,6 +652,7 @@ public partial class AppBootstrap : MonoBehaviour
         Check(npcItem.Zone == Zone.Floor, "结算：买入的货自动落店铺主物品栏");
         Check(st.Cash == cash0 - buyTotal, $"结算：钱 {cash0} → {st.Cash}（扣 {buyTotal}）");
         Check(st.Budget == 400 + buyTotal, $"**预算是动态的**（03 篇）：玩家买走他的货 → 他的预算按成交额**增加**（400 → {st.Budget}）");
+        while (scr.DialogueActiveNow && !scr.DialogueWaitingChoice) scr.ClickTalkArea();
 
         // ④ 卖出：自己的药水（客人要「药品」）上台面 → 切卖出态 → 结算
         var potion = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30001);
@@ -556,6 +669,7 @@ public partial class AppBootstrap : MonoBehaviour
         scr.ClickPrimary();
         Check(st.Cash == cash1 + sellTotal, $"结算：钱 {cash1} → {st.Cash}（收 {sellTotal}）");
         Check(st.Budget == budget0 - Mathf.Min(budget0, sellTotal), $"结算：客人预算 {budget0} → {st.Budget}");
+        while (scr.DialogueActiveNow && !scr.DialogueWaitingChoice) scr.ClickTalkArea();
 
         // ⑤ 客人不要的货：能摆台面、不进结算、结算后仍留在台面
         var hide = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Name.Contains("兽皮"));
@@ -776,17 +890,17 @@ public partial class AppBootstrap : MonoBehaviour
             Check(scr.WouldHighlightAsTarget(sword8), "拖着附魔石：长剑（weapon）会被描绿边");
             Check(scr.WouldHighlightAsTarget(armor8), "拖着附魔石：皮甲（armor）也会被描绿边");
             Check(!scr.WouldHighlightAsTarget(stone8), "附魔石自己不算目标");
-            var broth8 = st.Items.Find(i => i.Def != null && i.Def.Id == 30126);
+            var broth8 = st.Items.Find(i => i.Def != null && i.Def.Id == 30030);
             if (broth8 != null)
             {
-                Check(!scr.WouldHighlightAsTarget(broth8), "拖着附魔石：兽骨高汤不是附魔目标");
+                Check(!scr.WouldHighlightAsTarget(broth8), "拖着附魔石：月光盐不是附魔目标");
             }
             scr.DropAt(scr.ZoneCenterScreen(Zone.Floor));
             if (broth8 != null)
             {
                 scr.ClearSource();
                 scr.ClickItem(broth8);
-                Check(!broth8.Enchanted && broth8.Attrs.Count == 0, "交互：点兽骨高汤不会附魔或改属性");
+                Check(!broth8.Enchanted && broth8.Attrs.Count == 0, "交互：点月光盐不会附魔或改属性");
                 scr.ClearSource();
             }
         }
@@ -1248,9 +1362,19 @@ public partial class AppBootstrap : MonoBehaviour
         Check(scr.ModeNow == CounterScreen.Mode.Closed, "解锁后手动点【结束营业】：回到未开业");
 
         // ⑫ 自动开合 / 离场隐藏立绘 / 成交台词与交易记录（照 01 篇）
+        // SY-19 v2：白天（NightStage=0）禁睡——点睡袋不跨天；所有 ClickSleep 前先进入夜间
+        var dayBeforeDayCheck = st.Day;
+        st.Opened = false; st.NightStage = 0;
+        scr.ClickSleep();
+        Check(st.Day == dayBeforeDayCheck, "白天禁睡：NightStage=0 时点睡袋不跨天（Day 不变）");
+        st.Opened = false; st.NightStage = 1;
+        // 当天唯一回访名额先让米拉封顶，隔离测「重新开张→成交→离场」的旧断言
+        st.RegularWeekStamp = st.RegularWeekOf(st.Day);
+        st.RegularWeekCount[21001] = 5;
         scr.ClickSleep();                                   // 新的一天：把名单重新装上（调度篇没接前的权宜）
         scr.ClickShop();                                    // 开业只开门
         scr.ClickNext();                                    // 请客人上场
+        while (scr.DialogueActiveNow && !scr.DialogueWaitingChoice) scr.ClickTalkArea();
         Check(scr.PortraitVisible, "重新开张：客人上场，立绘出现");
         // **期望支持大类**（本人 2026-12-10）：`want_kind` 填 `item.kind` 的值
         if (!string.IsNullOrEmpty(st.WantKind))
@@ -1270,7 +1394,8 @@ public partial class AppBootstrap : MonoBehaviour
         Check(scr.PanelOpen, "台面从空变有货：面板自动展开");
         scr.ClickPrimary();
         Check(scr.TradeLogCount == log0 + 1, $"结算后记了一条交易记录（{log0} → {scr.TradeLogCount}，模式 {scr.ModeNow}，可结算 {scr.SettleableNow} 件，有药水 {potion3 != null}）");
-        Check(scr.BubbleText.Contains("交易完成"), "结算后播成交台词（现在=" + scr.BubbleText + "）");
+        Check(scr.DialogueActiveNow || scr.BubbleText.Contains("交易完成"), "结算后播成交对话（或占位成交台词）（现在=" + scr.BubbleText + "）");
+        while (scr.DialogueActiveNow && !scr.DialogueWaitingChoice) scr.ClickTalkArea();
         scr.ClickLeave();
         Check(!scr.PortraitVisible, "客人离场后：立绘隐藏");
         Check(scr.NpcShelfCount == 0, "客人离场后：他把自己柜台的货全部带走了");
@@ -1289,6 +1414,7 @@ public partial class AppBootstrap : MonoBehaviour
         // 第 2 天按等级 2 抽 1~2 位：把还没接待完的送走，才结得了业（正常规则，不特判）
         for (var i = 0; i < 8 && scr.ModeNow != CounterScreen.Mode.Closed && !scr.CanCloseNow; i++) { scr.ClickNext(); scr.ClickLeave(); }
         if (scr.ModeNow != CounterScreen.Mode.Closed) scr.ClickShop();      // 先结束营业，才睡得着
+        st.Opened = false; st.NightStage = 1;
         scr.ClickSleep();
         Check(scr.TrashCount == 0, $"过夜：垃圾桶清空（现在 {scr.TrashCount} 件）");
         Check(scr.CardDayNow.Contains("第 3 天") && scr.CardDayNow.Contains("周三"),
@@ -1347,6 +1473,7 @@ public partial class AppBootstrap : MonoBehaviour
         Check(st.GameOver && scr.SettleVisible, "第二次付不出：本局结束，结算画面出现");
         var endDay = st.Day;
         scr.ClickShop();
+        st.Opened = false; st.NightStage = 1;
         scr.ClickSleep();
         Check(st.Day == endDay && !st.Opened && st.GameOver, "本局结束后：【开业】与【睡袋】都不能再改变状态");
         scr.JumpToDay(1);
@@ -1395,8 +1522,53 @@ public partial class AppBootstrap : MonoBehaviour
         // ★ 18 篇存档系统（SY-03，第五版）
         SelfTestSave(scr, st, Check);
 
+        // ★ 15 篇夜晚行动（SY-19，第五版）：小队／雇佣／地点／事件产出／小队背包／存档
+        SelfTestNight(Check);
+        // ★ 2026-12-21：全部格子区单格像素统一为 26px——夜晚底部小队背包不再按行数缩小（6×9 时滚轮上下滚动）
+        SelfTestNightGridUi(scr, st, Check);
+
+        // ★ 11 篇 人物与好感度（SY-08，第 0／1 阶段）：条件／效果串、常客回访池、对话运行器（鸦线）、存档
+        SelfTestStory(scr, st, Check);
+
         Debug.Log($"[自测] 结果：PASS {pass} · FAIL {fail}");
         return fail;
+    }
+
+    /// <summary>
+    /// 2026-12-21 验收：夜晚《探险进行中》底部小队背包格径恒等于全游戏统一格径（26px），
+    /// 6×9 满编队伍时可视 5 行（138px）、其余行靠滚轮滚动，不再把格子缩到 13px。
+    /// </summary>
+    static void SelfTestNightGridUi(CounterScreen scr, DemoState st, System.Action<bool, string> Check)
+    {
+        st.GameOver = false;
+        st.Day = 15;
+        st.Cash = 5000;
+        st.Opened = false;
+        st.NightStage = 0;
+        st.ExploredTonight = 0;
+        st.Run = null;
+        st.Items.RemoveAll(i => i != null && i.Zone == Zone.ExpeditionTemp);
+        st.HiredExplorers = new List<HiredExplorer>
+        {
+            new HiredExplorer { ExplorerId = 70019, ExpireDay = st.Day + 7 },
+            new HiredExplorer { ExplorerId = 70020, ExpireDay = st.Day + 7 },
+            new HiredExplorer { ExplorerId = 70021, ExpireDay = st.Day + 7 },
+            new HiredExplorer { ExplorerId = 70022, ExpireDay = st.Day + 7 },
+        };
+        st.SquadExplorerIds = new List<int> { 70019, 70020, 70021, 70022 };
+        st.HireWindowIds = new List<int>();
+        st.ExpeditionCount = 100;
+        ExpeditionEngine.EnterNightAction(st);
+        scr.EnterGameForTest();          // SelfTestSave 之后可能停在标题层：先回到游戏画面
+        var opened = scr.NightOpenEntry();
+        var went = opened && scr.PressButton("night-main");
+        Check(went && scr.NightExploreOpenNow && scr.NightBagRowsNow == 8
+              && Mathf.Approximately(scr.NightBagCellPxNow, CounterScreen.GridCell)
+              && Mathf.Approximately(scr.NightBagViewHNow, 138f) && scr.NightBagMaxScrollNow > 0f,
+              $"夜晚底部小队背包 10×8：格子仍为 {scr.NightBagCellPxNow}px（＝全游戏统一 {CounterScreen.GridCell}px）、可视 5 行（{scr.NightBagViewHNow}px）、可滚动（max={scr.NightBagMaxScrollNow}）");
+        scr.NightScrollAt(new Vector2(860f, 960f), -3f);
+        Check(scr.NightBagScrollNow > 0f && scr.NightBagScrollNow <= scr.NightBagMaxScrollNow + 0.01f,
+              $"夜晚底部小队背包滚轮：滚到 {scr.NightBagScrollNow}px（上限 {scr.NightBagMaxScrollNow}px）后仍保持 26px 格径");
     }
 
     /// <summary>

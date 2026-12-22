@@ -150,7 +150,7 @@ public partial class AppBootstrap
         Check(gmAdded == gmExpected && gmFailed == 0,
               $"GM 储存区：全部 {gmExpected} 件烹饪测试物品都放得下（放入 {gmAdded}，失败 {gmFailed}）");
         Check(gmState.Items.Exists(i => i.Zone == Zone.Bag && i.Parent == gmBox.Id && i.Def != null && i.Def.Id == 30018)
-              && gmState.Items.Exists(i => i.Zone == Zone.Bag && i.Parent == gmBox.Id && i.Def != null && i.Def.Id == 30126),
+              && gmState.Items.Exists(i => i.Zone == Zone.Bag && i.Parent == gmBox.Id && i.Def != null && i.Def.Id == 30113),
               "GM 储存区：魔锅与食材等都在容器内");
         var cellsUsed = 0;
         foreach (var it in gmState.Items)
@@ -542,6 +542,7 @@ public partial class AppBootstrap
         var autoBefore = SaveSystem.Inspect(1);
         var autoBeforeJson = File.ReadAllBytes(SaveSystem.JsonPath(1));
         var dayBefore = st.Day;
+        st.Opened = false; st.NightStage = 1;        // SY-19 v2：先进入夜间才能睡（白天禁睡）
         scr.ClickSleep();
         var autoInfo = SaveSystem.Inspect(1);
         Check(st.Day == dayBefore + 1 && autoInfo.Day == dayBefore + 1 && PngIs480x270(1)
@@ -551,6 +552,7 @@ public partial class AppBootstrap
         var autoFailBefore = SnapshotAll();
         SaveSystem.SimulateWriteFailure = true;
         var dayBeforeFail = st.Day;
+        st.Opened = false; st.NightStage = 1;        // SY-19 v2：先进入夜间才能睡
         scr.ClickSleep();
         SaveSystem.SimulateWriteFailure = false;
         Check(st.Day == dayBeforeFail + 1 && scr.ToastNow == "自动保存失败",

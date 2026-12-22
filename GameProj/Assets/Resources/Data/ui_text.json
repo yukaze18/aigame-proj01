@@ -797,6 +797,1512 @@
       "cn": "本局结束·退出",
       "text": "退出",
       "desc": "18 篇：本局结束画面"
+    },
+    {
+      "key": "night_title",
+      "cn": "夜间行动标题",
+      "text": "夜间行动",
+      "desc": ""
+    },
+    {
+      "key": "night_day_night",
+      "cn": "第 N 天 · 夜晚",
+      "text": "第 {0} 天 · 夜晚",
+      "desc": ""
+    },
+    {
+      "key": "night_sum_power",
+      "cn": "摘要：小队总战力",
+      "text": "小队总战力",
+      "desc": ""
+    },
+    {
+      "key": "night_sum_attr",
+      "cn": "摘要：三维合计",
+      "text": "三维合计",
+      "desc": ""
+    },
+    {
+      "key": "night_sum_count",
+      "cn": "摘要：累计探险次数",
+      "text": "累计探险次数",
+      "desc": ""
+    },
+    {
+      "key": "night_sum_squad",
+      "cn": "摘要：出战",
+      "text": "出战",
+      "desc": ""
+    },
+    {
+      "key": "night_sum_bag",
+      "cn": "摘要：小队背包",
+      "text": "小队背包",
+      "desc": ""
+    },
+    {
+      "key": "night_sum_squad_val",
+      "cn": "摘要值：出战人数",
+      "text": "玩家＋{0} 名雇员",
+      "desc": ""
+    },
+    {
+      "key": "night_sum_bag_val",
+      "cn": "摘要值：小队背包尺寸",
+      "text": "6×{0}（{1} 格）",
+      "desc": ""
+    },
+    {
+      "key": "night_sum_attr_val",
+      "cn": "摘要值：三维合计",
+      "text": "攻 {0} ／ 防 {1} ／ 体 {2}",
+      "desc": ""
+    },
+    {
+      "key": "night_loc_title",
+      "cn": "地点区标题",
+      "text": "探险地点",
+      "desc": ""
+    },
+    {
+      "key": "night_locs_banner",
+      "cn": "今晚已探险横幅",
+      "text": "今晚已探险 · 不能再选第二个地点",
+      "desc": ""
+    },
+    {
+      "key": "night_loc_card_meta1",
+      "cn": "地点卡：解锁与战力",
+      "text": "累计探险 ≥ {0} 次 · 总战力要求 {1}",
+      "desc": ""
+    },
+    {
+      "key": "night_loc_card_meta2",
+      "cn": "地点卡：三维与事件数",
+      "text": "三维要求：{0} · 事件数：{1}",
+      "desc": ""
+    },
+    {
+      "key": "night_loc_need_none",
+      "cn": "地点卡：无三维要求",
+      "text": "无",
+      "desc": ""
+    },
+    {
+      "key": "night_loc_need_attr",
+      "cn": "地点卡：三维要求文本",
+      "text": "攻击 {0}／防御 {1}／体魄 {2}",
+      "desc": ""
+    },
+    {
+      "key": "night_loc_badge_ok",
+      "cn": "地点徽标：可出发",
+      "text": "可出发",
+      "desc": ""
+    },
+    {
+      "key": "night_loc_badge_power",
+      "cn": "地点徽标：战力不足",
+      "text": "战力不足",
+      "desc": ""
+    },
+    {
+      "key": "night_loc_badge_attr",
+      "cn": "地点徽标：属性不足",
+      "text": "属性不足",
+      "desc": ""
+    },
+    {
+      "key": "night_loc_badge_done",
+      "cn": "地点徽标：今晚已探险",
+      "text": "今晚已探险",
+      "desc": ""
+    },
+    {
+      "key": "night_loc_reason_power",
+      "cn": "地点卡未达项：战力",
+      "text": "战力不足：需要总战力 {0}（当前 {1}）",
+      "desc": ""
+    },
+    {
+      "key": "night_loc_reason_attr",
+      "cn": "地点卡未达项：属性",
+      "text": "属性不足：需要{0}（当前{1}）",
+      "desc": ""
+    },
+    {
+      "key": "night_loc_need_item",
+      "cn": "地点卡未达项单项",
+      "text": "{0} {1}（当前 {2}）",
+      "desc": ""
+    },
+    {
+      "key": "night_squad_title",
+      "cn": "夜间行动·本次小队标题",
+      "text": "本次小队",
+      "desc": "夜间行动底部小队列表"
+    },
+    {
+      "key": "btn_squad",
+      "cn": "小队按钮",
+      "text": "佣兵列表",
+      "desc": ""
+    },
+    {
+      "key": "btn_squad_bag",
+      "cn": "小队背包按钮",
+      "text": "小队背包",
+      "desc": ""
+    },
+    {
+      "key": "btn_depart",
+      "cn": "出发按钮",
+      "text": "出发",
+      "desc": ""
+    },
+    {
+      "key": "btn_enter_production",
+      "cn": "进入夜间生产按钮",
+      "text": "进入夜间生产",
+      "desc": ""
+    },
+    {
+      "key": "night_status_selected",
+      "cn": "状态：已选地点",
+      "text": "已选：{0} · 总战力要求 {1}",
+      "desc": ""
+    },
+    {
+      "key": "night_status_pick",
+      "cn": "状态：先选地点",
+      "text": "先选一个探险地点",
+      "desc": ""
+    },
+    {
+      "key": "night_status_power",
+      "cn": "状态：战力不足",
+      "text": "战力不足，去不了这里",
+      "desc": ""
+    },
+    {
+      "key": "night_status_attr",
+      "cn": "状态：属性不足",
+      "text": "属性不足，去不了这里",
+      "desc": ""
+    },
+    {
+      "key": "night_status_already",
+      "cn": "状态：今晚已探险",
+      "text": "今晚已探险",
+      "desc": ""
+    },
+    {
+      "key": "night_party_role_player",
+      "cn": "小队卡：玩家",
+      "text": "玩家",
+      "desc": ""
+    },
+    {
+      "key": "night_party_role_merc",
+      "cn": "小队卡：雇员",
+      "text": "雇员",
+      "desc": ""
+    },
+    {
+      "key": "night_party_stats",
+      "cn": "小队卡：属性与战力",
+      "text": "攻 {0}／防 {1}／体 {2} · 战力 {3}",
+      "desc": ""
+    },
+    {
+      "key": "night_bonus_line",
+      "cn": "加成一行",
+      "text": "烹饪 +{0}% · 炼金 +{1}% · 锻造 +{2}% · 全部 +{3}%",
+      "desc": ""
+    },
+    {
+      "key": "night_bonus_short",
+      "cn": "加成简写",
+      "text": "烹 +{0}% · 炼 +{1}% · 锻 +{2}% · 全 +{3}%",
+      "desc": ""
+    },
+    {
+      "key": "night_entry_btn",
+      "cn": "主界面夜间行动入口",
+      "text": "夜间行动",
+      "desc": ""
+    },
+    {
+      "key": "squad_title",
+      "cn": "小队与雇佣标题",
+      "text": "佣兵列表",
+      "desc": ""
+    },
+    {
+      "key": "squad_sub",
+      "cn": "小队与雇佣副标题",
+      "text": "佣兵 {0} 名 · 空位 {1} 名",
+      "desc": ""
+    },
+    {
+      "key": "squad_banner",
+      "cn": "已出发横幅",
+      "text": "今晚已出发 · 明晚可再雇佣",
+      "desc": ""
+    },
+    {
+      "key": "squad_hired_title",
+      "cn": "已雇成员标题",
+      "text": "佣兵与空位",
+      "desc": ""
+    },
+    {
+      "key": "squad_cand_title",
+      "cn": "今日候选标题",
+      "text": "今日候选（最多 {0} 名，按 id 升序；仅【出发】前显示）",
+      "desc": ""
+    },
+    {
+      "key": "squad_cand_empty",
+      "cn": "候选为空",
+      "text": "今日暂无可雇候选",
+      "desc": ""
+    },
+    {
+      "key": "squad_hire_price",
+      "cn": "周雇佣价",
+      "text": "周雇佣价 {0} μ",
+      "desc": ""
+    },
+    {
+      "key": "squad_remain_days",
+      "cn": "剩余天数",
+      "text": "剩余 {0} 天",
+      "desc": ""
+    },
+    {
+      "key": "squad_tag_active",
+      "cn": "出战标记",
+      "text": "出战",
+      "desc": ""
+    },
+    {
+      "key": "squad_tag_standby",
+      "cn": "待命标记",
+      "text": "待命",
+      "desc": ""
+    },
+    {
+      "key": "btn_hire",
+      "cn": "雇佣按钮",
+      "text": "雇佣",
+      "desc": ""
+    },
+    {
+      "key": "btn_fire",
+      "cn": "解雇按钮",
+      "text": "解雇",
+      "desc": ""
+    },
+    {
+      "key": "btn_back",
+      "cn": "返回按钮",
+      "text": "返回",
+      "desc": ""
+    },
+    {
+      "key": "squad_cash",
+      "cn": "当前现金行",
+      "text": "当前现金：{0} μ（候选区只在出发前显示）",
+      "desc": ""
+    },
+    {
+      "key": "squad_fire_confirm",
+      "cn": "解雇确认文案",
+      "text": "解雇{0}？已付的雇佣费不退还。",
+      "desc": ""
+    },
+    {
+      "key": "night_confirm_ok_fire",
+      "cn": "解雇确认键",
+      "text": "解雇",
+      "desc": ""
+    },
+    {
+      "key": "night_confirm_cancel",
+      "cn": "确认取消键",
+      "text": "取消",
+      "desc": ""
+    },
+    {
+      "key": "squad_toast_hired",
+      "cn": "雇佣成功飘字",
+      "text": "已雇佣 {0}",
+      "desc": ""
+    },
+    {
+      "key": "squad_toast_max4",
+      "cn": "出战已满飘字",
+      "text": "最多选 4 名雇员",
+      "desc": ""
+    },
+    {
+      "key": "squad_toast_no_money",
+      "cn": "钱不够飘字",
+      "text": "钱不够，雇不了这个人",
+      "desc": ""
+    },
+    {
+      "key": "squad_toast_already_departed",
+      "cn": "已出发不可雇佣飘字",
+      "text": "今晚已出发 · 明晚可再雇佣",
+      "desc": ""
+    },
+    {
+      "key": "explore_title",
+      "cn": "探险进行中标题",
+      "text": "探险进行中",
+      "desc": ""
+    },
+    {
+      "key": "explore_title_fmt",
+      "cn": "探险标题：地点·事件",
+      "text": "{0} · 事件 {1}／{2}",
+      "desc": ""
+    },
+    {
+      "key": "explore_sub",
+      "cn": "探险副标题",
+      "text": "第 {0} 天 · 夜晚 · 探险进行中",
+      "desc": ""
+    },
+    {
+      "key": "explore_event_meta",
+      "cn": "事件元信息",
+      "text": "事件类型：{0} · 抽取 {1} 次 · 事件 {2}／{3} · 地点 {4}",
+      "desc": ""
+    },
+    {
+      "key": "explore_kind_gather",
+      "cn": "事件类型：采集",
+      "text": "采集",
+      "desc": ""
+    },
+    {
+      "key": "explore_kind_battle",
+      "cn": "事件类型：魔物遭遇",
+      "text": "魔物遭遇",
+      "desc": ""
+    },
+    {
+      "key": "explore_kind_explore",
+      "cn": "事件类型：探索",
+      "text": "探索",
+      "desc": ""
+    },
+    {
+      "key": "explore_kind_treasure",
+      "cn": "事件类型：奇遇",
+      "text": "奇遇",
+      "desc": ""
+    },
+    {
+      "key": "explore_temp_title",
+      "cn": "临时战利品区标题",
+      "text": "临时战利品区（格子 · 继续后未分配将留在野外）",
+      "desc": "v2 改为真实格子，标题同步"
+    },
+    {
+      "key": "explore_temp_empty",
+      "cn": "临时区为空提示",
+      "text": "本事件产出的战利品已全部分配。点【{0}】进入下一步。",
+      "desc": ""
+    },
+    {
+      "key": "explore_temp_shape",
+      "cn": "临时卡：形制",
+      "text": "形制 {0}×{1}",
+      "desc": ""
+    },
+    {
+      "key": "explore_bag_title",
+      "cn": "内嵌小队背包标题",
+      "text": "小队背包（6×{0} · {1} 格）",
+      "desc": ""
+    },
+    {
+      "key": "explore_bag_note",
+      "cn": "内嵌小队背包说明",
+      "text": "全队共用 · 不按成员分片 · 长按 0.3 秒拖动",
+      "desc": ""
+    },
+    {
+      "key": "explore_bag_occ",
+      "cn": "已占格数",
+      "text": "已占 {0} 格",
+      "desc": ""
+    },
+    {
+      "key": "explore_status_left",
+      "cn": "状态：临时区有剩余",
+      "text": "临时区还有 {0} 件未分配",
+      "desc": ""
+    },
+    {
+      "key": "explore_status_ok",
+      "cn": "状态：临时区为空",
+      "text": "临时区为空，可继续",
+      "desc": ""
+    },
+    {
+      "key": "explore_lock_note",
+      "cn": "锁定提示",
+      "text": "Esc／关闭／系统菜单／F5 不响应",
+      "desc": ""
+    },
+    {
+      "key": "explore_confirm_left",
+      "cn": "临时区未分配确认",
+      "text": "临时区还有 {0} 件未分配，继续将留在野外。",
+      "desc": ""
+    },
+    {
+      "key": "btn_continue",
+      "cn": "继续按钮",
+      "text": "继续",
+      "desc": ""
+    },
+    {
+      "key": "btn_return",
+      "cn": "返回按钮（事件）",
+      "text": "返回",
+      "desc": ""
+    },
+    {
+      "key": "explore_side_title",
+      "cn": "本次小队标题",
+      "text": "本次小队",
+      "desc": ""
+    },
+    {
+      "key": "explore_side_squad",
+      "cn": "本次小队汇总",
+      "text": "出战：玩家＋{0} 名雇员 · 总战力 {1} · 三维 {2}／{3}／{4}",
+      "desc": ""
+    },
+    {
+      "key": "explore_side_bag",
+      "cn": "本次小队背包容量",
+      "text": "小队背包容量：6 列 × {0} 行 = {1} 格",
+      "desc": ""
+    },
+    {
+      "key": "explore_side_bonus",
+      "cn": "本次小队加成",
+      "text": "4 项材料产出加成：烹饪 +{0}% · 炼金 +{1}% · 锻造 +{2}% · 全部 +{3}%",
+      "desc": ""
+    },
+    {
+      "key": "explore_side_rule",
+      "cn": "分配规则说明",
+      "text": "分配规则：临时区仅当前事件有效；必须在点【继续】／【返回】前把要带回的物品拖进小队背包。未分配物留在野外，不折算钱。",
+      "desc": ""
+    },
+    {
+      "key": "explore_side_tip",
+      "cn": "操作提示",
+      "text": "长按 0.3 秒拖动；Q／E 旋转；空白处按住拉框可多选；整组放不下整批弹回；放入后本次探险中不能再取出。",
+      "desc": ""
+    },
+    {
+      "key": "explore_party_line",
+      "cn": "本次小队成员行",
+      "text": "{0} · 攻 {1}／防 {2}／体 {3} · 战力 {4}",
+      "desc": ""
+    },
+    {
+      "key": "result_title",
+      "cn": "探险结果标题",
+      "text": "探险结果",
+      "desc": ""
+    },
+    {
+      "key": "result_place",
+      "cn": "结果地点行",
+      "text": "地点：{0} · 本次累计探险次数 {1} → {2}",
+      "desc": ""
+    },
+    {
+      "key": "result_box_events",
+      "cn": "结果框：完成事件数",
+      "text": "完成事件数",
+      "desc": ""
+    },
+    {
+      "key": "result_box_added",
+      "cn": "结果框：新放入小队背包",
+      "text": "新放入小队背包",
+      "desc": ""
+    },
+    {
+      "key": "result_box_left",
+      "cn": "结果框：留在野外",
+      "text": "留在野外",
+      "desc": ""
+    },
+    {
+      "key": "result_events_fmt",
+      "cn": "结果汇总：完成事件",
+      "text": "完成 {0} 个事件",
+      "desc": ""
+    },
+    {
+      "key": "result_added_fmt",
+      "cn": "结果汇总：新放入",
+      "text": "新放入小队背包 {0} 件",
+      "desc": ""
+    },
+    {
+      "key": "result_left_fmt",
+      "cn": "结果汇总：留在野外",
+      "text": "留在野外 {0} 件",
+      "desc": ""
+    },
+    {
+      "key": "result_unlock_fmt",
+      "cn": "新地点解锁行",
+      "text": "新地点解锁：{0}",
+      "desc": ""
+    },
+    {
+      "key": "result_note",
+      "cn": "结果说明",
+      "text": "本次带回物品已放入小队背包，当晚可在 ④ 夜间生产取用。",
+      "desc": ""
+    },
+    {
+      "key": "result_save_tip",
+      "cn": "结果保存提示",
+      "text": "F5／右上角【菜单】可保存当前状态 · Esc 与【继续】等效 · 结果页本身不恢复",
+      "desc": ""
+    },
+    {
+      "key": "btn_menu",
+      "cn": "菜单按钮",
+      "text": "菜单",
+      "desc": ""
+    },
+    {
+      "key": "bag_title",
+      "cn": "小队背包窗口标题",
+      "text": "小队背包",
+      "desc": ""
+    },
+    {
+      "key": "bag_title_fmt",
+      "cn": "小队背包窗口标题（含尺寸）",
+      "text": "小队背包 · {0}×{1}（{2} 格）",
+      "desc": ""
+    },
+    {
+      "key": "bag_heading",
+      "cn": "小队背包区标题",
+      "text": "{0}×{1} · 全队共用 · 已占 {2} 格",
+      "desc": ""
+    },
+    {
+      "key": "bag_formula",
+      "cn": "容量公式行",
+      "text": "容量 = 玩家基础 8×4 + 各成员背包加成独立累加（合计 {0}×{1}）",
+      "desc": ""
+    },
+    {
+      "key": "bag_warn_shrink",
+      "cn": "缩容警示",
+      "text": "容量缩小：已有 {0} 件物品超出当前 {1}×{2}（{3} 格）。它们不丢失、不自动移动／落位、不清理，只能取出；当前不能继续放入。",
+      "desc": ""
+    },
+    {
+      "key": "bag_list_title",
+      "cn": "包内物品标题",
+      "text": "包内物品（{0} 件）",
+      "desc": ""
+    },
+    {
+      "key": "bag_list_empty",
+      "cn": "包内为空",
+      "text": "小队背包目前为空。探险中的战利品拖入后会出现在这里。",
+      "desc": ""
+    },
+    {
+      "key": "bag_list_row",
+      "cn": "包内物品行",
+      "text": "{0} · {1}×{2}（占 {3} 格） · 第 {4} 行第 {5} 列",
+      "desc": ""
+    },
+    {
+      "key": "bag_list_row_over",
+      "cn": "包内物品行（超出容量）",
+      "text": "{0} · {1}×{2}（占 {3} 格） · 超出容量 · 原位 第 {4} 行第 {5} 列",
+      "desc": ""
+    },
+    {
+      "key": "bag_shop_tip",
+      "cn": "小队背包操作提示",
+      "text": "可把物品拖到店铺的主物品栏／展示柜／容器；拖到空白区域可丢弃。",
+      "desc": ""
+    },
+    {
+      "key": "night_toast_bag_reject",
+      "cn": "小队背包拒收",
+      "text": "小队背包不收储藏类容器",
+      "desc": ""
+    },
+    {
+      "key": "night_toast_no_space",
+      "cn": "没有连片空格",
+      "text": "没有连片空格",
+      "desc": ""
+    },
+    {
+      "key": "night_toast_shape_fail",
+      "cn": "形状放不下",
+      "text": "形状放不下",
+      "desc": ""
+    },
+    {
+      "key": "night_toast_bag_shrink",
+      "cn": "小队背包容量不足",
+      "text": "小队背包容量不足",
+      "desc": ""
+    },
+    {
+      "key": "night_toast_put_bag",
+      "cn": "放入小队背包",
+      "text": "放进了小队背包",
+      "desc": ""
+    },
+    {
+      "key": "night_toast_group_fail",
+      "cn": "整批放不下",
+      "text": "整批放不下，已全部弹回",
+      "desc": ""
+    },
+    {
+      "key": "night_toast_already",
+      "cn": "今晚已探险飘字",
+      "text": "今晚已探险",
+      "desc": ""
+    },
+    {
+      "key": "night_toast_not_explore_win",
+      "cn": "探险中不单开背包",
+      "text": "探险进行中不单开《小队背包》",
+      "desc": ""
+    },
+    {
+      "key": "night_toast_load_night",
+      "cn": "读档回夜间",
+      "text": "读档完成：回到夜间行动",
+      "desc": ""
+    },
+    {
+      "key": "night_item_role_unknown",
+      "cn": "未知角色",
+      "text": "—",
+      "desc": ""
+    },
+    {
+      "key": "night_attr_atk",
+      "cn": "属性名：攻击",
+      "text": "攻击",
+      "desc": ""
+    },
+    {
+      "key": "night_attr_def",
+      "cn": "属性名：防御",
+      "text": "防御",
+      "desc": ""
+    },
+    {
+      "key": "night_attr_vit",
+      "cn": "属性名：体魄",
+      "text": "体魄",
+      "desc": ""
+    },
+    {
+      "key": "result_summary",
+      "cn": "结果汇总一行",
+      "text": "完成 {0} 个事件 · 新放入小队背包 {1} 件 · 留在野外 {2} 件",
+      "desc": ""
+    },
+    {
+      "key": "squad_toast_hire_invalid",
+      "cn": "不可雇佣飘字",
+      "text": "这位已不在今日候选中",
+      "desc": ""
+    },
+    {
+      "key": "night_toast_region",
+      "cn": "落点不合法",
+      "text": "这里放不下这个东西",
+      "desc": ""
+    },
+    {
+      "key": "night_toast_group_bounce",
+      "cn": "整组弹回",
+      "text": "整组放不下，已全部弹回",
+      "desc": ""
+    },
+    {
+      "key": "bag_toast_container_full",
+      "cn": "容器已满",
+      "text": "这件容器已经放满了",
+      "desc": ""
+    },
+    {
+      "key": "night_toast_to_floor",
+      "cn": "拖出到主物品栏",
+      "text": "放进了主物品栏",
+      "desc": ""
+    },
+    {
+      "key": "night_toast_to_display",
+      "cn": "拖出到展示柜",
+      "text": "放进了展示柜",
+      "desc": ""
+    },
+    {
+      "key": "night_toast_to_container",
+      "cn": "拖出到容器",
+      "text": "放进了容器",
+      "desc": ""
+    },
+    {
+      "key": "night_no_power",
+      "cn": "引擎用：战力不足",
+      "text": "战力不足，去不了这里",
+      "desc": ""
+    },
+    {
+      "key": "night_no_attr",
+      "cn": "引擎用：属性不足",
+      "text": "属性不足，去不了这里",
+      "desc": ""
+    },
+    {
+      "key": "night_squad_bag_reject",
+      "cn": "引擎用：小队背包拒收",
+      "text": "小队背包不收储藏类容器",
+      "desc": ""
+    },
+    {
+      "key": "night_temp_not_target",
+      "cn": "引擎用：临时区不是落点",
+      "text": "这里放不下这个东西",
+      "desc": ""
+    },
+    {
+      "key": "night_temp_only_bag",
+      "cn": "引擎用：临时物只能进小队背包",
+      "text": "临时战利品只能放进小队背包",
+      "desc": ""
+    },
+    {
+      "key": "night_entry_day",
+      "cn": "白天点击夜间行动提示",
+      "text": "结束营业后才能进行夜间行动",
+      "desc": ""
+    },
+    {
+      "key": "night_entry_hint",
+      "cn": "夜间入口提示",
+      "text": "结束营业：可点右下角【夜间行动】去探险，也可直接休息",
+      "desc": "关门后只出现入口按钮，不强制进入夜间行动"
+    },
+    {
+      "key": "night_sleep_day_blocked",
+      "cn": "白天禁睡提示",
+      "text": "白天不能睡觉，先结束营业",
+      "desc": "睡袋在 !Opened && NightStage>=1 时才能跨天"
+    },
+    {
+      "key": "explore_action_points",
+      "cn": "行动值",
+      "text": "行动值 {0}／{1}",
+      "desc": "{0}=当前行动值，{1}=行动值上限；标题栏/侧栏/标题副行"
+    },
+    {
+      "key": "explore_strategy_cost",
+      "cn": "策略消耗行动值",
+      "text": "消耗行动值 {0}",
+      "desc": "策略按钮上的行动值消耗"
+    },
+    {
+      "key": "explore_strategy_cost_free",
+      "cn": "策略不消耗行动值",
+      "text": "不消耗行动值",
+      "desc": "0 费策略"
+    },
+    {
+      "key": "explore_strategy_bonus",
+      "cn": "策略高阶材料权重加成",
+      "text": "高阶材料权重 +{0}%",
+      "desc": "策略按钮上的高阶材料权重加成"
+    },
+    {
+      "key": "explore_strategy_lack",
+      "cn": "策略行动值不足",
+      "text": "行动值不足",
+      "desc": "AP 不够的策略按钮右上角标记（按钮置灰不可点）"
+    },
+    {
+      "key": "explore_strategy_lack_toast",
+      "cn": "策略行动值不足飘字",
+      "text": "行动值不足，选不了这个策略",
+      "desc": "点击 AP 不足策略时的提示（兜底）"
+    },
+    {
+      "key": "explore_strategy_first",
+      "cn": "先选择应对策略",
+      "text": "先选择应对策略",
+      "desc": "未选策略时点【继续】/【返回】的提示"
+    },
+    {
+      "key": "explore_strategy_chosen",
+      "cn": "已选择策略",
+      "text": "已选择：{0}",
+      "desc": "反馈区标题，{0}=策略名"
+    },
+    {
+      "key": "explore_strategy_empty",
+      "cn": "事件无策略",
+      "text": "这个事件没有可用策略",
+      "desc": "expedition_strategy 缺该 kind 行时兜底"
+    },
+    {
+      "key": "explore_feedback_bonus",
+      "cn": "高阶材料概率加成",
+      "text": "高阶材料概率 +{0}%",
+      "desc": "选完策略后的反馈提示，{0}=LastHighTierBonus"
+    },
+    {
+      "key": "explore_event_art",
+      "cn": "事件原画占位标题",
+      "text": "事件原画",
+      "desc": "事件原画位无图时的占位标题"
+    },
+    {
+      "key": "night_spot_art",
+      "cn": "地点原画占位标题",
+      "text": "地点原画",
+      "desc": "地点原画位无图时的占位标题"
+    },
+    {
+      "key": "night_art_none",
+      "cn": "未配置原画",
+      "text": "未配置原画",
+      "desc": "art 字段为空时的占位说明"
+    },
+    {
+      "key": "night_spot_art_none",
+      "cn": "未选择地点",
+      "text": "未选择地点",
+      "desc": "地点原画位无选中地点时的说明"
+    },
+    {
+      "key": "night_spot_art_caption",
+      "cn": "地点原画说明",
+      "text": "地点原画 · {0}",
+      "desc": "地点原画位下方说明，{0}=选中地点名/未选择地点"
+    },
+    {
+      "key": "explore_temp_grid_info",
+      "cn": "临时区格子信息",
+      "text": "{0} 列 × {1} 行 · {2}px 格",
+      "desc": "临时战利品格子区右上角：列数×总行数·格边长"
+    },
+    {
+      "key": "explore_temp_hint_pending",
+      "cn": "临时区未开启提示",
+      "text": "先选择应对策略，临时战利品区暂未开启",
+      "desc": "策略阶段临时区为空时的提示"
+    },
+    {
+      "key": "explore_temp_ctrl_tip",
+      "cn": "Ctrl入包说明",
+      "text": "Ctrl＋点击战利品：按真实形状自动放入小队背包",
+      "desc": "临时区右侧说明"
+    },
+    {
+      "key": "explore_temp_drag_tip",
+      "cn": "临时区操作说明",
+      "text": "长按 0.3 秒拖动 · Q／E 旋转 · 空白处按住拉框多选 · 滚轮滚动",
+      "desc": "临时区右侧说明"
+    },
+    {
+      "key": "explore_temp_unlimited",
+      "cn": "临时区规则说明",
+      "text": "临时区不限制容量，物品由系统自动落位；超出可见行可滚轮滚动",
+      "desc": "临时区右侧说明"
+    },
+    {
+      "key": "explore_status_pending",
+      "cn": "策略阶段状态行",
+      "text": "尚未选择应对策略：请先在上方选择策略",
+      "desc": "《探险进行中》底部状态行（未选策略）"
+    },
+    {
+      "key": "night_v3_sub",
+      "cn": "地点页副标题",
+      "text": "第 {0} 天 · 夜晚　·　可选地点，也可直接休息",
+      "desc": "v3 地点页「夜间行动」下方"
+    },
+    {
+      "key": "night_v3_chip_power",
+      "cn": "地点页摘要：总战力",
+      "text": "小队总战力 {0}",
+      "desc": "v3 右上 chips"
+    },
+    {
+      "key": "night_v3_chip_attr",
+      "cn": "地点页摘要：三维",
+      "text": "三维 攻 {0}／防 {1}／体 {2}",
+      "desc": "v3 右上 chips"
+    },
+    {
+      "key": "night_v3_chip_count",
+      "cn": "地点页摘要：累计次数",
+      "text": "累计探险次数 {0}",
+      "desc": "v3 右上 chips"
+    },
+    {
+      "key": "night_v3_chip_bag",
+      "cn": "地点页摘要：背包",
+      "text": "小队背包 6×{0} · {1} 格",
+      "desc": "v3 右上 chips"
+    },
+    {
+      "key": "night_v3_card_meta",
+      "cn": "地点卡：解锁/战力/事件",
+      "text": "累计 ≥ {0} 次 · 总战力 {1} · 事件 {2}",
+      "desc": "v3 已解锁地点卡底部一行"
+    },
+    {
+      "key": "night_v3_card_need",
+      "cn": "地点卡：未解锁要求",
+      "text": "总战力 {0} · 攻 {1}／防 {2}／体 {3}",
+      "desc": "v3 未解锁地点卡底部一行"
+    },
+    {
+      "key": "night_loc_badge_lock",
+      "cn": "地点徽标：未解锁",
+      "text": "需累计 {0} 次",
+      "desc": "v3 未解锁地点卡右上徽标"
+    },
+    {
+      "key": "night_toast_locked",
+      "cn": "点击未解锁地点飘字",
+      "text": "需累计 {0} 次探险后才能去这里",
+      "desc": "v3 未解锁地点卡仍可点击，弹此飘字"
+    },
+    {
+      "key": "night_loc_empty",
+      "cn": "地点列表为空",
+      "text": "暂无可去地点",
+      "desc": "v3 兜底"
+    },
+    {
+      "key": "night_v3_status_suffix",
+      "cn": "地点页状态行后缀",
+      "text": "｜　关闭后右下角仍保留【夜间行动】",
+      "desc": "v3 已选地点时追加到状态行"
+    },
+    {
+      "key": "explore_v3_crumb",
+      "cn": "探险面包屑",
+      "text": "{0} · 事件 {1} ／ {2} · 夜间行动",
+      "desc": "v3 顶部左上面包屑"
+    },
+    {
+      "key": "explore_v3_who_pending",
+      "cn": "AVG 说话人：策略阶段",
+      "text": "{0} · {1}",
+      "desc": "{0}=事件名，{1}=事件类型"
+    },
+    {
+      "key": "explore_v3_who_chosen",
+      "cn": "AVG 说话人：已选策略",
+      "text": "{0} · 已选择",
+      "desc": "{0}=策略名"
+    },
+    {
+      "key": "explore_v3_choice_title",
+      "cn": "策略弹窗标题",
+      "text": "选择应对方式",
+      "desc": "v3 策略阶段中央弹窗"
+    },
+    {
+      "key": "explore_v3_choice_sub",
+      "cn": "策略弹窗小字",
+      "text": "基础 1 行动值已扣；选越深入，额外消耗越多、高阶材料权重越高",
+      "desc": "v3 策略阶段中央弹窗"
+    },
+    {
+      "key": "explore_v3_loot_title",
+      "cn": "战利品弹窗标题",
+      "text": "临时战利品区",
+      "desc": "v3 选定策略后弹出"
+    },
+    {
+      "key": "explore_v3_loot_sub",
+      "cn": "战利品弹窗小字",
+      "text": "仅当前事件 · 继续后未分配将留在野外",
+      "desc": "v3 战利品弹窗标题旁"
+    },
+    {
+      "key": "explore_v3_loot_lead",
+      "cn": "战利品弹窗说明",
+      "text": "战利品按真实形状占格，从弹窗拖入下方常驻的小队背包，或 Ctrl＋单击 自动入包。",
+      "desc": "v3 战利品弹窗右侧说明"
+    },
+    {
+      "key": "explore_v3_tag_event",
+      "cn": "战利品弹窗标签",
+      "text": "本事件",
+      "desc": "v3 件数行前缀标签"
+    },
+    {
+      "key": "explore_v3_loot_count",
+      "cn": "战利品件数说明",
+      "text": "临时区 {0} 件 · 本次已入包 {1} 件",
+      "desc": "v3 {0}=当前临时区件数，{1}=本次探险已入包件数"
+    },
+    {
+      "key": "explore_v3_loot_keys",
+      "cn": "战利品操作键提示",
+      "text": "Q / E 旋转　·　长按 0.3 秒拖动",
+      "desc": "v3 战利品弹窗右侧说明"
+    },
+    {
+      "key": "explore_v3_loot_rule",
+      "cn": "战利品规则说明",
+      "text": "放不下会整批弹回；未分配的留在野外。",
+      "desc": "v3 战利品弹窗右侧说明"
+    },
+    {
+      "key": "explore_v3_loot_rule2",
+      "cn": "战利品补充说明",
+      "text": "空白处按住拉框可多选 · 超出可见行可滚轮滚动",
+      "desc": "v3 战利品弹窗右侧说明"
+    },
+    {
+      "key": "explore_v3_squad_sub",
+      "cn": "常驻栏小队汇总",
+      "text": "玩家＋{0} 名雇员 · 总战力 {1} · 攻 {2}／防 {3}／体 {4}",
+      "desc": "v3 底部常驻栏左侧标题小字"
+    },
+    {
+      "key": "explore_v3_bag_title",
+      "cn": "常驻栏背包标题",
+      "text": "小队背包",
+      "desc": "v3 底部常驻栏中间"
+    },
+    {
+      "key": "explore_v3_bag_sub",
+      "cn": "常驻栏背包副标题",
+      "text": "{0}×{1} · {2} 格 · 全队共用",
+      "desc": "v3 {0}=列 {1}=行 {2}=格数"
+    },
+    {
+      "key": "explore_v3_bag_info1",
+      "cn": "常驻栏背包说明1",
+      "text": "全队共用一只包，不按成员分片。",
+      "desc": "v3 背包格右侧"
+    },
+    {
+      "key": "explore_v3_bag_info2",
+      "cn": "常驻栏背包说明2",
+      "text": "Ctrl＋单击 可把临时战利品自动入包。",
+      "desc": "v3 背包格右侧"
+    },
+    {
+      "key": "explore_v3_bag_occ",
+      "cn": "常驻栏背包占用",
+      "text": "已占 {0} 格 · 容量 {1} 格",
+      "desc": "v3 背包格右侧"
+    },
+    {
+      "key": "explore_v3_bag_ap",
+      "cn": "常驻栏剩余行动值",
+      "text": "剩余行动值：{0} / {1}",
+      "desc": "v3 背包格右侧"
+    },
+    {
+      "key": "explore_v3_event_title",
+      "cn": "常驻栏本事件标题",
+      "text": "本事件",
+      "desc": "v3 底部常驻栏右侧"
+    },
+    {
+      "key": "explore_v3_tip_left",
+      "cn": "常驻栏提示：有剩余",
+      "text": "临时区有剩余，继续将留在野外",
+      "desc": "v3 选定策略后仍有未分配战利品"
+    },
+    {
+      "key": "explore_v3_tip_ok",
+      "cn": "常驻栏提示：可继续",
+      "text": "临时区已清空，可继续",
+      "desc": "v3 临时区为空"
+    },
+    {
+      "key": "explore_v3_bag_scroll",
+      "cn": "常驻栏背包滚动提示",
+      "text": "滚轮上下查看全部 {0} 行",
+      "desc": "v3 底部小队背包行数超出可视区（5 行）时提示"
+    },
+    {
+      "key": "rarity_blue",
+      "cn": "稀有度·普通",
+      "text": "普通 · 蓝",
+      "desc": "事件稀有度蓝色"
+    },
+    {
+      "key": "rarity_purple",
+      "cn": "稀有度·稀有",
+      "text": "稀有 · 紫",
+      "desc": "事件稀有度紫色"
+    },
+    {
+      "key": "rarity_gold",
+      "cn": "稀有度·珍稀",
+      "text": "珍稀 · 金",
+      "desc": "事件稀有度金色"
+    },
+    {
+      "key": "night_rarity_hint_blue",
+      "cn": "普通事件提示",
+      "text": "普通事件：高阶材料稀少，行动值尽量省着用。",
+      "desc": "蓝色事件"
+    },
+    {
+      "key": "night_rarity_hint_purple",
+      "cn": "稀有事件提示",
+      "text": "稀有事件：有值得争取的高阶材料，可酌情多投入。",
+      "desc": "紫色事件"
+    },
+    {
+      "key": "night_rarity_hint_gold",
+      "cn": "珍稀事件提示",
+      "text": "珍稀事件：高阶材料密集，值得投入额外行动值。",
+      "desc": "金色事件"
+    },
+    {
+      "key": "night_side_ap",
+      "cn": "夜间行动·行动值预览",
+      "text": "行动值 {0}／{1}",
+      "desc": "底部小队面板右侧"
+    },
+    {
+      "key": "night_side_ap_sub",
+      "cn": "夜间行动·行动值公式",
+      "text": "玩家基础 {0} + 出战 {1}×{2}（上限 {3}）",
+      "desc": "底部小队面板右侧"
+    },
+    {
+      "key": "night_side_hire",
+      "cn": "夜间行动·可雇上限",
+      "text": "可雇 {0}／{1} 名",
+      "desc": "底部小队面板右侧"
+    },
+    {
+      "key": "night_side_cand",
+      "cn": "夜间行动·候选上限",
+      "text": "每日候选上限 {0} 名",
+      "desc": "底部小队面板右侧"
+    },
+    {
+      "key": "night_side_unlock",
+      "cn": "夜间行动·地点解锁",
+      "text": "已解锁地点 {0}／{1} · 累计探险 {2} 次",
+      "desc": "底部小队面板右侧"
+    },
+    {
+      "key": "night_squad_sub",
+      "cn": "夜间行动·本次小队副标题",
+      "text": "已雇 {0} 名 · 出战 {1}／4（待命 {2} 名）",
+      "desc": "夜间行动底部小队列表"
+    },
+    {
+      "key": "night_squad_empty_slot",
+      "cn": "夜间行动·空位",
+      "text": "空位 · 可在【小队】编入",
+      "desc": "夜间行动底部小队列表"
+    },
+    {
+      "key": "squad_sub_cap",
+      "cn": "小队与雇佣·副标题",
+      "text": "已雇 {0}／{1} 名 · 出战 {2}／4",
+      "desc": "已雇上限随地点解锁增加"
+    },
+    {
+      "key": "squad_toast_hire_cap",
+      "cn": "雇佣上限提示",
+      "text": "空位已满（{0} 名）：探索解锁新地点后可雇更多",
+      "desc": "达到可雇上限时飘字"
+    },
+    {
+      "key": "explore_strategy_total_cost",
+      "cn": "策略总消耗（无额外）",
+      "text": "本次共消耗 {0} 行动值（基础）",
+      "desc": "策略按钮"
+    },
+    {
+      "key": "explore_strategy_total_cost_extra",
+      "cn": "策略总消耗（含额外）",
+      "text": "本次共消耗 {0} 行动值（基础 1 + 额外 {1}）",
+      "desc": "策略按钮"
+    },
+    {
+      "key": "explore_ap_bankrupt_tip",
+      "cn": "行动值耗尽提示",
+      "text": "行动值不足，继续将提前返回",
+      "desc": "探索常驻栏"
+    },
+    {
+      "key": "explore_rarity_kind",
+      "cn": "事件稀有度＋类型",
+      "text": "{0} · {1}",
+      "desc": "顶部 chip：稀有度 · 事件类型"
+    },
+    {
+      "key": "night_side_event_cost",
+      "cn": "夜间行动·事件基础消耗",
+      "text": "每个事件基础消耗 {0} 行动值",
+      "desc": "底部小队面板右侧"
+    },
+    {
+      "key": "night_side_rule",
+      "cn": "夜间行动·投入提示",
+      "text": "普通事件省着用，珍稀事件值得多投入。",
+      "desc": "底部小队面板右侧"
+    },
+    {
+      "key": "btn_hire_full",
+      "cn": "雇佣按钮·已达上限",
+      "text": "空位已满",
+      "desc": "可雇人数达到当前上限时替代雇佣按钮"
+    },
+    {
+      "key": "merc_bag_bonus",
+      "cn": "佣兵背包加成",
+      "text": "背包加成 {0}",
+      "desc": "佣兵卡片关键属性"
+    },
+    {
+      "key": "merc_bag_bonus_cols",
+      "cn": "背包加成·列",
+      "text": "+{0}列",
+      "desc": "背包加成格式"
+    },
+    {
+      "key": "merc_bag_bonus_rows",
+      "cn": "背包加成·行",
+      "text": "+{0}行",
+      "desc": "背包加成格式"
+    },
+    {
+      "key": "merc_bag_bonus_both",
+      "cn": "背包加成·行列",
+      "text": "+{0}列 +{1}行",
+      "desc": "背包加成格式"
+    },
+    {
+      "key": "merc_bag_base",
+      "cn": "玩家背包基础",
+      "text": "背包基础 {0}×{1}",
+      "desc": "玩家卡"
+    },
+    {
+      "key": "night_squad_sub_slots",
+      "cn": "夜间行动·本次小队副标题",
+      "text": "总战力 {0} · 攻 {1}／防 {2}／体 {3} · 佣兵 {4}／{5}（空位 {6}）",
+      "desc": "本次小队面板"
+    },
+    {
+      "key": "night_side_bag",
+      "cn": "夜间行动·小队背包尺寸",
+      "text": "小队背包 {0}×{1} = {2} 格",
+      "desc": "侧栏"
+    },
+    {
+      "key": "night_side_bag_sub",
+      "cn": "夜间行动·小队背包来源",
+      "text": "玩家 {0}×{1} + 佣兵加成（每人独立累加）",
+      "desc": "侧栏"
+    },
+    {
+      "key": "squad_sub_slots",
+      "cn": "佣兵列表·副标题",
+      "text": "佣兵 {0} 名 · 空位 {1} 名",
+      "desc": "佣兵列表窗口"
+    },
+    {
+      "key": "squad_empty_slot_title",
+      "cn": "佣兵列表·空位",
+      "text": "空位 · 可雇佣",
+      "desc": "佣兵列表空位卡"
+    },
+    {
+      "key": "squad_empty_slot_hint",
+      "cn": "佣兵列表·空位提示",
+      "text": "从下方今日候选雇佣",
+      "desc": "佣兵列表空位卡"
+    },
+    {
+      "key": "squad_tag_mercenary",
+      "cn": "佣兵列表·佣兵标记",
+      "text": "佣兵",
+      "desc": "已雇佣兵卡"
+    },
+    {
+      "key": "night_toast_discard",
+      "cn": "丢弃提示",
+      "text": "已丢弃 {0} 件物品",
+      "desc": "把小队背包物品拖出到空白/战利品区"
+    },
+    {
+      "key": "explore_v3_bag_discard",
+      "cn": "探索底部背包丢弃提示",
+      "text": "拖出小队背包到空白处／战利品区可丢弃",
+      "desc": "探索常驻栏"
+    },
+    {
+      "key": "btn_return_settle",
+      "cn": "返回结算按钮",
+      "text": "返回结算",
+      "desc": "最后事件"
+    },
+    {
+      "key": "btn_return_early",
+      "cn": "提前返回按钮",
+      "text": "提前返回",
+      "desc": "行动值不足时"
+    },
+    {
+      "key": "explore_v3_crumb_last",
+      "cn": "探索顶部面包屑·最后事件",
+      "text": "{0} · 事件 {1} ／ {2} · 最后事件",
+      "desc": "最后事件提示"
+    },
+    {
+      "key": "night_party_stats_short",
+      "cn": "抵达卡片·属性简写",
+      "text": "攻{0} 防{1} 体{2}",
+      "desc": "小队卡"
+    },
+    {
+      "key": "night_party_power",
+      "cn": "抵达卡片·战力",
+      "text": "战力 {0}",
+      "desc": "小队卡"
+    },
+    {
+      "key": "night_bonus_short_short",
+      "cn": "抵达卡片·加成简写",
+      "text": "烹+{0} 炼+{1} 锻+{2} 全+{3}",
+      "desc": "小队卡"
+    },
+    {
+      "key": "night_side_slot_rule",
+      "cn": "夜间行动·空位规则",
+      "text": "空位 {0}：每解锁 1 个地点多 1 个佣兵空位",
+      "desc": "侧栏"
+    },
+    {
+      "key": "explore_v3_tip_last",
+      "cn": "最后事件提示",
+      "text": "最后事件：临时区已清空，可返回结算",
+      "desc": "探索常驻栏"
+    },
+    {
+      "key": "talent_cook",
+      "cn": "天赋·烹饪",
+      "text": "烹饪",
+      "desc": "生产线天赋"
+    },
+    {
+      "key": "talent_alchemy",
+      "cn": "天赋·炼金",
+      "text": "炼金",
+      "desc": "生产线天赋"
+    },
+    {
+      "key": "talent_forge",
+      "cn": "天赋·锻造",
+      "text": "锻造",
+      "desc": "生产线天赋"
+    },
+    {
+      "key": "talent_badge",
+      "cn": "天赋徽标",
+      "text": "{0}天赋",
+      "desc": "佣兵卡右上"
+    },
+    {
+      "key": "talent_line",
+      "cn": "天赋说明",
+      "text": "天赋：{0}",
+      "desc": "佣兵卡"
+    },
+    {
+      "key": "night_role_mercenary_talent",
+      "cn": "地图小队卡·佣兵角色",
+      "text": "佣兵 · 天赋：{0}",
+      "desc": "地图小队卡底栏"
+    },
+    {
+      "key": "talent_generic_name",
+      "cn": "无天赋佣兵名",
+      "text": "佣兵",
+      "desc": "无天赋时底栏"
+    },
+    {
+      "key": "card_bag_talent",
+      "cn": "佣兵卡·背包＋天赋",
+      "text": "{0} · {1}天赋",
+      "desc": "探索底栏"
+    },
+    {
+      "key": "strategy_generic_title",
+      "cn": "策略弹窗·通用策略",
+      "text": "通用策略",
+      "desc": "策略弹窗左列"
+    },
+    {
+      "key": "strategy_talent_title",
+      "cn": "策略弹窗·天赋策略",
+      "text": "天赋策略（需队伍中有对应天赋佣兵）",
+      "desc": "策略弹窗右列"
+    },
+    {
+      "key": "strategy_talent_require_ok",
+      "cn": "天赋策略·已满足",
+      "text": "天赋：{0}（已满足）",
+      "desc": "策略卡"
+    },
+    {
+      "key": "strategy_talent_require_missing",
+      "cn": "天赋策略·缺少",
+      "text": "需要 {0} 天赋（队伍中没有）",
+      "desc": "策略卡置灰原因"
+    },
+    {
+      "key": "strategy_talent_grant",
+      "cn": "天赋策略·必得材料",
+      "text": "必得 {0} 次{1}材料产出",
+      "desc": "策略卡"
     }
   ]
 }

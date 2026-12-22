@@ -70,6 +70,10 @@ namespace Game.UI
             if (_screen.AtTitleNow) return;
             if (_screen.GameOver) return;          // 本局结束：不再响应任何操作
 
+            // ---- SY-19 夜间窗口：整块输入交给 NightTick（鼠标/长按拖动/框选/滚轮/右键/Q/E；
+            //      Esc、F5、确认弹窗的守卫都在 NightTick 里；店铺 Ctrl/Alt/Shift/Delete/垃圾桶不再进入）----
+            if (_screen.NightInputActive) { _screen.NightTick(screen); return; }
+
             // ---- 固定 F5 保存：拖动／对话／弹窗时由 PressF5 判掉 ----
             var dragInput = _winDrag || _machineWinDrag || _trashDrag || _holding || _marquee;
             if (Input.GetKeyDown(KeyCode.F5)) { if (!dragInput) _screen.PressF5(); return; }

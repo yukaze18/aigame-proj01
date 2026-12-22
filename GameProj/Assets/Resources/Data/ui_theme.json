@@ -377,6 +377,111 @@
       "kind": "color",
       "value": "#E0483C",
       "desc": "02 篇：拖着物品经过垃圾桶按钮／窗口时描的红框（与容器绿框同一套）"
+    },
+    {
+      "key": "night_bg",
+      "cn": "夜景底色",
+      "kind": "color",
+      "value": "#121716",
+      "desc": "夜间全屏页底色"
+    },
+    {
+      "key": "night_head_bg",
+      "cn": "夜景顶栏底",
+      "kind": "color",
+      "value": "#1A2222",
+      "desc": "标题栏底色"
+    },
+    {
+      "key": "night_card_bg",
+      "cn": "夜间卡片底",
+      "kind": "color",
+      "value": "#243230",
+      "desc": "摘要框/地点卡/成员卡/事件卡"
+    },
+    {
+      "key": "night_card_fg",
+      "cn": "夜间卡片文字",
+      "kind": "color",
+      "value": "#F2EAD6",
+      "desc": "夜间主要文字"
+    },
+    {
+      "key": "night_muted",
+      "cn": "夜间次要文字",
+      "kind": "color",
+      "value": "#C4B195",
+      "desc": "副标题/说明"
+    },
+    {
+      "key": "night_good",
+      "cn": "夜间好状态",
+      "kind": "color",
+      "value": "#7ED957",
+      "desc": "可出发/已选"
+    },
+    {
+      "key": "night_bad",
+      "cn": "夜间坏状态",
+      "kind": "color",
+      "value": "#E0483C",
+      "desc": "不足/警示"
+    },
+    {
+      "key": "night_gold",
+      "cn": "夜间金色",
+      "kind": "color",
+      "value": "#F2C43D",
+      "desc": "选中描边/数值"
+    },
+    {
+      "key": "night_paper",
+      "cn": "结果纸面底",
+      "kind": "color",
+      "value": "#262B27",
+      "desc": "结果纸面/信息面板"
+    },
+    {
+      "key": "night_paper_fg",
+      "cn": "结果纸面文字",
+      "kind": "color",
+      "value": "#E9DCC2",
+      "desc": "结果纸面文字"
+    },
+    {
+      "key": "night_dim",
+      "cn": "小队背包遮罩色",
+      "kind": "color",
+      "value": "#0A0C0C",
+      "desc": "叠在店铺上的半透明遮罩"
+    },
+    {
+      "key": "night_card_line",
+      "cn": "夜间卡片描边",
+      "kind": "color",
+      "value": "#7B644B",
+      "desc": "卡片边框"
+    },
+    {
+      "key": "rarity_blue",
+      "cn": "事件稀有度·蓝",
+      "kind": "color",
+      "value": "#5FA8FF",
+      "desc": "夜晚事件稀有度：普通（蓝）"
+    },
+    {
+      "key": "rarity_purple",
+      "cn": "事件稀有度·紫",
+      "kind": "color",
+      "value": "#B481FF",
+      "desc": "夜晚事件稀有度：稀有（紫）"
+    },
+    {
+      "key": "rarity_gold",
+      "cn": "事件稀有度·金",
+      "kind": "color",
+      "value": "#F2C14E",
+      "desc": "夜晚事件稀有度：珍稀（金）"
     }
   ]
 }
