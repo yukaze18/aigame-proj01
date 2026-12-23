@@ -97,6 +97,41 @@ namespace Game.Core
         public int FeeBill { get { return FeeAt(FeeNo) + Owed; } }
         /// <summary>今天是不是缴费日。</summary>
         public bool IsFeeDay { get { return Day % FeePeriod == 0; } }
+        /// <summary>04 篇：未清欠费从哪天挂账起（日历欠费横条用）；0＝没有欠费。</summary>
+        public int OwedSinceDay;
+        // ---------- 04 篇《日程结算规则》：夜间报告只记四项（昨天）＋ 当天累计 ----------
+        public int DayDeals;
+        public int DayIncome;
+        public int DaySpend;
+        public int LastNightDeals;
+        public int LastNightIncome;
+        public int LastNightSpend;
+        public int LastNightGuests;
+        public void RecordDeal(int spend, int income)
+        {
+            DayDeals++;
+            if (spend > 0) DaySpend += spend;
+            if (income > 0) DayIncome += income;
+        }
+        /// <summary>过夜时把当天记成「昨天」一条（只有四项）；新的一天从 0 重新累计。</summary>
+        public void RollNightReport()
+        {
+            LastNightDeals = DayDeals;
+            LastNightIncome = DayIncome;
+            LastNightSpend = DaySpend;
+            LastNightGuests = CustomersDone;
+            DayDeals = 0;
+            DayIncome = 0;
+            DaySpend = 0;
+        }
+        /// <summary>店铺等级（03 篇 level：今天 ≤ day_from 的最大那一行）。</summary>
+        public int ShopLevel()
+        {
+            int lv = 1;
+            foreach (var row in Tables.Levels)
+                if (row != null && row.DayFrom <= Day && row.LevelNo > lv) lv = row.LevelNo;
+            return lv;
+        }
         public bool CustomerPresent;
         public List<ItemInstance> Items = new List<ItemInstance>();
         public int Seq;
@@ -160,8 +195,9 @@ namespace Game.Core
         // ---------- 06/07 生产：机械运行态、已读配方、玩法熟练度 ----------
         public readonly Dictionary<int, MachineState> Machines = new Dictionary<int, MachineState>();
         public readonly HashSet<int> ReadRecipes = new HashSet<int>();
-        public readonly Dictionary<int, int> CraftLevels = new Dictionary<int, int>();
-        public readonly Dictionary<int, int> CraftExps = new Dictionary<int, int>();
+        // ---------- 13 篇第三版：成长线状态按 skill_line.id（line_id）记，不再按 craft_id ----------
+        public readonly Dictionary<int, int> SkillLevels = new Dictionary<int, int>();
+        public readonly Dictionary<int, int> SkillExps = new Dictionary<int, int>();
         public readonly List<string> CraftLog = new List<string>();
         public string LastCraftNightLog = "";
 
@@ -181,11 +217,44 @@ namespace Game.Core
         /// <summary>当前探险的瞬时状态（不进存档；重启/读档/新游戏/新一天清空）。</summary>
         public ExpeditionRun Run;
 
-        public int CraftLevelOf(int craftId) => CraftLevels.TryGetValue(craftId, out var lv) && lv > 0 ? lv : 1;
-        public void SetCraftLevel(int craftId, int level) => CraftLevels[craftId] = UnityEngine.Mathf.Clamp(level, 1, 4);
+        /// <summary>生产玩法 → 它接入的成长线（craft.skill_ids 的第一个）。</summary>
+        public static int LineIdForCraft(int craftId)
+        {
+            var c = Tables.Craft(craftId);
+            return c != null && c.SkillIds != null && c.SkillIds.Count > 0 ? c.SkillIds[0] : 0;
+        }
+        /// <summary>成长线默认全部启用（只按配置存在与否判断）；前端显示另由 IsSkillLineVisible 决定。</summary>
+        public static bool IsSkillLineEnabled(DemoState st, int lineId)
+        {
+            return Tables.SkillLine(lineId) != null;
+        }
+        /// <summary>前端显示：玩家还没拿过这条线的任何经验时隐藏；拿过任意经验后一直显示（等级 &gt; 1 也算拿过）。</summary>
+        public static bool IsSkillLineVisible(DemoState st, int lineId)
+        {
+            if (st == null || Tables.SkillLine(lineId) == null) return false;
+            return st.SkillExpOf(lineId) > 0 || st.SkillLevelOf(lineId) > 1;
+        }
+        public int SkillLevelOf(int lineId)
+            => SkillLevels.TryGetValue(lineId, out var lv) && lv > 0 ? lv : 1;
+        public int SkillExpOf(int lineId)
+            => SkillExps.TryGetValue(lineId, out var e) ? e : 0;
+        public void SetSkillLevel(int lineId, int level)
+        {
+            var line = Tables.SkillLine(lineId);
+            var max = line != null && line.MaxLevel > 0 ? line.MaxLevel : 4;
+            SkillLevels[lineId] = UnityEngine.Mathf.Clamp(level, 1, max);
+        }
+        /// <summary>直接累加（不封顶）；一般走 GrowthEngine.AddExp。保留给旧调用点。</summary>
+        public void AddSkillExpRaw(int lineId, int n) => SkillExps[lineId] = SkillExpOf(lineId) + n;
+
+        // ---- 旧调用点（按 craft 的兼容壳）：内部映射到 skill_line.id，状态只按 line_id 记 ----
+        public int CraftLevelOf(int craftId) => SkillLevelOf(LineIdForCraft(craftId));
+        public int CraftExpOf(int craftId) => SkillExpOf(LineIdForCraft(craftId));
+        public void SetCraftLevel(int craftId, int level) => SetSkillLevel(LineIdForCraft(craftId), level);
         public void AddCraftExp(int craftId, int n)
         {
-            CraftExps[craftId] = (CraftExps.TryGetValue(craftId, out var e) ? e : 0) + n;
+            var lineId = LineIdForCraft(craftId);
+            if (lineId > 0) GrowthEngine.AddExp(this, lineId, n);
         }
         /// <summary>这次到访的期望：**大类**（`event.want_kind`，如 treasure；留空＝不限）——本人 2026-12-10</summary>
         public string WantKind = "";
@@ -582,6 +651,14 @@ namespace Game.Core
             GameOver = f.GameOver;
             Owed = f.Owed;
             OweCount = f.OweCount;
+            OwedSinceDay = f.OwedSinceDay;
+            DayDeals = f.DayDeals;
+            DayIncome = f.DayIncome;
+            DaySpend = f.DaySpend;
+            LastNightDeals = f.LastNightDeals;
+            LastNightIncome = f.LastNightIncome;
+            LastNightSpend = f.LastNightSpend;
+            LastNightGuests = f.LastNightGuests;
             CustomerPresent = f.CustomerPresent;
             Seq = f.Seq;
             Items = new List<ItemInstance>(f.Items);
@@ -606,10 +683,10 @@ namespace Game.Core
             foreach (var kv in f.Machines) Machines[kv.Key] = kv.Value;
             ReadRecipes.Clear();
             foreach (var id in f.ReadRecipes) ReadRecipes.Add(id);
-            CraftLevels.Clear();
-            foreach (var kv in f.CraftLevels) CraftLevels[kv.Key] = kv.Value;
-            CraftExps.Clear();
-            foreach (var kv in f.CraftExps) CraftExps[kv.Key] = kv.Value;
+            SkillLevels.Clear();
+            foreach (var kv in f.SkillLevels) SkillLevels[kv.Key] = kv.Value;
+            SkillExps.Clear();
+            foreach (var kv in f.SkillExps) SkillExps[kv.Key] = kv.Value;
             CraftLog.Clear();
             LastCraftNightLog = "";
             HiredExplorers = new List<HiredExplorer>(f.HiredExplorers);

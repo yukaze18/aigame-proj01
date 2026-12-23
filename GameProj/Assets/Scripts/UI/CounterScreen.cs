@@ -286,6 +286,7 @@ namespace Game.UI
             }
 
             BuildMachineOverlay();      // 06/07 机械功能弹窗（五区＋右侧按钮；默认隐藏）
+            BuildDayDialog();           // 04／13 篇：日程弹窗（日历／夜间报告／状态＋成长线列表；默认隐藏）
             BuildOverlays02();          // 飘字 / 详情卡 / 右键菜单（最后加 = 在最上层）
             BuildSaveUi();              // 18 篇：标题画面 / 存档槽列表 / 系统菜单 / 确认弹窗（压在最上层）
             BuildNightUi();             // SY-19：5 个夜间全屏窗口 / 确认弹窗 / 主界面【夜间行动】入口
@@ -364,6 +365,10 @@ namespace Game.UI
                             new Vector2(c.X + 14f, c.Y + 76f), new Vector2(c.W - 28f, 22f));
                 _cardRent = UiKit.Label(_root, "card-rent", "距缴费还有 6 天", UiSkin.ThemePx("font_size_small", 15), fg,
                             new Vector2(c.X + 14f, c.Y + 102f), new Vector2(c.W - 28f, 22f));
+                // 04 篇：单击日期行打开日程弹窗（透明按钮只覆盖日期行）
+                var dayBtn = UiKit.Btn(_root, "day-open", "", 1, new Vector2(c.X + 2f, c.Y + 72f),
+                    new Vector2(c.W - 4f, 30f), OpenDayDialog, "card_bg", new Color(0, 0, 0, 0));
+                dayBtn.GetComponent<Image>().color = new Color(0, 0, 0, 0);
             }
 
             // 左边缘声望页签
@@ -1941,7 +1946,7 @@ namespace Game.UI
             var bill = _state.FeeBill;
             if (_state.Cash >= bill)
             {
-                _state.Cash -= bill; _state.Owed = 0;
+                _state.Cash -= bill; _state.Owed = 0; _state.OwedSinceDay = 0;
                 // 注意：OweCount 是“本局是否已经欠过一次”的历史标记，不随付清清零；
                 // 否则付清后又能重新欠一次，破坏 04 篇《欠费规则》“一局只允许欠 1 次”。
                 Bubble(F("fee_paid_bubble", "「本周管理费 {0} μ，收下了。」", bill));
@@ -1950,7 +1955,7 @@ namespace Game.UI
             }
             else if (_state.OweCount == 0)
             {
-                _state.Owed = bill; _state.OweCount = 1;
+                _state.Owed = bill; _state.OweCount = 1; _state.OwedSinceDay = _state.Day;
                 Bubble(F("fee_owe_bubble", "「这周先记着：{0} μ，下期一并付清。」", bill));
                 ShowToast(F("fee_owe_toast", "欠下商会管理费 {0} μ，下一期必须付清", bill));
                 Debug.Log($"[收费] 第 {_state.FeeNo} 期付不出（账单 {bill}、现金 {_state.Cash}）→ 挂账；此后不能再欠");
@@ -2145,7 +2150,7 @@ namespace Game.UI
             _state.Day = day;
             _state.Opened = false;
             _state.GameOver = false;
-            _state.Owed = 0;
+            _state.Owed = 0; _state.OwedSinceDay = 0;
             _state.OweCount = 0;
             _state.ResetDay();
             _state.CustomersDone = 0;
@@ -2388,6 +2393,7 @@ namespace Game.UI
             RefreshRecipePickerWindow();
             RefreshSaveUi();
             RefreshNight();
+            RefreshDayUi();
             SyncDialogueTradeLock();
         }
 
@@ -2986,6 +2992,7 @@ namespace Game.UI
                 return;
             }
             // 新的一天：**清掉今天的计划**——今天演哪几件事，**次日【开业】那一刻再抽**（03 篇）
+            _state.RollNightReport();
             _state.Day++;
             _state.ResetDay();
             // 11 篇：新的一天清掉对话运行器的瞬时状态（熟识度／旗子照旧跨天保留）
@@ -3233,6 +3240,7 @@ namespace Game.UI
             {
                 if (_state.Cash < total) { ShowToast(Tables.T("cant_afford", "钱不够，买不下这件货")); return; }
                 _state.Cash -= total;
+                _state.RecordDeal(total, 0);
                 // **预算是动态的**（03 篇《到访事件配置规则》）：玩家买走他的货 → **他的预算按成交额增加**
                 _state.Budget += total;
                 var kept = false;
@@ -3279,6 +3287,7 @@ namespace Game.UI
                 var earned = Mathf.Min(_state.Budget, total);
                 _state.Cash += earned;
                 _state.Budget -= earned;
+                _state.RecordDeal(0, earned);
                 foreach (var it in batch) it.Origin = null;
             }
             var who = _state.CurrentNpc != null ? _state.CurrentNpc.Name : "?";
@@ -3797,6 +3806,22 @@ namespace Game.UI
         {
             var what = ItemRules.ApplyEffect(e, it);
             if (e.EffectType == "grant_money") _state.Cash += ItemRules.ParamInt(e.EffectParams, "value", 0);
+            if (e.EffectType == "proficiency")
+            {
+                // 13 篇《通用成长效果规则》：item_effect.proficiency 参数 line_id=…;exp=…
+                var lineId = ItemRules.ParamInt(e.EffectParams, "line_id", 0);
+                var exp = ItemRules.ParamInt(e.EffectParams, "exp", 0);
+                var line = Tables.SkillLine(lineId);
+                if (line != null && exp > 0 && DemoState.IsSkillLineEnabled(_state, lineId))
+                {
+                    var before = _state.SkillLevelOf(lineId);
+                    GrowthEngine.AddExp(_state, lineId, exp, out var after);
+                    what = Tables.T("growth_toast_exp", "{0}熟练度 +{1}")
+                        .Replace("{0}", line.Name).Replace("{1}", exp.ToString());
+                    if (after > before)
+                        what += " · " + CraftEngine.GrowthLevelToast(lineId, after);
+                }
+            }
             var name = it.Name;
             if (it.Equipped) it.Equipped = false;
             if (_source == it) _source = null;

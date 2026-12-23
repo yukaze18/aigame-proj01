@@ -41,6 +41,9 @@ namespace Game.Core
         public bool Ok;
         public string Message = "";
         public int Step;              // 第几道校验（0＝通过/非校验动作）
+        public int GrowthLineId;      // 13 篇：本次成长事件的成长线（无成长＝0）
+        public int GrowthExp;         // 13 篇：本次成长事件折算出的经验点数 n
+        public int GrowthNewLevel;    // 13 篇：本次事件后该线的新等级（自动升级）
     }
 
     /// <summary>
@@ -60,8 +63,8 @@ namespace Game.Core
 
         public static bool IsFoodGuide(Item def) => def != null && def.Id == FoodGuideItemId;
 
-        /// <summary>配方等级的校验是否生效：烹饪暂时取消等级限制（本人 2026-12-20），其他玩法照旧。</summary>
-        public static bool LevelGateApplies(RecipeSpec r) => r != null && r.CraftId != CookCraftId;
+        /// <summary>13 篇第三版：三条生产线统一恢复等级门槛（烹饪 2026-12-20 的临时取消已删除）。</summary>
+        public static bool LevelGateApplies(RecipeSpec r) => r != null;
 
         public static bool LevelOk(DemoState st, RecipeSpec r)
         {
@@ -579,6 +582,12 @@ namespace Game.Core
             best += sublimation / 100;
             int cap = QualityCap(recipe);
             if (best > cap) best = cap;
+            // 13 篇《成长线等级效果规则》：成品最终品质档 = min(06 篇品质判定结果, 该线当前等级)
+            if (recipe != null)
+            {
+                int lineLevel = st.CraftLevelOf(recipe.CraftId);
+                if (lineLevel >= 1 && best > lineLevel) best = lineLevel;
+            }
             if (best < 1) best = 1;
             return best;
         }
@@ -854,6 +863,47 @@ namespace Game.Core
             return outDef != null && prof.GrowthOutputKinds.Contains(outDef.Kind ?? "");
         }
 
+        /// <summary>
+        /// 13 篇第三版《物品价值折算规则》：本次成功产出价值 V → n = max(1, floor(V / value_per_exp))，
+        /// 记入该玩法接入的成长线（按 skill_line.id）。返回本次成长经验 n（未启用／无成长线＝0）。
+        /// </summary>
+        static int GrantOutputGrowth(DemoState st, RecipeSpec recipe, OutcomePlan plan, int placed, out int newLevel)
+        {
+            newLevel = 0;
+            if (st == null || recipe == null || plan == null || placed <= 0) return 0;
+            int lineId = DemoState.LineIdForCraft(recipe.CraftId);
+            var line = Tables.SkillLine(lineId);
+            if (line == null || line.ValuePerExp <= 0) return 0;
+            if (plan.WillFail || !GrantsGrowth(recipe, plan.WillFail)) return 0;
+            var outDef = Tables.Item(plan.OutputItemId);
+            if (outDef == null) return 0;
+            int actualMl = outDef.LiquidMl > 0 ? placed * outDef.LiquidMl : 0;
+            double v = GrowthEngine.OutputValue(plan.OutputItemId, placed, plan.Quality, actualMl);
+            int n = GrowthEngine.ExpFromValue(v, line.ValuePerExp);
+            int before = st.SkillLevelOf(lineId);
+            GrowthEngine.AddExp(st, lineId, n, out var after);
+            newLevel = after > before ? after : 0;
+            return n;
+        }
+
+        public static string GrowthToast(int lineId, int n)
+        {
+            if (lineId <= 0 || n <= 0) return "";
+            var line = Tables.SkillLine(lineId);
+            if (line == null) return "";
+            return Tables.T("growth_toast_exp", "{0}熟练度 +{1}")
+                .Replace("{0}", line.Name).Replace("{1}", n.ToString());
+        }
+
+        public static string GrowthLevelToast(int lineId, int newLevel)
+        {
+            if (lineId <= 0 || newLevel <= 1) return "";
+            var line = Tables.SkillLine(lineId);
+            if (line == null) return "";
+            return Tables.T("growth_toast_up", "{0}升到第 {1} 级")
+                .Replace("{0}", line.Name).Replace("{1}", newLevel.ToString());
+        }
+
         public static CraftOutcome Execute(DemoState st, ItemInstance machine)
         {
             var v = Validate(st, machine);
@@ -900,8 +950,15 @@ namespace Game.Core
             {
                 ConsumeRecipeMaterials(st, ms, recipe);
                 int placed = PlaceOutputs(st, machine, ms, recipe, plan);
-                // 成长：仅成功产出最终成品（处理法产物 material、失败产物都不计）
-                if (GrantsGrowth(recipe, plan.WillFail) && placed > 0) st.AddCraftExp(recipe.CraftId, 1);
+                // 成长：仅成功产出最终成品（处理法产物 material、失败产物都不计）；按产出价值折算经验
+                if (GrantsGrowth(recipe, plan.WillFail) && placed > 0)
+                {
+                    int gLine = DemoState.LineIdForCraft(recipe.CraftId);
+                    int gExp = GrantOutputGrowth(st, recipe, plan, placed, out var gNewLv);
+                    res.GrowthLineId = gLine;
+                    res.GrowthExp = gExp;
+                    res.GrowthNewLevel = gNewLv;
+                }
                 res.Message = profile.ImmediateToast;
                 st.CraftLog.Add("第 " + st.Day + " 天：出品「" + recipe.Name + "」×" + placed +
                                 " · 品质 " + plan.Quality + " 档" + (plan.WillFail ? "（失败产物）" : ""));
@@ -958,11 +1015,16 @@ namespace Game.Core
                     ConsumeRecipeMaterials(st, ms, recipe);
                     int placed = PlaceOutputs(st, machine, ms, recipe, plan);
                     ms.Job = null;
-                    if (GrantsGrowth(recipe, plan.WillFail) && placed > 0) st.AddCraftExp(recipe.CraftId, 1);
                     if (plan.WillFail)
                         log.Add("「" + recipe.Name + "」失败，产出 " + placed + " 件失败产物 · 品质 1 档");
                     else
-                        log.Add("「" + recipe.Name + "」出品 " + placed + " 件 · 品质 " + plan.Quality + " 档");
+                    {
+                        int gLine = DemoState.LineIdForCraft(recipe.CraftId);
+                        int gExp = GrantOutputGrowth(st, recipe, plan, placed, out var gNewLv);
+                        log.Add("「" + recipe.Name + "」出品 " + placed + " 件 · 品质 " + plan.Quality + " 档" +
+                                (gExp > 0 ? " · " + GrowthToast(gLine, gExp) : "") +
+                                (gNewLv > 1 ? " · " + GrowthLevelToast(gLine, gNewLv) : ""));
+                    }
                 }
                 else
                 {

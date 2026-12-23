@@ -450,6 +450,30 @@
 
 ## 二·五、**下一个对话从这里接**（2026-12-04 收尾）
 
+### ★ 2026-12-23 追加：**13 篇第三版《熟练度与升级》落地（表＋引擎＋状态页成长线；`-selftest` 842 PASS · 0 FAIL）**
+
+- **表侧（脚本 [`Tools/update-tables-doc13.py`](Tools/update-tables-doc13.py)，幂等；已跑 `python Tools/export-tables.py` 29 张表通过）**：
+  - 新建 `skill_line.xlsx`（号段 23：230001 魔法烹饪／230002 炼金术／230003 锻造，各 `max_level=4`、`source_kind=output`、`value_per_exp=10`）。
+  - `proficiency.xlsx` 改为通用列（`line_id`／`level`／`effect_kind`／`effect_value`／`exp_to_next`，去掉 `skill`／`craft_id`／`source_kind`），12 档（160001–160012）；经验阈值 60／150／300，最高级 0。**已取消 `unlock_item_id`**（自动升级，不花钱、不需要解锁物）。
+  - `craft.skill_ids` 改指向 `skill_line.id`（110001→230001／110002→230002／110003→230003）；`growth_source` 留空退休。
+  - 解锁物清单**取消**；不再为升级配置物品／价格／入格。
+  - `ui_text` 补 04／13 篇键（日程弹窗、状态页、成长线行模板、成长与自动升级飘字、日历三态提示、夜间报告等）；`ui_layout` 补 `day_*` 与 `day_growth` 区块键。
+  - 新增物品 30500「熟练度试作卷」＋ `item_effect` 31026（`effect_type=proficiency`，`line_id=230001;exp=10`）作为 `item_effect.proficiency` 最小可测配置。
+  - 导出器新增 `validate_skill_line`（13 篇《配置表定义》：线名／上限／`value_per_exp`、档位行数与连续性、非最高级 `exp_to_next > 0`／最高级 0、`craft.skill_ids` 接线、`item_effect.proficiency` 参数）。
+  - **未改动**已完成数据：`global.fee_growth` 仍为 0.05，锻造产出与锻造材料价未回退。
+- **引擎**：
+  - 新增 [`GrowthEngine`](GameProj/Assets/Scripts/Core/Growth.cs)：成长线映射、价值折算 `n=max(1,floor(V/value_per_exp))`（多件全计、液体按实际 ml÷`liquid_ml`）、按 `line_id` 累加、到 `exp_to_next` 封顶不进位不结转、**到阈值同刻自动升级（等级 +1、经验归零，不花钱、不交付物品）**、满级恒 0。
+  - `DemoState` 状态改为 `SkillLevels`／`SkillExps` 按 `skill_line.id` 记；`CraftLevelOf` 等旧入口只做 craft→line 映射，不再按 `craft_id` 存状态。
+  - `Crafting`：成功出品按本次产出价值折算经验（失败产物、取消、校验失败、处理法、研磨／萃取不计）；恢复烹饪等级门槛；成品最终品质档取 `min(公式结果, 熟练度等级)`；过夜出品日志与立即出品飘字带成长反馈。
+  - `item_effect.proficiency`：`ApplyUse` 读取 `line_id=…;exp=…` 给线加经验并走封顶。
+  - 存档：新档写 `SkillLevels`／`SkillExps`（按 `skill_line.id`）；旧档只有 `CraftLevels`／`CraftExps`（按 `craft_id`）时读档自动迁到对应 `skill_line.id`，校验仍兼容。
+  - 界面：引擎原先没有 04 篇日程弹窗（状态卡日期行点不开），本轮为承载 13 篇状态页成长线列表补了 [`CounterScreen.Day.cs`](GameProj/Assets/Scripts/UI/CounterScreen.Day.cs)：日期行打开；日历／夜间报告／状态三页签；状态页两列数字下方「成长线」列表（按 `skill_line.id` 升序、`经验 X／Y`、满级「已满级」；**无【升级】按钮**）；成长线**默认全部开启**，但**只显示拿过任意经验的线**（经验 > 0 或等级 > 1），首次拿经验后同刻出现；`CounterInput` 在弹窗打开时屏蔽下层操作、Esc 关闭。**未新增 13 篇之外的窗口、页签、图标或进度条**。
+- **04 篇补全（2026-12-23 同日追加）**：日历补欠费横条（`OwedSinceDay` 起跨到下一次缴费日前）、底部三态提示（距缴费／今天缴费／欠 X μ）、缴费日红标签；夜间报告「昨天」四项改为真实记录（`DayDeals/DayIncome/DaySpend` 在成交时累计，过夜 `RollNightReport` 快照成 `LastNight*` 并入存档），今天补「预计来客 N 位（店铺等级 L）」与欠费行。
+- **13 篇可见性（2026-12-23 同日按本人口径改）**：成长线**默认全部开启**（不判断道具／机械）；前端隐藏未拿过经验的线，玩家拿到任意数值经验后显示。不新增独立「已启用」存档字段。
+- **验证**：`python Tools/export-tables.py` 通过（29 表，含 `skill_line` 3 行）；`ProjectTools.GenerateSceneAndBuild` **Succeeded（214 MB；本轮构建时另有会话在 11:29–11:31 新入库 silverring／heber／tribunal_×3 五张立绘，资源从 184 MB 涨到 214 MB，非本轮代码所致）**；`DeepSpacePawnshop.exe -batchmode -selftest` → **PASS 842 · FAIL 0**（日志 `_linkcheck/selftest-doc13.log`）。新增断言覆盖表、折算、封顶、满级、查无线、**自动升级（免费、不交付物品）**、品质档上限、成长线默认开启与拿经验后显示、状态页列表（无【升级】按钮）、`item_effect.proficiency`、存档往返与旧档迁移、夜间报告四项、日历三态提示与欠费横条。
+- **顺带修复的过期自测**（非 13 篇新功能）：因 12-22 锻造降价与管理费口径变化，旧断言仍写旧价／旧文案／`growth_source=output`／初始清单含醒神药水；已按当前表更新测试（展示值用 120×3、剧情 17016 文案「接过酒瓶」、存档坏引用改 30002、craft 断言改 `skill_ids`）。
+- **未做／注意**：未出 HTML 原型、未提交 git；不新增独立成长线启用存档字段（默认开启按配置派生，显示按经验派生）；状态页/日程弹窗未新增窗口、页签、图标或进度条。
+
 ### ⚖️ 2026-12-22 追加：**管理费涨幅改 5% ＋ 锻造收益压到不高于烹饪／炼金（表已改并重导）**
 
 - **本人口径**：① **锻造玩法收益不高于魔法烹饪与炼金术（核心）**；② 管理费涨幅 `fee_growth` 由 0.25 改为 **0.05**（每期涨 5%）；后期压力保持较低。

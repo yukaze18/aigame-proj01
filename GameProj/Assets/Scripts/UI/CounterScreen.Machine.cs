@@ -623,7 +623,11 @@ namespace Game.UI
                     return;
                 }
                 var res = CraftEngine.Execute(_state, machine);
-                ShowToast(res.Message);
+                var gmsg = res.GrowthLineId > 0 && res.GrowthExp > 0
+                    ? CraftEngine.GrowthToast(res.GrowthLineId, res.GrowthExp) : "";
+                if (res.GrowthLineId > 0 && res.GrowthNewLevel > 1)
+                    gmsg += (gmsg.Length > 0 ? " · " : "") + CraftEngine.GrowthLevelToast(res.GrowthLineId, res.GrowthNewLevel);
+                ShowToast(string.IsNullOrEmpty(gmsg) ? res.Message : res.Message + " · " + gmsg);
                 _cancelArmed = false;
                 Refresh();
             }, true);

@@ -5,27 +5,21 @@ using Newtonsoft.Json.Linq;
 
 namespace Game.Data
 {
-    /// <summary>proficiency（proficiency）</summary>
+    /// <summary>熟练度档位（13 篇）（proficiency）</summary>
     public class Proficiency
     {
-        /// <summary>编号（号段 16）</summary>
+        /// <summary>档位 id（号段 16）</summary>
         [JsonProperty("id")] public int Id;
-        /// <summary>appraise/produce</summary>
-        [JsonProperty("skill")] public string Skill;
-        /// <summary>玩法 craft.id</summary>
-        [JsonProperty("craft_id")] public int CraftId;
-        /// <summary>1–4</summary>
+        /// <summary>成长线 id（skill_line.id）</summary>
+        [JsonProperty("line_id")] public int LineId;
+        /// <summary>等级 1–max_level（连续）</summary>
         [JsonProperty("level")] public int Level;
-        /// <summary>效果种类</summary>
+        /// <summary>等级效果类别（生产写 unlock；由接入方解释）</summary>
         [JsonProperty("effect_kind")] public string EffectKind;
-        /// <summary>效果参数</summary>
+        /// <summary>等级效果参数（生产写当前等级数）</summary>
         [JsonProperty("effect_value")] public string EffectValue;
-        /// <summary>涨到下一档要几次</summary>
+        /// <summary>涨到下一档需要的经验点数；最高级＝0</summary>
         [JsonProperty("exp_to_next")] public int ExpToNext;
-        /// <summary>涨满后要买的东西</summary>
-        [JsonProperty("unlock_item_id")] public int UnlockItemId;
-        /// <summary>来源</summary>
-        [JsonProperty("source_kind")] public string SourceKind;
     }
 
     public class ProficiencyTable { public List<Proficiency> rows; }

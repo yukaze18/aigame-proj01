@@ -656,6 +656,7 @@ public partial class AppBootstrap : MonoBehaviour
 
         // ④ 卖出：自己的药水（客人要「药品」）上台面 → 切卖出态 → 结算
         var potion = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30001);
+        if (potion == null) potion = st.PlaceFree(Zone.Floor, 30001);   // 初始清单里目前没有醒神药水，测试自备一件
         scr.QuickMove(potion);
         Check(potion.Zone == Zone.Counter, "Alt＋左键：自己的货上了台面");
         Check(scr.ModeNow == CounterScreen.Mode.Sell, "台面没有客人的货 → 自动切卖出态");
@@ -720,6 +721,7 @@ public partial class AppBootstrap : MonoBehaviour
         if (hide2 != null) { scr.BeginDrag(hide2); scr.DropAt(scr.ZoneCenterScreen(Zone.Floor)); }   // 银锭先回物品栏
         var p1 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30001);
         var p2 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30002);
+        if (p1 == null) p1 = st.PlaceFree(Zone.Floor, 30001);   // 初始清单当前不含醒神药水，测试自备
         Check(p1 != null && p2 != null, "主物品栏里有两件可以框选的货（药水＋匕首）");
         if (p1 == null || p2 == null) { Debug.Log("[自测] 结果：PASS " + pass + " · FAIL " + fail); return fail; }
         var rectA = scr.ItemScreenPoint(p1);
@@ -1508,11 +1510,13 @@ public partial class AppBootstrap : MonoBehaviour
         Check(bagItem != null && !ruleMap.Allowed(bagItem, Zone.Counter),
               "slot_kinds：旅行背包只允许主物品栏，不能放上交易柜台");
         var guestGoods = mapState.Items.Find(i => i.Def != null && i.Def.Id == 30001);
+        if (guestGoods == null) guestGoods = mapState.Place(Zone.Floor, 0, 0, 30001);
         guestGoods.Origin = Zone.Npc; guestGoods.Zone = Zone.Counter;
         Check(!ruleMap.Allowed(guestGoods, Zone.Display),
               "归属矩阵：客人的货（Origin=NPC）即使先摆上台面，也不能再搬进展示柜");
         var trashBag = mapState.Items.Find(i => i.Def != null && i.Def.Id == 30007);
         var inner = mapState.Items.Find(i => i.Def != null && i.Def.Id == 30001);
+        if (inner == null) inner = mapState.Place(Zone.Floor, 0, 0, 30001);
         inner.Zone = Zone.Bag; inner.Parent = trashBag.Id;
         trashBag.Zone = Zone.Trash;
         var removed = mapState.ClearTrash();
@@ -1529,6 +1533,8 @@ public partial class AppBootstrap : MonoBehaviour
 
         // ★ 11 篇 人物与好感度（SY-08，第 0／1 阶段）：条件／效果串、常客回访池、对话运行器（鸦线）、存档
         SelfTestStory(scr, st, Check);
+        // ★ 13 篇第三版 熟练度与升级：成长线表／价值折算／封顶／升级购买／交付／存档往返／状态页／item_effect
+        SelfTestGrowth(scr, st, Check);
 
         Debug.Log($"[自测] 结果：PASS {pass} · FAIL {fail}");
         return fail;
@@ -1647,18 +1653,21 @@ public partial class AppBootstrap : MonoBehaviour
 
         // ---- ④ 一类展示值到 300 换一档、到 600 换二档（低档不再出现）----
         var st4 = Fresh(4);
-        st4.Place(Zone.Display, 0, 0, 30006);                // 宝石 price_base 360 → 宝物类 360
+        st4.Place(Zone.Display, 0, 0, 30006);                // 宝石 price_base 120 ×3 → 宝物类 360
+        st4.Place(Zone.Display, 2, 0, 30006);
+        st4.Place(Zone.Display, 4, 0, 30006);
         st4.BeginDay();
         Check(st4.DisplayTotalValue() == 360 && st4.Today.Exists(e => e.Id == 61020),
               "宝物类展示值 360 → 换成一档事件 61020（阈值 300）");
         Check(!st4.Today.Exists(e => e.Id == 61021 || e.Id == 61022), "只有一档时，高档事件还没进池");
-        st4.Place(Zone.Display, 2, 0, 30006);                // 720 → 二档
+        st4.Place(Zone.Display, 6, 0, 30006);                // 720 → 二档
+        st4.Place(Zone.Display, 8, 0, 30006);
+        st4.Place(Zone.Display, 0, 2, 30006);
         st4.BeginDay();
         Check(st4.DisplayTotalValue() == 720 && st4.Today.Exists(e => e.Id == 61021)
               && !st4.Today.Exists(e => e.Id == 61020),
               "宝物类展示值 720 → 换成二档 61021，**一档 61020 不再出现**（低档被取代）");
-        st4.Place(Zone.Display, 4, 0, 30006);                // 1080
-        st4.Place(Zone.Display, 6, 0, 30006);                // 1440 → 三档
+        for (var gi = 0; gi < 6; gi++) st4.Place(Zone.Display, (gi % 5) * 2, 2 + (gi / 5) * 2, 30006); // 1440 → 三档
         st4.BeginDay();
         Check(st4.DisplayTotalValue() == 1440 && st4.Today.Exists(e => e.Id == 61022)
               && !st4.Today.Exists(e => e.Id == 61021),
@@ -1666,14 +1675,12 @@ public partial class AppBootstrap : MonoBehaviour
 
         // ---- ⑤ 每类只出 1 位 ----
         var st5 = Fresh(4);
-        st5.Place(Zone.Display, 0, 0, 30006);                // 宝物 720
-        st5.Place(Zone.Display, 2, 0, 30006);
-        st5.Place(Zone.Display, 0, 2, 30008);                // 成品 920（长剑 1x4）
-        st5.Place(Zone.Display, 2, 2, 30008);
+        for (var gi = 0; gi < 6; gi++) st5.Place(Zone.Display, (gi % 5) * 2, (gi / 5) * 2, 30006);  // 宝物 720
+        for (var si = 0; si < 8; si++) st5.Place(Zone.Display, si, 4, 30008);                       // 成品 672
         st5.BeginDay();
         var buyer5 = CountWhere(st5.Today, IsBuyer);
-        Check(st5.DisplayTotalValue() == 1640 && buyer5 == 2,
-              $"成品 920 ＋ 宝物 720 → 两类各来 1 位买家客（实际 {buyer5} 位）");
+        Check(st5.DisplayTotalValue() == 1392 && buyer5 == 2,
+              $"成品 672 ＋ 宝物 720 → 两类各来 1 位买家客（实际 {buyer5} 位）");
         Check(st5.Today.Exists(e => e.Id == 61024) && st5.Today.Exists(e => e.Id == 61021),
               "两类各自换到自己那一档：成品 61024（二档）、宝物 61021（二档）");
         Check(CountWhere(st5.Today, e => IsBuyer(e) && e.WantKind == "treasure") == 1,
@@ -1701,7 +1708,9 @@ public partial class AppBootstrap : MonoBehaviour
         var randomBase = IdsOf(st7a.Today, e => e.Source == "random");
         var st7b = Fresh(1);
         st7b.PlaceSignboard(0, 30016);                       // 招牌招卖家（演员 21005／21007）
-        st7b.Place(Zone.Display, 0, 0, 30006);               // 展示柜招买家（演员 21008）
+        st7b.Place(Zone.Display, 0, 0, 30006);               // 展示柜招买家（演员 21008）：3 颗宝石 360
+        st7b.Place(Zone.Display, 2, 0, 30006);
+        st7b.Place(Zone.Display, 4, 0, 30006);
         st7b.BeginDay();
         var randomAfter = IdsOf(st7b.Today, e => e.Source == "random");
         Check(randomBase == randomAfter,

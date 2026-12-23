@@ -77,6 +77,15 @@ namespace Game.Core
         public bool GameOver { get; set; }
         public int Owed { get; set; }
         public int OweCount { get; set; }
+        // 04 篇：日历欠费横条起点＋夜间报告「昨天」四项（可选字段，旧档缺省 0）
+        public int OwedSinceDay { get; set; }
+        public int DayDeals { get; set; }
+        public int DayIncome { get; set; }
+        public int DaySpend { get; set; }
+        public int LastNightDeals { get; set; }
+        public int LastNightIncome { get; set; }
+        public int LastNightSpend { get; set; }
+        public int LastNightGuests { get; set; }
         public int Seq { get; set; }
         public int Budget { get; set; }
         public int CustomersToday { get; set; }
@@ -90,6 +99,10 @@ namespace Game.Core
         public Dictionary<int, int> EventPlays { get; set; }
         public List<SaveItemDto> Items { get; set; }
         public List<int> ReadRecipes { get; set; }
+        // 13 篇第三版（2026-12-23）：成长线状态按 skill_line.id 记。
+        public Dictionary<int, int> SkillLevels { get; set; }
+        public Dictionary<int, int> SkillExps { get; set; }
+        // 旧档（按 craft_id 记的熟练度）：只用于向后兼容读取，新存档不再写。
         public Dictionary<int, int> CraftLevels { get; set; }
         public Dictionary<int, int> CraftExps { get; set; }
         public Dictionary<int, SaveMachineDto> Machines { get; set; }
@@ -164,7 +177,7 @@ namespace Game.Core
             "Day", "Cash", "Opened", "GameOver", "Owed", "OweCount", "Seq", "Budget",
             "CustomersToday", "CustomersDone", "CustomerPresent", "CurrentEvent", "CurrentNpc",
             "TodayIndex", "Today", "Flags", "EventPlays", "Items", "ReadRecipes",
-            "CraftLevels", "CraftExps", "Machines", "ContainerWindows",
+            "Machines", "ContainerWindows",
         };
 
         // ------------------------------------------------------------------ 读取／分类
@@ -283,9 +296,13 @@ namespace Game.Core
             if (d.Day < 1) return "Day 非法";
             if (d.Seq < 0) return "Seq 非法";
             if (d.Items == null || d.Today == null || d.Flags == null || d.EventPlays == null
-                || d.ReadRecipes == null || d.CraftLevels == null || d.CraftExps == null
+                || d.ReadRecipes == null
                 || d.Machines == null || d.ContainerWindows == null)
                 return "state 数组为空";
+            // 成长线状态：新档有 SkillLevels/Exps；旧档只有 CraftLevels/Exps（向后兼容读取）
+            if ((d.SkillLevels == null || d.SkillExps == null)
+                && (d.CraftLevels == null || d.CraftExps == null))
+                return "成长线状态为空";
 
             var ids = new HashSet<int>();
             foreach (var it in d.Items)
@@ -308,8 +325,14 @@ namespace Game.Core
             if (d.CurrentNpc != 0 && !Tables.Npcs.ContainsKey(d.CurrentNpc)) return "当前 NPC id 不在配置表：" + d.CurrentNpc;
             foreach (var kv in d.EventPlays) if (!Tables.Events.ContainsKey(kv.Key)) return "事件播放计数引用失效：" + kv.Key;
             foreach (var id in d.ReadRecipes) if (RecipeRegistry.Recipe(id) == null) return "配方 id 不在配置表：" + id;
-            foreach (var kv in d.CraftLevels) if (FindCraft(kv.Key) == null) return "玩法 id 不在配置表：" + kv.Key;
-            foreach (var kv in d.CraftExps) if (FindCraft(kv.Key) == null) return "玩法 id 不在配置表：" + kv.Key;
+            if (d.SkillLevels != null)
+                foreach (var kv in d.SkillLevels) if (Tables.SkillLine(kv.Key) == null) return "成长线 id 不在配置表：" + kv.Key;
+            if (d.SkillExps != null)
+                foreach (var kv in d.SkillExps) if (Tables.SkillLine(kv.Key) == null) return "成长线 id 不在配置表：" + kv.Key;
+            if (d.CraftLevels != null)
+                foreach (var kv in d.CraftLevels) if (FindCraft(kv.Key) == null) return "玩法 id 不在配置表：" + kv.Key;
+            if (d.CraftExps != null)
+                foreach (var kv in d.CraftExps) if (FindCraft(kv.Key) == null) return "玩法 id 不在配置表：" + kv.Key;
             foreach (var kv in d.Machines)
             {
                 if (!ids.Contains(kv.Key)) return "机械实例引用失效：" + kv.Key;
@@ -364,6 +387,14 @@ namespace Game.Core
                 GameOver = st.GameOver,
                 Owed = st.Owed,
                 OweCount = st.OweCount,
+                OwedSinceDay = st.OwedSinceDay,
+                DayDeals = st.DayDeals,
+                DayIncome = st.DayIncome,
+                DaySpend = st.DaySpend,
+                LastNightDeals = st.LastNightDeals,
+                LastNightIncome = st.LastNightIncome,
+                LastNightSpend = st.LastNightSpend,
+                LastNightGuests = st.LastNightGuests,
                 Seq = st.Seq,
                 Budget = st.Budget,
                 CustomersToday = st.CustomersToday,
@@ -377,8 +408,8 @@ namespace Game.Core
                 EventPlays = new Dictionary<int, int>(),
                 Items = new List<SaveItemDto>(),
                 ReadRecipes = new List<int>(),
-                CraftLevels = new Dictionary<int, int>(),
-                CraftExps = new Dictionary<int, int>(),
+                SkillLevels = new Dictionary<int, int>(),
+                SkillExps = new Dictionary<int, int>(),
                 Machines = new Dictionary<int, SaveMachineDto>(),
                 ContainerWindows = new List<SaveWindowPosition>(),
                 Affection = new Dictionary<int, int>(),
@@ -434,8 +465,8 @@ namespace Game.Core
                 });
             }
             foreach (var id in st.ReadRecipes) d.ReadRecipes.Add(id);
-            foreach (var kv in st.CraftLevels) d.CraftLevels[kv.Key] = kv.Value;
-            foreach (var kv in st.CraftExps) d.CraftExps[kv.Key] = kv.Value;
+            foreach (var kv in st.SkillLevels) d.SkillLevels[kv.Key] = kv.Value;
+            foreach (var kv in st.SkillExps) d.SkillExps[kv.Key] = kv.Value;
             foreach (var kv in st.Machines)
             {
                 var m = kv.Value;
@@ -601,6 +632,14 @@ namespace Game.Core
             st.GameOver = d.GameOver;
             st.Owed = d.Owed;
             st.OweCount = d.OweCount;
+            st.OwedSinceDay = d.OwedSinceDay;
+            st.DayDeals = d.DayDeals;
+            st.DayIncome = d.DayIncome;
+            st.DaySpend = d.DaySpend;
+            st.LastNightDeals = d.LastNightDeals;
+            st.LastNightIncome = d.LastNightIncome;
+            st.LastNightSpend = d.LastNightSpend;
+            st.LastNightGuests = d.LastNightGuests;
             st.CustomerPresent = d.CustomerPresent;
             st.Seq = d.Seq;
 
@@ -667,10 +706,29 @@ namespace Game.Core
 
             st.ReadRecipes.Clear();
             foreach (var id in d.ReadRecipes) st.ReadRecipes.Add(id);
-            st.CraftLevels.Clear();
-            foreach (var kv in d.CraftLevels) st.CraftLevels[kv.Key] = kv.Value;
-            st.CraftExps.Clear();
-            foreach (var kv in d.CraftExps) st.CraftExps[kv.Key] = kv.Value;
+            st.SkillLevels.Clear();
+            st.SkillExps.Clear();
+            if (d.SkillLevels != null && d.SkillExps != null)
+            {
+                foreach (var kv in d.SkillLevels) st.SkillLevels[kv.Key] = kv.Value;
+                foreach (var kv in d.SkillExps) st.SkillExps[kv.Key] = kv.Value;
+            }
+            else
+            {
+                // 旧档向后兼容：按 craft_id 记的等级/经验迁到该 craft 接入的 skill_line.id
+                if (d.CraftLevels != null)
+                    foreach (var kv in d.CraftLevels)
+                    {
+                        var lineId = DemoState.LineIdForCraft(kv.Key);
+                        if (lineId > 0) st.SkillLevels[lineId] = kv.Value;
+                    }
+                if (d.CraftExps != null)
+                    foreach (var kv in d.CraftExps)
+                    {
+                        var lineId = DemoState.LineIdForCraft(kv.Key);
+                        if (lineId > 0) st.SkillExps[lineId] = kv.Value;
+                    }
+            }
 
             st.Machines.Clear();
             foreach (var kv in d.Machines)

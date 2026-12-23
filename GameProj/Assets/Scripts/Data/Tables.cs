@@ -26,6 +26,18 @@ namespace Game.Data
         static readonly Dictionary<int, Craft> _craftsById = new Dictionary<int, Craft>();
         public static Craft Craft(int id) => _craftsById.TryGetValue(id, out var v) ? v : null;
         public static readonly List<Proficiency> Proficiencies = new List<Proficiency>();
+        /// <summary>13 篇：成长线（skill_line，一行一条）；按 id 升序的列表用于状态页成长线列表。</summary>
+        public static readonly Dictionary<int, SkillLine> SkillLines = new Dictionary<int, SkillLine>();
+        public static SkillLine SkillLine(int id) => SkillLines.TryGetValue(id, out var v) ? v : null;
+        static readonly Dictionary<int, Dictionary<int, Proficiency>> _profByLine = new Dictionary<int, Dictionary<int, Proficiency>>();
+        public static Proficiency Prof(int lineId, int level)
+            => _profByLine.TryGetValue(lineId, out var byLv) && byLv.TryGetValue(level, out var p) ? p : null;
+        public static List<SkillLine> SortedSkillLines()
+        {
+            var list = new List<SkillLine>(SkillLines.Values);
+            list.Sort((a, b) => a.Id.CompareTo(b.Id));
+            return list;
+        }
         public static readonly Dictionary<int, Npc> Npcs = new Dictionary<int, Npc>();
         /// <summary>event：**一次到访**（谁演、形态、起步预算、期望、带来的货）——03 篇</summary>
         public static readonly Dictionary<int, Event> Events = new Dictionary<int, Event>();
@@ -166,7 +178,17 @@ namespace Game.Data
             foreach (var r in TableLoader.Load<CookTable>("cook").rows) { Cooks.Add(r); _cooksById[r.Id] = r; }
             foreach (var r in TableLoader.Load<AlchemyTable>("alchemy").rows) { Alchemies.Add(r); _alchemiesById[r.Id] = r; }
             foreach (var r in TableLoader.Load<ForgeTable>("forge").rows) { Forges.Add(r); _forgesById[r.Id] = r; }
-            foreach (var r in TableLoader.Load<ProficiencyTable>("proficiency").rows) Proficiencies.Add(r);
+            foreach (var r in TableLoader.Load<ProficiencyTable>("proficiency").rows)
+            {
+                Proficiencies.Add(r);
+                if (!_profByLine.TryGetValue(r.LineId, out var byLv))
+                {
+                    byLv = new Dictionary<int, Proficiency>();
+                    _profByLine[r.LineId] = byLv;
+                }
+                byLv[r.Level] = r;
+            }
+            foreach (var r in TableLoader.Load<SkillLineTable>("skill_line").rows) SkillLines[r.Id] = r;
             foreach (var r in TableLoader.Load<NpcTable>("npc").rows) Npcs[r.Id] = r;
             foreach (var r in TableLoader.Load<EventTable>("event").rows) Events[r.Id] = r;
             foreach (var r in TableLoader.Load<DialogueTable>("dialogue").rows) Dialogues[r.Id] = r;
@@ -252,7 +274,8 @@ namespace Game.Data
                                   $"事件 {Events.Count} · 等级 {Levels.Count} · 全局 {Globals.Count} · 标签色 {TagColors.Count} · " +
                                   $"类型字典 {ItemKinds.Count} · " +
                                   $"使用配置 {ItemEffects.Count} · 主题 {Theme.Count} · 版式 {Layout.Count} · 文案 {Text.Count} · " +
-                                  $"玩法 {Crafts.Count} · 烹饪配方 {Cooks.Count} · 炼金配方 {Alchemies.Count} · 锻造配方 {Forges.Count} · 熟练度 {Proficiencies.Count}");
+                                  $"玩法 {Crafts.Count} · 烹饪配方 {Cooks.Count} · 炼金配方 {Alchemies.Count} · 锻造配方 {Forges.Count} · " +
+                                  $"成长线 {SkillLines.Count} · 熟练度 {Proficiencies.Count}");
             UnityEngine.Debug.Log($"[Tables] 夜晚行动：探险者 {Explorers.Count} · 地点 {ExpeditionSpots.Count} · 事件 {ExpeditionEvents.Count} · 产出池 {ExpeditionPools.Count} · 策略 {ExpeditionStrategies.Count}");
         }
 

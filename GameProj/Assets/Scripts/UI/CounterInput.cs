@@ -67,6 +67,12 @@ namespace Game.UI
                 if (_screen.SysMenuOpen) { _screen.CloseSystemMenu(); return; }
             }
             if (_screen.ConfirmOpenNow || _screen.SlotsOpenNow || _screen.SysMenuOpen) return;
+            // 04／13 篇：日程弹窗打开时整块输入交给它自己的页签／【升级】按钮
+            if (_screen.DayOpen)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape)) _screen.CloseDayDialog();
+                return;
+            }
             if (_screen.AtTitleNow) return;
             if (_screen.GameOver) return;          // 本局结束：不再响应任何操作
 

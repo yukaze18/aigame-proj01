@@ -2,47 +2,99 @@
   "rows": [
     {
       "id": 160001,
-      "skill": "produce",
-      "craft_id": 110001,
+      "line_id": 230001,
       "level": 1,
       "effect_kind": "unlock",
       "effect_value": "1",
-      "exp_to_next": 6,
-      "unlock_item_id": 0,
-      "source_kind": "night"
+      "exp_to_next": 60
     },
     {
       "id": 160002,
-      "skill": "produce",
-      "craft_id": 110001,
+      "line_id": 230001,
       "level": 2,
       "effect_kind": "unlock",
       "effect_value": "2",
-      "exp_to_next": 10,
-      "unlock_item_id": 0,
-      "source_kind": "night"
+      "exp_to_next": 150
     },
     {
       "id": 160003,
-      "skill": "produce",
-      "craft_id": 110001,
+      "line_id": 230001,
       "level": 3,
       "effect_kind": "unlock",
       "effect_value": "3",
-      "exp_to_next": 14,
-      "unlock_item_id": 0,
-      "source_kind": "night"
+      "exp_to_next": 300
     },
     {
       "id": 160004,
-      "skill": "produce",
-      "craft_id": 110001,
+      "line_id": 230001,
       "level": 4,
       "effect_kind": "unlock",
       "effect_value": "4",
-      "exp_to_next": 0,
-      "unlock_item_id": 0,
-      "source_kind": "night"
+      "exp_to_next": 0
+    },
+    {
+      "id": 160005,
+      "line_id": 230002,
+      "level": 1,
+      "effect_kind": "unlock",
+      "effect_value": "1",
+      "exp_to_next": 60
+    },
+    {
+      "id": 160006,
+      "line_id": 230002,
+      "level": 2,
+      "effect_kind": "unlock",
+      "effect_value": "2",
+      "exp_to_next": 150
+    },
+    {
+      "id": 160007,
+      "line_id": 230002,
+      "level": 3,
+      "effect_kind": "unlock",
+      "effect_value": "3",
+      "exp_to_next": 300
+    },
+    {
+      "id": 160008,
+      "line_id": 230002,
+      "level": 4,
+      "effect_kind": "unlock",
+      "effect_value": "4",
+      "exp_to_next": 0
+    },
+    {
+      "id": 160009,
+      "line_id": 230003,
+      "level": 1,
+      "effect_kind": "unlock",
+      "effect_value": "1",
+      "exp_to_next": 60
+    },
+    {
+      "id": 160010,
+      "line_id": 230003,
+      "level": 2,
+      "effect_kind": "unlock",
+      "effect_value": "2",
+      "exp_to_next": 150
+    },
+    {
+      "id": 160011,
+      "line_id": 230003,
+      "level": 3,
+      "effect_kind": "unlock",
+      "effect_value": "3",
+      "exp_to_next": 300
+    },
+    {
+      "id": 160012,
+      "line_id": 230003,
+      "level": 4,
+      "effect_kind": "unlock",
+      "effect_value": "4",
+      "exp_to_next": 0
     }
   ]
 }

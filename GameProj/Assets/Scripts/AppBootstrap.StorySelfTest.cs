@@ -121,7 +121,7 @@ public partial class AppBootstrap
         Check(s3.AffectionOf(21005) == 2 && r.CurrentLine.Contains("把兜帽往后拨了拨") && !s3.Flags.Contains("yax_wound_asked"),
               "选「不多问」：熟识度到 2、先播第 2 档台词；不置 yax_wound_asked");
         r.Advance();      // 17014 到档台词翻完 → 跳 17016 第一句
-        Check(r.Active && r.CurrentLine.Contains("接过药"), "选项效果台词播完 → 跳 17016（第一句「她接过药，点了下头。」）");
+        Check(r.Active && r.CurrentLine.Contains("接过酒瓶"), "选项效果台词播完 → 跳 17016（第一句「她接过酒瓶，点了下头。」）");
         r.Advance();      // 17016 第二句
         Check(r.CurrentLine.Contains("谢了"), "17016 第二句：「……谢了。」");
         r.Advance();

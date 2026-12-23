@@ -299,6 +299,18 @@
       "cond_subject": "",
       "cond_value": 0.0,
       "desc": "配方书《高阶锻造术》：按 forge.unlock_item_id 倒查它包含的配方"
+    },
+    {
+      "id": 31026,
+      "item_id": 30500,
+      "use_kind": "use",
+      "target_kind": "",
+      "effect_type": "proficiency",
+      "effect_params": "line_id=230001;exp=10",
+      "cond_kind": "",
+      "cond_subject": "",
+      "cond_value": 0.0,
+      "desc": "熟练度试作卷：使用后给魔法烹饪成长线 +10 经验（13 篇《通用成长效果规则》）"
     }
   ]
 }

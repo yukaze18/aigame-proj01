@@ -5216,6 +5216,46 @@
       "work_per_night": 0,
       "liquid_capacity": 0,
       "kind_cn": "食物"
+    },
+    {
+      "id": 30500,
+      "name": "熟练度试作卷",
+      "en_name": "prof_scroll",
+      "kind": "material",
+      "tags": [],
+      "craft_id": 0,
+      "level": 1,
+      "size": "1x1",
+      "inner_grid": "",
+      "slot_kinds": [
+        "floor",
+        "counter",
+        "display"
+      ],
+      "price_sell": 0,
+      "price_buy": 0,
+      "price_fake": 0,
+      "quality_id": 33001,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 0,
+      "art": "",
+      "desc": "TODO 最小可测物品：使用后给魔法烹饪成长线 +10 经验（13 篇 item_effect.proficiency / 02 篇效果字典）",
+      "price_base": 0,
+      "shape_holes": "",
+      "container_kind": "",
+      "accept_kind": [],
+      "charge_max": 0,
+      "is_container": false,
+      "reject_kind": [],
+      "liquid_ml": 0,
+      "input_area": "",
+      "output_area": "",
+      "rune_area": "",
+      "energy_kinds": "",
+      "work_per_night": 0,
+      "liquid_capacity": 0,
+      "kind_cn": "材料"
     }
   ]
 }

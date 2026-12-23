@@ -2303,6 +2303,186 @@
       "cn": "天赋策略·必得材料",
       "text": "必得 {0} 次{1}材料产出",
       "desc": "策略卡"
+    },
+    {
+      "key": "day_entry",
+      "cn": "日程",
+      "text": "日程",
+      "desc": "左上状态卡日期行入口"
+    },
+    {
+      "key": "day_tab_calendar",
+      "cn": "日历",
+      "text": "日历",
+      "desc": "日程弹窗页签"
+    },
+    {
+      "key": "day_tab_night",
+      "cn": "夜间报告",
+      "text": "夜间报告",
+      "desc": "日程弹窗页签"
+    },
+    {
+      "key": "day_tab_status",
+      "cn": "状态",
+      "text": "状态",
+      "desc": "日程弹窗页签"
+    },
+    {
+      "key": "day_fee_tag",
+      "cn": "缴费",
+      "text": "缴费",
+      "desc": "日历缴费日红标签"
+    },
+    {
+      "key": "day_hint",
+      "cn": "缴费日别忘了留出现金",
+      "text": "缴费日别忘了留出现金",
+      "desc": "日历底部提示条"
+    },
+    {
+      "key": "day_night_yesterday",
+      "cn": "昨天",
+      "text": "昨天",
+      "desc": "夜间报告页"
+    },
+    {
+      "key": "day_night_today",
+      "cn": "今天",
+      "text": "今天",
+      "desc": "夜间报告页"
+    },
+    {
+      "key": "day_status_cash",
+      "cn": "你当前的现金",
+      "text": "你当前的现金",
+      "desc": "状态页左列标题"
+    },
+    {
+      "key": "day_status_assets",
+      "cn": "预估总资产",
+      "text": "预估总资产",
+      "desc": "状态页右列标题"
+    },
+    {
+      "key": "day_status_assets_note",
+      "cn": "现金 ＋ 全部物品的卖出价",
+      "text": "现金 ＋ 全部物品的卖出价",
+      "desc": "状态页右列说明"
+    },
+    {
+      "key": "growth_title",
+      "cn": "成长线",
+      "text": "成长线",
+      "desc": "状态页成长线列表标题"
+    },
+    {
+      "key": "growth_line_xy",
+      "cn": "成长线行（未满）",
+      "text": "{0} · 第 {1} 级 · 经验 {2}／{3}",
+      "desc": "13 篇《界面 - 成长线列表》"
+    },
+    {
+      "key": "growth_line_full",
+      "cn": "成长线行（经验已满）",
+      "text": "{0} · 第 {1} 级 · 经验已满",
+      "desc": "13 篇《界面状态规则》"
+    },
+    {
+      "key": "growth_line_max",
+      "cn": "成长线行（已满级）",
+      "text": "{0} · 第 {1} 级 · 已满级",
+      "desc": "13 篇《界面状态规则》"
+    },
+    {
+      "key": "growth_upgrade",
+      "cn": "升级",
+      "text": "升级",
+      "desc": "成长线行尾按钮"
+    },
+    {
+      "key": "growth_toast_exp",
+      "cn": "成长飘字",
+      "text": "{0}熟练度 +{1}",
+      "desc": "13 篇《成长反馈》"
+    },
+    {
+      "key": "growth_toast_up",
+      "cn": "升级飘字",
+      "text": "{0}升到第 {1} 级",
+      "desc": "13 篇《界面状态规则》"
+    },
+    {
+      "key": "growth_toast_no_money",
+      "cn": "升级失败·现金不足",
+      "text": "钱不够，买不下这一档",
+      "desc": "13 篇《界面状态规则》"
+    },
+    {
+      "key": "growth_toast_bag_full",
+      "cn": "升级失败·物品栏放不下",
+      "text": "物品栏放不下",
+      "desc": "13 篇《界面状态规则》"
+    },
+    {
+      "key": "growth_level_locked",
+      "cn": "配方等级不足提示",
+      "text": "等级还不够，做不了这件",
+      "desc": "06／07 篇"
+    },
+    {
+      "key": "day_night_deals",
+      "cn": "夜间报告·昨天成交行",
+      "text": "成交 {0} 笔 · 进账 {1} μ · 花出 {2} μ",
+      "desc": "04 篇《界面 - 夜间报告页》"
+    },
+    {
+      "key": "day_night_guests",
+      "cn": "夜间报告·昨天接待行",
+      "text": "接待 {0} 位客人",
+      "desc": "04 篇《界面 - 夜间报告页》"
+    },
+    {
+      "key": "day_night_expected",
+      "cn": "夜间报告·今天预计来客",
+      "text": "预计来客 {0} 位（店铺等级 {1}）",
+      "desc": "04 篇《界面 - 夜间报告页》"
+    },
+    {
+      "key": "day_night_fee_far",
+      "cn": "夜间报告·距缴费",
+      "text": "距缴费还有 {0} 天",
+      "desc": "04 篇《界面 - 夜间报告页》"
+    },
+    {
+      "key": "day_night_fee_today",
+      "cn": "夜间报告·今天缴费",
+      "text": "今天缴费 · {0} μ",
+      "desc": "04 篇《界面 - 夜间报告页》"
+    },
+    {
+      "key": "day_night_owed",
+      "cn": "夜间报告·欠费行",
+      "text": "欠 {0} μ 未清",
+      "desc": "04 篇《界面 - 夜间报告页》"
+    },
+    {
+      "key": "day_hint_far",
+      "cn": "日历底部提示·距缴费",
+      "text": "距缴费还有 {0} 天",
+      "desc": "04 篇《界面 - 日历页》"
+    },
+    {
+      "key": "day_hint_today",
+      "cn": "日历底部提示·今天缴费",
+      "text": "今天缴费 · {0} μ",
+      "desc": "04 篇《界面 - 日历页》"
+    },
+    {
+      "key": "day_hint_owed",
+      "cn": "日历底部提示·欠费",
+      "text": "欠 {0} μ，下一期必须付清",
+      "desc": "04 篇《界面 - 日历页》"
     }
   ]
 }

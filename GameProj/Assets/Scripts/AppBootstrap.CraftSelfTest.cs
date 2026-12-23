@@ -133,9 +133,11 @@ public partial class AppBootstrap
         foreach (var c in Tables.Crafts) tables.Add(c.RuleTable);
         Check(Tables.Crafts.Count == 4 && cookingCraft != null && cookingCraft.RuleTable == "cook"
               && cookingCraft.MachineItemId == 30018 && cookingCraft.UnlockItemId == 30019
-              && cookingCraft.MaintenanceCost == 15 && cookingCraft.LevelMax == 4 && cookingCraft.GrowthSource == "output"
+              && cookingCraft.MaintenanceCost == 15 && cookingCraft.LevelMax == 4
+              && string.IsNullOrEmpty(cookingCraft.GrowthSource)
+              && cookingCraft.SkillIds != null && cookingCraft.SkillIds.Contains(230001)
               && tables.Contains("alchemy") && tables.Contains("forge") && tables.Contains("garden"),
-              "表：craft 4 行；烹饪 machine_item_id=30018、维护费 15、4 级、growth_source=output；四张规则表各自保留");
+              "表：craft 4 行；烹饪 machine_item_id=30018、维护费 15、4 级、skill_ids 指向成长线 230001；四张规则表各自保留");
         Check(Mathf.Abs(Tables.Quality(33001).Multiplier - 0.7f) < 0.001f && Mathf.Abs(Tables.Quality(33002).Multiplier - 1.0f) < 0.001f
               && Mathf.Abs(Tables.Quality(33003).Multiplier - 1.4f) < 0.001f && Mathf.Abs(Tables.Quality(33004).Multiplier - 1.9f) < 0.001f,
               "表：quality 四档倍率 ＝ 0.7／1.0／1.4／1.9（06／07 数值需求）");
@@ -251,9 +253,8 @@ public partial class AppBootstrap
         sV.ReadRecipes.Add(120001);
         msV.SelectedRecipeId = 120007; sV.ReadRecipes.Add(120007);
         var vLv = CraftEngine.Validate(sV, potV);
-        Check(vLv.Step != 3 && vLv.Message != "等级还不够，做不了这件"
-              && CraftEngine.SetRecipe(sV, potV, 120007, out _),
-              "七道校验 3：烹饪已取消等级限制（1 级也能选 2 级配方、不再卡在第 3 道）");
+        Check(vLv.Step == 3 && vLv.Message == "等级还不够，做不了这件",
+              "七道校验 3：烹饪等级门槛已恢复（1 级不能做 2 级配方）");
         sV.SetCraftLevel(CraftEngine.CookCraftId, 4);
         CraftEngine.SetRecipe(sV, potV, 120001, out _);
         var vNoEnergy = CraftEngine.Validate(sV, potV);
@@ -309,7 +310,7 @@ public partial class AppBootstrap
         Check(msP.LiquidMl[30027] == 20 && waterAfter == waterBefore - 2, "处理流程 4：每次液体按钮 +10 ml 并从持有物扣 1 份（净水 2 份 = 20 ml）");
         PutIn(sP, potP, 30101, "input", out _); PutIn(sP, potP, 30033, "input", out _);
         PutIn(sP, potP, 30038, "energy", out _);
-        int cashP = sP.Cash; int beforeExp = sP.CraftExps.TryGetValue(CraftEngine.CookCraftId, out var e0) ? e0 : 0;
+        int cashP = sP.Cash;
         var run1 = CraftEngine.Execute(sP, potP);
         Check(run1.Ok && msP.Job != null && msP.Job.Progress == 0 && msP.Job.WorkPerNight == 12 && msP.Job.Maintenance == 15,
               "处理流程 9：执行通过 → 扣火源与第一晚维护费、进入在制（0/12 点、每晚 12 点）");
@@ -318,11 +319,11 @@ public partial class AppBootstrap
               "处理流程 9：锁定时输入区材料与锅底液体仍在（出品那刻才消耗）；火源已扣；维护费 −15");
         var vBusy = CraftEngine.Validate(sP, potP);
         Check(vBusy.Step == 1 && vBusy.Message == "这台还在用", "单锅同一时刻一件：在制中再校验 →「这台还在用」");
-        int cashCancel = sP.Cash; int expCancel = sP.CraftExps.TryGetValue(CraftEngine.CookCraftId, out var e1) ? e1 : 0;
+        int cashCancel = sP.Cash; int expCancel = sP.CraftExpOf(CraftEngine.CookCraftId);
         CraftEngine.Cancel(sP, potP, out _);
         Check(msP.Job == null && CraftEngine.ItemsIn(sP, potP.Id, "input").Count == 2 && msP.LiquidMl[30027] == 20
               && sP.Cash == cashCancel && CraftEngine.EnergyItemOf(sP, potP.Id) == null
-              && (sP.CraftExps.TryGetValue(CraftEngine.CookCraftId, out var e2) ? e2 : 0) == expCancel,
+              && sP.CraftExpOf(CraftEngine.CookCraftId) == expCancel,
               "取消：固体材料留在输入区、锅底液体保留在锅内；能量/维护费不退；进度清零、不计熟练度");
         // 重新执行（第二件凡火）
         PutIn(sP, potP, 30038, "energy", out _);
@@ -405,12 +406,13 @@ public partial class AppBootstrap
 
         // ---------- ⑥ 烹饪制作流程（8 步）＋ 立即出菜 / 换配方 / 配方外液体 ----------
         var sD = FreshCooking(); var potD = PotOf(sD);
+        sD.SetCraftLevel(CraftEngine.CookCraftId, 2);       // 非满级才会累积经验；等级 2 仍允许品质 2
         CraftEngine.SetRecipe(sD, potD, 120001, out _);
         var msD = CraftEngine.MachineOf(sD, potD);
         AddLiq(sD, potD, 30027, 4, out _);
         PutIn(sD, potD, 30021, "input", out _); PutIn(sD, potD, 30025, "input", out _); PutIn(sD, potD, 30029, "input", out _);
         PutIn(sD, potD, 30038, "energy", out _);
-        int cashD = sD.Cash; int expD0 = sD.CraftExps.TryGetValue(CraftEngine.CookCraftId, out var ed0) ? ed0 : 0;
+        int cashD = sD.Cash; int expD0 = sD.CraftExpOf(CraftEngine.CookCraftId);
         Check(msD.Heat == 2, "烹饪流程 3：选中家常菜 → 火候自动为标准档 2；状态「立即出菜」");
         var execD = CraftEngine.Execute(sD, potD);
         var outD = CraftEngine.ItemsIn(sD, potD.Id, "output");
@@ -419,8 +421,11 @@ public partial class AppBootstrap
               && CraftEngine.ItemsIn(sD, potD.Id, "input").Count == 0 && !msD.LiquidMl.ContainsKey(30027)
               && CraftEngine.EnergyItemOf(sD, potD.Id) == null,
               "烹饪流程 7–8：正式菜当场出菜（不进入在制、不收维护费）；扣火源、消耗材料与锅底液体；产物 1 件进输出区");
-        int expD1 = sD.CraftExps.TryGetValue(CraftEngine.CookCraftId, out var ed1) ? ed1 : 0;
-        Check(expD1 == expD0 + 1, "成长：一次正式菜成功出品 → 该玩法熟练度 +1 次（处理法不计）");
+        int expD1 = sD.CraftExpOf(CraftEngine.CookCraftId);
+        int growLineD = DemoState.LineIdForCraft(CraftEngine.CookCraftId);
+        int expExpected = GrowthEngine.ExpForOutput(growLineD, outD[0].Def.Id, 1, outD[0].Quality);
+        Check(expD1 == expD0 + expExpected && expExpected >= 1,
+              $"成长：正式菜成功出品按产出价值折算经验（V={outD[0].Def.PriceSell}×品质{outD[0].Quality} → +{expExpected}，处理法不计）");
         // 换配方不清空 / 错料弹回
         var sSw = FreshCooking(); var potSw = PotOf(sSw);
         CraftEngine.SetRecipe(sSw, potSw, 120001, out _);
@@ -813,7 +818,7 @@ public partial class AppBootstrap
         PutIn(sf, fmf, 30400, "input", out _); PutIn(sf, fmf, 30405, "input", out _);
         PutIn(sf, fmf, 30405, "input", out _); PutIn(sf, fmf, 30004, "input", out _);
         PutIn(sf, fmf, 30038, "energy", out _);
-        int expF0 = sf.CraftExps.TryGetValue(CraftEngine.ForgeCraftId, out var ef0) ? ef0 : 0;
+        int expF0 = sf.CraftExpOf(CraftEngine.ForgeCraftId);
         var runF = CraftEngine.Execute(sf, fmf);
         Check(runF.Ok && msf.Job != null && msf.Job.WillFail && msf.Job.OutputQuality == 1
               && CraftEngine.StatusLine(sf, fmf).Contains("将失败"),
@@ -823,7 +828,7 @@ public partial class AppBootstrap
               "锻造失败也走完工期：第 1 夜仍按工作量和锻打推进，不出品");
         CraftEngine.OnNight(sf);
         var outf = CraftEngine.ItemsIn(sf, fmf.Id, "output");
-        int expF1 = sf.CraftExps.TryGetValue(CraftEngine.ForgeCraftId, out var ef1) ? ef1 : 0;
+        int expF1 = sf.CraftExpOf(CraftEngine.ForgeCraftId);
         Check(msf.Job == null && outf.Count == 1 && outf[0].Def.Id == 30413 && outf[0].Quality == 1
               && expF1 == expF0,
               "锻造火候不足：两夜后产出长剑残坯 30413 ×1（品质 1 档）、不给熟练度");
@@ -971,14 +976,14 @@ public partial class AppBootstrap
         PutIn(sH, potH, 30036, "input", out _);
         PutIn(sH, potH, 30038, "energy", out _);
         var msH = CraftEngine.MachineOf(sH, potH);
-        int expH0 = sH.CraftExps.TryGetValue(CraftEngine.AlchemyCraftId, out var eh0) ? eh0 : 0;
+        int expH0 = sH.CraftExpOf(CraftEngine.AlchemyCraftId);
         var runH = CraftEngine.Execute(sH, potH);
         Check(runH.Ok && msH.Job != null && msH.Job.WillFail && msH.Job.OutputQuality == 1
               && CraftEngine.StatusLine(sH, potH).Contains("熬制中") && CraftEngine.StatusLine(sH, potH).Contains("将失败"),
               "炼金：火候低于门槛在执行时预判失败（熬制中 · 将失败；品质锁定 1 档）");
         CraftEngine.OnNight(sH);
         var outH = CraftEngine.ItemsIn(sH, potH.Id, "output");
-        int expH1 = sH.CraftExps.TryGetValue(CraftEngine.AlchemyCraftId, out var eh1) ? eh1 : 0;
+        int expH1 = sH.CraftExpOf(CraftEngine.AlchemyCraftId);
         Check(msH.Job == null && outH.Count == 1 && outH[0].Def.Id == 30311 && outH[0].Quality == 1
               && CraftEngine.ItemsIn(sH, potH.Id, "input").Count == 0 && !msH.LiquidMl.ContainsKey(30027)
               && expH1 == expH0,
@@ -1005,6 +1010,7 @@ public partial class AppBootstrap
 
         // ---------- 恰好 2 倍仍成功；成功药水过夜出品并给熟练度 ----------
         var sB = FreshAlchemy(); var potBs = InvOf(sB, 30300);
+        sB.SetCraftLevel(CraftEngine.AlchemyCraftId, 2);    // 非满级才会累积经验；等级 2 不压低成功品质
         CraftEngine.SetRecipe(sB, potBs, 130001, out _);
         AddLiq(sB, potBs, 30027, 9, out _);
         PutIn(sB, potBs, 30307, "input", out _); PutIn(sB, potBs, 30340, "input", out _);
@@ -1012,7 +1018,7 @@ public partial class AppBootstrap
         PutIn(sB, potBs, 30036, "input", out _);
         PutIn(sB, potBs, 30038, "energy", out _);
         var msBs = CraftEngine.MachineOf(sB, potBs);
-        int expB0 = sB.CraftExps.TryGetValue(CraftEngine.AlchemyCraftId, out var eb0) ? eb0 : 0;
+        int expB0 = sB.CraftExpOf(CraftEngine.AlchemyCraftId);
         Check(CraftEngine.Validate(sB, potBs).Ok, "炼金：总投料正好 2 倍（14＝7×2）仍可执行");
         foreach (var it in CraftEngine.ItemsIn(sB, potBs.Id, "input")) it.Quality = 2;
         if (msBs.LiquidQuality.TryGetValue(30027, out var qB)) for (var i = 0; i < qB.Count; i++) qB[i] = 2;
@@ -1020,10 +1026,13 @@ public partial class AppBootstrap
         Check(msBs.Job != null && !msBs.Job.WillFail, "炼金：2 倍上限等于 2 倍不算过量");
         CraftEngine.OnNight(sB);
         var outB = CraftEngine.ItemsIn(sB, potBs.Id, "output");
-        int expB1 = sB.CraftExps.TryGetValue(CraftEngine.AlchemyCraftId, out var eb1) ? eb1 : 0;
+        int expB1 = sB.CraftExpOf(CraftEngine.AlchemyCraftId);
+        int expBExpected = GrowthEngine.ExpForOutput(DemoState.LineIdForCraft(CraftEngine.AlchemyCraftId),
+            outB.Count > 0 && outB[0].Def != null ? outB[0].Def.Id : 30320, 1,
+            outB.Count > 0 ? outB[0].Quality : 1);
         Check(msBs.Job == null && outB.Count == 1 && outB[0].Def.Id == 30320 && outB[0].Quality >= 2
-              && expB1 == expB0 + 1 && !msBs.LiquidMl.ContainsKey(30027),
-              "炼金成功：过夜出品清创药水 ×1、品质≥2、熟练度 +1、材料与配方内液体消耗");
+              && expB1 == expB0 + expBExpected && !msBs.LiquidMl.ContainsKey(30027),
+              $"炼金成功：过夜出品清创药水 ×1、品质≥2、按价值折算经验 +{expBExpected}、材料与配方内液体消耗");
 
         // ---------- 魔火门槛：火候 4 的配方用凡火达不到 ----------
         var sF = FreshAlchemy(); var potF = InvOf(sF, 30300);

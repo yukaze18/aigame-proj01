@@ -184,8 +184,8 @@ public partial class AppBootstrap
         s1.Flags.Add("test_flag");
         s1.EventPlays[61001] = 2;
         s1.ReadRecipes.Add(120001);
-        s1.CraftLevels[110001] = 3;
-        s1.CraftExps[110001] = 42;
+        s1.SkillLevels[230001] = 3;
+        s1.SkillExps[230001] = 42;
         s1.Today.Add(Tables.Events[61001]);
         s1.TodayIndex = 1;
         s1.CurrentEvent = Tables.Events[61001];
@@ -245,7 +245,7 @@ public partial class AppBootstrap
               && target.Budget == 4321 && target.CustomerPresent && target.CustomersToday == 3 && target.CustomersDone == 1
               && target.TodayIndex == 1 && target.CurrentEvent?.Id == 61001 && target.CurrentNpc?.Id == Tables.Events[61001].NpcId
               && target.Flags.Contains("test_flag") && target.EventPlays[61001] == 2
-              && target.ReadRecipes.Contains(120001) && target.CraftLevels[110001] == 3 && target.CraftExps[110001] == 42,
+              && target.ReadRecipes.Contains(120001) && target.SkillLevels[230001] == 3 && target.SkillExps[230001] == 42,
               "存档读取：时间／现金／欠费／来客与事件／旗子／熟练度／已读配方全部恢复");
         var backPot = target.Items.Find(i => i.Def != null && i.Def.Id == 30018);
         var backMs = backPot != null && target.Machines.TryGetValue(backPot.Id, out var m) ? m : null;
@@ -304,7 +304,7 @@ public partial class AppBootstrap
         // 引用失效 → 存档损坏
         var badRef = DemoState.CreateDemo();
         SaveSystem.TryWrite(5, badRef, png1, now, null, out _);
-        var badJson = File.ReadAllText(SaveSystem.JsonPath(5)).Replace("\"ItemId\": 30001", "\"ItemId\": 99999");
+        var badJson = File.ReadAllText(SaveSystem.JsonPath(5)).Replace("\"ItemId\": 30002", "\"ItemId\": 99999");
         File.WriteAllText(SaveSystem.JsonPath(5), badJson, new UTF8Encoding(false));
         Check(SaveSystem.Inspect(5).Status == SaveSlotStatus.Corrupt, "槽位分类：物品 id 引用失效＝存档损坏");
         File.Delete(SaveSystem.JsonPath(5));

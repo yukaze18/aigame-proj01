@@ -1954,7 +1954,7 @@
           "key": 0
         }
       ],
-      "rows": 128
+      "rows": 129
     },
     "item_effect": {
       "cn": "使用配置与效果",
@@ -2040,7 +2040,7 @@
           "key": 0
         }
       ],
-      "rows": 25
+      "rows": 26
     },
     "item_kind": {
       "cn": "物品类型字典（item.kind → 中文名 + 颜色）",
@@ -2245,82 +2245,58 @@
       "rows": 17
     },
     "proficiency": {
-      "cn": "proficiency",
+      "cn": "熟练度档位（13 篇）",
       "columns": [
         {
           "col": 0,
           "field": "id",
-          "cn": "编号（号段 16）",
+          "cn": "档位 id（号段 16）",
           "type": "int",
           "elem": null,
           "key": 1
         },
         {
           "col": 1,
-          "field": "skill",
-          "cn": "appraise/produce",
-          "type": "string",
+          "field": "line_id",
+          "cn": "成长线 id（skill_line.id）",
+          "type": "int",
           "elem": null,
           "key": 0
         },
         {
           "col": 2,
-          "field": "craft_id",
-          "cn": "玩法 craft.id",
+          "field": "level",
+          "cn": "等级 1–max_level（连续）",
           "type": "int",
           "elem": null,
           "key": 0
         },
         {
           "col": 3,
-          "field": "level",
-          "cn": "1–4",
-          "type": "int",
+          "field": "effect_kind",
+          "cn": "等级效果类别（生产写 unlock；由接入方解释）",
+          "type": "string",
           "elem": null,
           "key": 0
         },
         {
           "col": 4,
-          "field": "effect_kind",
-          "cn": "效果种类",
+          "field": "effect_value",
+          "cn": "等级效果参数（生产写当前等级数）",
           "type": "string",
           "elem": null,
           "key": 0
         },
         {
           "col": 5,
-          "field": "effect_value",
-          "cn": "效果参数",
-          "type": "string",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 6,
           "field": "exp_to_next",
-          "cn": "涨到下一档要几次",
+          "cn": "涨到下一档需要的经验点数；最高级＝0",
           "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 7,
-          "field": "unlock_item_id",
-          "cn": "涨满后要买的东西",
-          "type": "int",
-          "elem": null,
-          "key": 0
-        },
-        {
-          "col": 8,
-          "field": "source_kind",
-          "cn": "来源",
-          "type": "string",
           "elem": null,
           "key": 0
         }
       ],
-      "rows": 4
+      "rows": 12
     },
     "quality": {
       "cn": "品质表",
@@ -2367,6 +2343,60 @@
         }
       ],
       "rows": 4
+    },
+    "skill_line": {
+      "cn": "成长线（13 篇）",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "成长线 id（号段 23）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "name",
+          "cn": "显示名（状态页列表与飘字用）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "max_level",
+          "cn": "等级上限（≥1）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "source_kind",
+          "cn": "成长来源标识（生产写 output；本系统只登记）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "value_per_exp",
+          "cn": "每 1 点经验折算的物品价值 μ（采用价值折算的线必填 >0）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "desc",
+          "cn": "说明：谁在什么时点加经验、等级效果写在哪篇",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 3
     },
     "tag_color": {
       "cn": "标签颜色表",
@@ -2506,7 +2536,7 @@
           "key": 0
         }
       ],
-      "rows": 127
+      "rows": 137
     },
     "ui_text": {
       "cn": "界面文案表",
@@ -2544,7 +2574,7 @@
           "key": 0
         }
       ],
-      "rows": 384
+      "rows": 414
     },
     "ui_theme": {
       "cn": "界面主题表",

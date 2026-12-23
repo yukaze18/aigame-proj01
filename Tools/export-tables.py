@@ -895,6 +895,88 @@ def validate_night15(sheets):
           % (len(explorers), len(spots), len(events), len(pools)))
 
 
+def validate_skill_line(sheets):
+    """13 篇《配置表定义》校验：skill_line / proficiency / craft.skill_ids / item_effect.proficiency。"""
+    errors = []
+
+    def err(msg):
+        errors.append(msg)
+
+    lines = {}
+    for r in sheets.get("skill_line", {}).get("rows", []):
+        lid = int(r.get("id") or 0)
+        if r.get("id") is None or not r.get("name") or not str(r.get("name")).strip():
+            err("skill_line %s：name 不能为空" % r.get("id"))
+        if int(r.get("max_level") or 0) < 1:
+            err("skill_line %s：max_level 必须 ≥ 1" % r.get("id"))
+        if r.get("source_kind") == "output" and int(r.get("value_per_exp") or 0) <= 0:
+            err("skill_line %s：source_kind=output 时 value_per_exp 必须 > 0" % r.get("id"))
+        lines[lid] = r
+
+    items = {int(r.get("id")): r for r in sheets.get("item", {}).get("rows", []) if r.get("id") is not None}
+    prof_by_line = {}
+    for r in sheets.get("proficiency", {}).get("rows", []):
+        lid = int(r.get("line_id") or 0)
+        if lid not in lines:
+            err("proficiency %s：line_id %s 不存在" % (r.get("id"), r.get("line_id")))
+            continue
+        prof_by_line.setdefault(lid, []).append(r)
+        lv = int(r.get("level") or 0)
+        max_lv = int(lines[lid].get("max_level") or 0)
+        exp = int(r.get("exp_to_next") or 0)
+        if lv < 1 or lv > max_lv:
+            err("proficiency %s：level %s 超出 1–%s" % (r.get("id"), lv, max_lv))
+        if lv < max_lv:
+            if exp <= 0:
+                err("proficiency %s（线 %s 第 %s 级）：exp_to_next 必须 > 0" % (r.get("id"), lid, lv))
+        else:
+            if exp != 0:
+                err("proficiency %s（线 %s 最高级）：exp_to_next 必须为 0" % (r.get("id"), lid))
+
+    for lid, line in lines.items():
+        max_lv = int(line.get("max_level") or 0)
+        rows = prof_by_line.get(lid, [])
+        levels = sorted(int(r.get("level") or 0) for r in rows)
+        if len(rows) != max_lv or levels != list(range(1, max_lv + 1)):
+            err("skill_line %s：proficiency 行数应＝max_level(%s)，level 从 1 连续；实际 %s"
+                % (lid, max_lv, levels))
+
+    crafts = {int(r.get("id")): r for r in sheets.get("craft", {}).get("rows", []) if r.get("id") is not None}
+    for cid, c in crafts.items():
+        for sid in c.get("skill_ids") or []:
+            sid = int(sid)
+            if sid not in lines:
+                err("craft %s：skill_ids 里的 %s 不在 skill_line 表" % (cid, sid))
+            elif lines[sid].get("source_kind") != "output":
+                err("craft %s：skill_ids 里的 %s 必须 source_kind=output" % (cid, sid))
+
+    for e in sheets.get("item_effect", {}).get("rows", []):
+        if e.get("effect_type") != "proficiency":
+            continue
+        params = {}
+        for part in str(e.get("effect_params") or "").split(";"):
+            if "=" in part:
+                k, v = part.split("=", 1)
+                params[k.strip()] = v.strip()
+        try:
+            lid = int(params.get("line_id", "0"))
+            exp = int(params.get("exp", "0"))
+        except Exception:
+            err("item_effect %s：proficiency 参数必须是 line_id=<id>;exp=<n>" % e.get("id"))
+            continue
+        if lid not in lines:
+            err("item_effect %s：proficiency 的 line_id %s 不在 skill_line 表" % (e.get("id"), lid))
+        if exp <= 0:
+            err("item_effect %s：proficiency 的 exp 必须 > 0" % e.get("id"))
+
+    if errors:
+        raise SystemExit("✗ skill_line／proficiency 校验未通过（%d 条）：\n  - %s"
+                         % (len(errors), "\n  - ".join(errors)))
+    print("  ↳ 校验 skill_line：成长线 %d 条／档位 %d 行／接线 %d 处"
+          % (len(lines), sum(len(v) for v in prof_by_line.values()),
+             sum(len(c.get("skill_ids") or []) for c in crafts.values())))
+
+
 def main():
     if not os.path.isdir(TABLE_DIR):
         raise SystemExit("✗ 找不到表目录 %s（先跑 Tools/init-tables-xlsx.py）" % TABLE_DIR)
@@ -920,6 +1002,7 @@ def main():
     validate_alchemy(sheets)
     validate_forge(sheets)
     validate_night15(sheets)
+    validate_skill_line(sheets)
 
     for name, t in sheets.items():
         cn_name, cols, rows = t["cn"], t["cols"], t["rows"]

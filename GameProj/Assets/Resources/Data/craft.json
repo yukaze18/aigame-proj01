@@ -5,12 +5,9 @@
       "name": "魔法烹饪",
       "rule_table": "cook",
       "level_max": 4,
-      "growth_source": "output",
+      "growth_source": "",
       "skill_ids": [
-        160001,
-        160002,
-        160003,
-        160004
+        230001
       ],
       "machine_item_id": 30018,
       "unlock_item_id": 30019,
@@ -22,8 +19,10 @@
       "name": "炼金术",
       "rule_table": "alchemy",
       "level_max": 4,
-      "growth_source": "output",
-      "skill_ids": [],
+      "growth_source": "",
+      "skill_ids": [
+        230002
+      ],
       "machine_item_id": 30300,
       "unlock_item_id": 30393,
       "maintenance_cost": 25,
@@ -34,8 +33,10 @@
       "name": "锻造",
       "rule_table": "forge",
       "level_max": 4,
-      "growth_source": "output",
-      "skill_ids": [],
+      "growth_source": "",
+      "skill_ids": [
+        230003
+      ],
       "machine_item_id": 30419,
       "unlock_item_id": 30420,
       "maintenance_cost": 40,
@@ -46,7 +47,7 @@
       "name": "魔法植物培育",
       "rule_table": "garden",
       "level_max": 4,
-      "growth_source": "output",
+      "growth_source": "",
       "skill_ids": [],
       "machine_item_id": 0,
       "unlock_item_id": 0,
