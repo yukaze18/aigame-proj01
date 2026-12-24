@@ -47,6 +47,78 @@
       "next_dialogue_id": 17023,
       "once": 1,
       "desc": "鸦线第 3 回：只在第 2 回没问过时出现（条件 !flag:yax_wound_asked）；熟识度 +1，跳 17023。"
+    },
+    {
+      "id": 18005,
+      "dialogue_id": 17041,
+      "order": 1,
+      "text": "店里都是老实客人",
+      "cond": "",
+      "effect": "",
+      "result_event_id": 0,
+      "next_dialogue_id": 0,
+      "once": 0,
+      "desc": "教廷 修士的问话：告解修士问话时新增选项「店里都是老实客人」"
+    },
+    {
+      "id": 18006,
+      "dialogue_id": 17052,
+      "order": 1,
+      "text": "这周能不能宽两天？",
+      "cond": "",
+      "effect": "",
+      "result_event_id": 0,
+      "next_dialogue_id": 0,
+      "once": 0,
+      "desc": "商会 宽两天？：莉可送账本时新增选项「这周能不能宽两天？」"
+    },
+    {
+      "id": 18007,
+      "dialogue_id": 17087,
+      "order": 1,
+      "text": "今天这碗算我的",
+      "cond": "",
+      "effect": "",
+      "result_event_id": 0,
+      "next_dialogue_id": 0,
+      "once": 0,
+      "desc": "街头 今天这碗算我的：给乞丐老人留一口热的"
+    },
+    {
+      "id": 18008,
+      "dialogue_id": 17091,
+      "order": 1,
+      "text": "今天免了，替我看好门",
+      "cond": "",
+      "effect": "",
+      "result_event_id": 0,
+      "next_dialogue_id": 0,
+      "once": 0,
+      "desc": "街头 今天免了：小混混的看路钱"
+    },
+    {
+      "id": 18009,
+      "dialogue_id": 17095,
+      "order": 1,
+      "text": "问问他为什么不认",
+      "cond": "",
+      "effect": "",
+      "result_event_id": 0,
+      "next_dialogue_id": 0,
+      "once": 0,
+      "desc": "街头 修鞋匠不认：修鞋匠把鞋往回收"
+    },
+    {
+      "id": 18010,
+      "dialogue_id": 17099,
+      "order": 1,
+      "text": "叫住他问一句",
+      "cond": "",
+      "effect": "",
+      "result_event_id": 0,
+      "next_dialogue_id": 0,
+      "once": 0,
+      "desc": "街头 绕开你走：跑腿孩子不再帮你"
     }
   ]
 }

@@ -1,0 +1,769 @@
+{
+  "rows": [
+    {
+      "id": 240001,
+      "faction_id": 20001,
+      "threshold": 25,
+      "effect_kind": "option",
+      "effect_params": "option_id=18005",
+      "name": "修士的问话",
+      "desc": "告解修士问话时新增选项「店里都是老实客人」"
+    },
+    {
+      "id": 240002,
+      "faction_id": 20001,
+      "threshold": 50,
+      "effect_kind": "event",
+      "effect_params": "event_id=61062",
+      "name": "席恩的提醒",
+      "desc": "查店前先透风"
+    },
+    {
+      "id": 240003,
+      "faction_id": 20001,
+      "threshold": 75,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=0.05",
+      "name": "自己人价",
+      "desc": "教廷来客卖出报价 +5%"
+    },
+    {
+      "id": 240004,
+      "faction_id": 20001,
+      "threshold": 100,
+      "effect_kind": "event",
+      "effect_params": "event_id=61063",
+      "name": "临时赦令",
+      "desc": "教廷代表上门，给一次信物"
+    },
+    {
+      "id": 240005,
+      "faction_id": 20001,
+      "threshold": 125,
+      "effect_kind": "dialogue",
+      "effect_params": "dialogue_id=17044",
+      "name": "别收旧货",
+      "desc": "席恩闲聊新增「最近别收来路太旧的货」"
+    },
+    {
+      "id": 240006,
+      "faction_id": 20001,
+      "threshold": 150,
+      "effect_kind": "event",
+      "effect_params": "event_id=61064",
+      "name": "教廷的委托",
+      "desc": "辨认圣物／非人者线委托"
+    },
+    {
+      "id": 240007,
+      "faction_id": 20001,
+      "threshold": 175,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=0.05",
+      "name": "更深的自家人价",
+      "desc": "教廷来客卖出报价再 +5%"
+    },
+    {
+      "id": 240008,
+      "faction_id": 20001,
+      "threshold": 200,
+      "effect_kind": "event",
+      "effect_params": "event_id=61065",
+      "name": "大审判官的默许",
+      "desc": "稀有委托／高价值信物"
+    },
+    {
+      "id": 240009,
+      "faction_id": 20001,
+      "threshold": -25,
+      "effect_kind": "dialogue",
+      "effect_params": "dialogue_id=17047",
+      "name": "话少了",
+      "desc": "修士问话变直接；席恩不再寒暄"
+    },
+    {
+      "id": 240010,
+      "faction_id": 20001,
+      "threshold": -50,
+      "effect_kind": "event",
+      "effect_params": "event_id=61066",
+      "name": "带令状查店",
+      "desc": "席恩进门清柜面"
+    },
+    {
+      "id": 240011,
+      "faction_id": 20001,
+      "threshold": -75,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=-0.05",
+      "name": "压价",
+      "desc": "教廷来客卖出报价 −5%"
+    },
+    {
+      "id": 240012,
+      "faction_id": 20001,
+      "threshold": -100,
+      "effect_kind": "event",
+      "effect_params": "event_id=61067",
+      "name": "审判官亲自到",
+      "desc": "搜柜／点名"
+    },
+    {
+      "id": 240013,
+      "faction_id": 20001,
+      "threshold": -125,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=-0.05",
+      "name": "更深的压价",
+      "desc": "教廷来客卖出报价再 −5%"
+    },
+    {
+      "id": 240014,
+      "faction_id": 20001,
+      "threshold": -150,
+      "effect_kind": "event",
+      "effect_params": "event_id=61068",
+      "name": "名录上的名字",
+      "desc": "名字被记上，频繁查问"
+    },
+    {
+      "id": 240015,
+      "faction_id": 20001,
+      "threshold": -175,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=-0.05",
+      "name": "更深的压价",
+      "desc": "教廷来客卖出报价再 −5%"
+    },
+    {
+      "id": 240016,
+      "faction_id": 20001,
+      "threshold": -200,
+      "effect_kind": "event",
+      "effect_params": "event_id=61069",
+      "name": "长期盯梢",
+      "desc": "每次到访先盘问（不结束游戏）"
+    },
+    {
+      "id": 240017,
+      "faction_id": 20002,
+      "threshold": 25,
+      "effect_kind": "option",
+      "effect_params": "option_id=18006",
+      "name": "宽两天？",
+      "desc": "莉可送账本时新增选项「这周能不能宽两天？」"
+    },
+    {
+      "id": 240018,
+      "faction_id": 20002,
+      "threshold": 50,
+      "effect_kind": "event",
+      "effect_params": "event_id=61070",
+      "name": "莉可的提醒",
+      "desc": "缴费日前提醒／漏一句内情"
+    },
+    {
+      "id": 240019,
+      "faction_id": 20002,
+      "threshold": 75,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=0.05",
+      "name": "合作价",
+      "desc": "商会来客卖出 +5%、买入 −5%"
+    },
+    {
+      "id": 240020,
+      "faction_id": 20002,
+      "threshold": 75,
+      "effect_kind": "price",
+      "effect_params": "side=buy;rate=-0.05",
+      "name": "合作价",
+      "desc": "商会来客卖出 +5%、买入 −5%"
+    },
+    {
+      "id": 240021,
+      "faction_id": 20002,
+      "threshold": 100,
+      "effect_kind": "event",
+      "effect_params": "event_id=61071",
+      "name": "会首愿意见一面",
+      "desc": "大客户／进货渠道"
+    },
+    {
+      "id": 240022,
+      "faction_id": 20002,
+      "threshold": 125,
+      "effect_kind": "dialogue",
+      "effect_params": "dialogue_id=17055",
+      "name": "账目消息",
+      "desc": "奥兰带来账目消息"
+    },
+    {
+      "id": 240023,
+      "faction_id": 20002,
+      "threshold": 150,
+      "effect_kind": "event",
+      "effect_params": "event_id=61072",
+      "name": "商会的契书",
+      "desc": "长期供货／委托"
+    },
+    {
+      "id": 240024,
+      "faction_id": 20002,
+      "threshold": 175,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=0.05",
+      "name": "更深的合作价",
+      "desc": "商会来客卖出再 +5%、买入再 −5%"
+    },
+    {
+      "id": 240025,
+      "faction_id": 20002,
+      "threshold": 175,
+      "effect_kind": "price",
+      "effect_params": "side=buy;rate=-0.05",
+      "name": "更深的合作价",
+      "desc": "商会来客卖出再 +5%、买入再 −5%"
+    },
+    {
+      "id": 240026,
+      "faction_id": 20002,
+      "threshold": 200,
+      "effect_kind": "event",
+      "effect_params": "event_id=61073",
+      "name": "会首的招牌",
+      "desc": "挂名／稀有货渠道（信物）"
+    },
+    {
+      "id": 240027,
+      "faction_id": 20002,
+      "threshold": -25,
+      "effect_kind": "dialogue",
+      "effect_params": "dialogue_id=17058",
+      "name": "话少了",
+      "desc": "干事收账话变少；通融被拒"
+    },
+    {
+      "id": 240028,
+      "faction_id": 20002,
+      "threshold": -50,
+      "effect_kind": "event",
+      "effect_params": "event_id=61074",
+      "name": "催账",
+      "desc": "换人／账册摊开"
+    },
+    {
+      "id": 240029,
+      "faction_id": 20002,
+      "threshold": -75,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=-0.05",
+      "name": "压价",
+      "desc": "商会来客卖出 −5%、买入 +5%"
+    },
+    {
+      "id": 240030,
+      "faction_id": 20002,
+      "threshold": -75,
+      "effect_kind": "price",
+      "effect_params": "side=buy;rate=0.05",
+      "name": "压价",
+      "desc": "商会来客卖出 −5%、买入 +5%"
+    },
+    {
+      "id": 240031,
+      "faction_id": 20002,
+      "threshold": -100,
+      "effect_kind": "event",
+      "effect_params": "event_id=61075",
+      "name": "验货的女人",
+      "desc": "查「货单不符」"
+    },
+    {
+      "id": 240032,
+      "faction_id": 20002,
+      "threshold": -125,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=-0.05",
+      "name": "更深的压价",
+      "desc": "商会来客卖出再 −5%、买入再 +5%"
+    },
+    {
+      "id": 240033,
+      "faction_id": 20002,
+      "threshold": -125,
+      "effect_kind": "price",
+      "effect_params": "side=buy;rate=0.05",
+      "name": "更深的压价",
+      "desc": "商会来客卖出再 −5%、买入再 +5%"
+    },
+    {
+      "id": 240034,
+      "faction_id": 20002,
+      "threshold": -150,
+      "effect_kind": "event",
+      "effect_params": "event_id=61076",
+      "name": "奥兰对账",
+      "desc": "翻账本到底"
+    },
+    {
+      "id": 240035,
+      "faction_id": 20002,
+      "threshold": -175,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=-0.05",
+      "name": "更深的压价",
+      "desc": "商会来客卖出再 −5%、买入再 +5%"
+    },
+    {
+      "id": 240036,
+      "faction_id": 20002,
+      "threshold": -175,
+      "effect_kind": "price",
+      "effect_params": "side=buy;rate=0.05",
+      "name": "更深的压价",
+      "desc": "商会来客卖出再 −5%、买入再 +5%"
+    },
+    {
+      "id": 240037,
+      "faction_id": 20002,
+      "threshold": -200,
+      "effect_kind": "event",
+      "effect_params": "event_id=61077",
+      "name": "会首上报",
+      "desc": "断供／封杀"
+    },
+    {
+      "id": 240038,
+      "faction_id": 20003,
+      "threshold": 25,
+      "effect_kind": "dialogue",
+      "effect_params": "dialogue_id=17063",
+      "name": "多留一会儿",
+      "desc": "伊莎贝拉多留一会儿、多聊一句"
+    },
+    {
+      "id": 240039,
+      "faction_id": 20003,
+      "threshold": 50,
+      "effect_kind": "event",
+      "effect_params": "event_id=61078",
+      "name": "管家带帖",
+      "desc": "介绍客源／新买家"
+    },
+    {
+      "id": 240040,
+      "faction_id": 20003,
+      "threshold": 75,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=0.05",
+      "name": "贵族价",
+      "desc": "贵族来客卖出报价 +5%"
+    },
+    {
+      "id": 240041,
+      "faction_id": 20003,
+      "threshold": 100,
+      "effect_kind": "event",
+      "effect_params": "event_id=61079",
+      "name": "宫廷礼单",
+      "desc": "专属订单／大客户"
+    },
+    {
+      "id": 240042,
+      "faction_id": 20003,
+      "threshold": 125,
+      "effect_kind": "dialogue",
+      "effect_params": "dialogue_id=17066",
+      "name": "小姐很中意",
+      "desc": "管家结账多提一句／新选项"
+    },
+    {
+      "id": 240043,
+      "faction_id": 20003,
+      "threshold": 150,
+      "effect_kind": "event",
+      "effect_params": "event_id=61080",
+      "name": "贵族的委托",
+      "desc": "找一件古董／稀有物"
+    },
+    {
+      "id": 240044,
+      "faction_id": 20003,
+      "threshold": 175,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=0.05",
+      "name": "更深的贵族价",
+      "desc": "贵族来客卖出报价再 +5%"
+    },
+    {
+      "id": 240045,
+      "faction_id": 20003,
+      "threshold": 200,
+      "effect_kind": "event",
+      "effect_params": "event_id=61081",
+      "name": "宫廷请柬",
+      "desc": "上流圈子稀有事件／信物"
+    },
+    {
+      "id": 240046,
+      "faction_id": 20003,
+      "threshold": -25,
+      "effect_kind": "dialogue",
+      "effect_params": "dialogue_id=17069",
+      "name": "不再多留",
+      "desc": "伊莎贝拉不再多留"
+    },
+    {
+      "id": 240047,
+      "faction_id": 20003,
+      "threshold": -50,
+      "effect_kind": "event",
+      "effect_params": "event_id=61082",
+      "name": "管家带话",
+      "desc": "不再亲自登门"
+    },
+    {
+      "id": 240048,
+      "faction_id": 20003,
+      "threshold": -75,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=-0.05",
+      "name": "压价",
+      "desc": "贵族来客卖出报价 −5%"
+    },
+    {
+      "id": 240049,
+      "faction_id": 20003,
+      "threshold": -100,
+      "effect_kind": "event",
+      "effect_params": "event_id=61083",
+      "name": "圈子里的传话",
+      "desc": "宫廷侍从卡单子"
+    },
+    {
+      "id": 240050,
+      "faction_id": 20003,
+      "threshold": -125,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=-0.05",
+      "name": "更深的压价",
+      "desc": "贵族来客卖出报价再 −5%"
+    },
+    {
+      "id": 240051,
+      "faction_id": 20003,
+      "threshold": -150,
+      "effect_kind": "event",
+      "effect_params": "event_id=61084",
+      "name": "老管家的冷脸",
+      "desc": "大客户不再来"
+    },
+    {
+      "id": 240052,
+      "faction_id": 20003,
+      "threshold": -175,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=-0.05",
+      "name": "更深的压价",
+      "desc": "贵族来客卖出报价再 −5%"
+    },
+    {
+      "id": 240053,
+      "faction_id": 20003,
+      "threshold": -200,
+      "effect_kind": "event",
+      "effect_params": "event_id=61085",
+      "name": "宫廷封杀",
+      "desc": "贵族来客几乎不登门"
+    },
+    {
+      "id": 240054,
+      "faction_id": 20005,
+      "threshold": 25,
+      "effect_kind": "dialogue",
+      "effect_params": "dialogue_id=17074",
+      "name": "点头少问",
+      "desc": "巡街卫兵点头、少问一句"
+    },
+    {
+      "id": 240055,
+      "faction_id": 20005,
+      "threshold": 50,
+      "effect_kind": "event",
+      "effect_params": "event_id=61086",
+      "name": "查赃前透信",
+      "desc": "提前告诉你今晚查什么"
+    },
+    {
+      "id": 240056,
+      "faction_id": 20005,
+      "threshold": 75,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=0.05",
+      "name": "卫兵价",
+      "desc": "卫兵／市政来客卖出报价 +5%"
+    },
+    {
+      "id": 240057,
+      "faction_id": 20005,
+      "threshold": 100,
+      "effect_kind": "event",
+      "effect_params": "event_id=61087",
+      "name": "巡街牌",
+      "desc": "给一块巡街牌（信物）"
+    },
+    {
+      "id": 240058,
+      "faction_id": 20005,
+      "threshold": 125,
+      "effect_kind": "dialogue",
+      "effect_params": "dialogue_id=17077",
+      "name": "差役多说一句",
+      "desc": "差役多说昨晚的事"
+    },
+    {
+      "id": 240059,
+      "faction_id": 20005,
+      "threshold": 150,
+      "effect_kind": "event",
+      "effect_params": "event_id=61088",
+      "name": "治安合作",
+      "desc": "帮忙处理赃物／查案委托"
+    },
+    {
+      "id": 240060,
+      "faction_id": 20005,
+      "threshold": 175,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=0.05",
+      "name": "更深的卫兵价",
+      "desc": "卫兵／市政来客卖出报价再 +5%"
+    },
+    {
+      "id": 240061,
+      "faction_id": 20005,
+      "threshold": 200,
+      "effect_kind": "event",
+      "effect_params": "event_id=61089",
+      "name": "治安队的默契",
+      "desc": "稀有合作事件／信物"
+    },
+    {
+      "id": 240062,
+      "faction_id": 20005,
+      "threshold": -25,
+      "effect_kind": "dialogue",
+      "effect_params": "dialogue_id=17080",
+      "name": "话少了",
+      "desc": "卫兵话变少"
+    },
+    {
+      "id": 240063,
+      "faction_id": 20005,
+      "threshold": -50,
+      "effect_kind": "event",
+      "effect_params": "event_id=61090",
+      "name": "查得更勤",
+      "desc": "巡街卫兵频繁来问"
+    },
+    {
+      "id": 240064,
+      "faction_id": 20005,
+      "threshold": -75,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=-0.05",
+      "name": "压价",
+      "desc": "卫兵／市政来客卖出报价 −5%"
+    },
+    {
+      "id": 240065,
+      "faction_id": 20005,
+      "threshold": -100,
+      "effect_kind": "event",
+      "effect_params": "event_id=61091",
+      "name": "逐件问来历",
+      "desc": "治安队长查柜"
+    },
+    {
+      "id": 240066,
+      "faction_id": 20005,
+      "threshold": -125,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=-0.05",
+      "name": "更深的压价",
+      "desc": "卫兵／市政来客卖出报价再 −5%"
+    },
+    {
+      "id": 240067,
+      "faction_id": 20005,
+      "threshold": -150,
+      "effect_kind": "event",
+      "effect_params": "event_id=61092",
+      "name": "告示对上了你家",
+      "desc": "记录员贴告示"
+    },
+    {
+      "id": 240068,
+      "faction_id": 20005,
+      "threshold": -175,
+      "effect_kind": "price",
+      "effect_params": "side=sell;rate=-0.05",
+      "name": "更深的压价",
+      "desc": "卫兵／市政来客卖出报价再 −5%"
+    },
+    {
+      "id": 240069,
+      "faction_id": 20005,
+      "threshold": -200,
+      "effect_kind": "event",
+      "effect_params": "event_id=61093",
+      "name": "重点盯防",
+      "desc": "治安队长期盯梢"
+    },
+    {
+      "id": 240070,
+      "faction_id": 20004,
+      "threshold": 25,
+      "effect_kind": "dialogue",
+      "effect_params": "dialogue_id=17085",
+      "name": "留一口热的",
+      "desc": "街坊说这家店肯给穷人留一口"
+    },
+    {
+      "id": 240071,
+      "faction_id": 20004,
+      "threshold": 50,
+      "effect_kind": "event",
+      "effect_params": "event_id=61094",
+      "name": "断腿乞丐的消息",
+      "desc": "断腿乞丐递来一句消息"
+    },
+    {
+      "id": 240072,
+      "faction_id": 20004,
+      "threshold": 75,
+      "effect_kind": "option",
+      "effect_params": "option_id=18007",
+      "name": "今天这碗算我的",
+      "desc": "给乞丐老人留一口热的"
+    },
+    {
+      "id": 240073,
+      "faction_id": 20004,
+      "threshold": 100,
+      "effect_kind": "event",
+      "effect_params": "event_id=61095",
+      "name": "街面的照看",
+      "desc": "小头目认你这家店"
+    },
+    {
+      "id": 240074,
+      "faction_id": 20004,
+      "threshold": 125,
+      "effect_kind": "dialogue",
+      "effect_params": "dialogue_id=17089",
+      "name": "修鞋匠认货",
+      "desc": "修鞋匠认得失主"
+    },
+    {
+      "id": 240075,
+      "faction_id": 20004,
+      "threshold": 150,
+      "effect_kind": "event",
+      "effect_params": "event_id=61096",
+      "name": "小头目来谈",
+      "desc": "街头想把货暂寄店里"
+    },
+    {
+      "id": 240076,
+      "faction_id": 20004,
+      "threshold": 175,
+      "effect_kind": "option",
+      "effect_params": "option_id=18008",
+      "name": "今天免了",
+      "desc": "小混混的看路钱"
+    },
+    {
+      "id": 240077,
+      "faction_id": 20004,
+      "threshold": 200,
+      "effect_kind": "event",
+      "effect_params": "event_id=61097",
+      "name": "街坊认你",
+      "desc": "这条街的消息先过你"
+    },
+    {
+      "id": 240078,
+      "faction_id": 20004,
+      "threshold": -25,
+      "effect_kind": "dialogue",
+      "effect_params": "dialogue_id=17093",
+      "name": "碗挪开了",
+      "desc": "乞丐老人不再搭话"
+    },
+    {
+      "id": 240079,
+      "faction_id": 20004,
+      "threshold": -50,
+      "effect_kind": "event",
+      "effect_params": "event_id=61098",
+      "name": "卫兵被引到门口",
+      "desc": "小混混故意引来卫兵"
+    },
+    {
+      "id": 240080,
+      "faction_id": 20004,
+      "threshold": -75,
+      "effect_kind": "option",
+      "effect_params": "option_id=18009",
+      "name": "修鞋匠不认",
+      "desc": "修鞋匠把鞋往回收"
+    },
+    {
+      "id": 240081,
+      "faction_id": 20004,
+      "threshold": -100,
+      "effect_kind": "event",
+      "effect_params": "event_id=61099",
+      "name": "好货不先给你",
+      "desc": "中间人不再把好货先送来"
+    },
+    {
+      "id": 240082,
+      "faction_id": 20004,
+      "threshold": -125,
+      "effect_kind": "dialogue",
+      "effect_params": "dialogue_id=17097",
+      "name": "碗底的消息",
+      "desc": "断腿乞丐不再递消息"
+    },
+    {
+      "id": 240083,
+      "faction_id": 20004,
+      "threshold": -150,
+      "effect_kind": "event",
+      "effect_params": "event_id=61100",
+      "name": "小头目来问",
+      "desc": "小头目问那件东西"
+    },
+    {
+      "id": 240084,
+      "faction_id": 20004,
+      "threshold": -175,
+      "effect_kind": "option",
+      "effect_params": "option_id=18010",
+      "name": "绕开你走",
+      "desc": "跑腿孩子不再帮你"
+    },
+    {
+      "id": 240085,
+      "faction_id": 20004,
+      "threshold": -200,
+      "effect_kind": "event",
+      "effect_params": "event_id=61101",
+      "name": "街坊不来了",
+      "desc": "街头对你凉了"
+    }
+  ]
+}

@@ -311,6 +311,18 @@
       "cond_subject": "",
       "cond_value": 0.0,
       "desc": "熟练度试作卷：使用后给魔法烹饪成长线 +10 经验（13 篇《通用成长效果规则》）"
+    },
+    {
+      "id": 31027,
+      "item_id": 30505,
+      "use_kind": "use",
+      "target_kind": "",
+      "effect_type": "reputation",
+      "effect_params": "faction_id=20001;value=5",
+      "cond_kind": "faction_min",
+      "cond_subject": "20001",
+      "cond_value": 0.0,
+      "desc": "16 篇最小可测：使用后教廷势力声望 +5；cond_kind=faction_min 要求教廷声望 ≥ 0。"
     }
   ]
 }

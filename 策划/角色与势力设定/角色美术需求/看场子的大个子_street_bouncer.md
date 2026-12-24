@@ -1,8 +1,9 @@
 # 美术需求 · 看场子的大个子（`street_bouncer`）
 
 > 状态：**可出图**
-> 一句话：站在人身后、双手抱臂、几乎不开口的高大青年；暗褐／炭灰短打＋旧皮护腕，穿得比小混混还素，按准则 §七 街头口径。
+> 一句话：站在人身后、双手抱臂、几乎不开口的高大青年；暗褐／炭灰短罩衫＋旧皮护腕，穿得比小混混还素，按准则 §七 街头口径。
 > 视觉语言：照 [《势力设计准则》§七 街头](../../势力设计准则.md)（2026-12-22 补定）——错位补丁与破边、无徽记、灰褐＋土棕＋烟灰＋旧米黄（暗部暗褐／炭灰），**不给统一制服**、不画成团伙。
+> **2026-12-24 统一改口径（第 4 批后）**：补 `Japanese fantasy character design`；服装改西欧中世纪奇幻名词（短罩衫／粗麻内衫／羊毛裤袜与布裹腿／兜帽斗篷），不用短打夹克／衬衫长裤／立领宽袖。
 
 ## 基本信息
 
@@ -19,8 +20,8 @@
 
 - **年龄／性别／体型**：二十多岁的青年男性（提案，设定未写年龄）；高大、肩宽、手臂长，站得直，是街头这一组里最高的身量。
 - **发型发色／脸与神态**：短硬的黑发、鬓角剪得很短；脸上没什么表情，目光平直、微微垂眼，嘴闭着、不笑。
-- **服装（分层＋配色，按准则 §七）**：暗色粗布短打，**比小混混还素**——暗褐／炭灰的旧短衣，无花纹、无装饰，**只有一两处补在暗处的旧补丁**（斜补、方补，颜色略深）；袖口磨旧并带**毛边**，露出手臂；旧皮革棕护腕；暗褐／炭灰旧布长裤；腰间一段旧绳。限色：暗褐、炭灰、烟灰、灰褐，旧皮棕只作小面积；**无亮色、无徽记**。
-- **道具（≤2 件）**：无。**不画武器、不画纹身**（设定硬约束：外形只写高大、暗色短打、皮护腕）。
+- **服装（分层＋配色，按准则 §七）**：暗色粗布短罩衫，**比小混混还素**——暗褐／炭灰的旧短衣，无花纹、无装饰，**只有一两处补在暗处的旧补丁**（斜补、方补，颜色略深）；袖口磨旧并带**毛边**，露出手臂；旧皮革棕护腕；暗褐／炭灰旧布羊毛裤袜与布裹腿；腰间一段旧绳。限色：暗褐、炭灰、烟灰、灰褐，旧皮棕只作小面积；**无亮色、无徽记**。
+- **道具（≤2 件）**：无。**不画武器、不画纹身**（设定硬约束：外形只写高大、暗色短罩衫、皮护腕）。
 - **可反复用的小动作／姿态**：双手抱臂站着，双肩平、背挺直；不倚不靠。不采用小混混的斜靠姿态。
 - **与同势力／相近角色的并排区分**：
   - 巷口的小混混（`street_thug_corner`）：矮一头、松垮斜站、叼草、带笑、补丁更显眼；他**站得直、抱臂、无表情、嘴里没东西、穿得更素**。
@@ -34,7 +35,7 @@
 - 高大、肩宽、手臂长的青年男性，站得笔直，双肩平、背挺直。
 - 短硬的黑发、短鬓角；面无表情、目光平直、不笑、嘴闭着。
 - 双手抱臂的静止站姿。
-- 暗褐／炭灰粗布短打、无花纹无装饰、暗处一两块旧补丁、磨旧袖口带毛边、旧皮革棕护腕、暗褐旧布长裤、腰间一段旧绳。
+- 暗褐／炭灰粗布短罩衫、无花纹无装饰、暗处一两块旧补丁、磨旧袖口带毛边、旧皮革棕护腕、暗褐色旧羊毛裤袜与布裹腿、腰间一段旧绳。
 - 全身上下限色在暗褐／炭灰／烟灰／灰褐，旧而低饱和，穿得比小混混还素；**无徽记**。
 - 正面朝镜头；三分之四身，切到膝盖，双腿继续向下出画、底部不收口；日式动漫脸；纯白平背景无场景。
 
@@ -55,12 +56,12 @@
 
 ### --zh
 ```
-看场子的大个子：二十多岁的青年男性，高大、肩宽、手臂长，站得笔直，正面朝镜头站立，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，短硬的黑发、鬓角剪得很短，脸上没什么表情、目光平直、不笑、嘴闭着，双手抱臂站着，一件暗色粗布短打（暗褐与炭灰色），没有任何花纹和装饰，只有一两处补在暗处的旧补丁、颜色略深，袖口磨旧带毛边、露出手臂，小臂上一对旧皮革棕护腕，暗褐色的旧布长裤，腰间一段旧绳，不拿任何武器、身上没有纹身，整体穿得比旁人还素，街头视觉语言：刻意没有制服，衣料上形状与颜色各异的错位补丁，毛边与破口，灰褐与土色粗布旧衣层叠，绳腰带与旧皮革，低饱和脏旧色，无徽记、无同款制服；不要金、不要教廷骨白与暗红、不要商会深靛蓝与火漆、不要卫兵制服色、不要家徽，沉默静止的姿态，成人比例、高大宽肩的青年身形、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），动漫式渲染，置于纯白平背景、无场景
+西欧中世纪奇幻，看场子的大个子：二十多岁的青年男性，高大、肩宽、手臂长，站得笔直，正面朝镜头站立，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，短硬的黑发、鬓角剪得很短，脸上没什么表情、目光平直、不笑、嘴闭着，双手抱臂站着，一件暗色粗呢短罩衫（暗褐与炭灰色），没有任何花纹和装饰，只有一两处补在暗处的旧补丁、颜色略深，袖口磨旧带毛边、露出手臂，小臂上一对旧皮革棕护腕，暗褐色旧羊毛裤袜与布裹腿，腰间一段旧绳，不拿任何武器、身上没有纹身，整体穿得比旁人还素，街头视觉语言：刻意没有制服，衣料上形状与颜色各异的错位补丁，毛边与破口，灰褐与土色粗布旧衣层叠，绳腰带与旧皮革，低饱和脏旧色，无徽记、无同款制服；不要金、不要教廷骨白与暗红、不要商会深靛蓝与火漆、不要卫兵制服色、不要家徽，沉默静止的姿态，成人比例、高大宽肩的青年身形、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），日式奇幻角色设计（Japanese fantasy character design），动漫式渲染，置于纯白平背景、无场景
 ```
 
 ### --en
 ```
-a tall silent street bouncer, a young man in his mid-twenties, very tall with broad shoulders and long arms, standing perfectly straight, facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, short cropped black hair with closely trimmed sideburns, a blank expressionless face, level steady eyes, closed mouth, not smiling, standing still with his arms crossed over his chest, a dark plain rough cloth short tunic jacket in dark brown and charcoal grey, completely unadorned with no pattern or trim, only one or two old patches in slightly darker cloth tucked in less visible places, worn sleeves with frayed edges pushed back to show his forearms, a pair of old leather brown wrist bracers, dark brown worn cloth trousers, a length of old rope at his waist, no weapon, no tattoos, dressed even plainer than the other street men, street-folk visual language: deliberately un-uniform, mismatched patches of different cloth and colours, frayed hems and torn edges, coarse grey-brown and earth-toned cloth in worn mixed layers, rope belts and old leather, muted dirty tones, no emblem and no matching uniform, no gold, no church white or red, no guild indigo or wax seals, no city-guard uniform, no family crest, silent and motionless posture, adult proportions, tall broad-shouldered young adult build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, stylized anime rendering, isolated on a plain flat white background, no scenery
+Western European medieval fantasy, a tall silent street bouncer, a young man in his mid-twenties, very tall with broad shoulders and long arms, standing perfectly straight, facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, short cropped black hair with closely trimmed sideburns, a blank expressionless face, level steady eyes, closed mouth, not smiling, standing still with his arms crossed over his chest, a dark plain rough wool short tunic in dark brown and charcoal grey, completely unadorned with no pattern or trim, only one or two old patches in slightly darker cloth tucked in less visible places, worn sleeves with frayed edges pushed back to show his forearms, a pair of old leather brown wrist bracers, dark brown worn wool hose and cloth leg wraps, a length of old rope at his waist, no weapon, no tattoos, dressed even plainer than the other street men, street-folk visual language: deliberately un-uniform, mismatched patches of different cloth and colours, frayed hems and torn edges, coarse grey-brown and earth-toned cloth in worn mixed layers, rope belts and old leather, muted dirty tones, no emblem and no matching uniform, no gold, no church white or red, no guild indigo or wax seals, no city-guard uniform, no family crest, silent and motionless posture, adult proportions, tall broad-shouldered young adult build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, Japanese fantasy character design, stylized anime rendering, isolated on a plain flat white background, no scenery
 ```
 
 ### 出图命令（固定参数，不要改）
@@ -69,6 +70,7 @@ python ComfyUI/脚本/gen.py --zh "<粘贴上面的 zh>" --en "<粘贴上面的 
 ```
 
 ## 出图后自检
+- [ ] **西欧中世纪奇幻轮廓**：短罩衫／粗麻内衫／羊毛裤袜与布裹腿（或兜帽旅行斗篷），无短打夹克、无衬衫长裤、无交领宽袖高立领；内容段含 `Japanese fantasy character design`
 
 - [ ] 日式动漫脸（东亚五官、大眼、小鼻小嘴），不是欧美骨相
 - [ ] 正面对着镜头；切到膝盖，双腿继续向下出画、底部不收口

@@ -186,12 +186,16 @@ namespace Game.Core
         // ---------- 11 篇 人物与好感度（2026-12-22 第 0 阶段）：跨天保留，进存档 ----------
         /// <summary>熟识度：`npc.id → 值`（不显示给玩家；只在内部判条件与播到档台词）</summary>
         public readonly Dictionary<int, int> Affection = new Dictionary<int, int>();
-        /// <summary>势力关系：`faction.id → 值`（16 篇落表前先这样记；暂夹在 −100..100）</summary>
-        public readonly Dictionary<int, int> Faction = new Dictionary<int, int>();
+        /// <summary>势力声望：`faction.id → 值`（16 篇；小数，夹在 −200..200）</summary>
+        public readonly Dictionary<int, float> Faction = new Dictionary<int, float>();
+        /// <summary>16 篇：放过名单（`npc.id` 集合，每人每类记 1 次）</summary>
+        public readonly HashSet<int> SparedNpcs = new HashSet<int>();
+        /// <summary>16 篇：举报名单（`npc.id` 集合，每人每类记 1 次）</summary>
+        public readonly HashSet<int> ReportedNpcs = new HashSet<int>();
         /// <summary>已经说过／选过的对话与选项 id（号段 17／18 不重叠，所以放同一份）</summary>
         public readonly HashSet<int> SeenDialogues = new HashSet<int>();
         public int AffectionOf(int npcId) => Affection.TryGetValue(npcId, out var v) ? v : 0;
-        public int FactionOf(int factionId) => Faction.TryGetValue(factionId, out var v) ? v : 0;
+        public float FactionOf(int factionId) => Faction.TryGetValue(factionId, out var v) ? v : 0f;
         // ---------- 06/07 生产：机械运行态、已读配方、玩法熟练度 ----------
         public readonly Dictionary<int, MachineState> Machines = new Dictionary<int, MachineState>();
         public readonly HashSet<int> ReadRecipes = new HashSet<int>();
@@ -530,8 +534,11 @@ namespace Game.Core
         {
             var basePrice = sell ? PriceSellOf(it) : PriceBuyOf(it);
             if (it == null || it.Def == null) return basePrice;
-            if (!WantRateApplies(it)) return basePrice;
-            return UnityEngine.Mathf.RoundToInt(basePrice * CurrentEvent.WantRate);
+            var third = WantRateApplies(it) ? CurrentEvent.WantRate : 1f;
+            var factionRate = CurrentNpc != null ? FactionEngine.PriceRate(this, CurrentNpc.Id, sell) : 0f;
+            third += factionRate;
+            if (UnityEngine.Mathf.Abs(third - 1f) < 0.00001f) return basePrice;
+            return UnityEngine.Mathf.RoundToInt(basePrice * third);
         }
 
         /// <summary>
@@ -678,6 +685,8 @@ namespace Game.Core
             // 11 篇：新游戏清空熟识度／势力／已说过的对话
             Affection.Clear();
             Faction.Clear();
+            SparedNpcs.Clear();
+            ReportedNpcs.Clear();
             SeenDialogues.Clear();
             Machines.Clear();
             foreach (var kv in f.Machines) Machines[kv.Key] = kv.Value;

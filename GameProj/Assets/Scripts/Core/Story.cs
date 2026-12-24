@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Game.Data;
 
 namespace Game.Core
@@ -87,6 +88,21 @@ namespace Game.Core
                 return int.TryParse(tok.Substring(5).Trim(), out id) && st.SeenDialogues.Contains(id);
             }
 
+            if (tok.StartsWith("spare:"))
+            {
+                int id;
+                return int.TryParse(tok.Substring(6).Trim(), out id) && st.SparedNpcs.Contains(id);
+            }
+
+            if (tok.StartsWith("report:"))
+            {
+                int id;
+                return int.TryParse(tok.Substring(7).Trim(), out id) && st.ReportedNpcs.Contains(id);
+            }
+
+            // 事件 cond_flag 兼容：裸 flag 名（如 next:21005:2）
+            if (st.Flags.Contains(tok)) return true;
+
             // 比较式：左边是 aff:人物id ／ fac:派系id ／ day
             int opAt = -1; string op = null;
             foreach (var o in new[] { ">=", "<=", "!=", "==", ">", "<", "=" })
@@ -99,14 +115,14 @@ namespace Game.Core
 
             var left = tok.Substring(0, opAt).Trim();
             var rightText = tok.Substring(opAt + op.Length).Trim();
-            int right;
-            if (!int.TryParse(rightText, out right))
+            float right;
+            if (!float.TryParse(rightText, NumberStyles.Float, CultureInfo.InvariantCulture, out right))
             {
-                WarnOnce("条件右边的数不是整数：" + tok);
+                WarnOnce("条件右边的数不是数字：" + tok);
                 return false;
             }
 
-            int val;
+            float val;
             if (left == "day") val = st.Day;
             else if (left.StartsWith("aff:") || left.StartsWith("fac:"))
             {
@@ -174,15 +190,43 @@ namespace Game.Core
                     var body = tok.Substring(4).Trim();
                     int sign = body.IndexOfAny(new[] { '+', '-' });
                     if (sign <= 0) { Warn("效果要写成 aff:人物id+1 ／ fac:派系id-1：" + tok); continue; }
-                    int id, delta;
-                    if (!int.TryParse(body.Substring(0, sign).Trim(), out id)
-                        || !int.TryParse(body.Substring(sign).Trim(), out delta))
+                    int id;
+                    if (!int.TryParse(body.Substring(0, sign).Trim(), out id))
                     {
-                        Warn("效果里的编号或增减量不是整数：" + tok);
+                        Warn("效果里的编号不是整数：" + tok);
                         continue;
                     }
-                    if (isAff) AddAffection(st, id, delta, lines);
-                    else AddFaction(st, id, delta);
+                    if (isAff)
+                    {
+                        int delta;
+                        if (!int.TryParse(body.Substring(sign).Trim(), out delta))
+                        {
+                            Warn("熟识度增减量不是整数：" + tok);
+                            continue;
+                        }
+                        AddAffection(st, id, delta, lines);
+                    }
+                    else
+                    {
+                        if (!float.TryParse(body.Substring(sign).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var delta))
+                        {
+                            Warn("势力声望增减量不是数字：" + tok);
+                            continue;
+                        }
+                        FactionEngine.AddFaction(st, id, delta);
+                    }
+                }
+                else if (tok.StartsWith("spare:") || tok.StartsWith("report:"))
+                {
+                    var isSpare = tok.StartsWith("spare:");
+                    var idText = tok.Substring(isSpare ? 6 : 7).Trim();
+                    if (!int.TryParse(idText, out var id) || id <= 0)
+                    {
+                        Warn("放过／举报要写 spare:人物id ／ report:人物id：" + tok);
+                        continue;
+                    }
+                    if (isSpare) st.SparedNpcs.Add(id);
+                    else st.ReportedNpcs.Add(id);
                 }
                 else if (tok == "leave")
                 {
@@ -221,14 +265,9 @@ namespace Game.Core
             }
         }
 
-        /// <summary>势力关系增减（夹在 −100..100；16 篇落表前先这样记）。</summary>
-        public static void AddFaction(DemoState st, int factionId, int delta)
-        {
-            var v = st.FactionOf(factionId) + delta;
-            if (v < -100) v = -100;
-            if (v > 100) v = 100;
-            st.Faction[factionId] = v;
-        }
+        /// <summary>势力声望增减（夹在 −200..200；规则见 16 篇）。</summary>
+        public static void AddFaction(DemoState st, int factionId, float delta)
+            => FactionEngine.AddFaction(st, factionId, delta);
     }
 
     /// <summary>
@@ -422,6 +461,7 @@ namespace Game.Core
             foreach (var o in Tables.OptionsOfDialogue(_cur.Id))
             {
                 if (o.Once == 1 && _st.SeenDialogues.Contains(o.Id)) continue;
+                if (!FactionEngine.OptionAllowed(_st, o.Id)) continue;
                 if (!StoryCond.Eval(_st, o.Cond)) continue;
                 list.Add(o);
             }
@@ -506,6 +546,7 @@ namespace Game.Core
             {
                 if (d.NpcId != npcId || d.Kind != "chat") continue;
                 if (d.Once == 1 && _st.SeenDialogues.Contains(d.Id)) continue;
+                if (!FactionEngine.DialogueAllowed(_st, d.Id)) continue;
                 if (!StoryCond.Eval(_st, d.TriggerCond)) continue;
                 if (best == null || d.Priority > best.Priority
                     || (d.Priority == best.Priority && d.Id < best.Id)) best = d;

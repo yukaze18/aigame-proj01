@@ -977,6 +977,96 @@ def validate_skill_line(sheets):
              sum(len(c.get("skill_ids") or []) for c in crafts.values())))
 
 
+def validate_faction_tier(sheets):
+    """16 篇《配置校验》：faction_tier 节点效果与覆盖。"""
+    rows = sheets.get("faction_tier", {}).get("rows", [])
+    faction_ids = {r.get("id") for r in sheets.get("faction", {}).get("rows", [])}
+    event_ids = {r.get("id") for r in sheets.get("event", {}).get("rows", [])}
+    dialogue_by_id = {r.get("id"): r for r in sheets.get("dialogue", {}).get("rows", [])}
+    option_ids = {r.get("id") for r in sheets.get("dialogue_option", {}).get("rows", [])}
+    thresholds = {25, 50, 75, 100, 125, 150, 175, 200,
+                  -25, -50, -75, -100, -125, -150, -175, -200}
+    kinds = {"event", "dialogue", "option", "price"}
+    errors = []
+    covered = set()
+    seen_text_targets = set()
+    seen_price = set()
+    for r in rows:
+        rid = r.get("id")
+        fid = r.get("faction_id")
+        th = r.get("threshold")
+        kind = r.get("effect_kind")
+        if fid not in faction_ids:
+            errors.append("faction_tier %s：faction_id %s 不在 faction 表" % (rid, fid))
+        if th not in thresholds:
+            errors.append("faction_tier %s：threshold %s 不是 ±25..±200 的 25 倍数" % (rid, th))
+        if kind not in kinds:
+            errors.append("faction_tier %s：effect_kind %r 不在白名单" % (rid, kind))
+            continue
+        params = {}
+        for part in (r.get("effect_params") or "").split(";"):
+            if "=" in part:
+                k, v = part.split("=", 1)
+                params[k.strip()] = v.strip()
+        if kind == "event":
+            try:
+                eid = int(params.get("event_id", "0") or 0)
+            except ValueError:
+                eid = 0
+            if eid not in event_ids:
+                errors.append("faction_tier %s：event_id %s 不在 event 表" % (rid, eid))
+            if eid in seen_text_targets:
+                errors.append("faction_tier %s：event_id %s 重复" % (rid, eid))
+            seen_text_targets.add(eid)
+        elif kind == "dialogue":
+            try:
+                did = int(params.get("dialogue_id", "0") or 0)
+            except ValueError:
+                did = 0
+            d = dialogue_by_id.get(did)
+            if d is None:
+                errors.append("faction_tier %s：dialogue_id %s 不在 dialogue 表" % (rid, did))
+            elif d.get("kind") != "chat":
+                errors.append("faction_tier %s：dialogue_id %s 不是 kind=chat" % (rid, did))
+            if did in seen_text_targets:
+                errors.append("faction_tier %s：dialogue_id %s 重复" % (rid, did))
+            seen_text_targets.add(did)
+        elif kind == "option":
+            try:
+                oid = int(params.get("option_id", "0") or 0)
+            except ValueError:
+                oid = 0
+            if oid not in option_ids:
+                errors.append("faction_tier %s：option_id %s 不在 dialogue_option 表" % (rid, oid))
+            if oid in seen_text_targets:
+                errors.append("faction_tier %s：option_id %s 重复" % (rid, oid))
+            seen_text_targets.add(oid)
+        else:
+            side = params.get("side")
+            try:
+                rate = float(params.get("rate", "0"))
+            except ValueError:
+                rate = 0.0
+            if side not in ("sell", "buy"):
+                errors.append("faction_tier %s：price 的 side 必须是 sell/buy" % rid)
+            if abs(rate) < 1e-9:
+                errors.append("faction_tier %s：price 的 rate 不能为 0" % rid)
+            key = (fid, th, side)
+            if key in seen_price:
+                errors.append("faction_tier %s：(%s,%s,%s) 价格行重复" % (rid, fid, th, side))
+            seen_price.add(key)
+        covered.add((fid, th))
+    for fid in sorted(x for x in faction_ids if x is not None):
+        for th in sorted(thresholds):
+            if (fid, th) not in covered:
+                errors.append("faction_tier：派系 %s 的 %+d 节点没有效果行" % (fid, th))
+    if errors:
+        raise SystemExit("✗ faction_tier 校验未通过（%d 条）：\n  - %s"
+                         % (len(errors), "\n  - ".join(errors[:40])))
+    print("  ↳ 校验 faction_tier：%d 行／%d 派系 × %d 节点"
+          % (len(rows), len({r.get("faction_id") for r in rows}), len(thresholds)))
+
+
 def main():
     if not os.path.isdir(TABLE_DIR):
         raise SystemExit("✗ 找不到表目录 %s（先跑 Tools/init-tables-xlsx.py）" % TABLE_DIR)
@@ -1003,6 +1093,7 @@ def main():
     validate_forge(sheets)
     validate_night15(sheets)
     validate_skill_line(sheets)
+    validate_faction_tier(sheets)
 
     for name, t in sheets.items():
         cn_name, cols, rows = t["cn"], t["cols"], t["rows"]

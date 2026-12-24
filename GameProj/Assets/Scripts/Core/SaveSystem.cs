@@ -110,7 +110,9 @@ namespace Game.Core
         // ---- 11 篇 人物与好感度（2026-12-22）：**可选字段**——旧档缺省 null，不算损坏；
         //      不加入 RequiredStateFields，旧档照常能读（熟识度按 0、已说过的对话按空）。 ----
         public Dictionary<int, int> Affection { get; set; }
-        public Dictionary<int, int> Faction { get; set; }
+        public Dictionary<int, float> Faction { get; set; }
+        public List<int> SparedNpcs { get; set; }
+        public List<int> ReportedNpcs { get; set; }
         public List<int> SeenDialogues { get; set; }
         // ---- 12 篇 常客频率（2026-12-22）：可选字段，旧档缺省按空；不进 RequiredStateFields ----
         public int RegularWeekStamp { get; set; }
@@ -413,7 +415,9 @@ namespace Game.Core
                 Machines = new Dictionary<int, SaveMachineDto>(),
                 ContainerWindows = new List<SaveWindowPosition>(),
                 Affection = new Dictionary<int, int>(),
-                Faction = new Dictionary<int, int>(),
+                Faction = new Dictionary<int, float>(),
+                SparedNpcs = new List<int>(),
+                ReportedNpcs = new List<int>(),
                 SeenDialogues = new List<int>(),
                 RegularWeekStamp = st.RegularWeekStamp,
                 RegularWeekCount = new Dictionary<int, int>(),
@@ -432,6 +436,8 @@ namespace Game.Core
             foreach (var kv in st.EventPlays) d.EventPlays[kv.Key] = kv.Value;
             foreach (var kv in st.Affection) d.Affection[kv.Key] = kv.Value;
             foreach (var kv in st.Faction) d.Faction[kv.Key] = kv.Value;
+            foreach (var id in st.SparedNpcs) d.SparedNpcs.Add(id);
+            foreach (var id in st.ReportedNpcs) d.ReportedNpcs.Add(id);
             foreach (var id in st.SeenDialogues) d.SeenDialogues.Add(id);
             foreach (var kv in st.RegularWeekCount) d.RegularWeekCount[kv.Key] = kv.Value;
             foreach (var kv in st.RegularLastDay) d.RegularLastDay[kv.Key] = kv.Value;
@@ -691,6 +697,10 @@ namespace Game.Core
             if (d.Affection != null) foreach (var kv in d.Affection) st.Affection[kv.Key] = kv.Value;
             st.Faction.Clear();
             if (d.Faction != null) foreach (var kv in d.Faction) st.Faction[kv.Key] = kv.Value;
+            st.SparedNpcs.Clear();
+            if (d.SparedNpcs != null) foreach (var id in d.SparedNpcs) st.SparedNpcs.Add(id);
+            st.ReportedNpcs.Clear();
+            if (d.ReportedNpcs != null) foreach (var id in d.ReportedNpcs) st.ReportedNpcs.Add(id);
             st.SeenDialogues.Clear();
             if (d.SeenDialogues != null) foreach (var id in d.SeenDialogues) st.SeenDialogues.Add(id);
             // 12 篇：旧档没有常客频率记录时按空处理

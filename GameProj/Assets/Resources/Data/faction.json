@@ -20,6 +20,20 @@
       "desc": "金与圆的主场；伊莎贝拉是它在店里的第一张脸（视觉语言见《势力设计准则》§五）",
       "ally_faction_ids": [],
       "hostile_faction_ids": []
+    },
+    {
+      "id": 20005,
+      "name": "卫兵／市政",
+      "desc": "巡街、治安、查赃物与市政登记；关系温度见 16 篇。",
+      "ally_faction_ids": [],
+      "hostile_faction_ids": []
+    },
+    {
+      "id": 20004,
+      "name": "街头",
+      "desc": "街面与后巷，穷人的眼睛；声望看“这家店给不给穷人留一口”。",
+      "ally_faction_ids": [],
+      "hostile_faction_ids": []
     }
   ]
 }

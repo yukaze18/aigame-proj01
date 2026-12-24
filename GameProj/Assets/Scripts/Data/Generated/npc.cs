@@ -26,6 +26,8 @@ namespace Game.Data
         [JsonProperty("is_regular")] public int IsRegular;
         /// <summary>专属入场：常客上场时台词气泡里的一句（留空＝无）</summary>
         [JsonProperty("entrance")] public string Entrance;
+        /// <summary>势力声望影响：{faction_id,delta} 的 JSON 数组（delta 可为小数）</summary>
+        [JsonProperty("faction_effects")] public JToken FactionEffects;
     }
 
     public class NpcTable { public List<Npc> rows; }

@@ -131,6 +131,24 @@
       "value": "1",
       "type": "int",
       "desc": "**常客回访池每天最多抽几位**（03 篇《抽取规则》⑤：source=story 且 npc.is_regular=1、有回访旗的子事件）。0＝关闭回访池；默认 1。"
+    },
+    {
+      "id": "excess_to_fame",
+      "value": "0.1",
+      "type": "float",
+      "desc": "卖出超预算金额 → 势力声望的换算比（16 篇；保留小数不取整）"
+    },
+    {
+      "id": "faction_ally_min",
+      "value": "50",
+      "type": "float",
+      "desc": "势力声望“自己人”档下限（16 篇）"
+    },
+    {
+      "id": "faction_watch_max",
+      "value": "-50",
+      "type": "float",
+      "desc": "势力声望“盯着你”档上限（16 篇）"
     }
   ]
 }

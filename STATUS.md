@@ -7,7 +7,7 @@
 > **遇到不懂的、要下具体数值的、要定规则边界的、要抄结构的 —— 先读
 > [`竞品分析/深空当铺/README.md`](竞品分析/深空当铺/README.md)（参考库入口：按证据强度分六类，含检索方法与边界）。**
 
-最后更新：2026-12-22（+08:00）
+最后更新：2026-12-24（+08:00）
 更新者：本机 `G:\AIGame_Proj01`
 
 ---
@@ -449,6 +449,41 @@
 ---
 
 ## 二·五、**下一个对话从这里接**（2026-12-04 收尾）
+
+### 📌 2026-12-24 追加：**17 篇《环境状态》恢复要做；交接已备；本轮改动提交**
+
+- **本人 2026-12-24 定**：**17 篇《环境状态》（SY-02）恢复要做**（待写）；10 篇《魔法植物培育》仍暂不用、14 篇《鉴定对比》仍暂时不做。已同步 [篇目规划](策划/功能文档/篇目规划.md) 总注与第 17 行、[功能架构](策划/功能架构.md) 暂停备注。
+- **下一对话接力句**：「请写 17 篇《环境状态》（SY-02）：先读 STATUS.md §一／§三、功能架构 §三、03 篇《营业流程与事件抽取》与 04 篇《日程结算与商会管理费》，按功能文档 README 的骨架与写作口径出一版规则稿（不建新表，状态挂 SY-02、数据进 `global`，日历是展示位）。」
+- **本轮提交**：`Tools/checkin.ps1` 一次提交并推送工作区里既有未提交改动（13／16 篇、街头入表、新立绘与相关表、代码、文档）。
+
+### ★ 2026-12-23 追加：**16 篇第二版落地（表＋引擎＋`-selftest` 862 PASS · 0 FAIL）**
+
+- **表侧**（脚本 [`Tools/update-tables-doc16.py`](Tools/update-tables-doc16.py)，幂等；导出器新增 `validate_faction_tier`；已跑 `python Tools/export-tables.py` 30 张表通过）：
+  - 新建 `faction_tier.xlsx`（号段 24，69 行：四势力 × 16 节点，商会价格节点卖出／买入各一行；`event` 32／`dialogue` 10／`option` 2／`price` 25）。
+  - `faction.xlsx` 加 20005 卫兵／市政（共 4 行）；`global.xlsx` 加 `excess_to_fame=0.1`、`faction_ally_min=50`、`faction_watch_max=-50`。
+  - `npc.xlsx` 加 `faction_effects`（json）列，给 21006／21007／21010／21011／21013 填所属派系；补 21018–21050 全部 33 名势力成员（教廷 4／商会 4／贵族 3／卫兵 4／非人者 4／街头 14，`npc` 共 50 行）。
+  - 最小节点内容：事件 61062–61093（32，source=story、cap=1）、对话 17041–17084（44）、台词 19067–19110（44）、选项 18005–18006（2）；信物 30501–30504（临时赦令／会首的招牌／宫廷请柬／巡街牌）；试作符 30505＋`item_effect` 31027（`reputation`＋`faction_min`）。
+- **引擎**：
+  - 新增 [`FactionEngine.cs`](GameProj/Assets/Scripts/Core/FactionEngine.cs)：小数势力声望（夹 −200..200）、`npc.faction_effects` 解析与成交记账、超预算折声望、`faction_tier` 生效判定（正≥／负≤）、`event`／`dialogue`／`option` 节点门槛、`price` 汇总、`item_effect.reputation`／`faction_min`。
+  - `DemoState.Faction` 改 `Dictionary<int,float>`；新增 `SparedNpcs`／`ReportedNpcs`；`StoryEffects` 支持 `spare:`／`report:` 与小数 `fac:`；`StoryCond` 支持 `spare:`／`report:`、小数 `fac:` 与裸 flag 名。
+  - `Scheduler`：`cond_flag` 改走 `StoryCond.Eval`；新增节点事件池（当前生效的 `faction_tier.event` 进今日名单，不占②③④⑤名额）。`DialogueRunner` 接 `dialogue`／`option` 节点门槛。
+  - `DemoState.Price` ③ 层加 `FactionEngine.PriceRate`；`CounterScreen` 接成交 `faction_effects`、超预算折算显示、价格来源「势力声望」、`ApplyUse` 的 `reputation` 与 `faction_min`。
+  - 存档 DTO：`Faction` 改 `Dictionary<int,float>`，加 `SparedNpcs`／`ReportedNpcs`（旧档缺省按空）。
+- **验证**：导表通过；`ProjectTools.GenerateSceneAndBuild` **Succeeded（274 MB）**；`DeepSpacePawnshop.exe -batchmode -selftest` → **PASS 862 · FAIL 0**（日志 `_linkcheck/selftest-doc16.log`）。新增 20 条断言：表／小数夹取／节点生效与回落／选项与闲聊门槛／价格方向／放过举报／条件串／`item_effect.reputation`／超预算／节点事件池。
+- **未做／注意**：节点台词为最小占位内容，可按各势力档扩写；未提交 git。
+- **2026-12-24 追加：街头入表**：`faction.xlsx` 加 **20004 街头**；`faction_tier.xlsx` 扩到 **85 行**（街头 16 节点，无价格行，用对话／选项／事件）；`faction_effects` 给 21002 乞丐老人与 21037–21050 街头成员填 20004＋1；16 篇补《街头（20004）》节点表并改“街头不设数值派系”的旧口径；街头档、README、角色列表同步；重建 Succeeded 274 MB，`-selftest` 862 PASS · 0 FAIL。
+
+### ★ 2026-12-23 追加：**16 篇《派系与声望》第一版 → 第二版（SY-10，规则稿；未改表／未改代码／未出原型／未提交 git）**
+
+- **新增文档** [`策划/功能文档/16-派系与声望.md`](策划/功能文档/16-派系与声望.md)：**势力声望 −200..200（可为小数）、初始 0**；三档 **自己人／照章办事／盯着你**（阈值 `global.faction_ally_min`／`faction_watch_max` 初值 ±50，由势力声望派生、不存档、不显示）；**声望＝势力声望**（存档只一份 `Faction`）。
+- **声望来源四路**：① 每次成交结算按 `npc.faction_effects` 逐条 `{faction_id,delta}`（小数）；② 卖出超预算按 `global.excess_to_fame` 折算（初值 0.1，保留小数不取整）记到该客人 `faction_effects` 中 `delta>0` 的派系；③ 对话效果串 `fac:派系id±n`；④ 物品 `item_effect.reputation`（`faction_id=…;value=…`）；每次变化夹到 −200..200。
+- **放过／举报记账**：动作归 12 篇选项；效果串 `spare:人物id`／`report:人物id` 记入 `SparedNpcs`／`ReportedNpcs` 两个名单，**每人每类记 1 次**；04 篇结算画面定性行按**人数**读两个名单；不改派系关系、不改好感度（需要时同串另写 `fac:`／`aff:`）。
+- **来客与剧情读取**：条件串新增 `fac:派系id>=N`（沿用 11 篇写法）与 `spare:`／`report:` 条件；03 篇事件 `cond_flag` 按同一套条件串判定（裸 flag 名兼容），12 篇对话 `trigger_cond`／选项 `cond` 同用；本系统不改来客人数／权重／报价／管理费，派系影响通过事件与对话内容表达。
+- **派系范围**：教廷 20001／商会 20002／贵族／宫廷 20003 记势力声望；卫兵／市政 `faction_id` 待定；街头、非人者／魔族按势力档**不设数值派系**（由名单、旗子与对话表达）；`faction` 同盟／敌对只声明、**不自动联动**。
+- **接口**：与 11 好感度、12 对话选项、13 成长（互不读写、不建成长线）、18 存档（`Faction`／`SparedNpcs`／`ReportedNpcs`，旧档缺省按空／0）及 01／02／03／04 篇的分工已写进本篇《跨系统接口规则》。
+- **未定／待落**：见文档《待补充清单》——表侧缺 `global.excess_to_fame`／`faction_ally_min`／`faction_watch_max` 与 `npc.faction_effects` 列；引擎缺 stance 名单、`spare:`／`report:` 效果与条件、成交记账、超预算折算、`item_effect.reputation`／`faction_min`、档位阈值读取；03／11／12／01／02／04／18 篇已同步口径（2026-12-23），引擎调度与落表仍待做。
+- **同步文档**：[篇目规划](策划/功能文档/篇目规划.md) 16 行与总注、[功能架构](策划/功能架构.md) 暂停备注与 §八 第 1 条改为已定；**未改表、未改代码、未出 HTML 原型、未提交 git**。
+- **同日按本人口径改（第二版，方案 B）**：新增 `faction_tier` 表（号段 24；每派系 ±25..±200 共 16 节点，`event`／`dialogue`／`option`／`price` 四类）；**按当前势力声望生效**（正节点 ≥ 阈值、负节点 ≤ 阈值，累计；不记录历史、不存档）；四势力差异化节点表已写进 16 篇（50／100 给新事件、信物、专属剧情，25／75 给选项、闲聊、价格修正；商会价格节点双向）；`price` 计入 [01 篇](策划/功能文档/01-店铺与交易.md) ③ 层；[03 篇](策划/功能文档/03-营业流程与事件抽取.md)／[12 篇](策划/功能文档/12-对话与选项.md)／[18 篇](策划/功能文档/18-存档系统.md)／[表结构](GameProj/DataTables/表结构.md)／[功能架构](策划/功能架构.md) 已同步节点门槛与派生说明；`faction_tier.xlsx`、64+ 行节点内容 id 与引擎读取待落（见 16 篇《待补充清单》）。
 
 ### ★ 2026-12-23 追加：**13 篇第三版《熟练度与升级》落地（表＋引擎＋状态页成长线；`-selftest` 842 PASS · 0 FAIL）**
 
@@ -1285,10 +1320,8 @@ GameProj\Build\win64\DeepSpacePawnshop.exe            # 唯一产物（1600×900
       **已完成（2026-12-10，第十七批）**：`event` 加 `want_kind`／`want_sub_kind`，`IsWanted` 一并判，面板需求标签列出；
       事实核对：**`want_kind` 填的是 `item.kind` 的值**（`material`／`treasure`／`product`…）、**`want_sub_kind` 填的是 `item.sub_kind` 的值**（`antique`／`relic`…）；
       自测 **197 → 198 PASS**（多一条"配了就算他要的"的断言）。
-- [ ] **33. 势力与声望系统（篇目 16／SY-10）**（本人 2026-12-10 问"超出价格的物品声望是否有定义"）——
-      **有定义、没有系统**：01 篇《结算规则》写"超出预算的部分折成声望"；`global.excess_to_fame` 在[表结构](GameProj/DataTables/表结构.md) 参数行里列着（**`global.xlsx` 里还没有这一行**）；
-      `npc.faction_effects` 也只停在表结构。**篇目 16「派系与声望」仍是"建议"、没写** → 需要单独一篇：派系关系、声望的来源与消费者、立场记账。
-      在那之前：超出部分可以照折（先用临时数值），但**别在声望系统落地前把它当玩法宣传**。
+- [x] **33. 势力与声望系统（篇目 16／SY-10）**（本人 2026-12-10 问"超出价格的物品声望是否有定义"）——
+      **已落表与引擎（2026-12-23，12-24 补街头）**：[16 篇](策划/功能文档/16-派系与声望.md) 第三版；`faction_tier` 85 行、`faction` 20004 街头与 20005 卫兵、`global` 三参数、`npc.faction_effects` 与 21018–21050、节点事件／对话／选项／信物、引擎接线；`-selftest` **862 PASS · 0 FAIL**。详见 §二·五 2026-12-23／12-24 条目。
 - [ ] **31. 按 03 篇第三版改造表格与引擎**（**事件优先：NPC 只是演员**）——
       ✅ **已完成（2026-12-09，第十三批）**：`npc` 删 7 列、**`event` 24 列 ＋ `day` 9 列 × 20 天建表**、`Scheduler` 抽取与排序、
       抽取绑在【开业】、上场由 `npc_id` 带人、**预算动态**（买入方向增加）、③ 层读 `event.want_rate`（可为负）、

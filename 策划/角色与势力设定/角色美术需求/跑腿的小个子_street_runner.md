@@ -1,8 +1,9 @@
 # 美术需求 · 跑腿的小个子（`street_runner`）
 
 > 状态：**可出图**
-> 一句话：十五六岁、比同龄人矮小、嘴甜话密、替混混两边跑腿的少年；灰褐／烟灰旧短打＋错位补丁＋捏着皱纸片，按准则 §七 街头口径。
+> 一句话：十五六岁、比同龄人矮小、嘴甜话密、替混混两边跑腿的少年；灰褐／烟灰旧短罩衫＋错位补丁＋捏着皱纸片，按准则 §七 街头口径。
 > 视觉语言：照 [《势力设计准则》§七 街头](../../势力设计准则.md)（2026-12-22 补定）——错位补丁与破边、无徽记、灰褐＋土棕＋烟灰＋旧米黄（暗部暗褐／炭灰），**不给统一制服**、不画成团伙。
+> **2026-12-24 统一改口径（第 4 批后）**：补 `Japanese fantasy character design`；服装改西欧中世纪奇幻名词（短罩衫／粗麻内衫／羊毛裤袜与布裹腿／兜帽斗篷），不用短打夹克／衬衫长裤／立领宽袖。
 
 ## 基本信息
 
@@ -19,12 +20,12 @@
 
 - **年龄／性别／体型**：十五六岁少年男性（设定既有）；比同龄人矮小、瘦而利落、四肢灵活，像个小大人。
 - **发型发色／脸与神态**：深褐乱短发、刘海有点长而翘；眼睛灵活、眉眼带笑、嘴微张像抢着说话（机灵、会看眼色、嘴甜）。
-- **服装（分层＋配色，按准则 §七）**：旧短打（灰褐与烟灰），袖子卷到小臂、下摆短到利落；肩头／肘部缝着两三块**形状颜色各异的错位补丁**（斜补、方补）；袖口与下摆有**毛边与破口**；旧米黄色粗布内衬；腰间旧绳扎紧；一只手的小臂缠着一圈补过的旧皮革棕／旧布护腕（外衫旧、护腕补过）。限色：灰褐、烟灰、旧米黄、土棕，暗部暗褐；**无亮色、无徽记**。**设定里的「裤腿卷起、鞋底磨薄」因切膝画幅看不到，不写进内容段**（写了会把画幅拉向全身）。
+- **服装（分层＋配色，按准则 §七）**：旧短罩衫（灰褐与烟灰），袖子卷到小臂、下摆短到利落；肩头／肘部缝着两三块**形状颜色各异的错位补丁**（斜补、方补）；袖口与下摆有**毛边与破口**；旧米黄色粗麻内衫；腰间旧绳扎紧；一只手的小臂缠着一圈补过的旧皮革棕／旧布护腕（外衫旧、护腕补过）。限色：灰褐、烟灰、旧米黄、土棕，暗部暗褐；**无亮色、无徽记**。**设定里的「裤腿卷起、鞋底磨薄」因切膝画幅看不到，不写进内容段**（写了会把画幅拉向全身）。
 - **道具（≤2 件）**：一张揉皱的小纸片，捏在手里（1 件）。
 - **可反复用的小动作／姿态**：微微踮脚、身子前倾、像边跑边说；一手捏皱纸片抬在胸前，另一手在胸前比划。
 - **与同势力／相近角色的并排区分**：
-  - 跑腿的孩子（`street_kid_runner`）：六七岁、更小更直白、抱着小布包、旧米黄短褂；他是**少年**、灰褐短打、捏纸片、嘴甜。
-  - 巷口的小混混（`street_thug_corner`）：成年、松垮斜站、叼草、暗褐短打；他矮小、前倾、没叼东西。
+  - 跑腿的孩子（`street_kid_runner`）：六七岁、更小更直白、抱着小布包、旧米黄短褂；他是**少年**、灰褐短罩衫、捏纸片、嘴甜。
+  - 巷口的小混混（`street_thug_corner`）：成年、松垮斜站、叼草、暗褐短罩衫；他矮小、前倾、没叼东西。
   - 扒手学徒（`street_pickpocket`）：同样瘦小但十岁上下、眼睛乱扫、捏铜扣；他是十五六岁、眼神对上人、手里是纸片。
   - 小刃（`scamp`）：流浪儿、土棕补丁布衣、腰间短削木剑；他无木剑、不是常客。
   - 老年乞丐（`beggar`）：灰褐兜帽斗篷＋木手杖＋旧兽皮；他无斗篷、无手杖、无兽皮。
@@ -34,7 +35,7 @@
 - 十五六岁少年男性，比同龄人矮小，瘦而利落。
 - 深褐乱短发、略翘的刘海；灵活的眉眼、抢着说话的微张嘴笑。
 - 微微踮脚、身体前倾的活络站姿；一只手捏一张揉皱的小纸片，另一只手在胸前比划。
-- 灰褐／烟灰旧短打、卷到小臂的袖子、错位补丁、袖口与下摆的毛边与破口、旧米黄色粗布内衬、旧绳束腰、小臂上一圈补过的旧皮革棕护腕。
+- 灰褐／烟灰旧短罩衫、卷到小臂的袖子、错位补丁、袖口与下摆的毛边与破口、旧米黄色粗麻内衫、旧绳束腰、小臂上一圈补过的旧皮革棕护腕。
 - 全身上下限色在灰褐／烟灰／旧米黄／土棕，旧而利落、低饱和；**不要整齐制服、无徽记**。
 - 正面朝镜头；三分之四身，切到膝盖，双腿继续向下出画、底部不收口；日式动漫脸；纯白平背景无场景。
 
@@ -55,12 +56,12 @@
 
 ### --zh
 ```
-跑腿的小个子：十五六岁的少年男性，比同龄人矮小、瘦而利落，正面朝镜头站立，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，深褐色的乱短发、刘海有点长而翘，眼睛灵活、眉眼带笑、嘴微张像抢着说话，微微踮脚、身体前倾，一只手捏着一张揉皱的小纸片抬在胸前，另一只手在胸前比划，一件旧短打（灰褐与烟灰色），袖子卷到小臂，肩头和肘部缝着两三块形状颜色各异的错位补丁，袖口与下摆有毛边和破口，露出旧米黄色的粗布内衬，腰间用一段旧绳扎紧，一侧小臂缠着一圈补过的旧皮革棕护腕，不拿武器，街头视觉语言：刻意没有制服，衣料上形状与颜色各异的错位补丁，毛边与破口，灰褐与土色粗布旧衣层叠，绳腰带与旧皮革，低饱和脏旧色，无徽记、无同款制服；不要金、不要教廷骨白与暗红、不要商会深靛蓝与火漆、不要卫兵制服色、不要家徽，机灵嘴甜、小大人的神态，成人比例、矮小精瘦的少年身形、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），动漫式渲染，置于纯白平背景、无场景
+西欧中世纪奇幻，跑腿的小个子：十五六岁的少年男性，比同龄人矮小、瘦而利落，正面朝镜头站立，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，深褐色的乱短发、刘海有点长而翘，眼睛灵活、眉眼带笑、嘴微张像抢着说话，微微踮脚、身体前倾，一只手捏着一张揉皱的小纸片抬在胸前，另一只手在胸前比划，一件旧粗呢短罩衫（灰褐与烟灰色），袖子卷到小臂，肩头和肘部缝着两三块形状颜色各异的错位补丁，袖口与下摆有毛边和破口，露出旧米黄色的粗麻内衫，下身穿灰褐色羊毛裤袜与旧布裹腿，腰间用一段旧绳扎紧，一侧小臂缠着一圈补过的旧皮革棕护腕，不拿武器，街头视觉语言：刻意没有制服，衣料上形状与颜色各异的错位补丁，毛边与破口，灰褐与土色粗布旧衣层叠，绳腰带与旧皮革，低饱和脏旧色，无徽记、无同款制服；不要金、不要教廷骨白与暗红、不要商会深靛蓝与火漆、不要卫兵制服色、不要家徽，机灵嘴甜、小大人的神态，成人比例、矮小精瘦的少年身形、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），日式奇幻角色设计（Japanese fantasy character design），动漫式渲染，置于纯白平背景、无场景
 ```
 
 ### --en
 ```
-an errand runner boy, a teenage boy around fifteen or sixteen, shorter than his peers, thin and quick-built, standing and facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, messy dark brown short hair with a slightly long upturned fringe, lively smiling eyes, mouth slightly open as if eager to speak, standing slightly on tiptoe and leaning forward, one hand holding a small crumpled scrap of paper raised near his chest, the other hand gesturing near his chest, a worn short tunic jacket in grey-brown and smoke grey, sleeves rolled up to his forearms, two or three mismatched patches of different cloth and colours sewn at the shoulder and elbow, frayed hems and torn edges at the cuffs and hem, an old beige-yellow rough cloth undershirt showing, a length of old rope cinched at his waist, a patched old leather brown cloth wrist wrap on one forearm, no weapon, street-folk visual language: deliberately un-uniform, mismatched patches of different cloth and colours, frayed hems and torn edges, coarse grey-brown and earth-toned cloth in worn mixed layers, rope belts and old leather, muted dirty tones, no emblem and no matching uniform, no gold, no church white or red, no guild indigo or wax seals, no city-guard uniform, no family crest, quick-witted and sweet-talking expression, adult proportions, short lean teenage build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, stylized anime rendering, isolated on a plain flat white background, no scenery
+Western European medieval fantasy, an errand runner boy, a teenage boy around fifteen or sixteen, shorter than his peers, thin and quick-built, standing and facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, messy dark brown short hair with a slightly long upturned fringe, lively smiling eyes, mouth slightly open as if eager to speak, standing slightly on tiptoe and leaning forward, one hand holding a small crumpled scrap of paper raised near his chest, the other hand gesturing near his chest, a worn short coarse wool tunic in grey-brown and smoke grey, sleeves rolled up to his forearms, two or three mismatched patches of different cloth and colours sewn at the shoulder and elbow, frayed hems and torn edges at the cuffs and hem, an old beige-yellow coarse linen under-tunic showing, grey-brown wool hose and cloth leg wraps, a length of old rope cinched at his waist, a patched old leather brown cloth wrist wrap on one forearm, no weapon, street-folk visual language: deliberately un-uniform, mismatched patches of different cloth and colours, frayed hems and torn edges, coarse grey-brown and earth-toned cloth in worn mixed layers, rope belts and old leather, muted dirty tones, no emblem and no matching uniform, no gold, no church white or red, no guild indigo or wax seals, no city-guard uniform, no family crest, quick-witted and sweet-talking expression, adult proportions, short lean teenage build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, Japanese fantasy character design, stylized anime rendering, isolated on a plain flat white background, no scenery
 ```
 
 ### 出图命令（固定参数，不要改）
@@ -69,6 +70,7 @@ python ComfyUI/脚本/gen.py --zh "<粘贴上面的 zh>" --en "<粘贴上面的 
 ```
 
 ## 出图后自检
+- [ ] **西欧中世纪奇幻轮廓**：短罩衫／粗麻内衫／羊毛裤袜与布裹腿（或兜帽旅行斗篷），无短打夹克、无衬衫长裤、无交领宽袖高立领；内容段含 `Japanese fantasy character design`
 
 - [ ] 日式动漫脸（东亚五官、大眼、小鼻小嘴），不是欧美骨相
 - [ ] 正面对着镜头；切到膝盖，双腿继续向下出画、底部不收口

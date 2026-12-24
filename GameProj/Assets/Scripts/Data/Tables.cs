@@ -65,6 +65,8 @@ namespace Game.Data
         /// <summary>11 篇：派系（`faction`，§3.15）。16 篇落表前先用名字与归属。</summary>
         public static readonly Dictionary<int, Faction> Factions = new Dictionary<int, Faction>();
         public static Faction FactionOf(int id) => Factions.TryGetValue(id, out var v) ? v : null;
+        /// <summary>16 篇：势力声望节点效果（`faction_tier`，§3.15b）；按当前势力声望派生生效。</summary>
+        public static readonly List<FactionTier> FactionTiers = new List<FactionTier>();
         /// <summary>tag_color：标签名 → 颜色（面板上 [标签] 用它的色与中文名；**物品名不带色**，两者一眼分得开）</summary>
         public static readonly Dictionary<string, TagColor> TagColors = new Dictionary<string, TagColor>();
         public static TagColor TagColorOf(string tag)
@@ -227,6 +229,7 @@ namespace Game.Data
             }
             foreach (var kv in _affectionsByNpc) kv.Value.Sort((a, b) => a.Need.CompareTo(b.Need));
             foreach (var r in TableLoader.Load<FactionTable>("faction").rows) Factions[r.Id] = r;
+            foreach (var r in TableLoader.Load<FactionTierTable>("faction_tier").rows) FactionTiers.Add(r);
             foreach (var r in TableLoader.Load<LevelTable>("level").rows) Levels.Add(r);
             Levels.Sort((a, b) => a.DayFrom.CompareTo(b.DayFrom));
             foreach (var r in TableLoader.Load<GlobalTable>("global").rows) Globals[r.Id] = r.Value;

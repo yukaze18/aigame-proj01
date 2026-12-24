@@ -2334,10 +2334,12 @@ namespace Game.UI
             var total = Total(mode);
             var budgetNow = _state.Budget;
             var folded = mode == Mode.Sell ? Mathf.Max(0, total - budgetNow) : 0;
+            var foldedFame = mode == Mode.Sell ? FactionEngine.OverBudgetFame(_state, _state.CurrentNpc, folded) : 0f;
             if (_totalNum != null) _totalNum.text = total + " μ";
             _totalNote.text = mode == Mode.Blocked
                 ? Tables.T("not_wanted", "台面上的货客人都不收")
-                : mode == Mode.Sell && folded > 0 ? $"超出 {folded} μ → 声望 +1"
+                : mode == Mode.Sell && folded > 0
+                    ? (foldedFame > 0f ? $"超出 {folded} μ → 势力声望 +{foldedFame:0.##}" : $"超出 {folded} μ")
                 : mode == Mode.Sell ? "未超出预算"
                 : total > 0 ? "" : Tables.T("no_trade", "台面上没有可交易的货");
 
@@ -2738,6 +2740,9 @@ namespace Game.UI
                 mods.Add("− " + Tables.T("mod_markup", "商店默认加价") + " (+" + Mathf.RoundToInt((ShopMarkup - 1f) * 100f) + "%)");
             if (_state.WantRateApplies(it))
                 mods.Add("× 客人需求 (" + _state.CurrentEvent.WantRate.ToString("0.##") + ")");
+            var factionRate = _state.CurrentNpc != null ? FactionEngine.PriceRate(_state, _state.CurrentNpc.Id, sell) : 0f;
+            if (Mathf.Abs(factionRate) > 0.0001f)
+                mods.Add("− 势力声望 (" + (factionRate >= 0 ? "+" : "") + Mathf.RoundToInt(factionRate * 100f) + "%)");
             if (EnvMods.Count > 0) mods.Add("− 环境事件 (" + string.Join(" / ", EnvMods) + ")");
             return (src, mods, mods.Count > 1);
         }
@@ -3292,10 +3297,14 @@ namespace Game.UI
             }
             var who = _state.CurrentNpc != null ? _state.CurrentNpc.Name : "?";
             var folded = mode == Mode.Sell ? Mathf.Max(0, total - _budgetBefore) : 0;
+            var npcNow = _state.CurrentNpc;
+            FactionEngine.ApplyNpcFactionEffects(_state, npcNow);
+            FactionEngine.ApplyOverBudget(_state, npcNow, folded);
+            var foldedFame = mode == Mode.Sell ? FactionEngine.OverBudgetFame(_state, npcNow, folded) : 0f;
             var rec = "第" + _state.Day + "天 · " + who
                       + " · 买入" + (mode == Mode.Buy ? batch.Count : 0)
                       + "件 / 卖出" + (mode == Mode.Sell ? batch.Count : 0)
-                      + "件 · 合计 " + total + " μ · 超出折算 " + folded + " μ";
+                      + "件 · 合计 " + total + " μ · 超出折算 " + foldedFame.ToString("0.##") + " 势力声望";
             TradeLog.Add(rec);                                        // 01 篇《交易记录规则》：每次结算记一条
             if (_bubble != null) _bubble.text = Tables.T("bubble_deal", "「交易完成。还有别的货吗？」");   // 成交台词
             Debug.Log("[柜台] 结算：" + rec);
@@ -3804,6 +3813,11 @@ namespace Game.UI
         /// <summary>消耗品：跑一次效果，**再扣 1 件**（数量归 0 就移除）。</summary>
         void ApplyUse(ItemInstance it, ItemEffect e)
         {
+            if (!FactionEngine.ItemConditionOk(_state, e))
+            {
+                ShowToast(Tables.T("cond_not_met", "条件不满足"));
+                return;
+            }
             var what = ItemRules.ApplyEffect(e, it);
             if (e.EffectType == "grant_money") _state.Cash += ItemRules.ParamInt(e.EffectParams, "value", 0);
             if (e.EffectType == "proficiency")
@@ -3821,6 +3835,15 @@ namespace Game.UI
                     if (after > before)
                         what += " · " + CraftEngine.GrowthLevelToast(lineId, after);
                 }
+            }
+            if (e.EffectType == "reputation")
+            {
+                var fid = ItemRules.ParamInt(e.EffectParams, "faction_id", 0);
+                var val = ItemRules.ParamFloat(e.EffectParams, "value", 0f);
+                FactionEngine.AddFaction(_state, fid, val);
+                var fn = Tables.FactionOf(fid)?.Name ?? fid.ToString();
+                what = Tables.T("faction_toast", "{0} 势力声望 {1}")
+                    .Replace("{0}", fn).Replace("{1}", (val >= 0 ? "+" : "") + val.ToString("0.##"));
             }
             var name = it.Name;
             if (it.Equipped) it.Equipped = false;

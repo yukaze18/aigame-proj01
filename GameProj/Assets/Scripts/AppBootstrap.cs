@@ -1533,6 +1533,8 @@ public partial class AppBootstrap : MonoBehaviour
 
         // ★ 11 篇 人物与好感度（SY-08，第 0／1 阶段）：条件／效果串、常客回访池、对话运行器（鸦线）、存档
         SelfTestStory(scr, st, Check);
+        // ★ 16 篇第二版 派系与声望：小数声望、节点效果、放过/举报、价格、item_effect
+        SelfTestFaction(scr, st, Check);
         // ★ 13 篇第三版 熟练度与升级：成长线表／价值折算／封顶／升级购买／交付／存档往返／状态页／item_effect
         SelfTestGrowth(scr, st, Check);
 

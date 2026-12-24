@@ -9,7 +9,8 @@
       "desc": "首日第一位客人；要「药品」这一类",
       "story": "",
       "is_regular": 1,
-      "entrance": "「那个……老板，我过来了，今天方便吗？」"
+      "entrance": "「那个……老板，我过来了，今天方便吗？」",
+      "faction_effects": []
     },
     {
       "id": 21002,
@@ -20,7 +21,13 @@
       "desc": "只卖货给玩家、不买东西的乞丐老人；立绘 beggar（灰白须发＋灰褐粗布兜帽斗篷＋旧绳腰带＋木手杖与一卷旧兽皮；刻意与流浪儿 scamp 的土棕补丁布衣拉开）",
       "story": "",
       "is_regular": 0,
-      "entrance": ""
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20004,
+          "delta": 1
+        }
+      ]
     },
     {
       "id": 21003,
@@ -31,7 +38,8 @@
       "desc": "商店街打零工的流浪儿；梦想当剑士，腰间别一把短削木剑",
       "story": "",
       "is_regular": 1,
-      "entrance": ""
+      "entrance": "",
+      "faction_effects": []
     },
     {
       "id": 21004,
@@ -44,7 +52,8 @@
       "desc": "活了很久的精灵术士；商店街老主顾。立绘两态：lune（暖驼色小皮包·默认）／lune_bag_dark（深色小皮包·剧情换包用）",
       "story": "",
       "is_regular": 1,
-      "entrance": ""
+      "entrance": "",
+      "faction_effects": []
     },
     {
       "id": 21005,
@@ -55,7 +64,8 @@
       "desc": "深蓝短发的女人类盗贼；身手利落、话少、只谈价钱",
       "story": "深蓝短发的女盗贼；话少、只谈价钱。来历不肯多说。",
       "is_regular": 1,
-      "entrance": "风铃只响了一声。鸦进门后先扫过台面，才走到柜台前。"
+      "entrance": "风铃只响了一声。鸦进门后先扫过台面，才走到柜台前。",
+      "faction_effects": []
     },
     {
       "id": 21006,
@@ -66,7 +76,13 @@
       "desc": "本街商会的干事：每周日上门收管理费；首日先来提醒一次。立绘 guild_clerk（靛蓝开襟长袍＋燕麦白内衫＋燕麦白布腰带垂结＋铜章吊坠＋账册与铜柄火漆印章；五十岁、敦实微发福；★ **商会通用 NPC 形象**——以后收账员／账房／行会执事都在这一套上换细节衍生，见《策划/势力设计准则》§2.4）",
       "story": "",
       "is_regular": 0,
-      "entrance": ""
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20002,
+          "delta": 1
+        }
+      ]
     },
     {
       "id": 21007,
@@ -77,7 +93,13 @@
       "desc": "教廷护卫（教廷阵营）；★ **本形象后续作为教廷通用 NPC 形象复用**（铁灰尖拱全盔＋骨白长袍/披风＋暗赭红圣带与内衬＋分片胸甲，见《策划/势力设计准则》§一）",
       "story": "",
       "is_regular": 0,
-      "entrance": ""
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20001,
+          "delta": 1
+        }
+      ]
     },
     {
       "id": 21008,
@@ -88,7 +110,8 @@
       "desc": "走街的珍宝贩子：05 篇的卖家吸引客（卖魔法宝物）与买家吸引客（买宝物）都用他；**没有立绘，用剪影占位**",
       "story": "",
       "is_regular": 0,
-      "entrance": ""
+      "entrance": "",
+      "faction_effects": []
     },
     {
       "id": 21009,
@@ -99,7 +122,8 @@
       "desc": "出手阔绰的富商：05 篇展示柜招来的买家客（专挑成品，按事件指定 want_kind／want_tags）；**没有立绘，用剪影占位**",
       "story": "",
       "is_regular": 0,
-      "entrance": ""
+      "entrance": "",
+      "faction_effects": []
     },
     {
       "id": 21010,
@@ -110,7 +134,13 @@
       "desc": "商会实习生：跟着干事跑腿、抱一摞账册总在掉，新人第一天就记错了三笔账。立绘 guild_intern（同商会语言：深靛蓝开襟外套＋燕麦白长衫＋**歪戴的靛蓝软布帽**＋铜章吊坠；冒失可爱）。名字是占位，随时可改",
       "story": "",
       "is_regular": 0,
-      "entrance": ""
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20002,
+          "delta": 1
+        }
+      ]
     },
     {
       "id": 21011,
@@ -121,7 +151,13 @@
       "desc": "行会文书：商会的文书、干事的副手，管契书与印章、跑腿记档；话少、规矩多、不爱碰现钱。立绘 guild_scribe（同商会语言：深靛蓝开襟长衫＋燕麦白罩衫＋软布腰带垂结＋铜章吊坠＋羽毛笔与账册；清瘦拘谨）。名字是占位，随时可改",
       "story": "",
       "is_regular": 0,
-      "entrance": ""
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20002,
+          "delta": 1
+        }
+      ]
     },
     {
       "id": 21012,
@@ -132,7 +168,8 @@
       "desc": "走街的冒险者剑士：常把冒险路上收来的材料卖给店铺（材料来源客）；金发短发、开朗爱笑、见惯世面。立绘 brandt（银色钢制薄胸甲＋银护腕、锈红旅行斗篷、肩背大卷包与帆布行囊、腰侧竖向长剑；中年、高瘦）。名字是占位，随时可改",
       "story": "",
       "is_regular": 1,
-      "entrance": ""
+      "entrance": "",
+      "faction_effects": []
     },
     {
       "id": 21013,
@@ -145,7 +182,13 @@
       "desc": "家门的贵族小姐：来店里买奢侈品与装饰品；优雅、华丽、繁复装饰、美貌。立绘两态：isabella（舞会装·深紫丝绸金绣长裙＋珍珠蕾丝立领＋金镶宝小冠·默认）／isabella_hunt（骑马猎装·深林绿羊毛外套金盘扣＋奶白蕾丝领巾＋橄榄绿马裤＋高筒马靴＋细长刺剑）。★ 贵族视觉语言：圆弧母题＋金色家徽＋深紫/金（见《策划/势力设计准则》§四）。名字是占位，随时可改",
       "story": "",
       "is_regular": 0,
-      "entrance": ""
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20003,
+          "delta": 1
+        }
+      ]
     },
     {
       "id": 21014,
@@ -156,7 +199,8 @@
       "desc": "看不出年龄的古代魔女：外表像十九岁的人类女性，金发及腰，其实是活了很久的术士；说话慢、对时间没概念，买东西从不砍价。立绘 vesper（西式奇幻魔女装：深青天鹅绒紧身胸衣＋银色交叉绑带、奶白蕾丝立领与胸口蕾丝、深青天鹅绒斗篷在喉前以银新月扣合住、奶白长裙、窄皮腰带＋银新月扣、腰侧皮封魔导书、银新月头木杖；银灰眼、平静浅笑，'脸年轻、眼神很老'；风把金发与斗篷下摆吹起）。名字是占位，随时可改",
       "story": "",
       "is_regular": 0,
-      "entrance": ""
+      "entrance": "",
+      "faction_effects": []
     },
     {
       "id": 21015,
@@ -167,7 +211,8 @@
       "desc": "看着再普通不过的人类行商，其实是伪装成人的魔族（客人 6，剧情高潮角色）：第 3 天前后起成为常客，先当朋友、后来才被发现；破绽在台词与行为里（见《策划框架》§4.4/§4.7），不靠外形。立绘 rudy（常态，仅此一态）。配色：近黑＋暗紫＋一点病态青，避开教廷/商会/贵族。名字是占位，随时可改",
       "story": "",
       "is_regular": 1,
-      "entrance": ""
+      "entrance": "",
+      "faction_effects": []
     },
     {
       "id": 21016,
@@ -178,7 +223,8 @@
       "desc": "矮人工匠：把矿锭、旧铁件与工具卖给店铺（材料来源客）。矮壮、方形躯干、极宽肩、四个半头高；秃顶两侧辫子、铜红大胡子两条辫子、圆红鼻；深灰皮围裙＋粗麻内衫＋皮护腕＋肩上锻锤。立绘 durin。名字是占位，随时可改",
       "story": "",
       "is_regular": 0,
-      "entrance": ""
+      "entrance": "",
+      "faction_effects": []
     },
     {
       "id": 21017,
@@ -189,7 +235,549 @@
       "desc": "虎兽人行商：把大件毛皮、兽骨、异域材料卖给店铺（材料来源客）。近两米、肩背极宽、橙黄黑条纹虎毛、圆耳、白颊鬃、粗虎尾；苔绿粗呢斗篷＋皮扣＋宽皮腰带＋鼓皮袋；咧嘴露犬齿。立绘 ruga。名字是占位，随时可改",
       "story": "",
       "is_regular": 0,
-      "entrance": ""
+      "entrance": "",
+      "faction_effects": []
+    },
+    {
+      "id": 21018,
+      "name": "戴全盔的审判官",
+      "en_name": "tribunal_inquisitor",
+      "art": "tribunal_inquisitor",
+      "art_variants": [],
+      "desc": "教廷审判官；全盔，话少，按令状办事。",
+      "story": "教廷里负责重案的审判官。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20001,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21019,
+      "name": "年轻的教廷书记",
+      "en_name": "tribunal_clerk",
+      "art": "tribunal_clerk",
+      "art_variants": [],
+      "desc": "教廷书记；抱名录，记名字。",
+      "story": "教廷里抄录名录的年轻书记。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20001,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21020,
+      "name": "街区的告解修士",
+      "en_name": "tribunal_confessor",
+      "art": "tribunal_confessor",
+      "art_variants": [],
+      "desc": "教廷修士；不带圣徽，常蹲街角，话里有话。",
+      "story": "负责街区告解的修士。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20001,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21021,
+      "name": "教廷见习骑士",
+      "en_name": "tribunal_squire",
+      "art": "tribunal_squire",
+      "art_variants": [],
+      "desc": "教廷见习骑士；照条例传令，腰杆直。",
+      "story": "教廷里跑腿传令的见习骑士。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20001,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21022,
+      "name": "商会的会首",
+      "en_name": "guild_head",
+      "art": "guild_head",
+      "art_variants": [],
+      "desc": "商会会首；一年露面一两次，只谈大账。",
+      "story": "商会里真正说了算的人。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20002,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21023,
+      "name": "跑街的信童",
+      "en_name": "guild_messenger",
+      "art": "guild_messenger",
+      "art_variants": [],
+      "desc": "商会信童；送信、传话、顺路买杂货。",
+      "story": "商会里跑街送信的孩子。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20002,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21024,
+      "name": "验货的女人",
+      "en_name": "guild_inspector",
+      "art": "guild_inspector",
+      "art_variants": [],
+      "desc": "商会验货人；翻货单一刻不松手。",
+      "story": "商会里专验货单与成色的女人。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20002,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21025,
+      "name": "老账房",
+      "en_name": "guild_bookkeeper",
+      "art": "guild_bookkeeper",
+      "art_variants": [],
+      "desc": "商会老账房；算盘慢，账记得死。",
+      "story": "商会的旧账房。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20002,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21026,
+      "name": "伊莎贝拉家的老管家",
+      "en_name": "noble_butler",
+      "art": "noble_butler",
+      "art_variants": [],
+      "desc": "贵族管家；礼数周全，替小姐传话。",
+      "story": "伊莎贝拉家的老管家。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20003,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21027,
+      "name": "伊莎贝拉的弟弟",
+      "en_name": "noble_brother",
+      "art": "noble_brother",
+      "art_variants": [],
+      "desc": "贵族少爷；爱瞧稀奇旧物。",
+      "story": "伊莎贝拉的弟弟。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20003,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21028,
+      "name": "宫廷来的侍从",
+      "en_name": "court_attendant",
+      "art": "court_attendant",
+      "art_variants": [],
+      "desc": "宫廷侍从；抱单子，卡字眼。",
+      "story": "宫廷派来办事的侍从。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20003,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21029,
+      "name": "巡街卫兵",
+      "en_name": "guard_patrol",
+      "art": "guard_patrol",
+      "art_variants": [],
+      "desc": "卫兵；沿街巡逻，例行查问。",
+      "story": "这条街的巡街卫兵。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20005,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21030,
+      "name": "查赃物的治安队长",
+      "en_name": "guard_captain",
+      "art": "guard_captain",
+      "art_variants": [],
+      "desc": "治安队长；问来历，一件一件。",
+      "story": "卫兵队里查赃物的队长。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20005,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21031,
+      "name": "市政厅的记录员",
+      "en_name": "municipal_clerk",
+      "art": "municipal_clerk",
+      "art_variants": [],
+      "desc": "市政记录员；贴告示、登记门牌。",
+      "story": "市政厅负责记录与告示的人。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20005,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21032,
+      "name": "扫街的差役",
+      "en_name": "street_sweeper",
+      "art": "street_sweeper",
+      "art_variants": [],
+      "desc": "市政差役；扫街，顺便听闲话。",
+      "story": "市政厅扫街的差役。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20005,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21033,
+      "name": "刚进城的少女",
+      "en_name": "nonhuman_girl",
+      "art": "nonhuman_girl",
+      "art_variants": [],
+      "desc": "非人者；刚进城，话少，躲着盘查。",
+      "story": "从城外来的非人者少女。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": []
+    },
+    {
+      "id": 21034,
+      "name": "收尸人",
+      "en_name": "corpse_collector",
+      "art": "corpse_collector",
+      "art_variants": [],
+      "desc": "非人者；收尸为生，只说自己捡的。",
+      "story": "巷尾的收尸人。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": []
+    },
+    {
+      "id": 21035,
+      "name": "旧都来的信使",
+      "en_name": "old_capital_messenger",
+      "art": "old_capital_messenger",
+      "art_variants": [],
+      "desc": "非人者；带旧都的信，等一个不认识的名字。",
+      "story": "从旧都来的信使。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": []
+    },
+    {
+      "id": 21036,
+      "name": "不摘帽的客人",
+      "en_name": "hatted_guest",
+      "art": "hatted_guest",
+      "art_variants": [],
+      "desc": "非人者；从不摘帽，也不看镜子。",
+      "story": "不摘帽的客人。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": []
+    },
+    {
+      "id": 21037,
+      "name": "巷口的小混混",
+      "en_name": "street_thug_corner",
+      "art": "street_thug_corner",
+      "art_variants": [],
+      "desc": "街头；收看路钱，嘴上不饶。",
+      "story": "巷口的小混混。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20004,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21038,
+      "name": "看场子的大个子",
+      "en_name": "street_bouncer",
+      "art": "street_bouncer",
+      "art_variants": [],
+      "desc": "街头；看场子，话少。",
+      "story": "看场子的大个子。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20004,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21039,
+      "name": "跑腿的小个子",
+      "en_name": "street_runner",
+      "art": "street_runner",
+      "art_variants": [],
+      "desc": "街头；跑腿传话。",
+      "story": "跑腿的小个子。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20004,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21040,
+      "name": "街面上的小头目",
+      "en_name": "street_boss",
+      "art": "street_boss",
+      "art_variants": [],
+      "desc": "街头；街面上的小头目，只问一句。",
+      "story": "街面上的小头目。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20004,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21041,
+      "name": "捡剩饭的兄妹",
+      "en_name": "street_orphan_siblings",
+      "art": "street_orphan_siblings",
+      "art_variants": [],
+      "desc": "街头；捡剩饭的兄妹，会把好东西先拿来店里。",
+      "story": "捡剩饭的兄妹。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20004,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21042,
+      "name": "扒手学徒",
+      "en_name": "street_pickpocket",
+      "art": "street_pickpocket",
+      "art_variants": [],
+      "desc": "街头；扒手学徒，手艺还没到。",
+      "story": "扒手学徒。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20004,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21043,
+      "name": "跑腿的孩子",
+      "en_name": "street_kid_runner",
+      "art": "street_kid_runner",
+      "art_variants": [],
+      "desc": "街头；跑腿的孩子，嘴快。",
+      "story": "跑腿的孩子。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20004,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21044,
+      "name": "断腿的乞丐",
+      "en_name": "street_beggar_legless",
+      "art": "street_beggar_legless",
+      "art_variants": [],
+      "desc": "街头；断腿的乞丐，消息压在碗底。",
+      "story": "断腿的乞丐。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20004,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21045,
+      "name": "醉醺醺的乞丐",
+      "en_name": "street_beggar_drunk",
+      "art": "street_beggar_drunk",
+      "art_variants": [],
+      "desc": "街头；醉醺醺的乞丐，醉话里有真消息。",
+      "story": "醉醺醺的乞丐。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20004,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21046,
+      "name": "抱着孩子的乞妇",
+      "en_name": "street_beggar_mother",
+      "art": "street_beggar_mother",
+      "art_variants": [],
+      "desc": "街头；抱着孩子来求药。",
+      "story": "抱着孩子的乞妇。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20004,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21047,
+      "name": "手艺潮的小偷",
+      "en_name": "street_clumsy_thief",
+      "art": "street_clumsy_thief",
+      "art_variants": [],
+      "desc": "街头；手艺潮的小偷，最怕卫兵。",
+      "story": "手艺潮的小偷。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20004,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21048,
+      "name": "夜里的女扒手",
+      "en_name": "street_night_thief",
+      "art": "street_night_thief",
+      "art_variants": [],
+      "desc": "街头；夜里的女扒手，只谈价钱。",
+      "story": "夜里的女扒手。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20004,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21049,
+      "name": "收旧货的中间人",
+      "en_name": "street_secondhand_dealer",
+      "art": "street_secondhand_dealer",
+      "art_variants": [],
+      "desc": "街头；收旧货的中间人，半公开、不入账。",
+      "story": "收旧货的中间人。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20004,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "id": 21050,
+      "name": "街口的修鞋匠",
+      "en_name": "street_cobbler",
+      "art": "street_cobbler",
+      "art_variants": [],
+      "desc": "街头；修鞋匠，认得货，也认得人。",
+      "story": "街口的修鞋匠。",
+      "is_regular": 0,
+      "entrance": "",
+      "faction_effects": [
+        {
+          "faction_id": 20004,
+          "delta": 1
+        }
+      ]
     }
   ]
 }

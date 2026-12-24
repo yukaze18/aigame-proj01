@@ -18,7 +18,7 @@
 
 - 年龄／性别／体型：约四十岁的成年男性；肩宽、身形高大结实，站得稳，头略微低着。
 - 发型发色／脸与神态：一顶深炭黑色宽檐旧帽压得很低、**帽檐压到眉骨、半遮住眼睛**，帽檐下露出一线仍然大而警觉的目光；露出的下半张脸线条硬朗——鼻梁挺直、下颌方正、嘴唇紧抿、下巴带一点短须；深色短发压在帽下。寡言警惕、不欠人情，像只肯答半句。
-- 服装（分层＋配色）：一件深炭黑色厚旧旅行斗篷裹在身上、前襟半敞；内层暗棕色粗布长衫；朴素的深色布扣。**不是皮甲、不是盗贼装束**。
+- 服装（分层＋配色）：一件深炭黑色厚旧带兜帽旅行斗篷裹在身上、兜帽垂在颈后不戴起、前襟半敞；内层暗棕色粗呢短罩衫；朴素的深色布扣。**不是皮甲、不是盗贼装束**。
 - 道具（≤2 件）：一只没有标签的深色玻璃酒瓶，握在垂下的那只手里（1 件）。不拿杯、不拿钱袋。
 - 可反复用的小动作／姿态：低、慢、答非所问；不碰帽檐、**从不摘帽**——立绘取"帽檐低压、一手垂握酒瓶、站定"。
 - 与同势力／相近角色的并排区分：与**鸦**比——不是深蓝短发、不是抬下巴的年轻盗贼，没有暖棕皮衣、绳钩与匕首；与**收尸人**比——他壮年、宽肩、高个、帽檐压眉，收尸人是老年、佝偻、旧毡帽露全脸、背麻袋拿木棍；与**旧都来的信使**比——他不露全脸、戴帽、拿酒瓶不拿信筒；与**鲁迪**比——没有近黑＋暗紫＋病态青，不以行商身份出现。
@@ -28,7 +28,7 @@
 - 日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸；眼睛在帽檐下半露仍要大而警觉）——下半张脸与下颌线按此脸型，不画欧美硬汉骨相。
 - 约四十岁成年男性、宽肩、高大结实，站得稳、头略低。
 - 深炭黑色宽檐旧帽压到眉骨、**帽檐半遮眼睛**；只露下半张脸：直鼻、方下颌、紧抿的嘴、短须。
-- 深炭黑厚旧旅行斗篷（前襟半敞）＋暗棕粗布长衫＋朴素深色布扣。
+- 深炭黑厚旧旅行斗篷（前襟半敞）＋暗棕粗呢短罩衫＋朴素深色布扣。
 - 一只无标签的深色玻璃酒瓶握在手里；纯白平背景、无场景。
 
 ## 不要画
@@ -42,12 +42,12 @@
 
 ### --zh
 ```
-不摘帽的客人：约四十岁的成年男性，肩宽、身形高大结实、站得稳，一顶深炭黑色宽檐旧帽压得极低、帽檐压到眉骨、半遮住眼睛，只在帽檐下露出一线目光、眼睛仍然大而警觉，下半张脸线条硬朗、鼻梁挺直、下颌方正、嘴唇紧抿、下巴带一点短须，深色短发压在帽下，正面朝镜头站立、头略微低着，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，一件深炭黑色厚旧旅行斗篷裹在身上、前襟半敞，内层暗棕色粗布长衫，朴素的深色布扣，一手垂在身侧握着一只没有标签的深色玻璃酒瓶，整体限色：深炭黑、暗棕、旧布暗色、酒瓶玻璃暗色，寡言警惕、不欠人情、不解释自己、嘴唇闭得很紧、像只肯答半句，成人比例、宽肩结实身形、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），动漫式渲染，置于纯白平背景、无场景
+西欧中世纪奇幻，不摘帽的客人：约四十岁的成年男性，肩宽、身形高大结实、站得稳，一顶深炭黑色宽檐旧毡帽（西欧中世纪旅人式）压得极低、帽檐压到眉骨、半遮住眼睛，只在帽檐下露出一线目光、眼睛仍然大而警觉，下半张脸线条硬朗、鼻梁挺直、下颌方正、嘴唇紧抿、下巴带一点短须，深色短发压在帽下，正面朝镜头站立、头略微低着，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，一件深炭黑色厚旧带兜帽旅行斗篷裹在身上、兜帽垂在颈后不戴起、前襟半敞，内层暗棕色粗呢短罩衫，朴素的深色布扣，下身穿深色羊毛裤袜与布裹腿，一手垂在身侧握着一只没有标签的深色玻璃酒瓶，整体限色：深炭黑、暗棕、旧布暗色、酒瓶玻璃暗色，寡言警惕、不欠人情、不解释自己、嘴唇闭得很紧、像只肯答半句，成人比例、宽肩结实身形、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），日式奇幻角色设计（Japanese fantasy character design），动漫式渲染，置于纯白平背景、无场景
 ```
 
 ### --en
 ```
-a hat-wearing night guest, an adult man around forty, broad-shouldered, tall and solidly built, standing steady with his head slightly lowered, a worn dark charcoal-black wide-brimmed hat pulled very low to his brow, the brim half covering his eyes so that only a sliver of his large alert gaze shows beneath it, the lower half of his face visible with a straight nose, a firm square jaw, a little dark stubble and a tightly closed mouth, dark short hair tucked under the hat, standing and facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, a heavy dark charcoal-black old travel cloak wrapped around him, hanging half open at the front, a dark brown coarse tunic underneath, plain dark cloth buttons, one hand hanging at his side holding an unlabeled dark glass bottle, a muted palette of dark charcoal black, dark brown, faded cloth tones and dark bottle glass, quiet and guarded, owing nothing to anyone, explaining nothing, lips pressed tight as if he would answer only half a sentence, adult proportions, broad-shouldered sturdy build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, stylized anime rendering, isolated on a plain flat white background, no scenery
+Western European medieval fantasy, a hat-wearing night guest, an adult man around forty, broad-shouldered, tall and solidly built, standing steady with his head slightly lowered, a worn dark charcoal-black wide-brimmed medieval European felt hat pulled very low to his brow, the brim half covering his eyes so that only a sliver of his large alert gaze shows beneath it, the lower half of his face visible with a straight nose, a firm square jaw, a little dark stubble and a tightly closed mouth, dark short hair tucked under the hat, standing and facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, a heavy dark charcoal-black old hooded travel cloak wrapped around him, hood down behind his neck, hanging half open at the front, a dark brown coarse wool short tunic underneath, plain dark cloth buttons, dark wool hose and cloth leg wraps, one hand hanging at his side holding an unlabeled dark glass bottle, a muted palette of dark charcoal black, dark brown, faded cloth tones and dark bottle glass, quiet and guarded, owing nothing to anyone, explaining nothing, lips pressed tight as if he would answer only half a sentence, adult proportions, broad-shouldered sturdy build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, Japanese fantasy character design, stylized anime rendering, isolated on a plain flat white background, no scenery
 ```
 
 ### 出图命令（固定参数，不要改）
@@ -56,6 +56,7 @@ python ComfyUI/脚本/gen.py --zh "<粘贴上面的 zh>" --en "<粘贴上面的 
 ```
 
 ## 出图后自检
+- [ ] **西欧中世纪奇幻轮廓**：短罩衫／粗麻内衫／羊毛裤袜与布裹腿（或兜帽旅行斗篷），无短打夹克、无衬衫长裤、无交领宽袖高立领；内容段含 `Japanese fantasy character design`
 - [ ] 日式动漫脸（东亚五官、大眼、小鼻小嘴、下颌线柔和），下半张脸不是欧美硬汉骨相
 - [ ] 正面对着镜头；切到膝盖，双腿继续向下出画、底部不收口
 - [ ] 剪影四周有留白、不贴边

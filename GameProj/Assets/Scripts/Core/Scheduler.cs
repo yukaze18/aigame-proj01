@@ -66,6 +66,18 @@ namespace Game.Core
 
             // ②③④ 三个池：**分开抽、分开算上限**（05 篇）。同一份种子：截图与自测都可复现。
             var drawn = new List<TEvent>();
+            // ⑥ 势力声望节点池（16 篇）：当前生效的 faction_tier.event 事件额外进名单，不占②③④⑤名额
+            var nodeEvents = new List<TEvent>();
+            foreach (var t in Tables.FactionTiers)
+            {
+                if (t.EffectKind != "event" || !FactionEngine.TierActive(st, t)) continue;
+                var ps = ItemRules.ParseParams(t.EffectParams);
+                int eid;
+                if (!ps.TryGetValue("event_id", out var eidText) || !int.TryParse(eidText, out eid)) continue;
+                if (!Tables.Events.TryGetValue(eid, out var ne)) continue;
+                if (!Eligible(ne, st, taken, npcTaken)) continue;
+                nodeEvents.Add(ne); Take(ne);
+            }
             if (lv != null)
             {
                 var rng = new System.Random(1000 + st.Day);
@@ -80,6 +92,7 @@ namespace Game.Core
 
             // 《演出顺序规则》：priority 从大到小；同优先级必出在前；仍相同按 id 升序
             var all = new List<TEvent>(must);
+            all.AddRange(nodeEvents);
             all.AddRange(drawn);
             all.Sort((a, b) =>
             {
@@ -391,7 +404,8 @@ namespace Game.Core
             if (e.NpcId > 0 && npcTaken.Contains(e.NpcId)) return false;
             if (st.Day < e.CondDayMin) return false;
             if (e.CondDayMax > 0 && st.Day > e.CondDayMax) return false;
-            if (!string.IsNullOrEmpty(e.CondFlag) && !st.Flags.Contains(e.CondFlag)) return false;
+            if (!string.IsNullOrEmpty(e.CondFlag) && !StoryCond.Eval(st, e.CondFlag)) return false;
+            if (!FactionEngine.EventAllowed(st, e.Id)) return false;
             if (e.Cap > 0 && st.EventPlays.TryGetValue(e.Id, out var n) && n >= e.Cap) return false;
             return true;
         }

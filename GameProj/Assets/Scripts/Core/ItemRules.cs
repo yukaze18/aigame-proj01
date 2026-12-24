@@ -128,6 +128,10 @@ namespace Game.Core
 
         public static int ParamInt(string p, string key, int fallback = 0)
             => ParseParams(p).TryGetValue(key, out var v) && int.TryParse(v, out var n) ? n : fallback;
+        public static float ParamFloat(string p, string key, float fallback = 0f)
+            => ParseParams(p).TryGetValue(key, out var v)
+               && float.TryParse(v, System.Globalization.NumberStyles.Float,
+                                 System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : fallback;
 
         /// <summary>一次施加消耗多少容量（按物品配：同源对不同目标可以不一样）。</summary>
         public static int CostOf(ItemEffect e) => e == null ? 0 : ParamInt(e.EffectParams, "cost", 0);
