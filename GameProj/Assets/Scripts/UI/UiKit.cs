@@ -91,6 +91,72 @@ namespace Game.UI
             if (t != null) t.text = text;
         }
 
+        /// <summary>
+        /// **场景道具**：按钮换成透明 PNG（Simple / 保持比例 / 白色），并给一点 hover 暖色与按下反馈。
+        /// 表里没填 sprite 或图不存在 → 返回 false，调用方保留原色块（游戏不会因为缺图坏掉）。
+        /// </summary>
+        public static bool UseSprite(Button btn, string spriteKey)
+        {
+            if (btn == null || spriteKey == null) return false;
+            var sp = UiSkin.ThemeSprite(spriteKey);
+            if (sp == null) return false;
+            var img = btn.GetComponent<Image>();
+            if (img == null) return false;
+            img.sprite = sp;
+            img.type = Image.Type.Simple;
+            img.preserveAspect = true;
+            img.color = Color.white;
+            var cb = btn.colors;
+            cb.normalColor = Color.white;
+            cb.highlightedColor = new Color(1f, 0.92f, 0.70f, 1f);
+            cb.pressedColor = new Color(0.78f, 0.74f, 0.66f, 1f);
+            cb.selectedColor = Color.white;
+            cb.disabledColor = new Color(0.55f, 0.55f, 0.55f, 1f);
+            cb.fadeDuration = 0.06f;
+            btn.colors = cb;
+            return true;
+        }
+
+        /// <summary>把按钮文字变成物件下方的小号说明条（带描边，压在场景上也看得清）。</summary>
+        public static void Caption(Button btn, int fontSize = 13)
+        {
+            if (btn == null) return;
+            var t = btn.GetComponentInChildren<Text>();
+            if (t == null) return;
+            var rt = t.rectTransform;
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(1f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = new Vector2(0f, 2f);
+            rt.sizeDelta = new Vector2(0f, 20f);
+            t.alignment = TextAnchor.LowerCenter;
+            t.fontSize = fontSize;
+            t.color = new Color(0.96f, 0.92f, 0.82f, 0.95f);
+            Shadow(t);
+        }
+
+        /// <summary>文字保持居中（写在木牌等物件上）。</summary>
+        public static void CenterLabel(Button btn, int fontSize = 16)
+        {
+            if (btn == null) return;
+            var t = btn.GetComponentInChildren<Text>();
+            if (t == null) return;
+            t.alignment = TextAnchor.MiddleCenter;
+            t.fontSize = fontSize;
+            t.color = new Color(0.97f, 0.93f, 0.82f, 1f);
+            Shadow(t);
+        }
+
+        /// <summary>给文字加一层深色描边（场景底上保证可读）。</summary>
+        public static void Shadow(Text t)
+        {
+            if (t == null) return;
+            var ol = t.GetComponent<Outline>();
+            if (ol == null) ol = t.gameObject.AddComponent<Outline>();
+            ol.effectColor = new Color(0.04f, 0.03f, 0.02f, 0.85f);
+            ol.effectDistance = new Vector2(1.2f, -1.2f);
+        }
+
         static Sprite _roundRect;
 
         /// <summary>

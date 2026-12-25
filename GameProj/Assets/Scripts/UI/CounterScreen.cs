@@ -53,6 +53,8 @@ namespace Game.UI
         readonly Dictionary<int, Vector2Int> _dragOffset = new Dictionary<int, Vector2Int>();
         RectTransform _marquee;
         Image _tpOpenBtn;
+        /// <summary>内景背景图到位（ui_theme.stage_bg_sprite）：色块布景让位给场景图，格子半透明叠在场景上。</summary>
+        bool _hasSceneBg;
         /// <summary>垃圾桶：**8 × 8 的容器窗口 ＋ 左下角一个按钮**（02 篇《垃圾桶规则》，本人 2026-12-11）。</summary>
         RectTransform _trashBtnRt, _trashWin, _trashGridRt, _trashTitleBar;
         Text _trashTitle;
@@ -154,8 +156,10 @@ namespace Game.UI
         {
             var stage = UiSkin.Stage;
 
-            // 背景（正式资源到位后换图：ui_theme.stage_bg / sprite）
-            UiKit.Panel(_root, "BG", Vector2.zero, stage, "stage_bg", new Color(0.16f, 0.19f, 0.17f));
+            // 背景（正式资源到位后换图：ui_theme.stage_bg_sprite；有图时下面的色块布景全部让位）
+            var bgImg = UiKit.Panel(_root, "BG", Vector2.zero, stage, "stage_bg", new Color(0.16f, 0.19f, 0.17f), "stage_bg_sprite");
+            _hasSceneBg = bgImg.sprite != null;
+            if (_hasSceneBg) bgImg.type = Image.Type.Simple;
 
             BuildSceneDressing();
             BuildZoneMap();
@@ -171,13 +175,15 @@ namespace Game.UI
                 var key = ZoneKey(zone);
                 if (Tables.SceneOf(key) != Tables.SceneShop) continue;
                 if (!Tables.Layout.TryGetValue(key, out var row)) continue;
-                // 外框先画（它必须在格子下面——uGUI 里后加的子节点在上层）
-                UiKit.Panel(_root, "frame-" + key, new Vector2(row.X - 3f, row.Y - 3f), new Vector2(row.W + 6f, row.H + 6f),
-                            "zone_frame", new Color(0.29f, 0.34f, 0.28f));
+                // 外框先画（它必须在格子下面——uGUI 里后加的子节点在上层）；有场景图时不画外框色块
+                if (!_hasSceneBg)
+                    UiKit.Panel(_root, "frame-" + key, new Vector2(row.X - 3f, row.Y - 3f), new Vector2(row.W + 6f, row.H + 6f),
+                                "zone_frame", new Color(0.29f, 0.34f, 0.28f));
                 var zoneRt = UiKit.Rect(_root, "zone-" + key, new Vector2(row.X, row.Y), new Vector2(row.W, row.H), new Vector2(0f, 1f));
                 // 区域标题放在**区域上方**（原来放在区域里，被格子盖住了）
-                UiKit.Label(zoneRt, "label", row.Cn + "  " + row.Cols + "×" + row.Rows, UiSkin.ThemePx("font_size_title", 15),
+                var zoneLabel = UiKit.Label(zoneRt, "label", row.Cn + "  " + row.Cols + "×" + row.Rows, UiSkin.ThemePx("font_size_title", 15),
                             new Color(0.85f, 0.87f, 0.78f), new Vector2(0f, -22f), new Vector2(row.W, 22f));
+                UiKit.Shadow(zoneLabel);
                 BuildCells(zoneRt, zone, row);
                 _zones[zone] = zoneRt;
                 _zoneRows[zone] = row;
@@ -192,14 +198,17 @@ namespace Game.UI
                                      new Vector2(sb.X, sb.Y), new Vector2(sb.W, sb.H), OnShopButton,
                                      "btn_open_bg", new Color(0.44f, 0.60f, 0.37f));
                 _shopBtnLabel = _shopBtn.GetComponentInChildren<Text>();
+                if (UiKit.UseSprite(_shopBtn, "prop_sign")) UiKit.CenterLabel(_shopBtn, 16);
             }
             // **【下一位】按钮已删**（本人 2026-12-10）：它与【赶走】合并成一个按钮，见下面 `btn_leave`
             if (Tables.Layout.TryGetValue("left_count", out var lc))
             {
-                UiKit.Panel(_root, "left-count", new Vector2(lc.X, lc.Y), new Vector2(lc.W, lc.H), "mode_bar_bg", new Color(0.13f, 0.13f, 0.11f));
+                var lcImg = UiKit.Panel(_root, "left-count", new Vector2(lc.X, lc.Y), new Vector2(lc.W, lc.H), "mode_bar_bg", new Color(0.13f, 0.13f, 0.11f), "prop_plaque");
+                if (lcImg.sprite != null) { lcImg.type = Image.Type.Simple; lcImg.preserveAspect = true; }
                 _leftCount = UiKit.Label(_root, "left-count-text", "0", UiSkin.ThemePx("font_size_name", 21),
                                          new Color(0.94f, 0.91f, 0.82f),
                                          new Vector2(lc.X, lc.Y), new Vector2(lc.W, lc.H), TextAnchor.MiddleCenter);
+                UiKit.Shadow(_leftCount);
             }
 
             // 交易面板（纸）
@@ -242,6 +251,7 @@ namespace Game.UI
                 var openBtn = UiKit.Btn(_root, "tp-open", Tables.T("btn_trade_detail", "交易详情"), UiSkin.ThemePx("font_size_base", 17),
                           new Vector2(1637f, 878f), new Vector2(150f, 40f),
                           () => { PanelOpen = true; Refresh(); }, "list_bg", new Color(0.81f, 0.75f, 0.63f));
+                if (UiKit.UseSprite(openBtn, "prop_ledger")) UiKit.Caption(openBtn, 13);
                 _tpOpenBtn = openBtn.GetComponent<Image>();
             }
 
@@ -277,12 +287,14 @@ namespace Game.UI
                 _btnLeave = UiKit.Btn(_root, "btn-leave", Tables.T("btn_leave", "赶走"), UiSkin.ThemePx("font_size_base", 17),
                                       new Vector2(bl.X, bl.Y), new Vector2(bl.W, bl.H), OnLeaveOrNext,
                                       "btn_close_bg", new Color(0.61f, 0.29f, 0.26f));
+                if (UiKit.UseSprite(_btnLeave, "prop_bell")) UiKit.Caption(_btnLeave, 13);
             }
             if (Tables.Layout.TryGetValue("sleep", out var sl))
             {
-                UiKit.Btn(_root, "sleep", Tables.T("btn_sleep", "睡袋 · 结束一天"), UiSkin.ThemePx("font_size_base", 17),
+                var sleepBtn = UiKit.Btn(_root, "sleep", Tables.T("btn_sleep", "睡袋 · 结束一天"), UiSkin.ThemePx("font_size_base", 17),
                           new Vector2(sl.X, sl.Y), new Vector2(sl.W, sl.H), OnSleepClick,
                           "list_bg", new Color(0.5f, 0.44f, 0.38f));
+                if (UiKit.UseSprite(sleepBtn, "prop_bedroll")) UiKit.Caption(sleepBtn, 13);
             }
 
             BuildMachineOverlay();      // 06/07 机械功能弹窗（五区＋右侧按钮；默认隐藏）
@@ -299,15 +311,15 @@ namespace Game.UI
         /// </summary>
         void BuildSceneDressing()
         {
-            // 台面那一片（中/下两块格子区坐在这上面）
-            if (Tables.Layout.TryGetValue("desk", out var d))
+            // 台面那一片（中/下两块格子区坐在这上面）；有内景背景图时由背景画，不再盖色块
+            if (!_hasSceneBg && Tables.Layout.TryGetValue("desk", out var d))
             {
                 UiKit.Panel(_root, "desk", new Vector2(d.X, d.Y), new Vector2(d.W, d.H), "desk_bg", new Color(0.23f, 0.29f, 0.27f));
                 UiKit.Panel(_root, "desk-edge", new Vector2(d.X, d.Y), new Vector2(d.W, 4f), "desk_edge", new Color(0.33f, 0.41f, 0.37f));
             }
 
-            // 窗口 ＋ 立绘占位 ＋ 名字
-            if (Tables.Layout.TryGetValue("window", out var w))
+            // 窗口 ＋ 立绘占位 ＋ 名字；有内景背景图时服务窗由背景画
+            if (!_hasSceneBg && Tables.Layout.TryGetValue("window", out var w))
             {
                 UiKit.Panel(_root, "window-frame", new Vector2(w.X - 8f, w.Y - 8f), new Vector2(w.W + 16f, w.H + 16f),
                             "window_frame", new Color(0.4f, 0.36f, 0.31f));
@@ -355,7 +367,9 @@ namespace Game.UI
             // 状态卡：金额 ＋ 日期 ＋ 距交租
             if (Tables.Layout.TryGetValue("stat_card", out var c))
             {
-                UiKit.Panel(_root, "stat-card", new Vector2(c.X, c.Y), new Vector2(c.W, c.H), "card_bg", new Color(0.9f, 0.86f, 0.76f));
+                var cardImg = UiKit.Panel(_root, "stat-card", new Vector2(c.X, c.Y), new Vector2(c.W, c.H),
+                                          "card_bg", new Color(0.9f, 0.86f, 0.76f), "prop_calendar");
+                if (cardImg.sprite != null) cardImg.type = Image.Type.Simple;    // 挂历直接铺满整块（按 240×200 裁好）
                 var fg = UiSkin.ThemeColor("card_fg", new Color(0.18f, 0.16f, 0.14f));
                 UiKit.Label(_root, "card-money-label", Tables.T("card_money", "当前金额"), UiSkin.ThemePx("font_size_small", 15), fg,
                             new Vector2(c.X + 14f, c.Y + 12f), new Vector2(c.W - 28f, 22f));
@@ -374,10 +388,12 @@ namespace Game.UI
             // 左边缘声望页签
             if (Tables.Layout.TryGetValue("repute", out var r))
             {
-                UiKit.Panel(_root, "repute", new Vector2(r.X, r.Y), new Vector2(r.W, r.H), "repute_bg", new Color(0.24f, 0.2f, 0.18f));
-                UiKit.Label(_root, "repute-text", Tables.T("repute_tab", "声望"), UiSkin.ThemePx("font_size_base", 17),
+                var rpImg = UiKit.Panel(_root, "repute", new Vector2(r.X, r.Y), new Vector2(r.W, r.H), "repute_bg", new Color(0.24f, 0.2f, 0.18f), "prop_plaque");
+                if (rpImg.sprite != null) { rpImg.type = Image.Type.Simple; rpImg.preserveAspect = true; }
+                var rpText = UiKit.Label(_root, "repute-text", Tables.T("repute_tab", "声望"), UiSkin.ThemePx("font_size_base", 17),
                             UiSkin.ThemeColor("repute_fg", new Color(0.94f, 0.91f, 0.82f)),
                             new Vector2(r.X, r.Y), new Vector2(r.W, r.H), TextAnchor.MiddleCenter);
+                UiKit.Shadow(rpText);
             }
         }
 
@@ -1808,6 +1824,7 @@ namespace Game.UI
                                     UiSkin.ThemePx("font_size_base", 17),
                                     new Vector2(tb.X, tb.Y), new Vector2(tb.W, tb.H), ToggleTrash,
                                     "mode_bar_bg", new Color(0.30f, 0.27f, 0.23f));
+                if (UiKit.UseSprite(btn, "prop_trash")) UiKit.Caption(btn, 13);
                 _trashBtnRt = btn.transform as RectTransform;
                 _trashDot = UiKit.Panel(_trashBtnRt, "dot", new Vector2(tb.W - 18f, 6f), new Vector2(12f, 12f),
                                         "trash_dot", new Color(0.85f, 0.28f, 0.20f));
@@ -2178,6 +2195,7 @@ namespace Game.UI
                 {
                     var img = UiKit.Panel(grid, "cell", new Vector2(c * (GridCell + GridGap), r * (GridCell + GridGap)),
                                           new Vector2(GridCell, GridCell), "slot_bg", bg);
+                    if (_hasSceneBg) { var cellCol = img.color; cellCol.a = 0.72f; img.color = cellCol; }
                     img.raycastTarget = false;
                     var outline = img.gameObject.AddComponent<Outline>();
                     outline.effectColor = line;
@@ -2207,14 +2225,16 @@ namespace Game.UI
             var key = ZoneKey(Zone.Signboard);
             if (Tables.SceneOf(key) != Tables.SceneShop) return;          // 区域由场景声明（02 篇）
             if (!Tables.Layout.TryGetValue(key, out var row)) return;
-            UiKit.Panel(_root, "frame-" + key, new Vector2(row.X - 3f, row.Y - 3f), new Vector2(row.W + 6f, row.H + 6f),
-                        "zone_frame", new Color(0.29f, 0.34f, 0.28f));
+            if (!_hasSceneBg)
+                UiKit.Panel(_root, "frame-" + key, new Vector2(row.X - 3f, row.Y - 3f), new Vector2(row.W + 6f, row.H + 6f),
+                            "zone_frame", new Color(0.29f, 0.34f, 0.28f));
             var rt = UiKit.Rect(_root, "zone-" + key, new Vector2(row.X, row.Y), new Vector2(row.W, row.H), new Vector2(0f, 1f));
             // 标题放在**区域正上方**（132–152 那条空档；右侧 228 起是状态卡、216 起是展示柜标题）
-            UiKit.Label(rt, "label", row.Cn + "  " + row.Cols + "×" + row.Rows + " · " + SignboardSlotCount + " " +
+            var sbLabel = UiKit.Label(rt, "label", row.Cn + "  " + row.Cols + "×" + row.Rows + " · " + SignboardSlotCount + " " +
                         Tables.T("lbl_slots", "位"),
                         UiSkin.ThemePx("font_size_title", 15), new Color(0.85f, 0.87f, 0.78f),
                         new Vector2(-2f, -22f), new Vector2(150f, 20f));
+            UiKit.Shadow(sbLabel);
             BuildCells(rt, Zone.Signboard, row);                          // 4 列 × 2 行，格 26 px（与柜台同规格）
             _zones[Zone.Signboard] = rt;
             _zoneRows[Zone.Signboard] = row;
@@ -2379,10 +2399,14 @@ namespace Game.UI
             _shopBtnLabel.text = _state.Opened ? Tables.T("close_shop", "结束营业") : Tables.T("open_shop", "开业");
             // 结业门控（本人 2026-12-09）：客人没全部接待过 → 【结束营业】**置灰且不可点击**（原来是"仍可点＋飘字"）
             var closeBlocked = _state.Opened && !CanCloseNow;
-            _shopBtn.GetComponent<Image>().color = closeBlocked
-                ? new Color(0.42f, 0.30f, 0.28f)
-                : UiSkin.ThemeColor(_state.Opened ? "btn_close_bg" : "btn_open_bg",
-                                    _state.Opened ? new Color(0.61f, 0.29f, 0.26f) : new Color(0.44f, 0.60f, 0.37f));
+            var shopImg = _shopBtn.GetComponent<Image>();
+            if (shopImg.sprite != null)
+                shopImg.color = closeBlocked ? new Color(0.58f, 0.58f, 0.58f, 1f) : Color.white;
+            else
+                shopImg.color = closeBlocked
+                    ? new Color(0.42f, 0.30f, 0.28f)
+                    : UiSkin.ThemeColor(_state.Opened ? "btn_close_bg" : "btn_open_bg",
+                                        _state.Opened ? new Color(0.61f, 0.29f, 0.26f) : new Color(0.44f, 0.60f, 0.37f));
             // 【下一位】已与【赶走】合并（本人 2026-12-10）：**同一个按钮，字跟着状态变**——
             // 台前没人 = 请下一位；台上有人 = 赶走（截图 bug：合并后字没变，玩家以为没有【下一位】）
             if (_btnLeave != null)

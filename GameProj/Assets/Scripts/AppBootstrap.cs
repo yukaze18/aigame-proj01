@@ -382,6 +382,29 @@ public partial class AppBootstrap : MonoBehaviour
             yield return null;
         }
 
+        // 场景化主界面截图（-stageShopScene）：进游戏 → 摆货 → 开业 → 第一位客人；
+        // 加 -stagePanelClosed 收起交易面板（看得到完整的账本/背景）。图片核对用，不改玩法。
+        if (System.Array.IndexOf(args, "-stageShopScene") >= 0)
+        {
+            input.enabled = false;
+            screen.EnterGameForTest();
+            state.Place(Zone.Display, 0, 0, 30008);      // 长剑
+            state.Place(Zone.Display, 2, 0, 30004);      // 兽皮
+            state.Place(Zone.Display, 4, 2, 30001);      // 醒神药水
+            state.Place(Zone.Counter, 0, 0, 30008);      // 台面摆一件（交易面板自动展开）
+            screen.Refresh();
+            screen.ClickShop();
+            state.Today.Insert(0, Tables.Events[61026]);  // 武器买家
+            state.TodayIndex = 0;
+            screen.ClickNext();
+            yield return null;
+            if (System.Array.IndexOf(args, "-stagePanelClosed") >= 0)
+            {
+                screen.PressButton("tp-close");
+                yield return null;
+            }
+        }
+
         // 截图：① 从交易柜台拖招牌上墙（-stageCounterBoard）；② Shift＋单击把货送上展示柜（-stageShift）
         if (System.Array.IndexOf(args, "-stageCounterBoard") >= 0)
         {

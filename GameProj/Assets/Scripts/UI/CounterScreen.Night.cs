@@ -229,6 +229,7 @@ namespace Game.UI
             // 主界面入口（入夜后显示）
             var er = NightL("night_entry_btn", 1432, 966, 170, 72);
             _nightEntryBtn = NightBtn(_root, "night-entry", Tables.T("night_entry_btn", "夜间行动"), er, OnNightEntryClick);
+            if (UiKit.UseSprite(_nightEntryBtn, "prop_lantern")) UiKit.Caption(_nightEntryBtn, 13);
             _nightEntryBtn.gameObject.SetActive(false);
 
             // 层序：店铺 → 入口 → 夜景层 → 飘字/详情/菜单/标题/系统菜单/确认
@@ -250,8 +251,12 @@ namespace Game.UI
             {
                 UiKit.SetLabel(_nightEntryBtn, Tables.T("night_entry_btn", "夜间行动"));
                 var canNight = _state.NightStage >= 1;
-                NightTint(_nightEntryBtn, canNight ? NC("btn_open_bg", new Color(0.44f, 0.60f, 0.37f))
-                                                  : NC("btn_dead_bg", new Color(0.81f, 0.75f, 0.63f)));
+                var ni = _nightEntryBtn.GetComponent<Image>();
+                if (ni != null && ni.sprite != null)
+                    ni.color = canNight ? Color.white : new Color(0.55f, 0.55f, 0.55f, 1f);
+                else
+                    NightTint(_nightEntryBtn, canNight ? NC("btn_open_bg", new Color(0.44f, 0.60f, 0.37f))
+                                                      : NC("btn_dead_bg", new Color(0.81f, 0.75f, 0.63f)));
             }
 
             var active = _nightWin != NightWindow.None || _nightConfirm != NightConfirmKind.None;

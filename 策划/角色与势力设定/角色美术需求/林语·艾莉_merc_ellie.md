@@ -20,7 +20,7 @@
 
 - 年龄／性别／体型：女性，约二十出头（提案）；普通人类（提案，**不得画成精灵**、无尖耳）；身形匀称矫健，晒成小麦色。
 - 发型发色／脸与神态：浅褐短发，扎成几条小辫；眼神机灵明亮，带着好奇的笑意，轻快但不幼稚。
-- 服装（分层＋配色）：土麻色短斗篷（旧布、下摆短），旧布短罩衫，羊毛裤袜与布裹腿；**不用墨绿披风＋皮围裙**（那是米拉的）。整体限色：土麻色、旧布米褐、草木绿、藤编黄褐。
+- 服装（分层＋配色）：土麻色（浅麻褐色，不是绿色）短斗篷、无兜帽（旧布、下摆短），旧布短罩衫，羊毛裤袜与布裹腿；**不用墨绿披风＋皮围裙**（那是米拉的）。整体限色：土麻色、旧布米褐、草木绿、藤编黄褐。
 - 道具（≤2 件）：① 背上的藤编采集篮（篮里露出香草、菌子）；② 篮里的一只小铁锅。香草、菌子算篮中内容物，不再外挂别的串袋。
 - 可反复用的小动作／姿态：身体微微前倾，一手扶着篮带，另一手轻捏一小枝香草；说话时会想把香草递到人鼻子底下的热乎劲。
 - 与相近角色的并排区分：与**草药师·米娅（70014）**比——艾莉是「采与煮」的轻快姑娘，短斗篷＋采集篮＋小铁锅、小麦色；米娅是「配药」的纤瘦草药师，头巾＋罩衫＋短披肩、药囊＋研杵、肤色偏白。与**米拉（21001）**比——艾莉没有墨绿披风、没有皮围裙、不开药铺。
@@ -29,7 +29,7 @@
 
 - 日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸）；正面对镜头。
 - 年轻女性、匀称矫健的体型、小麦色皮肤；浅褐短发＋小辫。
-- 土麻色短斗篷、旧布短罩衫、羊毛裤袜与布裹腿。
+- 土麻色（浅麻褐色，不是绿色）短斗篷、无兜帽、旧布短罩衫、羊毛裤袜与布裹腿。
 - 背上的藤编采集篮（篮口可见香草、菌子）。
 - 篮里露出的一只小铁锅。
 - 人类耳朵（无尖耳），不画成精灵。
@@ -52,12 +52,12 @@
 
 ### --zh
 ```
-西欧中世纪奇幻，约二十出头的年轻人类女性，在林间长大的轻快模样，身形匀称矫健、肤色晒成小麦色，浅褐短发扎成几条小辫，正常人类耳朵、无尖耳，站正、身体完全正对镜头、双肩水平摆正、不侧身不歪头，正面站立面对镜头，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，穿土麻色短斗篷，里面是旧布短罩衫，下身羊毛裤袜与布裹腿，背一只藤编采集篮，篮里露出香草、菌子和一只小铁锅，一只手扶着篮带、另一只手轻捏一小枝香草，身体微微前倾，神情机灵明快、带一点好奇的笑意，整体限色：土麻色、旧布米褐、草木绿、藤编黄褐，成人比例、年轻女性身形、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），日式奇幻角色设计（Japanese fantasy character design），动漫式渲染，置于纯白平背景、无场景
+西欧中世纪奇幻，约二十出头的年轻人类女性，在林间长大的轻快模样，身形匀称矫健、肤色晒成小麦色，浅褐短发扎成几条小辫，正常人类耳朵、无尖耳，身体像证件照一样完全正对镜头、双肩水平平齐、躯干不侧转、头摆正不歪、直视镜头（标准正面站姿），三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，穿土麻色（浅麻褐色，不是绿色）短斗篷、无兜帽，里面是旧布短罩衫，下身羊毛裤袜与布裹腿，背一只藤编采集篮，篮里露出香草、菌子和一只小铁锅，一只手扶着篮带、另一只手轻捏一小枝香草，身体微微前倾，神情机灵明快、带一点好奇的笑意，整体限色：土麻色、旧布米褐、草木绿、藤编黄褐，成人比例、年轻女性身形、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），日式奇幻角色设计（Japanese fantasy character design），动漫式渲染，置于纯白平背景、无场景
 ```
 
 ### --en
 ```
-Western European medieval fantasy, a cheerful young human woman in her early twenties, a lively woodswoman, balanced athletic build, sun-tanned wheat-colored skin, light brown short hair tied into several small braids, normal human ears with no pointed ears, standing square and straight, body squarely facing the camera dead-on, shoulders level and frontal, head facing the camera straight on, not turned, not angled, not in a three-quarter pose, three-quarter length view cropped at her knees, showing from the top of her head down to her thighs, her legs continuing downward out of the frame, no outline closing at the bottom, wearing an earth-hemp short cloak over an old cloth short tunic, wool hose with cloth leg wraps, a woven wicker gathering basket carried on her back, herbs and mushrooms and a small iron pot showing at the top of the basket, one hand holding the basket strap and the other hand lightly pinching a small herb sprig, leaning slightly forward, a bright lively expression, a curious friendly smile, a restrained palette of earth hemp beige, old cloth tan, herbal green and wicker brown, adult proportions, slim athletic build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, Japanese fantasy character design, stylized anime rendering, isolated on a plain flat white background, no scenery
+Western European medieval fantasy, a cheerful young human woman in her early twenties, a lively woodswoman, balanced athletic build, deeply sun-tanned wheat-brown skin, not pale, light brown short hair tied into several small braids, normal human ears with no pointed ears, standing in a perfectly frontal, symmetrical straight-on pose like an ID photo, body squarely facing the viewer, both shoulders even and at the same depth, chest square to the camera, head level and straight, looking directly at the camera, not turned, not angled, not in a three-quarter pose, three-quarter length view cropped at her knees, showing from the top of her head down to her thighs, her legs continuing downward out of the frame, no outline closing at the bottom, wearing a light earth-hemp (pale hemp-brown, not green) short cloak with no hood over an old cloth short tunic, wool hose with cloth leg wraps, a woven wicker gathering basket carried on her back, herbs and mushrooms and a small iron pot showing at the top of the basket, one hand holding the basket strap and the other hand lightly pinching a small herb sprig, leaning slightly forward, a bright lively expression, a curious friendly smile, a restrained palette of earth hemp beige, old cloth tan, herbal green and wicker brown, adult proportions, slim athletic build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, Japanese fantasy character design, stylized anime rendering, isolated on a plain flat white background, no scenery
 ```
 
 ### 出图命令（固定参数，不要改）
