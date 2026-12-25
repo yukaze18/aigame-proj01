@@ -12,6 +12,15 @@ namespace Game.Data
         public static readonly Dictionary<int, Item> Items = new Dictionary<int, Item>();
         public static readonly Dictionary<int, Quality> Qualities = new Dictionary<int, Quality>();
         public static readonly List<Craft> Crafts = new List<Craft>();
+        /// <summary>19 篇：职业（profession，一行一个职业）；开局三选一，只决定起始物品。</summary>
+        public static readonly Dictionary<int, Profession> Professions = new Dictionary<int, Profession>();
+        public static Profession Profession(int id) => Professions.TryGetValue(id, out var v) ? v : null;
+        public static List<Profession> SortedProfessions()
+        {
+            var list = new List<Profession>(Professions.Values);
+            list.Sort((a, b) => a.Id.CompareTo(b.Id));
+            return list;
+        }
         public static readonly List<Cook> Cooks = new List<Cook>();
         static readonly Dictionary<int, Cook> _cooksById = new Dictionary<int, Cook>();
         public static Cook Cook(int id) => _cooksById.TryGetValue(id, out var v) ? v : null;
@@ -185,6 +194,7 @@ namespace Game.Data
             foreach (var kv in _effectsByItem) kv.Value.Sort((a, b) => a.Id.CompareTo(b.Id));
             foreach (var r in TableLoader.Load<QualityTable>("quality").rows) Qualities[r.Id] = r;
             foreach (var r in TableLoader.Load<CraftTable>("craft").rows) { Crafts.Add(r); _craftsById[r.Id] = r; }
+            foreach (var r in TableLoader.Load<ProfessionTable>("profession").rows) Professions[r.Id] = r;
             foreach (var r in TableLoader.Load<CookTable>("cook").rows) { Cooks.Add(r); _cooksById[r.Id] = r; }
             foreach (var r in TableLoader.Load<AlchemyTable>("alchemy").rows) { Alchemies.Add(r); _alchemiesById[r.Id] = r; }
             foreach (var r in TableLoader.Load<ForgeTable>("forge").rows) { Forges.Add(r); _forgesById[r.Id] = r; }

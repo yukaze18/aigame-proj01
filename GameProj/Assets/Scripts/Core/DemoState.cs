@@ -63,6 +63,8 @@ namespace Game.Core
         public int Cash = 1240;
         public int Budget;
         public int Day = 1;
+        /// <summary>19 篇：开局选择的职业 id；0＝未选（旧档或测试用）。只用于展示与存档，不锁生产线。</summary>
+        public int ProfessionId;
         /// <summary>今天的来客名单有几位（开业时锁定；demo 先固定 1）</summary>
         public int CustomersToday = 1;
         /// <summary>今天已经走完（结束交易）的几位</summary>
@@ -281,7 +283,7 @@ namespace Game.Core
         public const int GmStoreItemId = 30199;              // GM 烹饪储存区（3×3 占格、内部 40×20）
         public const int GmAlchemyStoreItemId = 30198;       // GM 炼金储存区（与烹饪分开的两个储藏区）
 
-        public static DemoState CreateDemo()
+        public static DemoState CreateDemo(int professionId = 0)
         {
             Tables.LoadAll();
             var s = new DemoState();
@@ -292,9 +294,25 @@ namespace Game.Core
             Tables.Globals.TryGetValue("init_items", out var rawInit);
             foreach (var (itemId, count) in ParseItemCounts(rawInit))
                 for (var i = 0; i < count; i++) s.PlaceFree(Zone.Floor, itemId);
+            s.ApplyProfessionStart(professionId);    // 19 篇：职业只决定开局物品
             ExpeditionEngine.InitNewGame(s);       // SY-19：新游戏初始状态（已雇/出战空、次数 0、第 1 天候选窗口）
             EnvEngine.EnsureDay(s);                // 17 篇：到第 1 天就先定好当天环境状态（不必等开业）
             return s;
+        }
+
+        /// <summary>19 篇《职业起始包规则》：机械、配方书、工具与消耗材料全部自动落进主物品栏。</summary>
+        void ApplyProfessionStart(int professionId)
+        {
+            ProfessionId = professionId;
+            var prof = professionId > 0 ? Tables.Profession(professionId) : null;
+            if (prof == null) return;
+            if (prof.StartMachineId > 0) PlaceFree(Zone.Floor, prof.StartMachineId);
+            if (prof.StartBookId > 0) PlaceFree(Zone.Floor, prof.StartBookId);
+            if (prof.StartToolIds != null)
+                foreach (var toolId in prof.StartToolIds)
+                    if (toolId > 0) PlaceFree(Zone.Floor, toolId);
+            foreach (var (itemId, count) in ParseItemCounts(prof.StartItems))
+                for (var i = 0; i < count; i++) PlaceFree(Zone.Floor, itemId);
         }
 
         /// <summary>解析 `id:数量;…` 形式的物品清单（global 表用）。</summary>
@@ -660,9 +678,10 @@ namespace Game.Core
         /// **新游戏的初始状态**（18 篇《新游戏规则》）：清空上一局状态，重建第 1 天初始状态。
         /// 界面引用的是同一个 DemoState 对象，所以这里原地覆盖字段。
         /// </summary>
-        public void ResetToNewGame()
+        public void ResetToNewGame(int professionId = 0)
         {
-            var f = CreateDemo();
+            var f = CreateDemo(professionId);
+            ProfessionId = f.ProfessionId;
             Cash = f.Cash;
             Budget = f.Budget;
             Day = f.Day;

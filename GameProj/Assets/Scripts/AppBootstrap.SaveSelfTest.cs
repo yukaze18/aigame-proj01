@@ -116,6 +116,30 @@ public partial class AppBootstrap
                         initState.Items[j].Row - initState.Items[i].Row)) { overlap = true; break; }
         Check(!overlap, "初始物品：自动落位互不重叠");
 
+        // ---------- 19 篇：三选一职业，只给起始物品，且足够做出一件最低级物品 ----------
+        var profList = Tables.SortedProfessions();
+        Check(profList.Count == 3 && profList.TrueForAll(p => p.Id >= 100001 && p.Id <= 100003
+                  && Tables.Craft(p.CraftId) != null && Tables.Item(p.StartMachineId) != null
+                  && Tables.Item(p.StartBookId) != null && RecipeRegistry.Recipe(p.FirstRecipeId) != null),
+              "职业表：3 个职业，各有生产线、机械、配方书与最低级配方");
+        foreach (var p in profList)
+        {
+            var ps = DemoState.CreateDemo(p.Id);
+            var recipe = RecipeRegistry.Recipe(p.FirstRecipeId);
+            int CountOf(int id) => ps.Items.FindAll(i => i.Def != null && i.Def.Id == id).Count;
+            var need = new List<ItemStack>(recipe.AllRequirements());
+            need.AddRange(recipe.Seasonings);
+            var enough = true;
+            foreach (var s in need) if (CountOf(s.ItemId) < s.Count) enough = false;
+            var hasStart = CountOf(p.StartMachineId) >= 1 && CountOf(p.StartBookId) >= 1;
+            foreach (var t in p.StartToolIds ?? new List<int>()) if (CountOf(t) < 1) hasStart = false;
+            Check(enough && hasStart && ps.ProfessionId == p.Id && ps.Items.TrueForAll(i => i.Zone == Zone.Floor),
+                  $"职业起始包：{p.Name} 的机械／配方书／工具与材料齐全，足够做 1 件 {recipe.OutputDef?.Name}");
+        }
+        var noProf = DemoState.CreateDemo(0);
+        Check(noProf.ProfessionId == 0 && noProf.Items.Count == initExpected,
+              "职业起始包：未选职业（旧档／测试）不追加任何物品");
+
         // ---------- 烹饪食材占格：普通 4 格 / 高级 6 格 ----------
         var badSize = new List<string>();
         foreach (var def in Tables.Items.Values)
@@ -610,6 +634,8 @@ public partial class AppBootstrap
         Check(scr.SlotsOpenNow && SaveSystem.Inspect(1).Day == autoInfo.Day && SnapshotAll() == slot1BeforeNew,
               "取消新游戏覆盖：回槽位列表且原存档不变");
         scr.PressButton("slot-row-4");
+        Check(scr.ProfessionOpenNow, "新游戏：选空槽后进入职业三选一");
+        scr.PressButton("profession-card-100001");
         Check(!scr.AtTitleNow && st.Day == 1 && st.Cash == 1000 && !st.Opened && scr.CurrentSlotNow == 4,
               "新游戏：选空槽 4 写入第 1 天初始状态并进入柜台");
         Check(SaveSystem.Inspect(4).Status == SaveSlotStatus.Readable && SaveSystem.Inspect(4).Day == 1
@@ -621,13 +647,16 @@ public partial class AppBootstrap
         scr.PressButton("slot-row-4");
         Check(scr.ConfirmOpenNow, "新游戏覆盖：选已有槽位先确认");
         scr.PressButton("confirm-ok");
+        Check(scr.ProfessionOpenNow, "新游戏覆盖：确认后进入职业三选一");
+        scr.PressButton("profession-card-100002");
         Check(!scr.AtTitleNow && scr.CurrentSlotNow == 4 && SaveSystem.Inspect(4).Day == 1,
               "新游戏覆盖：确认后替换该槽位并进入");
         // 新游戏初始写入失败
         scr.ReturnToTitle();
         scr.PressButton("title-new");
-        SaveSystem.SimulateWriteFailure = true;
         scr.PressButton("slot-row-5");
+        SaveSystem.SimulateWriteFailure = true;
+        scr.PressButton("profession-card-100003");
         SaveSystem.SimulateWriteFailure = false;
         Check(scr.AtTitleNow && scr.SlotsOpenNow && !File.Exists(SaveSystem.JsonPath(5)) && scr.ToastNow == "保存失败",
               "新游戏初始写入失败：飘字「保存失败」、留在槽位列表、空槽仍为空");
@@ -636,8 +665,9 @@ public partial class AppBootstrap
         scr.PressButton("title-new");
         var beforeCoverFail = SnapshotAll();
         scr.PressButton("slot-row-1");
-        SaveSystem.SimulateWriteFailure = true;
         scr.PressButton("confirm-ok");
+        SaveSystem.SimulateWriteFailure = true;
+        scr.PressButton("profession-card-100001");
         SaveSystem.SimulateWriteFailure = false;
         Check(scr.SlotsOpenNow && scr.AtTitleNow && SnapshotAll() == beforeCoverFail && scr.ToastNow == "保存失败",
               "新游戏覆盖失败：旧 JSON 与旧 PNG 保留、留在槽位列表");
@@ -693,6 +723,7 @@ public partial class AppBootstrap
         // 没有存档时仍可新游戏选空槽 5 开局
         scr.PressButton("title-new");
         scr.PressButton("slot-row-5");
+        scr.PressButton("profession-card-100001");
         Check(!scr.AtTitleNow && SaveSystem.Inspect(5).Day == 1 && scr.CurrentSlotNow == 5 && st.Cash == 1000,
               "没有存档时仍可【新游戏】选空槽 5 开局");
         // 本局结束【读档】在全空时仍打开槽位列表（10 格均为空）

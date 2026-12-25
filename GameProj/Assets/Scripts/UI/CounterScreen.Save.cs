@@ -35,7 +35,7 @@ namespace Game.UI
 
         bool _atTitle = true;
         int _currentSlot;
-        RectTransform _titleRoot, _sysMenuRt, _slotsRt, _confirmRt, _slotsPanelRt;
+        RectTransform _titleRoot, _sysMenuRt, _slotsRt, _confirmRt, _slotsPanelRt, _professionRt;
         Text _titleNameText, _sysMenuTitleText, _menuSlotText, _slotsTitleText, _confirmText;
         Text _confirmOkLabel, _confirmCancelLabel;
         Button _titleContinueBtn, _titleNewBtn, _titleLoadBtn, _titleQuitBtn;
@@ -51,6 +51,8 @@ namespace Game.UI
         bool _confirmOpen;
         ConfirmKind _confirmKind = ConfirmKind.None;
         int _confirmSlot;
+        bool _professionOpen;
+        int _pendingNewSlot;
 
         // ------------------------------------------------------------------ 建界面
 
@@ -66,6 +68,7 @@ namespace Game.UI
             BuildSysMenuScreen(stage);
             BuildSlotsScreen(stage);
             BuildConfirmScreen(stage);
+            BuildProfessionScreen(stage);
             BuildSettleButtons();
             if (_toastRt != null) _toastRt.SetAsLastSibling();
             RefreshTitleButtons();
@@ -235,6 +238,75 @@ namespace Game.UI
             _confirmOkLabel = _confirmOkBtn.GetComponentInChildren<Text>();
             _confirmCancelLabel = _confirmCancelBtn.GetComponentInChildren<Text>();
             _confirmRt.gameObject.SetActive(false);
+        }
+
+        void BuildProfessionScreen(Vector2 stage)
+        {
+            _professionRt = UiKit.Rect(_root, "profession", Vector2.zero, stage, new Vector2(0f, 1f));
+            var dim = UiKit.Panel(_professionRt, "dim", Vector2.zero, stage, "save_dim", new Color(0f, 0f, 0f, 0.58f));
+            dim.raycastTarget = true;
+            var pr = LayoutOr("profession_panel", 360f, 140f, 1200f, 800f);
+            var panel = UiKit.Panel(_professionRt, "profession-panel", new Vector2(pr.x, pr.y), new Vector2(pr.w, pr.h),
+                                    "menu_bg", new Color(0.20f, 0.17f, 0.14f, 1f)).transform;
+            var tr = LayoutOr("profession_title", 360f, 172f, 1200f, 50f);
+            var title = UiKit.Label(panel, "profession-title", Tables.T("profession_title", "选择职业"), 32,
+                                    new Color(0.96f, 0.92f, 0.84f), new Vector2(tr.x - pr.x, tr.y - pr.y),
+                                    new Vector2(tr.w, tr.h), TextAnchor.MiddleCenter);
+            title.fontStyle = FontStyle.Bold;
+            var sr = LayoutOr("profession_sub", 360f, 224f, 1200f, 40f);
+            UiKit.Label(panel, "profession-sub", Tables.T("profession_sub", "职业只决定开局物品；选择后立即开始新游戏"), 19,
+                        new Color(0.85f, 0.73f, 0.55f), new Vector2(sr.x - pr.x, sr.y - pr.y),
+                        new Vector2(sr.w, sr.h), TextAnchor.MiddleCenter);
+            var profs = Tables.SortedProfessions();
+            for (var i = 0; i < profs.Count && i < 3; i++)
+            {
+                var prof = profs[i];
+                var kr = LayoutOr("profession_card_" + (i + 1), 420f + i * 370f, 300f, 340f, 420f);
+                var btn = UiKit.Btn(panel, "profession-card-" + prof.Id, ProfessionCardText(prof), 18,
+                                    new Vector2(kr.x - pr.x, kr.y - pr.y), new Vector2(kr.w, kr.h),
+                                    () => OnProfessionPicked(prof.Id), "btn_bg", new Color(0.42f, 0.28f, 0.20f));
+                var cardText = btn.GetComponentInChildren<Text>();
+                if (cardText != null)
+                {
+                    cardText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    cardText.verticalOverflow = VerticalWrapMode.Truncate;
+                    cardText.color = new Color(0.96f, 0.92f, 0.84f);
+                }
+            }
+            var br = LayoutOr("profession_back", 420f, 790f, 200f, 54f);
+            UiKit.Btn(panel, "profession-back", Tables.T("profession_back", "返回"), 20,
+                      new Vector2(br.x - pr.x, br.y - pr.y), new Vector2(br.w, br.h), OnProfessionBack,
+                      "mode_bar_bg", new Color(0.30f, 0.27f, 0.23f));
+            _professionRt.gameObject.SetActive(false);
+        }
+
+        string ProfessionCardText(Profession prof)
+        {
+            var craft = Tables.Craft(prof.CraftId);
+            var machine = Tables.Item(prof.StartMachineId);
+            var book = Tables.Item(prof.StartBookId);
+            var recipeName = FirstRecipeName(prof);
+            var parts = new List<string>();
+            foreach (var (itemId, count) in DemoState.ParseItemCounts(prof.StartItems))
+            {
+                var def = Tables.Item(itemId);
+                parts.Add((def != null ? def.Name : itemId.ToString()) + (count > 1 ? "×" + count : ""));
+            }
+            return prof.Name + "\n" + (craft != null ? craft.Name : "生产线") + "\n"
+                   + (machine != null ? machine.Name : "机械") + " · " + (book != null ? book.Name : "配方书") + "\n"
+                   + "可制作：" + recipeName + "\n材料：" + string.Join("、", parts);
+        }
+
+        string FirstRecipeName(Profession prof)
+        {
+            var craft = Tables.Craft(prof.CraftId);
+            var rule = craft != null ? craft.RuleTable : "";
+            int outputId = 0;
+            if (rule == "cook") { var r = Tables.Cook(prof.FirstRecipeId); if (r != null) outputId = r.OutputItemId; }
+            else if (rule == "alchemy") { var r = Tables.Alchemy(prof.FirstRecipeId); if (r != null) outputId = r.OutputItemId; }
+            else if (rule == "forge") { var r = Tables.Forge(prof.FirstRecipeId); if (r != null) outputId = r.OutputItemId; }
+            var outDef = Tables.Item(outputId);
+            return outDef != null ? outDef.Name : "—";
         }
 
         void BuildSettleButtons()
@@ -521,7 +593,7 @@ namespace Game.UI
             switch (_slotsMode)
             {
                 case SlotsMode.New:
-                    if (info.Status == SaveSlotStatus.Empty) StartNewGame(slot);
+                    if (info.Status == SaveSlotStatus.Empty) OpenProfessionPicker(slot);
                     else ShowConfirm(ConfirmKind.NewOverwrite, slot);
                     break;
                 case SlotsMode.Save:
@@ -604,7 +676,7 @@ namespace Game.UI
             CloseConfirm();
             switch (kind)
             {
-                case ConfirmKind.NewOverwrite: StartNewGame(slot); break;
+                case ConfirmKind.NewOverwrite: OpenProfessionPicker(slot); break;
                 case ConfirmKind.SaveOverwrite: DoSaveToSlot(slot); break;
                 case ConfirmKind.Load: DoLoadSlot(slot); break;
                 case ConfirmKind.BackTitle: ReturnToTitle(); break;
@@ -730,10 +802,42 @@ namespace Game.UI
             Refresh();
         }
 
-        void StartNewGame(int slot)
+        void OpenProfessionPicker(int slot)
+        {
+            if (_professionRt == null) { StartNewGame(slot, 0); return; }
+            _pendingNewSlot = slot;
+            CloseSlots();
+            _professionOpen = true;
+            _professionRt.SetAsLastSibling();
+            _professionRt.gameObject.SetActive(true);
+            if (_toastRt != null && _toastRt.gameObject.activeSelf) _toastRt.SetAsLastSibling();
+        }
+
+        void CloseProfessionPicker()
+        {
+            _professionOpen = false;
+            _pendingNewSlot = 0;
+            if (_professionRt != null) _professionRt.gameObject.SetActive(false);
+        }
+
+        void OnProfessionPicked(int professionId)
+        {
+            if (!_professionOpen) return;
+            var slot = _pendingNewSlot;
+            CloseProfessionPicker();
+            StartNewGame(slot, professionId);
+        }
+
+        void OnProfessionBack()
+        {
+            CloseProfessionPicker();
+            OpenSlots(SlotsMode.New, SlotsOrigin.Title);
+        }
+
+        void StartNewGame(int slot, int professionId)
         {
             ResetGameRuntime();
-            _state.ResetToNewGame();
+            _state.ResetToNewGame(professionId);
             _currentSlot = 0;
             Refresh();
             var ok = WriteSlotToDisk(slot, out var err);
@@ -741,6 +845,7 @@ namespace Game.UI
             {
                 Debug.LogWarning("[存档] 新游戏初始写入失败：" + err);
                 ShowToast(Tables.T("save_fail", "保存失败"));
+                if (_atTitle) OpenSlots(SlotsMode.New, SlotsOrigin.Title);
                 RefreshTitleButtons();
                 return;
             }
@@ -813,6 +918,7 @@ namespace Game.UI
         void ResetGameRuntime()
         {
             CloseConfirm();
+            CloseProfessionPicker();
             HideMenu();
             HideTip();
             CloseLiquidDialog();
@@ -961,6 +1067,7 @@ namespace Game.UI
         public string SlotsTitleNow => _slotsTitleText != null ? _slotsTitleText.text : "";
         public int SlotRowCount => _slotRowViews.Count;
         public bool ConfirmOpenNow => _confirmOpen;
+        public bool ProfessionOpenNow => _professionOpen;
         public string ConfirmTextNow => _confirmText != null ? _confirmText.text : "";
         public string ConfirmOkNow => _confirmOkLabel != null ? _confirmOkLabel.text : "";
         public bool TitleContinueEnabled => _titleContinueBtn != null && _titleContinueBtn.interactable;

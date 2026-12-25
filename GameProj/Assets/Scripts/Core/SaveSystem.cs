@@ -72,6 +72,8 @@ namespace Game.Core
     public class SaveStateDto
     {
         public int Day { get; set; }
+        // 19 篇：职业选择（可选字段；旧档缺省 0，不算损坏）
+        public int ProfessionId { get; set; }
         public int Cash { get; set; }
         public bool Opened { get; set; }
         public bool GameOver { get; set; }
@@ -409,6 +411,7 @@ namespace Game.Core
             var d = new SaveStateDto
             {
                 Day = st.Day,
+                ProfessionId = st.ProfessionId,
                 Cash = st.Cash,
                 Opened = st.Opened,
                 GameOver = st.GameOver,
@@ -657,6 +660,7 @@ namespace Game.Core
         public static void ApplyState(DemoState st, SaveStateDto d)
         {
             st.Cash = d.Cash;
+            st.ProfessionId = d.ProfessionId;
             st.Budget = d.Budget;
             st.Day = d.Day;
             st.CustomersToday = d.CustomersToday;

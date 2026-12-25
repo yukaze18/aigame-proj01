@@ -2462,6 +2462,84 @@
       ],
       "rows": 50
     },
+    "profession": {
+      "cn": "职业表（19 篇）",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "编号（号段 10）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "name",
+          "cn": "职业名",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "craft_id",
+          "cn": "对应生产线",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "start_machine_id",
+          "cn": "开局机械 item.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "start_book_id",
+          "cn": "开局配方书 item.id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "start_tool_ids",
+          "cn": "开局工具 item.id 数组",
+          "type": "array",
+          "elem": "int",
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "start_items",
+          "cn": "开局消耗材料（item_id:数量;…）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "first_recipe_id",
+          "cn": "起始包可完成的最低级配方 id",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "desc",
+          "cn": "职业介绍",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 3
+    },
     "proficiency": {
       "cn": "熟练度档位（13 篇）",
       "columns": [
@@ -2754,7 +2832,7 @@
           "key": 0
         }
       ],
-      "rows": 137
+      "rows": 138
     },
     "ui_text": {
       "cn": "界面文案表",
@@ -2792,7 +2870,7 @@
           "key": 0
         }
       ],
-      "rows": 414
+      "rows": 415
     },
     "ui_theme": {
       "cn": "界面主题表",
