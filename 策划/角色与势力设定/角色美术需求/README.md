@@ -2,7 +2,7 @@
 
 > **这是什么**：给「现在还没有立绘的角色」每人一份**自包含的美术需求**。后续出图会话**只读对应需求 + [出图手册](../../../ComfyUI/经验/角色立绘·出图与入库.md)** 就能出图，**不用回读整份角色/势力设定**。
 > 建立 2026-12-22 ｜ 写作规范见 [_需求写作规范.md](_需求写作规范.md)。
-> **范围**：当前没有立绘的 **47 位** ＝ 35 位 NPC（银环、赫伯 ＋ 33 位势力无名成员）＋ 12 名佣兵。玩家（店主 70001）不在内。
+> **范围**：当前没有立绘的 **46 位** ＝ 34 位 NPC（银环、赫伯 ＋ 32 位势力无名成员）＋ 12 名佣兵。玩家（店主 70001）不在内。
 > 已有立绘的 15 位（17 张图）不在此表：米拉、乞丐老人、小刃、露恩（默认＋深色包）、鸦、商会干事、席恩、莉可、奥兰、布兰特、伊莎贝拉（两态）、薇丝珀、鲁迪、杜林、鲁加。
 
 ## 使用顺序（给后续会话）
@@ -14,13 +14,13 @@
 5. 配表（**只在本人口头点头后**）：
    - 银环/赫伯：`npc.xlsx` 的 `npc.art = <resource_name>`；
    - 佣兵 12 人：`explorer.xlsx` 的 `explorer.art = <resource_name>`；
-   - 33 位势力无名成员：**`npc.xlsx` 还没有他们的行**，先只入库，配表等「全员入表」任务补行后再填（`en_name` / `art` 就用本表资源名）。
+   - 32 位势力无名成员：**`npc.xlsx` 还没有他们的行**，先只入库，配表等「全员入表」任务补行后再填（`en_name` / `art` 就用本表资源名）。
    - 改完任何 xlsx 都跑 `python Tools/export-tables.py`。
 6. 聊天里给本人的交付三件套照手册 §六：带时间前缀的文件名、可点击文件表、中文正/反向提示词。
 
 ## 状态口径
 
-- **可出图（47 位）**：全部——银环、赫伯；教廷 4；商会 4；贵族与宫廷 3；卫兵／市政 4；非人者与魔族 4；街头 14；佣兵 12。（2026-12-22 已补《势力设计准则》§六 卫兵／市政、§七 街头；视觉语言以准则为准。）
+- **可出图（46 位）**：全部——银环、赫伯；教廷 4；商会 4；贵族与宫廷 3；卫兵／市政 4；非人者与魔族 4；街头 13；佣兵 12。（2026-12-22 已补《势力设计准则》§六 卫兵／市政、§七 街头；视觉语言以准则为准。）
 
 ## 索引
 
@@ -69,7 +69,7 @@
 | 旧都来的信使 | 21035 | `old_capital_messenger` | 可出图 | [旧都来的信使_old_capital_messenger.md](旧都来的信使_old_capital_messenger.md) |
 | 不摘帽的客人 | 21036 | `hatted_guest` | 可出图 | [不摘帽的客人_hatted_guest.md](不摘帽的客人_hatted_guest.md) |
 
-### 街头（14，全可出图；视觉见准则 §七）
+### 街头（13，全可出图；视觉见准则 §七）
 | 角色 | 预定 id | 资源名 | 状态 | 需求 |
 |---|---|---|---|---|
 | 巷口的小混混 | 21037 | `street_thug_corner` | 可出图 | [巷口的小混混_street_thug_corner.md](巷口的小混混_street_thug_corner.md) |
@@ -79,7 +79,6 @@
 | 捡剩饭的妹妹 | 21041 | `street_orphan_girl` | 可出图 | [捡剩饭的妹妹_street_orphan_girl.md](捡剩饭的妹妹_street_orphan_girl.md) |
 | 扒手学徒 | 21042 | `street_pickpocket` | 可出图 | [扒手学徒_street_pickpocket.md](扒手学徒_street_pickpocket.md) |
 | 跑腿的孩子 | 21043 | `street_kid_runner` | 可出图 | [跑腿的孩子_street_kid_runner.md](跑腿的孩子_street_kid_runner.md) |
-| 断腿的乞丐 | 21044 | `street_beggar_legless` | 可出图 | [断腿的乞丐_street_beggar_legless.md](断腿的乞丐_street_beggar_legless.md) |
 | 醉醺醺的乞丐 | 21045 | `street_beggar_drunk` | 可出图 | [醉醺醺的乞丐_street_beggar_drunk.md](醉醺醺的乞丐_street_beggar_drunk.md) |
 | 抱着孩子的乞妇 | 21046 | `street_beggar_mother` | 可出图 | [抱着孩子的乞妇_street_beggar_mother.md](抱着孩子的乞妇_street_beggar_mother.md) |
 | 手艺潮的小偷 | 21047 | `street_clumsy_thief` | 可出图 | [手艺潮的小偷_street_clumsy_thief.md](手艺潮的小偷_street_clumsy_thief.md) |
