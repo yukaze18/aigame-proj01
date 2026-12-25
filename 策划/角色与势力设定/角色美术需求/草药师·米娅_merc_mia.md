@@ -18,7 +18,7 @@
 
 ## 角色要点（出图时看的）
 
-- 年龄／性别／体型：女性，约二十二三岁（提案）；清瘦、肤色偏白。
+- 年龄／性别／体型：女性，约二十二三岁（提案）；清瘦、肤色白净红润（有血色，不苍白）。
 - 发型发色／脸与神态：头发用素色布巾包起（露出鬓边少许深褐发丝）；眼神安静谨慎，微微垂眼像在斟酌剂量。
 - 服装（分层＋配色）：燕麦色亚麻罩衫，外罩一件浅灰绿**短披肩**；**不用墨绿披风＋皮围裙**（那是米拉的），也没有玻璃药瓶腰带（那是诺雅的）。整体限色：燕麦米白、浅灰绿、亚麻本色、旧木褐。
 - 道具（≤2 件）：① 腰侧一只小布药囊（原设定「一串小药囊」收敛为一只主药囊）；② 一根木制研杵。不画药瓶、坩埚、药柜。
@@ -28,7 +28,7 @@
 ## 必须画
 
 - 日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸）；正面对镜头。
-- 年轻女性、清瘦体型、偏白肤色。
+- 年轻女性、清瘦体型、肤色白净红润（不苍白）。
 - 包头的素色布巾（布巾上有自然褶皱）。
 - 燕麦色亚麻罩衫＋浅灰绿短披肩。
 - 腰侧的一只小布药囊。
@@ -53,12 +53,12 @@
 
 ### --zh
 ```
-西欧中世纪奇幻，约二十二三岁的年轻女性草药师，清瘦、肤色偏白，头发用素色布巾包起、鬓边露出少许深褐发丝，正面站立面对镜头，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，穿燕麦色亚麻罩衫，外罩一件浅灰绿短披肩，腰侧挂一只小布药囊和一根木制研杵，双手在身前轻握研杵，指尖沾着淡淡的草汁痕，神情安静谨慎、微微垂眼像在思考，整体限色：燕麦米白、浅灰绿、亚麻本色、旧木褐，成人比例、纤瘦身形、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），日式奇幻角色设计（Japanese fantasy character design），动漫式渲染，置于纯白平背景、无场景
+西欧中世纪奇幻，约二十二三岁的年轻女性草药师，清瘦、肤色白净红润（有血色，不苍白），头发用素色布巾包起、鬓边露出少许深褐发丝，正面站立面对镜头，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，穿燕麦色亚麻罩衫，外罩一件浅灰绿短披肩，腰侧挂一只小布药囊和一根木制研杵，双手在身前轻握研杵，指尖沾着淡淡的草汁痕，神情安静谨慎、微微垂眼像在思考，整体限色：燕麦米白、浅灰绿、亚麻本色、旧木褐，成人比例、纤瘦身形、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），日式奇幻角色设计（Japanese fantasy character design），动漫式渲染，置于纯白平背景、无场景
 ```
 
 ### --en
 ```
-Western European medieval fantasy, a slim young woman herbalist in her early twenties, pale skin, hair wrapped in a plain soft cloth headscarf with a few dark brown strands showing at the temples, standing facing the camera straight on, three-quarter length view cropped at her knees, showing from the top of her head down to her thighs, her legs continuing downward out of the frame, no outline closing at the bottom, wearing an oatmeal linen over-tunic with a pale grey-green short shoulder cape over it, a small cloth medicine pouch and a wooden pestle hanging at her waist, holding the wooden pestle gently in front of her with both hands, fingertips faintly stained with green herb juice, a quiet, careful expression, eyes slightly lowered in thought, a restrained palette of oatmeal white, pale grey-green, natural linen and old wood brown, adult proportions, slim build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, Japanese fantasy character design, stylized anime rendering, isolated on a plain flat white background, no scenery
+Western European medieval fantasy, a slim young woman herbalist in her early twenties, warm fair skin with healthy rosy cheeks, not pale, not washed-out, hair wrapped in a plain soft cloth headscarf with a few dark brown strands showing at the temples, standing facing the camera straight on, three-quarter length view cropped at her knees, showing from the top of her head down to her thighs, her legs continuing downward out of the frame, no outline closing at the bottom, wearing an oatmeal linen over-tunic with a pale grey-green short shoulder cape over it, a small cloth medicine pouch and a wooden pestle hanging at her waist, holding the wooden pestle gently in front of her with both hands, fingertips faintly stained with green herb juice, a quiet, careful expression, eyes slightly lowered in thought, a restrained palette of oatmeal white, pale grey-green, natural linen and old wood brown, adult proportions, slim build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, Japanese fantasy character design, stylized anime rendering, isolated on a plain flat white background, no scenery
 ```
 
 ### 出图命令（固定参数，不要改）
