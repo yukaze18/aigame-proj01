@@ -3,6 +3,7 @@
 > 状态：**可出图**
 > 一句话：林间长大的轻快姑娘，小麦色皮肤、浅褐小辫，土麻短斗篷配藤编采集篮，篮里露出香草、菌子和一只小铁锅。
 > 写法：依据 [佣兵名册](../角色/佣兵名册.md) 的「外形（提案）」与 `explorer` 表 70012 整理为**提案稿**；年龄、种族（提案为普通人类、非精灵）等「待补」项是出图提案；属性与天赋只决定气质与装备方向，不写进画面。
+> **2026-12-25 统一改口径（第 6 批后）**：补 `Japanese fantasy character design`；服装改西欧中世纪奇幻名词（短罩衫／粗麻内衫／羊毛裤袜与布裹腿／兜帽斗篷），不用短打夹克／衬衫长裤／立领宽袖。
 
 ## 基本信息
 
@@ -19,16 +20,16 @@
 
 - 年龄／性别／体型：女性，约二十出头（提案）；普通人类（提案，**不得画成精灵**、无尖耳）；身形匀称矫健，晒成小麦色。
 - 发型发色／脸与神态：浅褐短发，扎成几条小辫；眼神机灵明亮，带着好奇的笑意，轻快但不幼稚。
-- 服装（分层＋配色）：土麻色短斗篷（旧布、下摆短），旧布短衫，耐磨长裤与布制绑腿；**不用墨绿披风＋皮围裙**（那是米拉的）。整体限色：土麻色、旧布米褐、草木绿、藤编黄褐。
+- 服装（分层＋配色）：土麻色短斗篷（旧布、下摆短），旧布短罩衫，羊毛裤袜与布裹腿；**不用墨绿披风＋皮围裙**（那是米拉的）。整体限色：土麻色、旧布米褐、草木绿、藤编黄褐。
 - 道具（≤2 件）：① 背上的藤编采集篮（篮里露出香草、菌子）；② 篮里的一只小铁锅。香草、菌子算篮中内容物，不再外挂别的串袋。
 - 可反复用的小动作／姿态：身体微微前倾，一手扶着篮带，另一手轻捏一小枝香草；说话时会想把香草递到人鼻子底下的热乎劲。
-- 与相近角色的并排区分：与**草药师·米娅（70014）**比——艾莉是「采与煮」的轻快姑娘，短斗篷＋采集篮＋小铁锅、小麦色；米娅是「配药」的纤瘦草药师，头巾＋罩衣＋短披肩、药囊＋研杵、肤色偏白。与**米拉（21001）**比——艾莉没有墨绿披风、没有皮围裙、不开药铺。
+- 与相近角色的并排区分：与**草药师·米娅（70014）**比——艾莉是「采与煮」的轻快姑娘，短斗篷＋采集篮＋小铁锅、小麦色；米娅是「配药」的纤瘦草药师，头巾＋罩衫＋短披肩、药囊＋研杵、肤色偏白。与**米拉（21001）**比——艾莉没有墨绿披风、没有皮围裙、不开药铺。
 
 ## 必须画
 
 - 日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸）；正面对镜头。
 - 年轻女性、匀称矫健的体型、小麦色皮肤；浅褐短发＋小辫。
-- 土麻色短斗篷、旧布短衫、耐磨长裤与布制绑腿。
+- 土麻色短斗篷、旧布短罩衫、羊毛裤袜与布裹腿。
 - 背上的藤编采集篮（篮口可见香草、菌子）。
 - 篮里露出的一只小铁锅。
 - 人类耳朵（无尖耳），不画成精灵。
@@ -51,12 +52,12 @@
 
 ### --zh
 ```
-约二十出头的年轻人类女性，在林间长大的轻快模样，身形匀称矫健、肤色晒成小麦色，浅褐短发扎成几条小辫，正常人类耳朵、无尖耳，正面站立面对镜头，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，穿土麻色短斗篷，里面是旧布短衫，下身耐磨长裤与布制绑腿，背一只藤编采集篮，篮里露出香草、菌子和一只小铁锅，一只手扶着篮带、另一只手轻捏一小枝香草，身体微微前倾，神情机灵明快、带一点好奇的笑意，整体限色：土麻色、旧布米褐、草木绿、藤编黄褐，成人比例、年轻女性身形、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），动漫式渲染，置于纯白平背景、无场景
+西欧中世纪奇幻，约二十出头的年轻人类女性，在林间长大的轻快模样，身形匀称矫健、肤色晒成小麦色，浅褐短发扎成几条小辫，正常人类耳朵、无尖耳，正面站立面对镜头，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，穿土麻色短斗篷，里面是旧布短罩衫，下身羊毛裤袜与布裹腿，背一只藤编采集篮，篮里露出香草、菌子和一只小铁锅，一只手扶着篮带、另一只手轻捏一小枝香草，身体微微前倾，神情机灵明快、带一点好奇的笑意，整体限色：土麻色、旧布米褐、草木绿、藤编黄褐，成人比例、年轻女性身形、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），日式奇幻角色设计（Japanese fantasy character design），动漫式渲染，置于纯白平背景、无场景
 ```
 
 ### --en
 ```
-a cheerful young human woman in her early twenties, a lively woodswoman, balanced athletic build, sun-tanned wheat-colored skin, light brown short hair tied into several small braids, normal human ears with no pointed ears, standing facing the camera straight on, three-quarter length view cropped at her knees, showing from the top of her head down to her thighs, her legs continuing downward out of the frame, no outline closing at the bottom, wearing an earth-hemp short cloak over an old cloth short tunic, durable trousers with cloth leg wraps, a woven wicker gathering basket carried on her back, herbs and mushrooms and a small iron pot showing at the top of the basket, one hand holding the basket strap and the other hand lightly pinching a small herb sprig, leaning slightly forward, a bright lively expression, a curious friendly smile, a restrained palette of earth hemp beige, old cloth tan, herbal green and wicker brown, adult proportions, slim athletic build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, stylized anime rendering, isolated on a plain flat white background, no scenery
+Western European medieval fantasy, a cheerful young human woman in her early twenties, a lively woodswoman, balanced athletic build, sun-tanned wheat-colored skin, light brown short hair tied into several small braids, normal human ears with no pointed ears, standing facing the camera straight on, three-quarter length view cropped at her knees, showing from the top of her head down to her thighs, her legs continuing downward out of the frame, no outline closing at the bottom, wearing an earth-hemp short cloak over an old cloth short tunic, wool hose with cloth leg wraps, a woven wicker gathering basket carried on her back, herbs and mushrooms and a small iron pot showing at the top of the basket, one hand holding the basket strap and the other hand lightly pinching a small herb sprig, leaning slightly forward, a bright lively expression, a curious friendly smile, a restrained palette of earth hemp beige, old cloth tan, herbal green and wicker brown, adult proportions, slim athletic build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, Japanese fantasy character design, stylized anime rendering, isolated on a plain flat white background, no scenery
 ```
 
 ### 出图命令（固定参数，不要改）
@@ -72,7 +73,7 @@ python ComfyUI/脚本/gen.py --zh "<粘贴上面的 zh>" --en "<粘贴上面的 
 - [ ] 道具不超过 2 件（采集篮＋小铁锅），没有多余的灯／场景
 - [ ] 无任何势力制服、徽章、圣徽；不是势力成员
 - [ ] 人类耳朵、无尖耳；没有墨绿披风＋皮围裙；没有药瓶腰带
-- [ ] 与并排角色能一眼分开：和 70014 米娅比——艾莉短斗篷、采集篮＋小铁锅、小麦色；米娅头巾、罩衣短披肩、药囊＋研杵、肤色偏白；和 21001 米拉比——艾莉不是墨绿披风＋皮围裙
+- [ ] 与并排角色能一眼分开：和 70014 米娅比——艾莉短斗篷、采集篮＋小铁锅、小麦色；米娅头巾、罩衫短披肩、药囊＋研杵、肤色偏白；和 21001 米拉比——艾莉不是墨绿披风＋皮围裙
 - [ ] 画面里没有属性数值、天赋徽标或任何文字
 
 ## 出图后流程（确认闸门）

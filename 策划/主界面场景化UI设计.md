@@ -1,6 +1,6 @@
 # 主界面场景化 UI · 设计方案（v1 提案）
 
-> 2026-12-25 ｜ **提案，未实现、未回写功能文档** ｜ 范围＝**店铺柜台主界面**（不含标题画面）。
+> 2026-12-25 ｜ **5 条口径已由本人拍板（见 §八），未实现、未回写功能文档** ｜ 范围＝**店铺柜台主界面**（不含标题画面）。
 > 目标：**内景只做背景，功能以大号场景物件叠加上去**；例如「请下一位」是柜台上的铃铛，而不是文字按钮。
 > 相关：`策划/功能文档/01-店铺与交易.md`、`ui_layout` / `ui_theme` / `ui_text`、`CounterScreen.cs`、`UiKit.cs`、`PixelArtImporter.cs`。
 
@@ -33,14 +33,14 @@
 
 | 现在 | 现有 key | 场景物件 | 位置 | 状态 / 反馈 |
 |---|---|---|---|---|
-| 【开业】/【结束营业】 | `shop_btn` | **门边翻面木牌**（準備中 ↔ 営業中） | 右上近门 | 单击翻面；还有客人时打烊照旧被拒 |
+| 【开业】/【结束营业】 | `shop_btn` | **右上翻面营业木牌**（準備中 ↔ 営業中） | 右上 | 单击翻面；还有客人时打烊照旧被拒 |
 | 【下一位】/【赶走】 | `btn_leave` | **柜台上的黄铜服务铃** | 台面下中（原位置） | 台前无人＝请下一位；台上有人＝送客（保留 12-10 合并） |
 | 【交易详情】/收起面板 | `tp_open` ＋ `panel` | **皮面账本**（合上＝收起，翻开＝交易面板） | 右下 | 点账本翻/合；面板 ✕ 收起后账本可见 |
 | 【睡袋·结束一天】 | `sleep` | **角落铺盖/睡袋** | 右下 | 单击结束今天；受现有闸门 |
 | 【夜间行动】 | `night_entry_btn` | **门边提灯**（打烊后才亮） | 右下近门 | 打烊后出现、整夜保留；单击进入夜间 |
 | 垃圾桶按钮 | `trash_btn` | **藤编废纸篓** | 左下 | 单击开/关桶窗；桶里有东西＝红点/红绳（代码画） |
 | 声望页签 | `repute` | **左墙商会信誉牌/木牌** | 左缘 | 展示等级；以后可扩展点击 |
-| 状态卡 | `stat_card` | **墙上挂历**（第 N 天/周X/距缴费，点开日程）＋**柜台钱箱**（现金） | 左上/台面左 | 现金与日期仍为文本 overlay；点日期行开日程 |
+| 状态卡 | `stat_card` | **墙上挂历一张**（现金 / 第 N 天·周X / 距缴费，三行都在挂历上） | 左上 | 文字仍为文本 overlay；点日期行开日程 |
 | 当前客人 | `left_count` | **门边候客小木牌**「候客 N」 | 右上 | 只展示 |
 | 对话推进 | （点窗口区） | **窗边客人** + 气泡 | 中上 | 保持点窗口/立绘区翻页，不加新按钮 |
 | 对话选项 | 3 个按钮 | 3 张纸签/木签 | 气泡上方 | 点击逻辑不变 |
@@ -75,19 +75,24 @@
 - 画面里**不要**：人物、文字、格子、铃铛、账本、睡袋、提灯、木牌、垃圾桶等可点物件；这些另出透明 PNG。
 - 先出 **2–3 张候选**，选定后按画面微调 `ui_layout` 的道具/网格/面板锚点（不反过来硬凑 AI 构图）。
 
-**场景道具（约 10 件 + 2 个状态）**
+**场景道具（约 9 件 + 2 个状态）**
 - 1024 出图 → 透明底（RMBG/纯色抠图）→ 缩到显示尺寸；先出一张**道具设定表**锁风格与光色，再逐件补齐。
-- 目标显示尺寸参考：铃铛 ≈96×80、木牌 ≈140×80、账本 ≈180×120、铺盖 ≈220×120、提灯 ≈80×120、废纸篓 ≈140×140、挂历 ≈140×160、钱箱 ≈150×120、声望牌 ≈100×140。
+- 目标显示尺寸参考：铃铛 ≈96×80、木牌 ≈140×80、账本 ≈180×120、铺盖 ≈220×120、提灯 ≈80×120、废纸篓 ≈140×140、挂历 ≈140×160、声望牌 ≈100×140。
 - 格子/描边/文字/数值/红点**不用 AI 画**，留代码 overlay。
+
+**背景内容段草案（下一会话直接改；按 `gen.py` 默认，不加 `--no-style`）**
+
+- 英文：`interior of a fantasy general store, view toward the service counter, a large open service window behind the counter showing a dusky street, a long wooden counter across the middle, a glass display cabinet on the left wall, wooden shelves with curios and bottles along the back, an arched wooden door on the right, wooden floor, a quiet empty corner at bottom right, warm lantern light, a wide empty area in the lower center, no people, no characters, no text, no letters, no numbers, no UI, no inventory grid, no panels, no buttons, no signboard, no bell, no ledger, no bedroll, no lantern prop, no trash bin`
+- 中文：`奇幻商店的空室内场景，正面视角看向柜台，柜台后方是一扇大开的服务窗，窗外是黄昏街道；画面中部一条长木柜台，左侧墙上是玻璃展示柜，后墙木货架上摆满古玩、玻璃瓶与铜器，右侧一扇拱形木门，木地板；中下方留出大块空地，右下角留空位；暖色提灯灯光；画面中无人物、无角色、无文字、无字母、无数字、无界面、无UI元素、无物品栏网格、无面板、无按钮、无招牌、无铃铛、无账本、无睡袋、无提灯物件、无垃圾桶`
 
 ---
 
 ## 六、代码接缝（实现时改这些）
 
-1. `ui_theme` 新增 sprite 键：`stage_bg_sprite`、`prop_sign_closed`、`prop_sign_open`、`prop_bell`、`prop_ledger`、`prop_bedroll`、`prop_lantern_off`、`prop_lantern_on`、`prop_trash`、`prop_calendar`、`prop_cashbox`、`prop_repute`。
+1. `ui_theme` 新增 sprite 键：`stage_bg_sprite`、`prop_sign_closed`、`prop_sign_open`、`prop_bell`、`prop_ledger`、`prop_bedroll`、`prop_lantern_off`、`prop_lantern_on`、`prop_trash`、`prop_calendar`、`prop_repute`。
 2. `UiKit` 新增 `PropButton(...)`：透明 PNG + Button + hover/pressed ＋ 状态换图 ＋ tooltip；`Image.Type.Simple` 保持比例（不是 9-slice）。
 3. `ui_theme` 键名约定：`colorKey + "_sprite"` 自动兜底（显式传入优先），这样任意色块都能无痛换图。
-4. `CounterScreen`：`BG` 面板接 `stage_bg_sprite`；把上表「现有 key」的视觉组件从色块换为 `PropButton`，**点击回调原样保留**；`stat_card` 拆成挂历 + 钱箱（新 `ui_layout` 键 `prop_calendar`、`prop_cashbox`）。
+4. `CounterScreen`：`BG` 面板接 `stage_bg_sprite`；把上表「现有 key」的视觉组件从色块换为 `PropButton`，**点击回调原样保留**；`stat_card` 换成一张挂历（新 `ui_layout` 键 `prop_calendar`）。
 5. `PixelArtImporter`：给 `Art/UI/` 加九宫格边界规则（或文件名 `*_9s<px>`），`panel_bg_sprite` 才能真正 9-slice；道具为 Simple，不受影响。
 6. 图放 `Resources/Art/UI/`、`Resources/Art/Props/`，走 `install_asset.py --type ...` 入库，`.meta` 不手写。
 7. 未出图时全部回退现在的色块（游戏照常可跑）。
@@ -104,10 +109,15 @@
 
 ---
 
-## 八、待本人确认
+## 八、已确认（2026-12-25，本人）
 
-1. **铃铛双职**：保留 12-10「下一位/赶走」合并成一个按钮 → 铃铛在台上有人时＝送客。还是要拆成两个物件（需改规则口径）？
-2. **状态卡**拆成「墙上挂历 + 柜台钱箱」，还是留一块「账牌」？
-3. **营业木牌**放门边/右上，与玩家招牌位分开——可以吗？
-4. **交易面板**仍是一大张纸（＝翻开的账本），不把交易内容塞进场景——可以吗？
-5. 标题画面本次不动（只做主界面）——确认？
+1. **铃铛兼任**：保留 12-10「下一位/赶走」合并成一个按钮 → 台上有人时摇铃＝送客。
+2. **状态卡＝一张挂历**（不拆钱箱）：现金、日期、距缴费三行都在挂历上；点日期行开日程。
+3. **营业木牌放右上**，与玩家招牌位分开。
+4. **交易面板就是一张纸**（＝翻开的账本），不把交易内容塞进场景。
+5. 标题画面本次不动，只做主界面。
+
+## 九、下一步（交给新会话）
+
+1. 出背景 2–3 张候选（1920×1080，`gen.py`，上文内容段，默认档）→ 本人选 1 张；同时出铃铛、账本各 1–2 张样张（1024×1024，纯色/白底，抠图）→ 本人点头。
+2. 点头后再接代码（§六、§七 第 3 步起）。**出图前不入库、不改代码。**

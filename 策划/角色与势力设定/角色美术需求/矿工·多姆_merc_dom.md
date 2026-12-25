@@ -1,8 +1,9 @@
 # 美术需求 · 矿工·多姆（merc_dom）
 
 > 状态：**可出图**
-> 一句话：敦实年轻的矿工，粗布工装卷到肘上、满脸石粉，矿灯帽的灯推在额头上，肩上扛一把短镐。
+> 一句话：敦实年轻的矿工，粗布短罩衫卷到肘上、满脸石粉，矿灯帽的灯推在额头上，肩上扛一把短镐。
 > 写法：依据 [佣兵名册](../角色/佣兵名册.md) 的「外形（提案）」与 `explorer` 表 70013 整理为**提案稿**；种族（提案为普通人类、**不是矮人**）、年龄等「待补」项是出图提案；属性与天赋只决定气质与装备方向，不写进画面。
+> **2026-12-25 统一改口径（第 6 批后）**：补 `Japanese fantasy character design`；服装改西欧中世纪奇幻名词（短罩衫／粗麻内衫／羊毛裤袜与布裹腿／兜帽斗篷），不用短打夹克／衬衫长裤／立领宽袖。
 
 ## 基本信息
 
@@ -19,16 +20,16 @@
 
 - 年龄／性别／体型：男性，约二十五六岁（提案）；普通人类（提案）；敦实的中等身材、肩膀厚实，**不是矮人**（正常人类身高与比例），也**不是古鲁**。
 - 发型发色／脸与神态：粗硬黑短发；脸上沾石粉；直爽、带点憨气的笑，眼神亮。
-- 服装（分层＋配色）：粗布工装，**袖口卷到肘上**；手背有旧疤；**不穿厚皮护肩、不背支坑绳卷**（那是后期古鲁的装束）。整体限色：粗布灰褐、炭黑、石粉灰、旧铁色。
+- 服装（分层＋配色）：粗布短罩衫，**袖口卷到肘上**；手背有旧疤；**不穿厚皮护肩、不背支坑绳卷**（那是后期古鲁的装束）。整体限色：粗布灰褐、炭黑、石粉灰、旧铁色。
 - 道具（≤2 件）：① 头戴的矿灯帽（矿灯推在额头上、**不点亮不发光**）；② 肩扛的短镐。设定里的石锤与凿子为守住 ≤2 件不单独入画。
 - 可反复用的小动作／姿态：肩上扛短镐，一手扶住镐柄；说话时用镐柄顿一下地的劲头放在体态里；站得稳、肩膀微松。
-- 与相近角色的并排区分：与**掘进者·古鲁（70019）**比——多姆是前期的年轻矿工，粗布工装＋矿灯帽＋短镐；古鲁更沉稳粗壮，厚皮护肩＋大镐＋凿锤＋腰间粗绳卷。与**杜林（21016）**比——多姆是普通人类中等身材，**不是四个半头高的矮人**、没有铜红双辫胡、不扛锻锤。
+- 与相近角色的并排区分：与**掘进者·古鲁（70019）**比——多姆是前期的年轻矿工，粗布短罩衫＋矿灯帽＋短镐；古鲁更沉稳粗壮，厚皮护肩＋大镐＋凿锤＋腰间粗绳卷。与**杜林（21016）**比——多姆是普通人类中等身材，**不是四个半头高的矮人**、没有铜红双辫胡、不扛锻锤。
 
 ## 必须画
 
 - 日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸）；正面对镜头。
 - 年轻男性、敦实的中等身材、正常人类比例（不是矮人）；粗硬黑短发，脸上沾石粉。
-- 粗布工装，袖口卷到肘上；手背旧疤。
+- 粗布短罩衫，袖口卷到肘上；手背旧疤。
 - 矿灯帽，灯推到额头上且不亮（不要画成发光灯）。
 - 肩上扛的短镐。
 - 三分之四身、切在膝盖，双腿继续向下出画，底部不收口；四周留白。
@@ -50,12 +51,12 @@
 
 ### --zh
 ```
-约二十五六岁的年轻人类矿工，敦实的中等身材、肩膀厚实、正常人类身高比例、不是矮人，粗硬黑短发，脸上沾着石粉，穿粗布工装、袖口卷到肘上，手背有旧疤，正面站立面对镜头，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，头戴矿灯帽、矿灯推在额头上且不点亮，肩上扛一把短镐、一只手扶着镐柄，神情直爽、带点憨气的笑，整体限色：粗布灰褐、炭黑、石粉灰、旧铁色，成人比例、敦实中等身材、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），动漫式渲染，置于纯白平背景、无场景
+西欧中世纪奇幻，约二十五六岁的年轻人类矿工，敦实的中等身材、肩膀厚实、正常人类身高比例、不是矮人，粗硬黑短发，脸上沾着石粉，穿粗布短罩衫、袖口卷到肘上，手背有旧疤，正面站立面对镜头，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，头戴矿灯帽、矿灯推在额头上且不点亮，肩上扛一把短镐、一只手扶着镐柄，神情直爽、带点憨气的笑，整体限色：粗布灰褐、炭黑、石粉灰、旧铁色，成人比例、敦实中等身材、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），日式奇幻角色设计（Japanese fantasy character design），动漫式渲染，置于纯白平背景、无场景
 ```
 
 ### --en
 ```
-a young human miner around twenty-six, stocky medium build with normal human height and broad sturdy shoulders, not a dwarf, short rough black hair, grey rock dust on his face, wearing coarse cloth work clothes with the sleeves rolled up to the elbows, old scars on the backs of his hands, standing facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, a miner's cap with a small lamp pushed up on his forehead and switched off, a short pickaxe carried over one shoulder, one hand holding the pickaxe handle, a straightforward cheerful expression, a slightly goofy honest grin, a restrained palette of coarse cloth grey-brown, charcoal black, rock-dust grey and worn iron, adult proportions, stocky medium build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, stylized anime rendering, isolated on a plain flat white background, no scenery
+Western European medieval fantasy, a young human miner around twenty-six, stocky medium build with normal human height and broad sturdy shoulders, not a dwarf, short rough black hair, grey rock dust on his face, wearing a coarse cloth short tunic with the sleeves rolled up to the elbows, old scars on the backs of his hands, standing facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, a miner's cap with a small lamp pushed up on his forehead and switched off, a short pickaxe carried over one shoulder, one hand holding the pickaxe handle, a straightforward cheerful expression, a slightly goofy honest grin, a restrained palette of coarse cloth grey-brown, charcoal black, rock-dust grey and worn iron, adult proportions, stocky medium build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, Japanese fantasy character design, stylized anime rendering, isolated on a plain flat white background, no scenery
 ```
 
 ### 出图命令（固定参数，不要改）

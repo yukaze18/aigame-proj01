@@ -3,6 +3,7 @@
 > 状态：**可出图**
 > 一句话：洗得发白的深灰旧板甲守门人，背上斜绑旧方盾、腰挂小铁锤，站在门口像钉在地上的沉稳铁卫。
 > 写法：依据 [佣兵名册](../角色/佣兵名册.md) 的「外形（提案）」与 `explorer` 表 70011 整理为**提案稿**；年龄、发色等「待补」项是出图提案，不是已定设定；属性与天赋只决定气质与装备方向，不写进画面。
+> **2026-12-25 统一改口径（第 6 批后）**：补 `Japanese fantasy character design`；服装改西欧中世纪奇幻名词（短罩衫／粗麻内衫／羊毛裤袜与布裹腿／兜帽斗篷），不用短打夹克／衬衫长裤／立领宽袖。
 
 ## 基本信息
 
@@ -19,10 +20,10 @@
 
 - 年龄／性别／体型：男性，约四十岁（提案）；高大、肩背宽厚，站姿稳。
 - 发型发色／脸与神态：灰黑短发、短须；眼神平静、不苟言笑，下颌方正。
-- 服装（分层＋配色）：洗得发白的深灰旧板甲（胸甲＋肩甲＋腰甲，磨损与旧划痕），内衬暗色粗麻衣；左肩甲有一道明显的补焊痕；旧皮带束腰。整体限色：发白深灰、暗铁、旧皮革褐、内衬暗褐。
+- 服装（分层＋配色）：洗得发白的深灰旧板甲（胸甲＋肩甲＋腰甲，磨损与旧划痕），内衬暗色粗麻内衫；左肩甲有一道明显的补焊痕；旧皮带束腰。整体限色：发白深灰、暗铁、旧皮革褐、内衬暗褐。
 - 道具（≤2 件）：① 背上斜绑的旧**方盾**（不是圆盾、不是塔盾）；② 腰侧一把小铁锤（锻造与修甲用）。设定里的修甲钳不单独入画，守住 ≤2 件。
 - 可反复用的小动作／姿态：站姿稳如钉在地上，一手扶住背后盾带、一手自然垂在腰侧铁锤旁；说话前可把盾轻轻一顿的劲头放在体态里。
-- 与相近角色的并排区分：与**重装·巴尔（70016）**比——加恩**露脸无盔**、方盾＋小铁锤、板甲发白；巴尔盔压得低、塔盾＋短阔剑、体型更巨大。与**龙裔佣兵·卡恩（70022）**比——加恩带盾、带铁匠工具，卡恩不带盾、不修铁器。与**掘进者·古鲁（70019）**比——加恩是板甲守门人，古鲁是粗布工装矿工。
+- 与相近角色的并排区分：与**重装·巴尔（70016）**比——加恩**露脸无盔**、方盾＋小铁锤、板甲发白；巴尔盔压得低、塔盾＋短阔剑、体型更巨大。与**龙裔佣兵·卡恩（70022）**比——加恩带盾、带铁匠工具，卡恩不带盾、不修铁器。与**掘进者·古鲁（70019）**比——加恩是板甲守门人，古鲁是粗布短衣矿工。
 
 ## 必须画
 
@@ -49,12 +50,12 @@
 
 ### --zh
 ```
-约四十岁的高大男性铁卫，肩背宽厚、体型结实，灰黑短发、短须，正面站立面对镜头，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，穿洗得发白的深灰旧板甲，胸甲与肩甲有磨损旧划痕、左肩甲有一道明显的补焊痕，内衬暗褐粗麻衣，旧皮腰带，背上斜绑一面旧方盾，腰侧挂一把小铁锤，站姿稳如钉在地上、一手扶住盾带，神情平静沉稳、眼神平、嘴角没有笑，整体限色：发白深灰、暗铁、旧皮革褐、暗褐，成人比例、高大宽肩、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），动漫式渲染，置于纯白平背景、无场景
+西欧中世纪奇幻，约四十岁的高大男性铁卫，肩背宽厚、体型结实，灰黑短发、短须，正面站立面对镜头，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，穿洗得发白的深灰旧板甲，胸甲与肩甲有磨损旧划痕、左肩甲有一道明显的补焊痕，内衬暗褐粗麻内衫，旧皮腰带，背上斜绑一面旧方盾，腰侧挂一把小铁锤，站姿稳如钉在地上、一手扶住盾带，神情平静沉稳、眼神平、嘴角没有笑，整体限色：发白深灰、暗铁、旧皮革褐、暗褐，成人比例、高大宽肩、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），日式奇幻角色设计（Japanese fantasy character design），动漫式渲染，置于纯白平背景、无场景
 ```
 
 ### --en
 ```
-a tall, broad-shouldered male gate guard in his forties, sturdy build with a strong back, short greying black hair and a short beard, standing facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, wearing washed-out dark grey old plate armour with worn scratches and a clearly visible re-welded seam on the left shoulder plate, over a dark brown coarse linen under-tunic, an old leather belt, an old square shield strapped diagonally across his back, a small iron hammer hanging at his hip, planted firmly in place like a post, one hand holding the shield strap, a calm steady expression, even gaze, no smile, a restrained palette of faded dark grey, dark iron, old leather brown and dark brown, adult proportions, tall broad-shouldered build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, stylized anime rendering, isolated on a plain flat white background, no scenery
+Western European medieval fantasy, a tall, broad-shouldered male gate guard in his forties, sturdy build with a strong back, short greying black hair and a short beard, standing facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, wearing washed-out dark grey old plate armour with worn scratches and a clearly visible re-welded seam on the left shoulder plate, over a dark brown coarse linen under-tunic, an old leather belt, an old square shield strapped diagonally across his back, a small iron hammer hanging at his hip, planted firmly in place like a post, one hand holding the shield strap, a calm steady expression, even gaze, no smile, a restrained palette of faded dark grey, dark iron, old leather brown and dark brown, adult proportions, tall broad-shouldered build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, Japanese fantasy character design, stylized anime rendering, isolated on a plain flat white background, no scenery
 ```
 
 ### 出图命令（固定参数，不要改）
