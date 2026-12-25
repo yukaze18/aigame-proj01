@@ -193,6 +193,13 @@ public partial class AppBootstrap
             Check(shown.Contains("商路中断") && shown.Contains("贵族施舍") && shown.Count <= EnvEngine.ActiveMax,
                   "日历格：第 13 天显示商路中断、贵族施舍（按 priority 降序），不超过 env_active_max 行");
             scr.CloseDayDialog();
+            // 交易详情：环境修正紧跟在商店默认加价下面，并写出状态名
+            var foodInst = new ItemInstance { Def = Tables.Item(30050), Quality = 1 };
+            var mods = scr.PriceModsNow(foodInst, true);
+            var markIdx = mods.FindIndex(x => x.Contains("商店默认加价"));
+            var envIdx = mods.FindIndex(x => x.Contains("环境事件·贵族施舍"));
+            Check(markIdx >= 0 && envIdx == markIdx + 1 && mods[envIdx].Contains("-25%"),
+                  "交易详情：环境事件·贵族施舍 (-25%) 紧跟在商店默认加价下面");
             scr.JumpToDay(1);
         }
         finally

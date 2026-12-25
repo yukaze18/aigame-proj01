@@ -2737,17 +2737,23 @@ namespace Game.UI
             var mods = new List<string> { "基础价格 " + BasePriceOf(it, sell) + " μ" };
             if (sell && Mathf.Abs(ShopMarkup - 1f) > 0.0001f)
                 mods.Add("− " + Tables.T("mod_markup", "商店默认加价") + " (+" + Mathf.RoundToInt((ShopMarkup - 1f) * 100f) + "%)");
+            // 17 篇：环境事件修正逐条列在商店默认加价正下方（只列今天命中该物品该方向的生效状态）
+            foreach (var m in EnvEngine.PriceModifiers(_state, it != null ? it.Def : null, sell))
+            {
+                var rate = m.sum;
+                mods.Add("− 环境事件·" + (m.env != null ? m.env.Name : "?")
+                         + " (" + (rate >= 0 ? "+" : "") + Mathf.RoundToInt(rate * 100f) + "%)");
+            }
             if (_state.WantRateApplies(it))
                 mods.Add("× 客人需求 (" + _state.CurrentEvent.WantRate.ToString("0.##") + ")");
             var factionRate = _state.CurrentNpc != null ? FactionEngine.PriceRate(_state, _state.CurrentNpc.Id, sell) : 0f;
             if (Mathf.Abs(factionRate) > 0.0001f)
                 mods.Add("− 势力声望 (" + (factionRate >= 0 ? "+" : "") + Mathf.RoundToInt(factionRate * 100f) + "%)");
-            // 17 篇：价格层 ④ 环境事件倍率（默认 0 不显示）
-            var envRate = EnvEngine.PriceRate(_state, it != null ? it.Def : null, sell);
-            if (Mathf.Abs(envRate) > 0.0001f)
-                mods.Add("− 环境事件 (" + (envRate >= 0 ? "+" : "") + Mathf.RoundToInt(envRate * 100f) + "%)");
             return (src, mods, mods.Count > 1);
         }
+
+        /// <summary>自测用：某件物品在当前面板方向下的价格修正行（不含来源条）。</summary>
+        public List<string> PriceModsNow(ItemInstance it, bool sell) => PriceBreakdown(it, sell).mods;
 
         // ---- 给自测（命令行）用的公开接口 ----
         public Mode ModeNow => CurrentMode();

@@ -271,13 +271,14 @@ namespace Game.Core
         public static float PriceFactor(float sum)
             => UnityEngine.Mathf.Max(0f, 1f + sum);
 
-        public static float PriceRate(DemoState st, Item def, bool sell)
+        public static List<(EnvState env, float sum)> PriceModifiers(DemoState st, Item def, bool sell)
         {
-            if (st == null || def == null) return 0f;
-            var sum = 0f;
+            var list = new List<(EnvState, float)>();
+            if (st == null || def == null) return list;
             foreach (var env in ActiveToday(st))
             {
                 if (env == null) continue;
+                var sum = 0f;
                 foreach (var e in Tables.EnvEffectsOf(env.Id))
                 {
                     if (e == null || e.EffectKind != "price") continue;
@@ -285,7 +286,16 @@ namespace Game.Core
                     if (!TargetMatches(e.Target, def)) continue;
                     sum += e.Value;
                 }
+                if (UnityEngine.Mathf.Abs(sum) > 0.00001f) list.Add((env, sum));
             }
+            return list;
+        }
+
+        public static float PriceRate(DemoState st, Item def, bool sell)
+        {
+            if (st == null || def == null) return 0f;
+            var sum = 0f;
+            foreach (var m in PriceModifiers(st, def, sell)) sum += m.sum;
             return sum;
         }
 
