@@ -626,6 +626,154 @@
       ],
       "rows": 10
     },
+    "env_effect": {
+      "cn": "环境效果",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "效果编号（号段 65）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "env_id",
+          "cn": "属于哪个环境状态（env_state.id）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "effect_kind",
+          "cn": "price（价格层 ④ 增减率，每个状态至少一条）／weight（来客权重乘数，可选）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "target",
+          "cn": "字段=值：价格用 item.kind=／item.tags=／item.id=；权重用 trade_kind=／want_kind=",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "direction",
+          "cn": "价格用 sell／buy／both；权重留空",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "value",
+          "cn": "价格：±10%／±25%／±50%（如 +0.50）；权重：乘数（1.5＝×1.5，0＝当天不进池）",
+          "type": "float",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "desc",
+          "cn": "说明（给人看）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 18
+    },
+    "env_state": {
+      "cn": "环境状态",
+      "columns": [
+        {
+          "col": 0,
+          "field": "id",
+          "cn": "环境状态编号（号段 64）",
+          "type": "int",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "name",
+          "cn": "中文名（日历格显示，不超过 6 个全角字符）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "desc",
+          "cn": "说明（给人看，不参与判定）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "trigger_kind",
+          "cn": "触发：fixed（固定日期段）／random（随机抽取）",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "start_day",
+          "cn": "fixed：生效首日（含当天）；random：最早可被抽中的日期；≥1",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 5,
+          "field": "duration_days",
+          "cn": "一次生效持续天数，≥1",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 6,
+          "field": "weight",
+          "cn": "random 的抽取权重，≥1；fixed 填 0",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 7,
+          "field": "cooldown_days",
+          "cn": "random 结束后的冷却天数，≥0；fixed 填 0",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 8,
+          "field": "exclusive_group",
+          "cn": "互斥组；同组的状态不能同一天生效；留空＝不互斥",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 9,
+          "field": "priority",
+          "cn": "同组冲突与同日截断的先后：数字越大越靠前；默认 0，可为负",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 18
+    },
     "event": {
       "cn": "事件表（一次到访）",
       "columns": [
@@ -1738,7 +1886,7 @@
           "key": 0
         }
       ],
-      "rows": 25
+      "rows": 27
     },
     "item": {
       "cn": "物品表",
@@ -2016,7 +2164,7 @@
           "key": 0
         }
       ],
-      "rows": 134
+      "rows": 142
     },
     "item_effect": {
       "cn": "使用配置与效果",

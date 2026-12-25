@@ -1,0 +1,166 @@
+{
+  "rows": [
+    {
+      "id": 65001,
+      "env_id": 64001,
+      "effect_kind": "price",
+      "target": "item.kind=food",
+      "direction": "both",
+      "value": -0.1,
+      "desc": "丰饶季：食物类物品，买卖两个方向 −10%。"
+    },
+    {
+      "id": 65002,
+      "env_id": 64002,
+      "effect_kind": "price",
+      "target": "item.kind=food",
+      "direction": "both",
+      "value": 0.5,
+      "desc": "教皇出巡：食物类物品，买卖两个方向 +50%。"
+    },
+    {
+      "id": 65003,
+      "env_id": 64003,
+      "effect_kind": "price",
+      "target": "item.kind=food",
+      "direction": "both",
+      "value": -0.25,
+      "desc": "贵族施舍：食物类物品，买卖两个方向 −25%。"
+    },
+    {
+      "id": 65004,
+      "env_id": 64004,
+      "effect_kind": "price",
+      "target": "item.kind=medicine",
+      "direction": "both",
+      "value": -0.25,
+      "desc": "商会药品特卖：药品类物品，买卖两个方向 −25%。"
+    },
+    {
+      "id": 65005,
+      "env_id": 64005,
+      "effect_kind": "price",
+      "target": "item.kind=medicine",
+      "direction": "both",
+      "value": 0.5,
+      "desc": "瘟疫蔓延：药品类物品，买卖两个方向 +50%。"
+    },
+    {
+      "id": 65006,
+      "env_id": 64006,
+      "effect_kind": "price",
+      "target": "item.kind=medicine",
+      "direction": "both",
+      "value": 0.1,
+      "desc": "药材短缺：药品类物品，买卖两个方向 +10%。"
+    },
+    {
+      "id": 65007,
+      "env_id": 64007,
+      "effect_kind": "price",
+      "target": "item.kind=material",
+      "direction": "both",
+      "value": -0.1,
+      "desc": "矿山复工：材料类物品，买卖两个方向 −10%。"
+    },
+    {
+      "id": 65008,
+      "env_id": 64008,
+      "effect_kind": "price",
+      "target": "item.kind=material",
+      "direction": "both",
+      "value": 0.25,
+      "desc": "魔物潮：材料类物品，买卖两个方向 +25%。"
+    },
+    {
+      "id": 65009,
+      "env_id": 64009,
+      "effect_kind": "price",
+      "target": "item.kind=material",
+      "direction": "both",
+      "value": 0.1,
+      "desc": "城门修缮：材料类物品，买卖两个方向 +10%。"
+    },
+    {
+      "id": 65010,
+      "env_id": 64010,
+      "effect_kind": "price",
+      "target": "item.kind=treasure",
+      "direction": "both",
+      "value": -0.1,
+      "desc": "典当行抛售：宝物类物品，买卖两个方向 −10%。"
+    },
+    {
+      "id": 65011,
+      "env_id": 64011,
+      "effect_kind": "price",
+      "target": "item.kind=treasure",
+      "direction": "both",
+      "value": 0.25,
+      "desc": "商路中断：宝物类物品，买卖两个方向 +25%。"
+    },
+    {
+      "id": 65012,
+      "env_id": 64012,
+      "effect_kind": "price",
+      "target": "item.kind=treasure",
+      "direction": "both",
+      "value": -0.5,
+      "desc": "旧货大拍卖：宝物类物品，买卖两个方向 −50%。"
+    },
+    {
+      "id": 65013,
+      "env_id": 64013,
+      "effect_kind": "price",
+      "target": "item.kind=treasure",
+      "direction": "both",
+      "value": 0.5,
+      "desc": "贵族拍卖会：宝物类物品，买卖两个方向 +50%。"
+    },
+    {
+      "id": 65014,
+      "env_id": 64014,
+      "effect_kind": "price",
+      "target": "item.kind=document",
+      "direction": "both",
+      "value": -0.1,
+      "desc": "学院开放：文档类物品，买卖两个方向 −10%。"
+    },
+    {
+      "id": 65015,
+      "env_id": 64015,
+      "effect_kind": "price",
+      "target": "item.kind=document",
+      "direction": "both",
+      "value": 0.25,
+      "desc": "文书管制：文档类物品，买卖两个方向 +25%。"
+    },
+    {
+      "id": 65016,
+      "env_id": 64016,
+      "effect_kind": "price",
+      "target": "item.kind=document",
+      "direction": "both",
+      "value": 0.1,
+      "desc": "教廷布道：文档类物品，买卖两个方向 +10%。"
+    },
+    {
+      "id": 65017,
+      "env_id": 64017,
+      "effect_kind": "price",
+      "target": "item.kind=equip",
+      "direction": "both",
+      "value": -0.25,
+      "desc": "锻造工坊清仓：装备类物品，买卖两个方向 −25%。"
+    },
+    {
+      "id": 65018,
+      "env_id": 64018,
+      "effect_kind": "price",
+      "target": "item.kind=equip",
+      "direction": "both",
+      "value": 0.5,
+      "desc": "比武大会：装备类物品，买卖两个方向 +50%。"
+    }
+  ]
+}

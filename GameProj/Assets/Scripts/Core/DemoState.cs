@@ -147,6 +147,13 @@ namespace Game.Core
         public readonly HashSet<string> Flags = new HashSet<string>();
         /// <summary>每件事整局演了几次（`event.cap` 按它判）</summary>
         public readonly Dictionary<int, int> EventPlays = new Dictionary<int, int>();
+        // ---------- 17 篇 环境状态（SY-02 的当天状态）：随机生效集合与冷却进存档 ----------
+        /// <summary>当前生效的随机环境状态：env_state.id → 剩余天数（含今天）。</summary>
+        public Dictionary<int, int> EnvActiveRemaining = new Dictionary<int, int>();
+        /// <summary>随机环境状态冷却：env_state.id → 可再被抽中的起始日。</summary>
+        public Dictionary<int, int> EnvCooldownUntil = new Dictionary<int, int>();
+        /// <summary>环境状态已结算到哪一天（0＝还没算过）；同一天不重抽。</summary>
+        public int EnvDayStamped;
         // ---------- 12 篇 常客频率（2026-12-22）：跨天保留，进存档 ----------
         /// <summary>常客本周记录的自然周戳（(Day−1)/7）；周变了清空周计数。</summary>
         public int RegularWeekStamp = -1;
@@ -286,6 +293,7 @@ namespace Game.Core
             foreach (var (itemId, count) in ParseItemCounts(rawInit))
                 for (var i = 0; i < count; i++) s.PlaceFree(Zone.Floor, itemId);
             ExpeditionEngine.InitNewGame(s);       // SY-19：新游戏初始状态（已雇/出战空、次数 0、第 1 天候选窗口）
+            EnvEngine.EnsureDay(s);                // 17 篇：到第 1 天就先定好当天环境状态（不必等开业）
             return s;
         }
 
@@ -537,8 +545,13 @@ namespace Game.Core
             var third = WantRateApplies(it) ? CurrentEvent.WantRate : 1f;
             var factionRate = CurrentNpc != null ? FactionEngine.PriceRate(this, CurrentNpc.Id, sell) : 0f;
             third += factionRate;
-            if (UnityEngine.Mathf.Abs(third - 1f) < 0.00001f) return basePrice;
-            return UnityEngine.Mathf.RoundToInt(basePrice * third);
+            // 17 篇：④ 环境事件倍率——同一物品同一方向命中的 price 效果先相加，
+            // 再按 `1 + Σ④` 乘进报价；低于 0 时按 0 计。
+            var envRate = EnvEngine.PriceRate(this, it.Def, sell);
+            if (UnityEngine.Mathf.Abs(third - 1f) < 0.00001f && UnityEngine.Mathf.Abs(envRate) < 0.00001f)
+                return basePrice;
+            var envFactor = EnvEngine.PriceFactor(envRate);
+            return UnityEngine.Mathf.RoundToInt(basePrice * third * envFactor);
         }
 
         /// <summary>
@@ -547,6 +560,7 @@ namespace Game.Core
         /// </summary>
         public int BeginDay()
         {
+            EnvEngine.EnsureDay(this);             // 17 篇：当天环境状态一开始就定好（日历/价格/抽取共用）
             Today = Scheduler.DrawToday(this);
             TodayIndex = 0;
             CurrentEvent = null;
@@ -677,6 +691,12 @@ namespace Game.Core
             foreach (var x in f.Flags) Flags.Add(x);
             EventPlays.Clear();
             foreach (var kv in f.EventPlays) EventPlays[kv.Key] = kv.Value;
+            // 17 篇：新游戏清空随机环境状态与冷却，再按第 1 天重算
+            EnvActiveRemaining.Clear();
+            EnvCooldownUntil.Clear();
+            foreach (var kv in f.EnvActiveRemaining) EnvActiveRemaining[kv.Key] = kv.Value;
+            foreach (var kv in f.EnvCooldownUntil) EnvCooldownUntil[kv.Key] = kv.Value;
+            EnvDayStamped = f.EnvDayStamped;
             RegularWeekStamp = -1;
             RegularWeekCount.Clear();
             RegularLastDay.Clear();

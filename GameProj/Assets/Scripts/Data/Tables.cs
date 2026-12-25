@@ -44,6 +44,14 @@ namespace Game.Data
         /// <summary>对话（`dialogue` 表，§3.21 骨架）：`event.dialogue_arrive` 指向这里。</summary>
         public static readonly Dictionary<int, Game.Data.Dialogue> Dialogues = new Dictionary<int, Game.Data.Dialogue>();
         public static Game.Data.Dialogue DialogueOf(int id) => Dialogues.TryGetValue(id, out var v) ? v : null;
+        /// <summary>17 篇：环境状态（`env_state`，一行一个状态；固定按日期段、随机按权重抽取）。</summary>
+        public static readonly Dictionary<int, EnvState> EnvStates = new Dictionary<int, EnvState>();
+        public static EnvState EnvState(int id) => EnvStates.TryGetValue(id, out var v) ? v : null;
+        /// <summary>17 篇：环境效果（`env_effect`，一行一个效果）；按 env_id 分组、id 升序。</summary>
+        static readonly Dictionary<int, List<EnvEffect>> _envEffectsByEnv = new Dictionary<int, List<EnvEffect>>();
+        static readonly List<EnvEffect> EmptyEnvEffects = new List<EnvEffect>();
+        public static List<EnvEffect> EnvEffectsOf(int envId)
+            => _envEffectsByEnv.TryGetValue(envId, out var v) ? v : EmptyEnvEffects;
         /// <summary>11 篇（2026-12-22）：对话台词（`dialogue_line`，**一句一行**）。按对话 id 分组、order 升序。</summary>
         public static readonly Dictionary<int, DialogueLine> DialogueLines = new Dictionary<int, DialogueLine>();
         static readonly Dictionary<int, List<DialogueLine>> _linesByDialogue = new Dictionary<int, List<DialogueLine>>();
@@ -193,6 +201,17 @@ namespace Game.Data
             foreach (var r in TableLoader.Load<SkillLineTable>("skill_line").rows) SkillLines[r.Id] = r;
             foreach (var r in TableLoader.Load<NpcTable>("npc").rows) Npcs[r.Id] = r;
             foreach (var r in TableLoader.Load<EventTable>("event").rows) Events[r.Id] = r;
+            foreach (var r in TableLoader.Load<EnvStateTable>("env_state").rows) EnvStates[r.Id] = r;
+            foreach (var r in TableLoader.Load<EnvEffectTable>("env_effect").rows)
+            {
+                if (!_envEffectsByEnv.TryGetValue(r.EnvId, out var el))
+                {
+                    el = new List<EnvEffect>(); _envEffectsByEnv[r.EnvId] = el;
+                }
+                el.Add(r);
+            }
+            foreach (var kv in _envEffectsByEnv)
+                kv.Value.Sort((a, b) => a.Id.CompareTo(b.Id));
             foreach (var r in TableLoader.Load<DialogueTable>("dialogue").rows) Dialogues[r.Id] = r;
             // 11 篇：对话台词（一句一行）
             foreach (var r in TableLoader.Load<DialogueLineTable>("dialogue_line").rows)

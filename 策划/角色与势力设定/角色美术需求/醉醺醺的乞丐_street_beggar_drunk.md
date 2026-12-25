@@ -1,8 +1,10 @@
 # 美术需求 · 醉醺醺的乞丐（street_beggar_drunk）
 
 > 状态：**可出图**
-> 一句话：一身酒气、衣领歪着、走路发晃的醉乞丐——手里常提半只破壶，醉得糊涂，但不脏不丑。
+> 一句话：六十开外的颓废老酒鬼——灰白乱发、满脸风霜深纹、衣衫歪斜、站着发晃；手里常提半只破壶，醉得糊涂，但不狰狞不恶心。
 > 视觉照 [《势力设计准则》§七 街头](../../势力设计准则.md) 的固定用语：错位补丁与破边、无徽记、灰褐／土棕／烟灰／旧米黄；街头不给统一制服。
+> **2026-12-25 本人反馈**：上一版年龄太小，改为**六十开外的颓废老酒鬼**（灰白乱发、深皱纹、花白胡茬、微驼发晃）。
+> **2026-12-24 统一改口径（第 4 批后）**：补 `Japanese fantasy character design`；服装改西欧中世纪奇幻名词（短罩衫／粗麻内衫／羊毛裤袜与布裹腿／兜帽斗篷），不用短打夹克／衬衫长裤／立领宽袖。
 
 ## 基本信息
 | 项 | 值 |
@@ -15,16 +17,16 @@
 | 依据 | [街头 §3.10 醉醺醺的乞丐](../势力/街头.md#310-醉醺醺的乞丐) ｜ [准则 §七 街头](../../势力设计准则.md)（出图固定用语） |
 
 ## 角色要点（出图时看的）
-- 年龄／性别／体型：约五十岁上下的男性；瘦、肩膀略塌；**站姿但微微摇晃**（本档既有：他晃、有酒气）。
-- 发型发色／脸与神态：蓬乱黑发夹着灰丝，几缕贴在额角；脸颊微红；**眼睛半睁、醉眼朦胧却温和**，嘴角挂着一点迷糊的笑；**醉态但别丑化**——不脏、不狰狞、不滑稽夸张，看着还像个要脸的人。
-- 服装（分层＋配色）：旧灰褐色粗布短袍**歪斜地披着**，一边领口敞着、露出一截旧内衬；肩头与下摆打着**形状、颜色各异的错位补丁**、磨出**毛边与破口**；麻绳腰带**松松地歪挂**在腰侧；衣摆一边塞着一边散着。配色限灰褐、土棕、烟灰、旧米黄，暗部暗褐；低饱和脏旧色。
+- 年龄／性别／体型：**六十开外的男性（颓废老酒鬼，2026-12-25 本人定）**；瘦、肩膀略塌、微微驼背；**站姿但微微摇晃**（本档既有：他晃、有酒气）。
+- 发型发色／脸与神态：蓬乱花白头发夹着黑丝，几缕贴在额角；满脸深皱纹与风霜色，花白胡茬，眼袋重；脸颊与鼻头微红；**眼睛半睁、醉眼朦胧却温和**，嘴角挂着一点迷糊的笑；**颓废但别丑化**——不狰狞、不滑稽夸张，看着还像个要脸的人。
+- 服装（分层＋配色）：旧灰褐色粗呢罩衫**歪斜地披着**，一边领口敞着、露出一截旧内衬；肩头与下摆打着**形状、颜色各异的错位补丁**、磨出**毛边与破口**；麻绳腰带**松松地歪挂**在腰侧；衣摆一边塞着一边散着。配色限灰褐、土棕、烟灰、旧米黄，暗部暗褐；低饱和脏旧色。
 - 道具（≤2 件）：**半只豁口的旧陶壶**（壶身一道裂纹，用布条缠着）——1 件即可，不添其他。
 - 可反复用的小动作／姿态：打嗝按胸口、扶着东西找平衡 → 立绘取**重心略偏、一肩高一肩低、头微微歪着、一手提壶**的姿态。
 - 与同势力／相近角色的并排区分：与**老年乞丐 `beggar`**（站得直、灰褐兜帽斗篷、长木手杖、旧兽皮）比——他衣服歪、没斗篷和手杖、提壶、脸泛红；与**断腿乞丐**比——他是**站着发晃**的、无碗无拐；与**小刃 `scamp`**比——成年、醉酒、无木剑。
 
 ## 必须画
-- **醉态**：脸颊微红、眼神半睁朦胧、身体微晃（一肩高一肩低）、衣领歪、腰带松。
-- 灰褐粗布旧短袍＋**错位补丁**（形状/颜色各异）＋**毛边与破口**＋松垮的麻绳腰带；衣服穿得**歪**。
+- **颓废老酒鬼的醉态**：六十开外、灰白乱发、深皱纹与花白胡茬、眼袋重、脸颊与鼻头微红、眼神半睁朦胧、身体微晃（一肩高一肩低、微驼）、衣领歪、腰带松。
+- 灰褐粗呢旧罩衫＋**错位补丁**（形状/颜色各异）＋**毛边与破口**＋松垮的麻绳腰带；衣服穿得**歪**。
 - 半只破陶壶（1 件道具，裂纹用布条缠着）。
 - 温和、无害、有点讪讪的神情；**不丑化**（不流口水、不呕吐、不青紫烂疮）。
 - 灰褐／土棕／烟灰／旧米黄低饱和脏旧配色，暗部暗褐；**无徽记、无统一制服**。
@@ -46,12 +48,12 @@
 
 ### --zh
 ```
-醉醺醺的乞丐：约五十岁上下、瘦削的男性，蓬乱黑发夹着灰丝、几缕贴在额角，脸颊微红，眼睛半睁、醉眼朦胧却温和，嘴角挂着一点迷糊的笑，站着微微摇晃、一肩高一肩低、头微微歪着，正面朝镜头，三分之四身取景、画幅切在膝盖：从头顶画到大腿，双腿继续向下出画、底部不收口，旧灰褐色粗布短袍歪斜地披着，一边领口敞着露出一截旧内衬，肩头与下摆打着形状、颜色各不相同的错位补丁、磨出毛边与破口，麻绳腰带松松地歪挂在腰侧、衣摆一塞一散，一只手提着半只豁口的旧陶壶、壶身一道裂纹用布条缠着，另一只手松松垂着，神情迷糊而温和、不谄媚不凶狠，醉态但不脏不丑，配色限灰褐、土棕、烟灰与旧米黄的低饱和脏旧色、暗部暗褐，街头视觉语言：刻意没有制服，衣料上形状与颜色各异的错位补丁，毛边与破口，灰褐与土色粗布旧衣层叠，绳腰带与旧皮革，低饱和脏旧色，无徽记、无同款制服；不要金、不要教廷骨白与暗红、不要商会深靛蓝与火漆、不要卫兵制服色、不要家徽，成人体型、清瘦、写实人体，动漫式渲染，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），置于纯白平背景、无场景
+西欧中世纪奇幻，醉醺醺的乞丐：六十开外的瘦削老者、颓废的老酒鬼，满头蓬乱花白头发夹着黑丝、几缕贴在额角，满脸深皱纹与风霜脸色、花白胡茬、眼袋重，脸颊与鼻头微红，眼睛半睁、醉眼朦胧却温和，嘴角挂着一点迷糊的笑，微微驼着背站着、身子发晃、一肩高一肩低、头微微歪着，正面朝镜头，三分之四身取景、画幅切在膝盖：从头顶画到大腿，双腿继续向下出画、底部不收口，旧灰褐色粗呢罩衫歪斜地披着，一边领口敞着露出一截旧内衬，肩头与下摆打着形状、颜色各不相同的错位补丁、磨出毛边与破口，麻绳腰带松松地歪挂在腰侧、衣摆一塞一散，一只手提着半只豁口的旧陶壶、壶身一道裂纹用布条缠着，另一只手松松垂着，神情迷糊而温和、不谄媚不凶狠，醉态但不脏不丑，配色限灰褐、土棕、烟灰与旧米黄的低饱和脏旧色、暗部暗褐，街头视觉语言：刻意没有制服，衣料上形状与颜色各异的错位补丁，毛边与破口，灰褐与土色粗布旧衣层叠，粗呢短罩衫、粗麻内衫、羊毛裤袜与布裹腿、旧皮护腕、绳腰带与旧皮革，低饱和脏旧色，无徽记、无同款制服；不要金、不要教廷骨白与暗红、不要商会深靛蓝与火漆、不要卫兵制服色、不要家徽，不要现代夹克长裤、不要交领宽袖，老年成人体型、清瘦、写实人体，动漫式渲染，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），日式奇幻角色设计（Japanese fantasy character design），置于纯白平背景、无场景
 ```
 
 ### --en
 ```
-a drunken street beggar, a thin man around fifty, dishevelled black hair with grey strands, a few locks stuck to his forehead, flushed cheeks, half-lidded dazed warm eyes, a vague tipsy smile, standing and swaying slightly with one shoulder higher than the other, head tilted, facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, a ragged grey-brown rough cloth tunic worn crooked, one side of the collar hanging open showing a bit of worn lining, mismatched patches of different cloth and colours on the shoulder and hem, frayed and torn edges, a hempen rope belt hanging loose and off-centre, one corner of the hem tucked and the other hanging, one hand holding a half-broken old clay jug with a crack bound in a strip of cloth, the other hand hanging loosely, tipsy but gentle and harmless, not ingratiating, not fierce, drunk but not filthy and not ugly, muted dirty palette of grey-brown, earth brown, smoke grey and old beige with dark brown shadows, street-folk visual language: deliberately un-uniform, mismatched patches of different cloth and colours, frayed hems and torn edges, coarse grey-brown and earth-toned cloth in worn mixed layers, rope belts and old leather, muted dirty tones, no emblem and no matching uniform, no gold, no church white or red, no guild indigo or wax seals, no city-guard uniform, no family crest, adult proportions, thin build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, stylized anime rendering, isolated on a plain flat white background, no scenery
+Western European medieval fantasy, a drunken street beggar, a haggard old drunkard in his sixties, a thin old man with deep wrinkles and a weathered face, grey-white stubble, heavy eye bags, dishevelled grey-white hair with dark strands, a few locks stuck to his forehead, flushed cheeks and a ruddy nose, half-lidded bloodshot dazed warm eyes, a vague tipsy smile, standing slightly stooped and swaying with one shoulder higher than the other, head tilted, facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, a ragged grey-brown coarse wool tunic worn crooked, one side of the collar hanging open showing a bit of worn lining, mismatched patches of different cloth and colours on the shoulder and hem, frayed and torn edges, a hempen rope belt hanging loose and off-centre, one corner of the hem tucked and the other hanging, one hand holding a half-broken old clay jug with a crack bound in a strip of cloth, the other hand hanging loosely, tipsy but gentle and harmless, not ingratiating, not fierce, drunk but not filthy and not ugly, muted dirty palette of grey-brown, earth brown, smoke grey and old beige with dark brown shadows, Western European medieval fantasy street-folk visual language: deliberately un-uniform, mismatched patches of different cloth and colours, frayed hems and torn edges, coarse grey-brown and earth-toned cloth in worn mixed layers, coarse wool short tunics, coarse linen under-tunics, wool hose and cloth leg wraps, old leather bracers, rope belts and old leather, muted dirty tones, no emblem and no matching uniform, no gold, no church white or red, no guild indigo or wax seals, no city-guard uniform, no family crest, no modern jacket or trousers, no wrap collar or wide kimono-like sleeves, old man proportions, thin weathered build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, Japanese fantasy character design, stylized anime rendering, isolated on a plain flat white background, no scenery
 ```
 
 ### 出图命令（固定参数，不要改）
@@ -63,10 +65,10 @@ python ComfyUI/脚本/gen.py --zh "<粘贴上面的 zh>" --en "<粘贴上面的 
 - [ ] 日式动漫脸（东亚五官、大眼、小鼻小嘴），不是欧美骨相
 - [ ] 正面对着镜头；切到膝盖，双腿继续向下出画、底部不收口
 - [ ] 剪影四周有留白、不贴边
-- [ ] 醉态可读：脸颊微红、眼神半睁、身体微晃、衣领歪、腰带松；**没有丑化**（无呕吐、鼻涕、脏污、怪脸）
+- [ ] **年龄是六十开外的老者**：灰白乱发、深皱纹、花白胡茬、眼袋重（不是二三十岁）；醉态可读：脸颊与鼻头微红、眼神半睁、身体微晃、衣领歪、腰带松；**没有丑化**（无呕吐、鼻涕、怪脸）
 - [ ] 道具只有 1 件（半只破壶），≤2 件，没有多余的灯／场景／酒瓶
 - [ ] 无斗篷、无长手杖、无旧兽皮、无木剑（与 `beggar`、`scamp` 分开）
-- [ ] 灰褐粗布＋错位补丁＋毛边破边＋绳腰带，低饱和脏旧色；无金／黄铜、无蜡封、无圣徽、无制服感
+- [ ] 灰褐粗呢＋错位补丁＋毛边破边＋绳腰带，低饱和脏旧色；无金／黄铜、无蜡封、无圣徽、无制服感
 - [ ] **街头专项**：与老年乞丐 `beggar`（站得直、兜帽斗篷、长木手杖、旧兽皮）和小刃 `scamp`（短木剑）并排能一眼分开；与卫兵／市政（石板蓝灰制服＋三齿方垛）、商会（深靛蓝＋朱红蜡封＋铜金）、教廷（骨白＋暗赭红＋尖拱高立领）、贵族（金＋深紫＋圆形家徽）分开；全身**没有统一徽记／胸章／队徽**，不是同款制服
 - [ ] 与并排角色能一眼分开：与 `beggar`（站得直、斗篷、手杖）比是**歪衣、提壶、醉脸**；与断腿乞丐比是**站着晃、无碗无拐**；与 `scamp` 比是**成年、醉酒、无木剑**
 

@@ -128,6 +128,11 @@ namespace Game.Core
         public int ExpeditionCount { get; set; }
         public int ExploredTonight { get; set; }
         public int NightStage { get; set; }
+        // ---- 17 篇 环境状态（可选字段，旧档缺省 null）：随机生效集合与冷却；读档按存档恢复，不重抽 ----
+        /// <summary>随机环境状态：env_state.id → 剩余天数（含存档当天）。</summary>
+        public Dictionary<int, int> EnvActiveRemaining { get; set; }
+        /// <summary>随机环境状态冷却：env_state.id → 可再被抽中的起始日。</summary>
+        public Dictionary<int, int> EnvCooldownUntil { get; set; }
     }
 
     public class SaveSlotInfo
@@ -361,6 +366,26 @@ namespace Game.Core
                     if (!Tables.Explorers.ContainsKey(h.ExplorerId)) return "已雇探险者 id 不在配置表：" + h.ExplorerId;
                 }
             }
+            // 17 篇：随机环境状态与冷却引用必须指向 random 行；旧档缺省 null 按空处理
+            if (d.EnvActiveRemaining != null)
+            {
+                foreach (var kv in d.EnvActiveRemaining)
+                {
+                    var es = Tables.EnvState(kv.Key);
+                    if (es == null || (es.TriggerKind ?? "") != "random")
+                        return "随机环境状态 id 不在配置表或不是 random：" + kv.Key;
+                    if (kv.Value < 1) return "随机环境状态剩余天数非法：" + kv.Key;
+                }
+            }
+            if (d.EnvCooldownUntil != null)
+            {
+                foreach (var kv in d.EnvCooldownUntil)
+                {
+                    var es = Tables.EnvState(kv.Key);
+                    if (es == null || (es.TriggerKind ?? "") != "random")
+                        return "环境状态冷却 id 不在配置表或不是 random：" + kv.Key;
+                }
+            }
             return null;
         }
 
@@ -430,6 +455,8 @@ namespace Game.Core
                 ExpeditionCount = st.ExpeditionCount,
                 ExploredTonight = st.ExploredTonight,
                 NightStage = st.NightStage,
+                EnvActiveRemaining = new Dictionary<int, int>(st.EnvActiveRemaining),
+                EnvCooldownUntil = new Dictionary<int, int>(st.EnvCooldownUntil),
             };
             foreach (var e in st.Today) d.Today.Add(e.Id);
             foreach (var f in st.Flags) d.Flags.Add(f);
@@ -783,6 +810,20 @@ namespace Game.Core
             st.ExpeditionCount = d.ExpeditionCount;
             st.ExploredTonight = d.ExploredTonight;
             st.NightStage = d.NightStage;
+            // 17 篇：随机环境状态与冷却按存档恢复，**不重抽**；旧档没有这两项时清空并让当天重算一次
+            st.EnvActiveRemaining.Clear();
+            st.EnvCooldownUntil.Clear();
+            if (d.EnvActiveRemaining == null)
+            {
+                st.EnvDayStamped = 0;
+            }
+            else
+            {
+                foreach (var kv in d.EnvActiveRemaining) st.EnvActiveRemaining[kv.Key] = kv.Value;
+                if (d.EnvCooldownUntil != null)
+                    foreach (var kv in d.EnvCooldownUntil) st.EnvCooldownUntil[kv.Key] = kv.Value;
+                st.EnvDayStamped = d.Day;
+            }
             st.Run = null;
             ExpeditionEngine.SanitizeState(st);
         }

@@ -1067,6 +1067,106 @@ def validate_faction_tier(sheets):
           % (len(rows), len({r.get("faction_id") for r in rows}), len(thresholds)))
 
 
+def validate_env(sheets):
+    """17 篇《配置校验》：env_state／env_effect／global.env_active_max/env_random_per_day。
+
+    注：17 篇正文写 name「不超过 4 个全角字符」，但同篇《环境状态初版内容》18 条里
+    「商会药品特卖／锻造工坊清仓」为 6 字；日格一行 136px、字号 15 可放下 6 字。
+    这里以初版内容为准，校验上限取 6（留出余量、避免把合法数据拦下）。
+    """
+    states = sheets.get("env_state", {}).get("rows", [])
+    effects = sheets.get("env_effect", {}).get("rows", [])
+    state_by_id = {r.get("id"): r for r in states}
+    item_kinds = {r.get("kind") for r in sheets.get("item_kind", {}).get("rows", [])}
+    price_values = {0.10, 0.25, 0.50, -0.10, -0.25, -0.50}
+    errors = []
+    price_covered = set()
+    for r in states:
+        rid = r.get("id")
+        trig = r.get("trigger_kind")
+        name = (r.get("name") or "").strip()
+        if trig not in ("fixed", "random"):
+            errors.append("env_state %s：trigger_kind 只取 fixed/random，实际 %r" % (rid, trig))
+        if not name:
+            errors.append("env_state %s：name 不能为空" % rid)
+        elif len(name) > 6:
+            errors.append("env_state %s：name %r 超过 6 个全角字符" % (rid, name))
+        if (r.get("start_day") or 0) < 1:
+            errors.append("env_state %s：start_day 必须 ≥ 1" % rid)
+        if (r.get("duration_days") or 0) < 1:
+            errors.append("env_state %s：duration_days 必须 ≥ 1" % rid)
+        if trig == "fixed":
+            if (r.get("weight") or 0) != 0:
+                errors.append("env_state %s：fixed 的 weight 必须为 0" % rid)
+            if (r.get("cooldown_days") or 0) != 0:
+                errors.append("env_state %s：fixed 的 cooldown_days 必须为 0" % rid)
+        elif trig == "random":
+            if (r.get("weight") or 0) < 1:
+                errors.append("env_state %s：random 的 weight 必须 ≥ 1" % rid)
+            if (r.get("cooldown_days") or 0) < 0:
+                errors.append("env_state %s：random 的 cooldown_days 必须 ≥ 0" % rid)
+    for r in effects:
+        rid = r.get("id")
+        eid = r.get("env_id")
+        kind = r.get("effect_kind")
+        target = (r.get("target") or "").strip()
+        direction = (r.get("direction") or "").strip()
+        value = r.get("value") or 0.0
+        if eid not in state_by_id:
+            errors.append("env_effect %s：env_id %s 不在 env_state 表" % (rid, eid))
+        if kind not in ("price", "weight"):
+            errors.append("env_effect %s：effect_kind 只取 price/weight，实际 %r" % (rid, kind))
+            continue
+        if kind == "price":
+            if direction not in ("sell", "buy", "both"):
+                errors.append("env_effect %s：price 的 direction 只取 sell/buy/both" % rid)
+            if not (target.startswith("item.kind=") or target.startswith("item.tags=")
+                    or target.startswith("item.id=")):
+                errors.append("env_effect %s：price 的 target 必须是 item.kind=／item.tags=／item.id=" % rid)
+            if target.startswith("item.kind=") and target.split("=", 1)[1] not in item_kinds:
+                errors.append("env_effect %s：item.kind %r 不在 item_kind 表"
+                              % (rid, target.split("=", 1)[1]))
+            if abs(value) > 1.0 + 1e-9:
+                errors.append("env_effect %s：price 的 value 绝对值不能大于 1" % rid)
+            if round(float(value), 2) not in price_values:
+                errors.append("env_effect %s：price 的 value %s 不在 ±10%%/±25%%/±50%% 六档"
+                              % (rid, value))
+            price_covered.add(eid)
+        else:
+            if direction != "":
+                errors.append("env_effect %s：weight 的 direction 必须留空" % rid)
+            if not (target.startswith("trade_kind=") or target.startswith("want_kind=")):
+                errors.append("env_effect %s：weight 的 target 必须是 trade_kind=／want_kind=" % rid)
+            if target.startswith("trade_kind=") and target.split("=", 1)[1] not in ("buy", "sell", "both"):
+                errors.append("env_effect %s：trade_kind 只取 buy/sell/both" % rid)
+            if target.startswith("want_kind=") and target.split("=", 1)[1] not in item_kinds:
+                errors.append("env_effect %s：want_kind %r 不在 item_kind 表"
+                              % (rid, target.split("=", 1)[1]))
+            if value < 0:
+                errors.append("env_effect %s：weight 的 value 不能为负" % rid)
+    for rid in state_by_id:
+        if rid not in price_covered:
+            errors.append("env_state %s：至少要有一条 effect_kind=price 的效果" % rid)
+    g = {r.get("id"): r.get("value") for r in sheets.get("global", {}).get("rows", [])}
+    try:
+        amax = int(float(g.get("env_active_max", "3")))
+    except ValueError:
+        amax = 0
+    if not (1 <= amax <= 4):
+        errors.append("global.env_active_max 只允许 1–4，实际 %s" % g.get("env_active_max"))
+    try:
+        rpd = int(float(g.get("env_random_per_day", "1")))
+    except ValueError:
+        rpd = -1
+    if rpd < 0:
+        errors.append("global.env_random_per_day 必须 ≥ 0，实际 %s" % g.get("env_random_per_day"))
+    if errors:
+        raise SystemExit("✗ env 校验未通过（%d 条）：\n  - %s"
+                         % (len(errors), "\n  - ".join(errors[:40])))
+    print("  ↳ 校验 env：%d 状态／%d 效果；env_active_max=%d、env_random_per_day=%d"
+          % (len(states), len(effects), amax, rpd))
+
+
 def main():
     if not os.path.isdir(TABLE_DIR):
         raise SystemExit("✗ 找不到表目录 %s（先跑 Tools/init-tables-xlsx.py）" % TABLE_DIR)
@@ -1094,6 +1194,7 @@ def main():
     validate_night15(sheets)
     validate_skill_line(sheets)
     validate_faction_tier(sheets)
+    validate_env(sheets)
 
     for name, t in sheets.items():
         cn_name, cols, rows = t["cn"], t["cols"], t["rows"]

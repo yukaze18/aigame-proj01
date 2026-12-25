@@ -2153,6 +2153,7 @@ namespace Game.UI
             _state.Owed = 0; _state.OwedSinceDay = 0;
             _state.OweCount = 0;
             _state.ResetDay();
+            EnvEngine.ResetForDay(_state);            // 17 篇：GM 跳日重新算当天环境状态（清随机与冷却）
             _state.CustomersDone = 0;
             _state.CustomersToday = 0;
             if (_settle != null) _settle.gameObject.SetActive(false);
@@ -2728,8 +2729,6 @@ namespace Game.UI
         /// <summary>商店默认加价（只对卖出有效）。</summary>
         float ShopMarkup => _state.ShopMarkup;
 
-        static readonly List<string> EnvMods = new List<string>();   // 环境事件（默认空 → 不显示）
-
         /// <summary>来源条 + 修正行。**值为默认的不写、方向不对的不写**（照 01 篇）。</summary>
         (string src, List<string> mods, bool hasMods) PriceBreakdown(ItemInstance it, bool sell)
         {
@@ -2743,7 +2742,10 @@ namespace Game.UI
             var factionRate = _state.CurrentNpc != null ? FactionEngine.PriceRate(_state, _state.CurrentNpc.Id, sell) : 0f;
             if (Mathf.Abs(factionRate) > 0.0001f)
                 mods.Add("− 势力声望 (" + (factionRate >= 0 ? "+" : "") + Mathf.RoundToInt(factionRate * 100f) + "%)");
-            if (EnvMods.Count > 0) mods.Add("− 环境事件 (" + string.Join(" / ", EnvMods) + ")");
+            // 17 篇：价格层 ④ 环境事件倍率（默认 0 不显示）
+            var envRate = EnvEngine.PriceRate(_state, it != null ? it.Def : null, sell);
+            if (Mathf.Abs(envRate) > 0.0001f)
+                mods.Add("− 环境事件 (" + (envRate >= 0 ? "+" : "") + Mathf.RoundToInt(envRate * 100f) + "%)");
             return (src, mods, mods.Count > 1);
         }
 
@@ -3000,6 +3002,7 @@ namespace Game.UI
             _state.RollNightReport();
             _state.Day++;
             _state.ResetDay();
+            EnvEngine.OnNewDay(_state);               // 17 篇：进入新的一天先做随机抽取与到期结算
             // 11 篇：新的一天清掉对话运行器的瞬时状态（熟识度／旗子照旧跨天保留）
             if (_dlg != null) _dlg.Reset();
             SetOptionButtons(null);

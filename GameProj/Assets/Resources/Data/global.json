@@ -149,6 +149,18 @@
       "value": "-50",
       "type": "float",
       "desc": "势力声望“盯着你”档上限（16 篇）"
+    },
+    {
+      "id": "env_active_max",
+      "value": "3",
+      "type": "int",
+      "desc": "同一天最多生效几个环境状态（初值 3，允许 1–4；17 篇）"
+    },
+    {
+      "id": "env_random_per_day",
+      "value": "1",
+      "type": "int",
+      "desc": "每天最多抽几个随机环境状态（初值 1，0＝关闭随机触发；17 篇）"
     }
   ]
 }

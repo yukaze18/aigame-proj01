@@ -28,6 +28,21 @@ namespace Game.UI
         public string DayNightTextNow => _dayNightText != null ? _dayNightText.text : "";
         public string DayHintTextNow => _dayHintText != null ? _dayHintText.text : "";
         public bool DayOwedBarVisible => _dayOwedBar != null && _dayOwedBar.gameObject.activeSelf;
+        /// <summary>自测用：日历第 i 格（0=窗口首格）里读出来的环境状态名（跳过空行）。</summary>
+        public List<string> DayEnvNamesNow(int cellIndex)
+        {
+            var list = new List<string>();
+            if (_dayCalendarGrid == null) return list;
+            var cell = _dayCalendarGrid.Find("day-cell-" + cellIndex);
+            if (cell == null) return list;
+            for (var k = 0; k < 4; k++)
+            {
+                var envLabel = cell.Find("day-env-" + k);
+                var t = envLabel != null ? envLabel.GetComponent<Text>() : null;
+                if (t != null && !string.IsNullOrEmpty(t.text)) list.Add(t.text);
+            }
+            return list;
+        }
 
         void BuildDayDialog()
         {
@@ -92,6 +107,10 @@ namespace Game.UI
                 cell.raycastTarget = false;
                 UiKit.Label(cell.transform, "day-head", "第 N 天", 16, new Color(0.20f, 0.18f, 0.15f),
                     new Vector2(8f, 4f), new Vector2(136f, 22f));
+                // 17 篇《界面 - 日历格的环境状态》：标题下方、欠费条上方；每行 136×22、行距 24，最多 4 行
+                for (var k = 0; k < 4; k++)
+                    UiKit.Label(cell.transform, "day-env-" + k, "", 15, new Color(0.20f, 0.18f, 0.15f),
+                        new Vector2(8f, 30f + k * 24f), new Vector2(136f, 22f), TextAnchor.MiddleCenter);
             }
             if (Tables.Layout.TryGetValue("day_hint", out var h))
             {
@@ -248,6 +267,14 @@ namespace Game.UI
                 var img = cell.GetComponent<Image>();
                 if (img != null)
                     img.color = day == _state.Day ? new Color(0.95f, 0.86f, 0.63f) : new Color(0.77f, 0.72f, 0.61f);
+                var envNames = EnvEngine.NamesForDay(_state, day);
+                for (var k = 0; k < 4; k++)
+                {
+                    var envLabel = cell.Find("day-env-" + k);
+                    if (envLabel == null) continue;
+                    var t = envLabel.GetComponent<Text>();
+                    if (t != null) t.text = k < envNames.Count ? envNames[k] : "";
+                }
             }
             if (_dayOwedBar != null) { UnityEngine.Object.Destroy(_dayOwedBar.gameObject); _dayOwedBar = null; }
             if (_state.Owed > 0 && _state.OwedSinceDay > 0)

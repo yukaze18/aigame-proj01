@@ -1537,6 +1537,8 @@ public partial class AppBootstrap : MonoBehaviour
         SelfTestFaction(scr, st, Check);
         // ★ 13 篇第三版 熟练度与升级：成长线表／价值折算／封顶／升级购买／交付／存档往返／状态页／item_effect
         SelfTestGrowth(scr, st, Check);
+        // ★ 17 篇 环境状态：表／固定与随机排期／互斥与上限／冷却／价格④／权重／日历／存档
+        SelfTestEnv(scr, st, Check);
 
         Debug.Log($"[自测] 结果：PASS {pass} · FAIL {fail}");
         return fail;

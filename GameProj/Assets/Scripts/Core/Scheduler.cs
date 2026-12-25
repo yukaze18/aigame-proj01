@@ -15,7 +15,8 @@ namespace Game.Core
     ///      （`display_threshold` ≤ 该类展示值里阈值最大的那条，同档按 `event.weight` 抽）；
     ///      件数上限＝min（能出事件的类型数，`global.display_count_cap` 按总展示值查到的件数，`level.buyer_max`）；
     ///   ④ **随机散客池**：`source=random`，`level.guests_min/max`——**不读招牌、不读展示值、不读阈值**。
-    /// **权重只用 `event.weight`**（环境状态加成本轮不接）；**统计与抽取只在【开业】读一次**（`DemoState.BeginDay`）。
+    /// **权重只用 `event.weight` × 今天的 weight 环境效果乘积**（只作用于②③④段；候选筛选与阈值换档后、抽取前乘）；
+    /// **统计与抽取只在【开业】读一次**（`DemoState.BeginDay`）。
     /// 排序：`priority` **从大到小**，同优先级**必出在前**、再按 `id` 升序；**同一人一天只演一场**；
     /// **抽不满就少演几件，不补不凑数**。
     /// </summary>
@@ -174,7 +175,8 @@ namespace Game.Core
                         cand.Add(e);
                     }
                     if (cand.Count == 0) break;
-                    var pick = PickWeighted(cand, rng);
+                    var pick = PickWeightedEnv(cand, rng, st);
+                    if (pick == null) break;
                     picked.Add(pick); taken.Add(pick.Id);
                     if (pick.NpcId > 0) npcTaken.Add(pick.NpcId);
                 }
@@ -274,7 +276,8 @@ namespace Game.Core
                     cand.Add(e);
                 }
                 if (cand.Count == 0) continue;          // 抽不满不补
-                var pick = PickWeighted(cand, rng);     // 同档多条按 `event.weight` 抽
+                var pick = PickWeightedEnv(cand, rng, st);     // 同档多条按 `event.weight` × 环境权重 抽
+                if (pick == null) continue;
                 picked.Add(pick); taken.Add(pick.Id);
                 if (pick.NpcId > 0) npcTaken.Add(pick.NpcId);
             }
@@ -295,7 +298,8 @@ namespace Game.Core
                 }
                 while (picked.Count < maxBuyers && cand0.Count > 0)
                 {
-                    var pick = PickWeighted(cand0, rng);
+                    var pick = PickWeightedEnv(cand0, rng, st);
+                    if (pick == null) break;
                     picked.Add(pick); taken.Add(pick.Id);
                     if (pick.NpcId > 0) npcTaken.Add(pick.NpcId);
                     cand0.RemoveAll(x => x.Id == pick.Id || (pick.NpcId > 0 && x.NpcId == pick.NpcId));   // 一人一天一场
@@ -371,7 +375,8 @@ namespace Game.Core
             var want = lv.GuestsMin + (lv.GuestsMax > lv.GuestsMin ? rng.Next(0, lv.GuestsMax - lv.GuestsMin + 1) : 0);
             while (picked.Count < want && cand.Count > 0)
             {
-                var pick = PickWeighted(cand, rng);
+                var pick = PickWeightedEnv(cand, rng, st);
+                if (pick == null) break;
                 picked.Add(pick); taken.Add(pick.Id);
                 if (pick.NpcId > 0) npcTaken.Add(pick.NpcId);
                 // **选中一个就把他其它候选一起剔掉**：否则同一演员会被抽两次，最后"一天一场"去重又丢掉一件，
@@ -418,7 +423,7 @@ namespace Game.Core
             return tk == side;
         }
 
-        /// <summary>池内按 `event.weight` 取（本轮不接环境状态加成）。</summary>
+        /// <summary>池内按 `event.weight` 取（常客回访池不读环境状态）。</summary>
         static TEvent PickWeighted(List<TEvent> cand, System.Random rng)
         {
             var total = 0f;
@@ -431,6 +436,25 @@ namespace Game.Core
                 if (roll <= 0f) return e;
             }
             return cand[cand.Count - 1];
+        }
+
+        /// <summary>
+        /// ②③④ 段池内抽取：`生效权重 = event.weight × 今天所有命中 weight 效果的乘积`（17 篇）。
+        /// 环境倍率不参与阈值比较、不改变换档结果；全部权重为 0 时返回 null（当天抽不到，不补）。
+        /// </summary>
+        static TEvent PickWeightedEnv(List<TEvent> cand, System.Random rng, DemoState st)
+        {
+            var total = 0f;
+            foreach (var e in cand)
+                total += UnityEngine.Mathf.Max(0f, e.Weight * EnvEngine.WeightMultiplier(st, e));
+            if (total <= 0f) return null;
+            var roll = (float)rng.NextDouble() * total;
+            foreach (var e in cand)
+            {
+                roll -= UnityEngine.Mathf.Max(0f, e.Weight * EnvEngine.WeightMultiplier(st, e));
+                if (roll <= 0f) return e;
+            }
+            return null;
         }
     }
 }

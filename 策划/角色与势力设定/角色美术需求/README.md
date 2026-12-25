@@ -76,7 +76,7 @@
 | 看场子的大个子 | 21038 | `street_bouncer` | 可出图 | [看场子的大个子_street_bouncer.md](看场子的大个子_street_bouncer.md) |
 | 跑腿的小个子 | 21039 | `street_runner` | 可出图 | [跑腿的小个子_street_runner.md](跑腿的小个子_street_runner.md) |
 | 街面上的小头目 | 21040 | `street_boss` | 可出图 | [街面上的小头目_street_boss.md](街面上的小头目_street_boss.md) |
-| 捡剩饭的兄妹 | 21041 | `street_orphan_siblings` | 可出图 | [捡剩饭的兄妹_street_orphan_siblings.md](捡剩饭的兄妹_street_orphan_siblings.md) |
+| 捡剩饭的妹妹 | 21041 | `street_orphan_girl` | 可出图 | [捡剩饭的妹妹_street_orphan_girl.md](捡剩饭的妹妹_street_orphan_girl.md) |
 | 扒手学徒 | 21042 | `street_pickpocket` | 可出图 | [扒手学徒_street_pickpocket.md](扒手学徒_street_pickpocket.md) |
 | 跑腿的孩子 | 21043 | `street_kid_runner` | 可出图 | [跑腿的孩子_street_kid_runner.md](跑腿的孩子_street_kid_runner.md) |
 | 断腿的乞丐 | 21044 | `street_beggar_legless` | 可出图 | [断腿的乞丐_street_beggar_legless.md](断腿的乞丐_street_beggar_legless.md) |
