@@ -19,6 +19,7 @@
 - 新交互：`v6_machine` → 打开局内生产机器；`v6_scrollbox` → 固定场景容器（`item` 30499：8×6=48、只收 `document`、拒收 `recipe_book`，懒创建、不占主物品栏）。
 - 口径：格距维持全游戏 26+2（主物品栏 670×278 居中放柜框）；`window` 拆 `window_glass`；`panel` 改 (1320,96,600,640) 避免压服务铃/睡袋；`stage_bg_sprite` 暂留空、`portrait_clip_y=392`。
 - 验证：`BuildWindows` Succeeded（467 MB）；`-selftest` **901 PASS / 0 FAIL**（仅 signboard 版面断言随坐标改 660,24）；截图 `_linkcheck/scene-v6-closed.png` / `scene-v6-open.png`；文档已同步 09/进度。
+- 换图接缝（晚第二批）：有 `sprite` 时场景件占位字自动隐藏；`UiKit.UseSprite(btn, key, fill)` 可铺满；`PixelArtImporter` 读 `ui_theme` 的 `<前缀>_sprite` + `<前缀>_border` 自动写 `spriteBorder`（9 宫格，FullRect）；已加 `panel_bg_border` 等 5 个边距行。出包 Succeeded、`-selftest` 901 PASS / 0 FAIL。
 
 ## ★ 本次进展（2026-12-27：角色立绘全部出图入库 · 全员入表／配表）
 

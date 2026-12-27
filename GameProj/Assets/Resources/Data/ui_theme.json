@@ -825,6 +825,41 @@
       "kind": "sprite",
       "value": "",
       "desc": "v6 换图键"
+    },
+    {
+      "key": "panel_bg_border",
+      "cn": "面板底图 9 宫格边距",
+      "kind": "border",
+      "value": "24",
+      "desc": "交易面板/容器窗等纸面；填了 panel_bg_sprite 后生效"
+    },
+    {
+      "key": "window_frame_border",
+      "cn": "服务窗外框 9 宫格边距",
+      "kind": "border",
+      "value": "32",
+      "desc": "window_frame_sprite 的图导入时写 spriteBorder"
+    },
+    {
+      "key": "display_frame_border",
+      "cn": "展示柜外框 9 宫格边距",
+      "kind": "border",
+      "value": "24",
+      "desc": "display_frame_sprite 的图导入时写 spriteBorder"
+    },
+    {
+      "key": "v6_cabinet_frame_border",
+      "cn": "矮柜外框 9 宫格边距",
+      "kind": "border",
+      "value": "32",
+      "desc": "v6_cabinet_frame_sprite 的图导入时写 spriteBorder"
+    },
+    {
+      "key": "zone_signboard_bg_border",
+      "cn": "招牌位框 9 宫格边距",
+      "kind": "border",
+      "value": "16",
+      "desc": "zone_signboard_bg_sprite 的图导入时写 spriteBorder"
     }
   ]
 }

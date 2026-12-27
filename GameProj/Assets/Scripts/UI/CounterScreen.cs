@@ -330,8 +330,9 @@ namespace Game.UI
             {
                 var frame = UiKit.Panel(_root, "window-frame", new Vector2(w.X, w.Y), new Vector2(w.W, w.H),
                                         "window_frame", new Color(0.4f, 0.36f, 0.31f), "window_frame_sprite");
-                if (frame.sprite != null) frame.type = Image.Type.Simple;
-                SceneLabel(frame.transform, "window_frame", "window_frame", "服务窗", new Vector2(w.W - 68f, 8f), new Vector2(60f, 24f));
+                // 有底图时不再画占位字（9 宫格由 Panel 的 Sliced + sprite border 处理）
+                if (frame.sprite == null)
+                    SceneLabel(frame.transform, "window_frame", "window_frame", "服务窗", new Vector2(w.W - 68f, 8f), new Vector2(60f, 24f));
             }
             if (Tables.Layout.TryGetValue("window_glass", out var wg))
             {
@@ -476,8 +477,9 @@ namespace Game.UI
         {
             if (!Tables.Layout.TryGetValue(layoutKey, out var r)) return;
             var img = UiKit.Panel(_root, "v6-" + layoutKey, new Vector2(r.X, r.Y), new Vector2(r.W, r.H), colorKey, fallback, spriteKey);
-            if (img.sprite != null) img.type = Image.Type.Simple;
-            SceneLabel(img.transform, layoutKey, textKey, textFallback, new Vector2(8f, 6f), new Vector2(r.W - 16f, 22f));
+            // 有底图时不再画占位字；Panel 已按 Sliced 处理（有 sprite border 就 9 宫格，没有就整图铺满）
+            if (img.sprite == null)
+                SceneLabel(img.transform, layoutKey, textKey, textFallback, new Vector2(8f, 6f), new Vector2(r.W - 16f, 22f));
         }
 
         /// <summary>场景件占位字（带描边；不改 raycast）。</summary>

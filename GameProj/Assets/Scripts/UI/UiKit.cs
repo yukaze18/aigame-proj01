@@ -94,8 +94,9 @@ namespace Game.UI
         /// <summary>
         /// **场景道具**：按钮换成透明 PNG（Simple / 保持比例 / 白色），并给一点 hover 暖色与按下反馈。
         /// 表里没填 sprite 或图不存在 → 返回 false，调用方保留原色块（游戏不会因为缺图坏掉）。
+        /// <param name="fill">true＝铺满整个矩形（不保持比例，整屏底图/要严丝合缝贴满的件用）；默认 false＝保持比例居中。</param>
         /// </summary>
-        public static bool UseSprite(Button btn, string spriteKey)
+        public static bool UseSprite(Button btn, string spriteKey, bool fill = false)
         {
             if (btn == null || spriteKey == null) return false;
             var sp = UiSkin.ThemeSprite(spriteKey);
@@ -104,7 +105,7 @@ namespace Game.UI
             if (img == null) return false;
             img.sprite = sp;
             img.type = Image.Type.Simple;
-            img.preserveAspect = true;
+            img.preserveAspect = !fill;
             img.color = Color.white;
             var cb = btn.colors;
             cb.normalColor = Color.white;

@@ -151,6 +151,12 @@ THEME_NEW = [
     ("repute_num_bg", "声望数显底色", "color", "#3C342D", "v6 声望数显"),
     ("repute_num_fg", "声望数显字色", "color", "#F0E8D2", "v6 声望数显文字"),
     ("repute_num_sprite", "声望数显底图", "sprite", "", "v6 换图键"),
+    # 9 宫格边距（PixelArtImporter 读：<前缀>_sprite 的图导入时写 spriteBorder；单值=四边同宽，或 左,下,右,上）
+    ("panel_bg_border", "面板底图 9 宫格边距", "border", "24", "交易面板/容器窗等纸面；填了 panel_bg_sprite 后生效"),
+    ("window_frame_border", "服务窗外框 9 宫格边距", "border", "32", "window_frame_sprite 的图导入时写 spriteBorder"),
+    ("display_frame_border", "展示柜外框 9 宫格边距", "border", "24", "display_frame_sprite 的图导入时写 spriteBorder"),
+    ("v6_cabinet_frame_border", "矮柜外框 9 宫格边距", "border", "32", "v6_cabinet_frame_sprite 的图导入时写 spriteBorder"),
+    ("zone_signboard_bg_border", "招牌位框 9 宫格边距", "border", "16", "zone_signboard_bg_sprite 的图导入时写 spriteBorder"),
 ]
 
 wb = openpyxl.load_workbook(os.path.join(DT, "ui_theme.xlsx"))
