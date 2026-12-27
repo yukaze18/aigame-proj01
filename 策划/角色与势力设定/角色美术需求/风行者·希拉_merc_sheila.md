@@ -3,6 +3,7 @@
 > 状态：可出图
 > 一句话：嘴快爱笑、脚下带风的轻装佣兵——暗红短斗篷＋高马尾＋腰间一对短刃，是她和弓手、重装一眼分开的剪影。
 > 说明：按《佣兵名册》该节「外形（提案）」细化的出图提案稿；佣兵是 `explorer` 表角色，**不是任何势力成员**。
+> **2026-12-25 统一改口径（第 6 批后）**：补 `Japanese fantasy character design`；服装改西欧中世纪奇幻名词（短罩衫／粗麻内衫／羊毛裤袜与布裹腿／兜帽斗篷），不用短打夹克／衬衫长裤／立领宽袖。
 
 ## 基本信息
 
@@ -19,7 +20,7 @@
 
 - 年龄／性别／体型：二十多岁的女性；高挑矫健、四肢修长有力，肩背薄，整个人有「随时起步」的轻快感（攻击型、机动型的气质参考，不写数值）。
 - 发型发色／脸与神态：深棕近黑长发扎成利落的高马尾，发尾利落；瘦长脸、眉眼飞扬；看向镜头，嘴角上扬，带点挑衅的爽朗笑，眼神明亮。
-- 服装（分层＋配色）：暗红赭褐及腰短斗篷（肩头一枚旧铜扣，**不用商会深靛蓝，也不用贵族紫金**）；浅赭色轻便皮甲（轻护胸＋小护肩）套在米白短袖内衫外；深褐窄皮带束腰；深褐长裤配护膝（内容段**不提靴/脚**）；手戴露指皮手套。
+- 服装（分层＋配色）：暗红赭褐及腰短斗篷（肩头一枚旧铜扣，**不用商会深靛蓝，也不用贵族紫金**）；浅赭色轻便皮甲（轻护胸＋小护肩）套在米白粗麻短袖内衫外；深褐窄皮带束腰；深褐羊毛裤袜与布裹腿、布护膝（内容段**不提靴/脚**）；手戴露指皮手套。
 - 道具（≤2 件）：腰间左右各一柄短刃（入鞘，柄头露出）；背后一只轻便小行囊（只露一角）。
 - 可反复用的小动作／姿态：正面站立，重心略偏一侧，一手搭在腰间短刃柄上、另一手自然垂放；下巴微抬。
 - 与相近角色的并排区分：与 70020 瑟琳比——希拉是暗红斗篷＋高马尾＋双短刃＋笑脸，没有弓；与 70015 罗恩比——没有弓、没有兽牙，不是猎装坎肩；与 70016 巴尔、70011 加恩比——轻装、无盾、无重甲；不是阴郁刺客装束。
@@ -42,13 +43,13 @@
 ### --zh
 
 ```
-风行者：二十多岁的年轻女性佣兵，高挑矫健、四肢修长，深棕近黑的长发扎成利落的高马尾，正面朝镜头站立，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，暗红赭褐的及腰短斗篷、肩头一枚旧铜扣，浅赭色轻便皮甲套在米白色短袖内衫外，深褐窄皮带束腰，手戴露指皮手套，腰间左右各悬一柄入鞘短刃，背后一只轻便小行囊只露出一角，重心略偏一侧、一手搭在短刃柄上、另一手自然垂放，嘴角上扬带着点挑衅的爽朗笑容、眼神明亮，成人比例、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），动漫式渲染，置于纯白平背景、无场景
+西欧中世纪奇幻，二十多岁的年轻女性佣兵，高挑矫健、四肢修长，深棕近黑的长发扎成利落的高马尾，正面朝镜头站立，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，暗红赭褐的及腰短斗篷、肩头一枚旧铜扣，浅赭色轻便皮甲套在米白色粗麻短袖内衫外，深褐窄皮带束腰，手戴露指皮手套，腰间左右各悬一柄入鞘短刃，背后一只轻便小行囊只露出一角，重心略偏一侧、一手搭在短刃柄上、另一手自然垂放，嘴角上扬带着点挑衅的爽朗笑容、眼神明亮，成人比例、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），日式奇幻角色设计（Japanese fantasy character design），动漫式渲染，置于纯白平背景、无场景
 ```
 
 ### --en
 
 ```
-a light-armored female mercenary in her twenties, tall and athletic with long supple limbs, long dark brown hair tied in a high ponytail, standing and facing the camera straight on, three-quarter length view cropped at her knees, showing from the top of her head down to her thighs, her legs continuing downward out of the frame, no outline closing at the bottom, a waist-length muted crimson-and-russet short cloak with an old brass clasp at the shoulder, a light tan leather cuirass over an off-white short-sleeved undershirt, a narrow dark brown leather belt, fingerless leather gloves, a pair of sheathed short blades hanging at her hips one on each side, a small light travel pack peeking out from behind her back, weight shifted slightly to one side, one hand resting on a blade hilt and the other arm relaxed at her side, a bright confident grin with a hint of challenge, lively eyes, adult proportions, athletic build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, dark brown hair in a high ponytail, stylized anime rendering, isolated on a plain flat white background, no scenery
+Western European medieval fantasy, a light-armored female mercenary in her twenties, tall and athletic with long supple limbs, long dark brown hair tied in a high ponytail, standing and facing the camera straight on, three-quarter length view cropped at her knees, showing from the top of her head down to her thighs, her legs continuing downward out of the frame, no outline closing at the bottom, a waist-length muted crimson-and-russet short cloak with an old brass clasp at the shoulder, a light tan leather cuirass over an off-white coarse linen short-sleeved under-tunic, a narrow dark brown leather belt, fingerless leather gloves, a pair of sheathed short blades hanging at her hips one on each side, a small light travel pack peeking out from behind her back, weight shifted slightly to one side, one hand resting on a blade hilt and the other arm relaxed at her side, a bright confident grin with a hint of challenge, lively eyes, adult proportions, athletic build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, dark brown hair in a high ponytail, Japanese fantasy character design, stylized anime rendering, isolated on a plain flat white background, no scenery
 ```
 
 ### 出图命令（固定参数，不要改）

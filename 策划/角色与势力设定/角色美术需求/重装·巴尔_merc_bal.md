@@ -3,6 +3,7 @@
 > 状态：**可出图**
 > 一句话：像一堵墙的高大重装，旧深铁色重甲、宽得挡路的肩甲，背厚塔盾、腰挂没出过鞘的短阔剑，开口重盔下只露脸的中部与短须。
 > 写法：依据 [佣兵名册](../角色/佣兵名册.md) 的「外形（提案）」与 `explorer` 表 70016 整理为**提案稿**；年龄等「待补」项是出图提案；属性与天赋只决定气质与装备方向，不写进画面（他是无天赋佣兵，画面也不加任何徽标）。
+> **2026-12-25 统一改口径（第 6 批后）**：补 `Japanese fantasy character design`；服装改西欧中世纪奇幻名词（短罩衫／粗麻内衫／羊毛裤袜与布裹腿／兜帽斗篷），不用短打夹克／衬衫长裤／立领宽袖。
 
 ## 基本信息
 
@@ -50,12 +51,12 @@
 
 ### --zh
 ```
-约三十五岁的高大厚重男性重装佣兵，体型魁梧如墙、肩背极宽，穿旧深铁色重甲包裹严密，肩甲宽厚，背上绑一面厚塔盾，腰侧挂一把入鞘的短阔剑，头戴开口重盔：盔沿压低、深护颊框住脸，只露出脸的中部与短须、眼睛清楚可见，正面站立面对镜头，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，一手扶着塔盾肩带，另一只手自然垂在身侧，神情沉静缓慢、眼神慢半拍，整体限色：暗铁灰、旧甲近黑、铁锈褐、短须深褐，成人比例、魁梧厚重、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），动漫式渲染，置于纯白平背景、无场景
+西欧中世纪奇幻，约三十五岁的高大厚重男性重装佣兵，体型魁梧如墙、肩背极宽，穿旧深铁色重甲包裹严密，肩甲宽厚，背上绑一面厚塔盾，腰侧挂一把入鞘的短阔剑，头戴开口重盔：盔沿压低、深护颊框住脸，只露出脸的中部与短须、眼睛清楚可见，正面站立面对镜头，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，一手扶着塔盾肩带，另一只手自然垂在身侧，神情沉静缓慢、眼神慢半拍，整体限色：暗铁灰、旧甲近黑、铁锈褐、短须深褐，成人比例、魁梧厚重、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），日式奇幻角色设计（Japanese fantasy character design），动漫式渲染，置于纯白平背景、无场景
 ```
 
 ### --en
 ```
-a huge, heavily built male heavy infantryman around thirty-five, massive broad-shouldered body like a wall, wearing old dark iron heavy plate armour that covers him completely, very wide shoulder plates, a thick tower shield strapped on his back, a sheathed short broadsword at his waist, an open-faced heavy helmet with a low brow and deep cheek guards framing his face, leaving only the middle of his face and a short dark beard visible with his eyes clearly seen, standing facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, one hand holding the tower shield shoulder strap, the other arm hanging naturally at his side, a calm, slow, steady expression, a slightly delayed quiet gaze, a restrained palette of dark iron grey, near-black old armour, rust brown and dark brown beard, adult proportions, massive heavy build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, stylized anime rendering, isolated on a plain flat white background, no scenery
+Western European medieval fantasy, a huge, heavily built male heavy infantryman around thirty-five, massive broad-shouldered body like a wall, wearing old dark iron heavy plate armour that covers him completely, very wide shoulder plates, a thick tower shield strapped on his back, a sheathed short broadsword at his waist, an open-faced heavy helmet with a low brow and deep cheek guards framing his face, leaving only the middle of his face and a short dark beard visible with his eyes clearly seen, standing facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, one hand holding the tower shield shoulder strap, the other arm hanging naturally at his side, a calm, slow, steady expression, a slightly delayed quiet gaze, a restrained palette of dark iron grey, near-black old armour, rust brown and dark brown beard, adult proportions, massive heavy build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, Japanese fantasy character design, stylized anime rendering, isolated on a plain flat white background, no scenery
 ```
 
 ### 出图命令（固定参数，不要改）
