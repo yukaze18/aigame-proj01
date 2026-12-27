@@ -388,6 +388,7 @@ public partial class AppBootstrap : MonoBehaviour
         {
             input.enabled = false;
             screen.EnterGameForTest();
+            screen.HideConsoleForTest();                  // 截图里别压住左下角
             state.Place(Zone.Display, 0, 0, 30008);      // 长剑
             state.Place(Zone.Display, 2, 0, 30004);      // 兽皮
             state.Place(Zone.Display, 4, 2, 30001);      // 醒神药水
@@ -629,6 +630,14 @@ public partial class AppBootstrap : MonoBehaviour
         Check(scr.PortraitVisible, "点【下一位】：客人上场，立绘出现");
         Check(scr.LeaveButtonText == "赶走", $"合并按钮：客人上场后同一个按钮变成【赶走】（现在＝{scr.LeaveButtonText}）");
         Check(!scr.PortraitPlaceholderVisible, "有正式立绘时**剪影占位不显示**（不与米拉同框）——本人 2026-12-10 修的 bug");
+        // ★ 立绘显示配置（2026-12-27）：全局放大/偏移/裁切 ＋ 按立绘名覆盖
+        Check(UiSkin.ThemeFloat("portrait_zoom", 0f) >= 1f && UiSkin.ThemePx("portrait_clip_y", 0) > 0,
+              "立绘显示：ui_theme 全局 portrait_zoom / portrait_clip_y 已配置");
+        Check(Tables.ArtLayout("durin") != null && Tables.ArtLayout("durin").OffsetY < 0
+              && Tables.ArtLayout("isabella_hunt") != null && Tables.ArtLayout("isabella_hunt").Zoom > 1f,
+              "立绘显示：npc_art_layout 按立绘名覆盖（durin 上移 / isabella_hunt 放大）");
+        Check(Mathf.Abs(scr.PortraitZoomNow - UiSkin.ThemeFloat("portrait_zoom", 1f)) < 0.001f,
+              $"立绘显示：场上 mira（无覆盖行）按全局 zoom 显示（现在 {scr.PortraitZoomNow:0.00}）");
 
         // ★ 一个角色多形象（本人 2026-12-10）：**形象由事件决定**（`event.npc_art`），**留空＝`npc.art` 默认**
         var luneRow = Tables.Npc(21004);
@@ -1759,10 +1768,10 @@ public partial class AppBootstrap : MonoBehaviour
         var geoOk = row != null
                     && row.W == row.Cols * row.Cell + (row.Cols - 1) * row.Gap
                     && row.H == row.Rows * row.Cell + (row.Rows - 1) * row.Gap;
-        Check(geoOk && row.X == 100 && row.Y == 154 && row.W == 110 && row.H == 54
+        Check(geoOk && row.X == 660 && row.Y == 24 && row.W == 110 && row.H == 54
               && row.Cols == 4 && row.Rows == 2 && row.Cell == 26 && row.Gap == 2
               && row.Scene == Tables.SceneShop,
-              "版面：`ui_layout.signboard` ＝ 100 · 154 ／ 110 × 54（4×2 格）；" +
+              "版面：`ui_layout.signboard` ＝ 660 · 24 ／ 110 × 54（4×2 格，v6 窗内左上）；" +
               "w=cols*cell+(cols-1)*gap=4*26+3*2=110、h=rows*cell+(rows-1)*gap=2*26+1*2=54 —— 现在 " +
               (row == null ? "**缺这一行**" : $"{row.X}·{row.Y}／{row.W}×{row.H}（{row.Cols}×{row.Rows}、格 {row.Cell}）"));
 

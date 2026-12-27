@@ -148,6 +148,8 @@ namespace Game.Data
         public static readonly Dictionary<string, UiTheme> Theme = new Dictionary<string, UiTheme>();
         /// <summary>ui_layout：区域 key → 行（坐标与格子）</summary>
         public static readonly Dictionary<string, UiLayout> Layout = new Dictionary<string, UiLayout>();
+        /// <summary>npc_art_layout：立绘资源名 → 显示覆盖（缩放/偏移；缺行＝跟全局）</summary>
+        public static readonly Dictionary<string, NpcArtLayout> ArtLayouts = new Dictionary<string, NpcArtLayout>();
 
         public const string SceneShop = "shop";
         public const string SceneTrip = "trip";
@@ -301,6 +303,7 @@ namespace Game.Data
             foreach (var r in TableLoader.Load<UiThemeTable>("ui_theme").rows) Theme[r.Key] = r;
             foreach (var r in TableLoader.Load<UiLayoutTable>("ui_layout").rows) Layout[r.Key] = r;
             foreach (var r in TableLoader.Load<UiTextTable>("ui_text").rows) Text[r.Key] = r.Text;
+            foreach (var r in TableLoader.Load<NpcArtLayoutTable>("npc_art_layout").rows) ArtLayouts[r.Art] = r;
 
             UnityEngine.Debug.Log($"[Tables] 载入完成：物品 {Items.Count} · 品质 {Qualities.Count} · 人物 {Npcs.Count} · " +
                                   $"事件 {Events.Count} · 等级 {Levels.Count} · 全局 {Globals.Count} · 标签色 {TagColors.Count} · " +
@@ -337,6 +340,10 @@ namespace Game.Data
         }
 
         public static Npc Npc(int id) => Npcs.TryGetValue(id, out var v) ? v : null;
+
+        /// <summary>某张立绘的显示覆盖（`npc_art_layout`）；没有就返回 null（＝跟全局）。</summary>
+        public static NpcArtLayout ArtLayout(string art)
+            => string.IsNullOrEmpty(art) ? null : (ArtLayouts.TryGetValue(art, out var v) ? v : null);
 
         /// <summary>解析 `宽x高`（物品形状）。</summary>
         public static void ParseSize(string size, out int w, out int h)

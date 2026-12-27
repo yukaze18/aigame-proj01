@@ -205,6 +205,20 @@ namespace Game.Core
         public readonly HashSet<int> SeenDialogues = new HashSet<int>();
         public int AffectionOf(int npcId) => Affection.TryGetValue(npcId, out var v) ? v : 0;
         public float FactionOf(int factionId) => Faction.TryGetValue(factionId, out var v) ? v : 0f;
+        // ---------- v6 主界面：固定场景容器（卷轴收纳箱，8×6=48，只收 document） ----------
+        /// <summary>卷轴收纳箱的物品 id（`item.xlsx` 30499）。它不是可搬容器：Zone=Bag、Parent=0，不在任何格区里显示。</summary>
+        public const int ScrollboxItemId = 30499;
+        /// <summary>局里已有的卷轴收纳箱实例（没点过就没有）。</summary>
+        public ItemInstance Scrollbox => Items.Find(i => i != null && i.Def != null && i.Def.Id == ScrollboxItemId && i.Zone == Zone.Bag && i.Parent == 0);
+        /// <summary>按需创建卷轴收纳箱实例（懒创建：不点就不占存档物品数；旧存档也能直接接上）。</summary>
+        public ItemInstance EnsureScrollbox()
+        {
+            var b = Scrollbox;
+            if (b != null) return b;
+            b = Place(Zone.Bag, 0, 0, ScrollboxItemId);
+            b.Parent = 0;
+            return b;
+        }
         // ---------- 06/07 生产：机械运行态、已读配方、玩法熟练度 ----------
         public readonly Dictionary<int, MachineState> Machines = new Dictionary<int, MachineState>();
         public readonly HashSet<int> ReadRecipes = new HashSet<int>();

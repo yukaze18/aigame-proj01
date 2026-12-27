@@ -48,6 +48,15 @@ namespace Game.UI
             return int.TryParse(row.Value.Trim(), out var v) ? v : fallback;
         }
 
+        /// <summary>小数（ratio / 偏移等）；解析不出来就用兜底值。</summary>
+        public static float ThemeFloat(string key, float fallback)
+        {
+            var row = Row(key);
+            if (row == null || string.IsNullOrWhiteSpace(row.Value)) return fallback;
+            return float.TryParse(row.Value.Trim(), System.Globalization.NumberStyles.Float,
+                                  System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : fallback;
+        }
+
         /// <summary>底图：表里没填就返回 null（调用方退回色块）。**换正式资源只改表。**</summary>
         public static Sprite ThemeSprite(string key)
         {

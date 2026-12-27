@@ -5818,6 +5818,46 @@
       "work_per_night": 0,
       "liquid_capacity": 0,
       "kind_cn": "文档"
+    },
+    {
+      "id": 30499,
+      "name": "卷轴收纳箱",
+      "en_name": "scroll_box",
+      "kind": "storage",
+      "tags": [],
+      "craft_id": 0,
+      "level": 1,
+      "size": "1x1",
+      "inner_grid": "8x6",
+      "slot_kinds": [],
+      "price_sell": 0,
+      "price_buy": 0,
+      "price_fake": 0,
+      "quality_id": 33001,
+      "tell_ids": [],
+      "unlock_proficiency_id": 0,
+      "stack": 1,
+      "art": "",
+      "desc": "固定场景容器（v6 卷轴收纳箱）：8×6=48 格，只收 document，不收 recipe_book；不占主物品栏",
+      "price_base": 0,
+      "shape_holes": "",
+      "container_kind": "scrollbox",
+      "accept_kind": [
+        "document"
+      ],
+      "charge_max": 0,
+      "is_container": true,
+      "reject_kind": [
+        "recipe_book"
+      ],
+      "liquid_ml": 0,
+      "input_area": "",
+      "output_area": "",
+      "rune_area": "",
+      "energy_kinds": "",
+      "work_per_night": 0,
+      "liquid_capacity": 0,
+      "kind_cn": "储藏区"
     }
   ]
 }

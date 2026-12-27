@@ -482,6 +482,349 @@
       "kind": "color",
       "value": "#F2C14E",
       "desc": "夜晚事件稀有度：珍稀（金）"
+    },
+    {
+      "key": "stage_bg_sprite",
+      "cn": "主界面内景背景",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 纯色阶段停用整屏内景图；场景件逐件换 v6_*_sprite"
+    },
+    {
+      "key": "prop_sign",
+      "cn": "营业木牌",
+      "kind": "sprite",
+      "value": "Art/Props/sign",
+      "desc": "右上 开业/结束营业"
+    },
+    {
+      "key": "prop_plaque",
+      "cn": "墙上木牌（声望/候客）",
+      "kind": "sprite",
+      "value": "Art/Props/plaque",
+      "desc": "竖牌"
+    },
+    {
+      "key": "prop_bell",
+      "cn": "柜台服务铃",
+      "kind": "sprite",
+      "value": "Art/Props/bell",
+      "desc": "下一位/送客"
+    },
+    {
+      "key": "prop_ledger",
+      "cn": "账本",
+      "kind": "sprite",
+      "value": "Art/Props/ledger",
+      "desc": "交易详情"
+    },
+    {
+      "key": "prop_bedroll",
+      "cn": "铺盖",
+      "kind": "sprite",
+      "value": "Art/Props/bedroll",
+      "desc": "睡袋·结束一天"
+    },
+    {
+      "key": "prop_lantern",
+      "cn": "提灯",
+      "kind": "sprite",
+      "value": "Art/Props/lantern",
+      "desc": "打烊后的夜间行动入口"
+    },
+    {
+      "key": "prop_trash",
+      "cn": "废纸篓",
+      "kind": "sprite",
+      "value": "Art/Props/trash",
+      "desc": "垃圾桶"
+    },
+    {
+      "key": "prop_calendar",
+      "cn": "墙上挂历",
+      "kind": "sprite",
+      "value": "Art/Props/calendar",
+      "desc": "状态卡（现金/日期/缴费）"
+    },
+    {
+      "key": "portrait_zoom",
+      "cn": "立绘全局放大",
+      "kind": "ratio",
+      "value": "1.8",
+      "desc": "立绘高度 = portrait 框高 × 该值；1 = 完整立绘装进框，1.8 = 头到胸口的大半身（2026-12-27）"
+    },
+    {
+      "key": "portrait_offset_x",
+      "cn": "立绘水平偏移",
+      "kind": "px",
+      "value": "0",
+      "desc": "在水平居中基础上平移（正=右）；个别立绘用 npc_art_layout 覆盖"
+    },
+    {
+      "key": "portrait_offset_y",
+      "cn": "立绘垂直偏移",
+      "kind": "px",
+      "value": "0",
+      "desc": "在顶端对齐基础上平移（正=下）；个别立绘用 npc_art_layout 覆盖"
+    },
+    {
+      "key": "portrait_clip_y",
+      "cn": "立绘下缘裁切线",
+      "kind": "px",
+      "value": "392",
+      "desc": "v6：立绘只显示到外侧桌顶 392（portrait 框 665,51,582,459）"
+    },
+    {
+      "key": "window_frame_sprite",
+      "cn": "服务窗外框底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键（空=用 window_frame 色块）"
+    },
+    {
+      "key": "window_glass_bg",
+      "cn": "玻璃底色",
+      "kind": "color",
+      "value": "#3A4A44",
+      "desc": "v6 玻璃净空色块"
+    },
+    {
+      "key": "window_glass_sprite",
+      "cn": "玻璃底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
+    },
+    {
+      "key": "desk_bg_sprite",
+      "cn": "内侧桌底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键（空=用 desk_bg 色块）"
+    },
+    {
+      "key": "display_frame_bg",
+      "cn": "展示柜外框底色",
+      "kind": "color",
+      "value": "#4A4036",
+      "desc": "v6 展示柜外框色块"
+    },
+    {
+      "key": "display_frame_sprite",
+      "cn": "展示柜外框底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
+    },
+    {
+      "key": "zone_display_bg",
+      "cn": "展示柜格区底色",
+      "kind": "color",
+      "value": "#4F6358",
+      "desc": "v6 展示柜格区底色"
+    },
+    {
+      "key": "zone_display_bg_sprite",
+      "cn": "展示柜格区底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
+    },
+    {
+      "key": "zone_signboard_bg",
+      "cn": "招牌位底色",
+      "kind": "color",
+      "value": "#5A4C3C",
+      "desc": "v6 招牌位框底色"
+    },
+    {
+      "key": "zone_signboard_bg_sprite",
+      "cn": "招牌位底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
+    },
+    {
+      "key": "v6_door_bg",
+      "cn": "门扇底色",
+      "kind": "color",
+      "value": "#4A3F33",
+      "desc": "v6 左侧窄门"
+    },
+    {
+      "key": "v6_door_sprite",
+      "cn": "门扇底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
+    },
+    {
+      "key": "v6_outer_table_bg",
+      "cn": "外侧桌底色",
+      "kind": "color",
+      "value": "#5C4F3F",
+      "desc": "v6 玻璃后 NPC 桌"
+    },
+    {
+      "key": "v6_outer_table_sprite",
+      "cn": "外侧桌底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
+    },
+    {
+      "key": "v6_cabinet_frame_bg",
+      "cn": "矮柜外框底色",
+      "kind": "color",
+      "value": "#5A4E3E",
+      "desc": "v6 主物品栏矮柜外框"
+    },
+    {
+      "key": "v6_cabinet_frame_sprite",
+      "cn": "矮柜外框底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
+    },
+    {
+      "key": "v6_map_cloth_bg",
+      "cn": "旧地图挂布底色",
+      "kind": "color",
+      "value": "#4A4E3C",
+      "desc": "v6 装饰"
+    },
+    {
+      "key": "v6_map_cloth_sprite",
+      "cn": "旧地图挂布底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
+    },
+    {
+      "key": "v6_gramophone_bg",
+      "cn": "留声机底色",
+      "kind": "color",
+      "value": "#5C4A36",
+      "desc": "v6 装饰"
+    },
+    {
+      "key": "v6_gramophone_sprite",
+      "cn": "留声机底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
+    },
+    {
+      "key": "v6_abacus_bg",
+      "cn": "算盘台底色",
+      "kind": "color",
+      "value": "#5A4E3E",
+      "desc": "v6 场景道具"
+    },
+    {
+      "key": "v6_abacus_sprite",
+      "cn": "算盘台底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
+    },
+    {
+      "key": "v6_stationery_bg",
+      "cn": "桌面文具底色",
+      "kind": "color",
+      "value": "#5A4E3E",
+      "desc": "v6 装饰"
+    },
+    {
+      "key": "v6_stationery_sprite",
+      "cn": "桌面文具底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
+    },
+    {
+      "key": "v6_machine_bg",
+      "cn": "机器底色",
+      "kind": "color",
+      "value": "#46545A",
+      "desc": "v6 台下机器（按钮）"
+    },
+    {
+      "key": "v6_machine_sprite",
+      "cn": "机器底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
+    },
+    {
+      "key": "v6_scrollbox_bg",
+      "cn": "卷轴收纳箱底色",
+      "kind": "color",
+      "value": "#6B5A43",
+      "desc": "v6 固定场景容器（按钮）"
+    },
+    {
+      "key": "v6_scrollbox_sprite",
+      "cn": "卷轴收纳箱底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
+    },
+    {
+      "key": "v6_repute_bg",
+      "cn": "声望绿钮底色",
+      "kind": "color",
+      "value": "#6F9A5E",
+      "desc": "v6 绿色圆钮"
+    },
+    {
+      "key": "v6_repute_sprite",
+      "cn": "声望绿钮底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
+    },
+    {
+      "key": "money_bg",
+      "cn": "现金数显底色",
+      "kind": "color",
+      "value": "#2E3B36",
+      "desc": "v6 钱箱/现金牌"
+    },
+    {
+      "key": "money_fg",
+      "cn": "现金数显字色",
+      "kind": "color",
+      "value": "#B8E08A",
+      "desc": "v6 现金数显文字"
+    },
+    {
+      "key": "money_sprite",
+      "cn": "现金数显底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
+    },
+    {
+      "key": "repute_num_bg",
+      "cn": "声望数显底色",
+      "kind": "color",
+      "value": "#3C342D",
+      "desc": "v6 声望数显"
+    },
+    {
+      "key": "repute_num_fg",
+      "cn": "声望数显字色",
+      "kind": "color",
+      "value": "#F0E8D2",
+      "desc": "v6 声望数显文字"
+    },
+    {
+      "key": "repute_num_sprite",
+      "cn": "声望数显底图",
+      "kind": "sprite",
+      "value": "",
+      "desc": "v6 换图键"
     }
   ]
 }

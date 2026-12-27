@@ -1,0 +1,32 @@
+{
+  "rows": [
+    {
+      "art": "durin",
+      "zoom": 1.0,
+      "offset_x": 0,
+      "offset_y": -75,
+      "desc": "1024×1150 画布（矮人半身）；头顶对齐标准位"
+    },
+    {
+      "art": "rudy",
+      "zoom": 1.0,
+      "offset_x": 0,
+      "offset_y": -4,
+      "desc": "1024×1150 画布"
+    },
+    {
+      "art": "ruga",
+      "zoom": 1.0,
+      "offset_x": 0,
+      "offset_y": -10,
+      "desc": "1024×1150 画布"
+    },
+    {
+      "art": "isabella_hunt",
+      "zoom": 1.12,
+      "offset_x": 0,
+      "offset_y": 2,
+      "desc": "1024×1060 画布；略放大"
+    }
+  ]
+}

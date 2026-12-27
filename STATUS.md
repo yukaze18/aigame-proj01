@@ -12,11 +12,20 @@
 
 > **主界面组件化（A 案 · 纯色组件草图 v4）最新进度与换对话交接** → [`策划/主界面组件草图/进度.md`](策划/主界面组件草图/进度.md)
 
+## ★ 本次进展（2026-12-27 晚：主界面 v6 接入游戏 UI · 纯色+文字占位）
+
+- 按 [`09-接入游戏UI-交接.md`](策划/主界面组件草图/09-接入游戏UI-交接.md) 把 v6 接进游戏：`Tools/update-tables-v6-ui.py`（幂等）改 `ui_layout`／`ui_theme`／`ui_text`／`item` 并重导；`CounterScreen.BuildSceneDressing` 重写为场景件（门、服务窗外框+玻璃、外侧桌、内侧桌、展示柜/矮柜外框、旧地图挂布、留声机、算盘台、文具、机器、卷轴收纳箱，全是纯色块+文字，换图只填 `*_sprite`）。
+- 现有功能件换到 v6 坐标并沿用原逻辑：挂历（三行压缩）、钱箱（独立现金）、声望绿钮+数显（点击飘字各势力声望）、营业木牌、候客牌、立式账本架、睡袋、垃圾桶、提灯（夜间入口）、服务铃、招牌位、台词气泡。
+- 新交互：`v6_machine` → 打开局内生产机器；`v6_scrollbox` → 固定场景容器（`item` 30499：8×6=48、只收 `document`、拒收 `recipe_book`，懒创建、不占主物品栏）。
+- 口径：格距维持全游戏 26+2（主物品栏 670×278 居中放柜框）；`window` 拆 `window_glass`；`panel` 改 (1320,96,600,640) 避免压服务铃/睡袋；`stage_bg_sprite` 暂留空、`portrait_clip_y=392`。
+- 验证：`BuildWindows` Succeeded（467 MB）；`-selftest` **901 PASS / 0 FAIL**（仅 signboard 版面断言随坐标改 660,24）；截图 `_linkcheck/scene-v6-closed.png` / `scene-v6-open.png`；文档已同步 09/进度。
+
 ## ★ 本次进展（2026-12-27：角色立绘全部出图入库 · 全员入表／配表）
 
 - 角色立绘收尾：46 份需求全部出图入库（第 8/9/10 批收尾——艾莉 / 多姆 / 不摘帽客人确认入库；巴尔用候选 C 入库；希拉 / 诺雅 / 古鲁 / 瑟琳 / 塔克 / 卡恩入库）；进度见 [`策划/角色与势力设定/角色美术需求/_出图进度.md`](策划/角色与势力设定/角色美术需求/_出图进度.md)。
 - 全员入表（2026-12-27）：`npc.xlsx` 49 行（删 21044 断腿乞丐，其事件 / 对话 / 声望节点改到 21045 醉丐；21019→`tribunal_scribe`、21041→`street_orphan_girl`）；`explorer.art` 12 佣兵已配；`npc.art` 全部对得上已入库立绘；`Tools/export-tables.py` 33 张表导出通过；新增 [`策划/角色与势力设定/NPC设定汇总表.md`](策划/角色与势力设定/NPC设定汇总表.md)；脚本 `Tools/update-tables-20261227-allin.py`、`Tools/gen-npc-summary.py`。
 - 玩家 70001 不出立绘（本人 2026-12-27 定）。⚠️ 12-25 起未提交的场景 UI 改动仍待验收（见下条）。
+- 立绘显示配置（2026-12-27 晚）：`ui_theme` 加 `portrait_zoom=1.8`／`portrait_offset_x`／`portrait_offset_y`／`portrait_clip_y=418`，新表 `npc_art_layout`（按立绘名覆盖：durin／rudy／ruga／isabella_hunt）；`CounterScreen` 用 RectMask2D 容器放大裁剪立绘；`-selftest` 901 PASS / 0 FAIL（`_linkcheck/scene-portrait-v2.png` 截图核对）。v6 接入时 `portrait` 框换 (665,51,582,459)、`portrait_clip_y` 调 392。
 
 ## ★ 本次进展（2026-12-25 晚：场景化主界面 v1 · 出图已入库 · 待验收）
 

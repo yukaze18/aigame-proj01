@@ -2164,7 +2164,7 @@
           "key": 0
         }
       ],
-      "rows": 142
+      "rows": 143
     },
     "item_effect": {
       "cn": "使用配置与效果",
@@ -2461,6 +2461,52 @@
         }
       ],
       "rows": 49
+    },
+    "npc_art_layout": {
+      "cn": "立绘显示覆盖表",
+      "columns": [
+        {
+          "col": 0,
+          "field": "art",
+          "cn": "立绘资源名",
+          "type": "string",
+          "elem": null,
+          "key": 1
+        },
+        {
+          "col": 1,
+          "field": "zoom",
+          "cn": "在全局 portrait_zoom 上的倍率",
+          "type": "float",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 2,
+          "field": "offset_x",
+          "cn": "水平偏移（px，正=右）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 3,
+          "field": "offset_y",
+          "cn": "垂直偏移（px，正=下）",
+          "type": "int",
+          "elem": null,
+          "key": 0
+        },
+        {
+          "col": 4,
+          "field": "desc",
+          "cn": "说明",
+          "type": "string",
+          "elem": null,
+          "key": 0
+        }
+      ],
+      "rows": 4
     },
     "profession": {
       "cn": "职业表（19 篇）",
@@ -2832,7 +2878,7 @@
           "key": 0
         }
       ],
-      "rows": 138
+      "rows": 151
     },
     "ui_text": {
       "cn": "界面文案表",
@@ -2870,7 +2916,7 @@
           "key": 0
         }
       ],
-      "rows": 416
+      "rows": 437
     },
     "ui_theme": {
       "cn": "界面主题表",
@@ -2916,7 +2962,7 @@
           "key": 0
         }
       ],
-      "rows": 78
+      "rows": 118
     }
   }
 }
