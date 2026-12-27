@@ -3,6 +3,7 @@
 > 状态：可出图
 > 一句话：沉稳有分寸的龙裔佣兵——**仍是人形**：竖瞳、额角短角、颈侧与前臂的细鳞；深炭灰厚外衣＋旧皮护具＋暗色披风，不穿重甲、不带盾。
 > 说明：按《佣兵名册》该节「外形（提案）」细化的出图提案稿；龙裔≠非人者/魔族组织成员；佣兵是 `explorer` 表角色，**不是任何势力成员**。
+> **2026-12-27 统一改口径（第 6 批后）**：补 `Japanese fantasy character design`；服装改西欧中世纪奇幻名词（短罩衫／粗麻内衫／羊毛裤袜与布裹腿／兜帽斗篷），不用短打夹克／衬衫长裤／立领宽袖。
 
 ## 基本信息
 
@@ -20,7 +21,7 @@
 - 年龄／性别／体型：三十岁上下的男性龙裔；高大挺拔、肩宽腰窄、匀称有力，站在那里的分量感来自松弛和稳（全能型的气质参考，不写数值）。
 - 发色与龙裔特征（**克制、仍是人形**）：黑色短发剪得齐整；一对短小的暗色龙角从额角两侧生出、微微后弯、不张扬；颈侧有一小片细密的暗色鳞片，右前臂外侧也有细鳞；琥珀金色竖瞳；轮廓分明的东亚脸，五官端正，不是龙脸。
 - 表情与神态：沉稳、目光平静、嘴角微收；有分寸，不压迫人、不傲慢。
-- 服装（分层＋配色）：深炭灰色厚料短外衣（立领、领口微敞，**不穿重甲**）；旧皮革护肩＋斜挎旧皮胸带＋缠在左前臂的旧皮护腕（右前臂露出细鳞）；一件暗色披风搭在肩后；深灰长裤（内容段**不提靴/脚**）。
+- 服装（分层＋配色）：深炭灰色厚料短外衣（领口微敞，**不穿重甲**）；旧皮革护肩＋斜挎旧皮胸带＋缠在左前臂的旧皮护腕（右前臂露出细鳞）；一件暗色披风搭在肩后；深灰羊毛裤袜与布裹腿（内容段**不提靴/脚**）。
 - 道具（≤2 件）：腰间一柄朴素无饰的入鞘长剑（旧皮鞘、素铁柄头）；**不带盾**。
 - 可反复用的小动作／姿态：正面站立，站姿松弛；一手轻搭在另一只袖口上（理袖口的小动作），另一手自然垂放；下巴平、视线稳。
 - 与相近角色的并排区分：与 70016 巴尔比——卡恩是挺拔修长、松弛有度的全能佣兵，不穿重甲、不带塔盾；与 70011 加恩比——不带盾、不背锤、不修铁器；与 70019 古鲁比——不是矮壮矿工、没有大镐与石粉；与 70017/70020 比——不做敏捷轻装或长弓手的剪影，披风与厚外衣更沉。
@@ -44,13 +45,13 @@
 ### --zh
 
 ```
-龙裔佣兵：三十岁上下的男性，人形，高大挺拔、肩宽腰窄、身材匀称有力，黑色短发剪得齐整，额角两侧生出一对短小暗色、微微后弯的龙角，颈侧有一小片细密的暗色鳞片，右前臂外侧有细鳞，琥珀金色的竖瞳，正面朝镜头站立，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，深炭灰色厚料短外衣、立领微敞，旧皮革护肩、斜挎旧皮胸带、左前臂一只旧皮护腕，暗色披风搭在肩后，腰间一柄朴素无饰的入鞘长剑，站姿松弛、一手轻搭在另一只袖口上、另一手自然垂放，神情沉稳、目光平静、嘴角微收，成人比例、高大挺拔的人形身形、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），动漫式渲染，置于纯白平背景、无场景
+西欧中世纪奇幻，三十岁上下的男性龙裔佣兵，人形，高大挺拔、肩宽腰窄、身材匀称有力，黑色短发剪得齐整，额角两侧生出一对短小暗色、微微后弯的龙角，颈侧有一小片细密的暗色鳞片，右前臂外侧有细鳞，琥珀金色的竖瞳，正面朝镜头站立，三分之四身取景、画幅切在膝盖：从头顶画到大腿、双腿继续向下出画、底部不收口，深炭灰色厚料短外衣、领口微敞，旧皮革护肩、斜挎旧皮胸带、左前臂一只旧皮护腕，暗色披风搭在肩后，腰间一柄朴素无饰的入鞘长剑，站姿松弛、一手轻搭在另一只袖口上、另一手自然垂放，神情沉稳、目光平静、嘴角微收，成人比例、高大挺拔的人形身形、写实人体，日式动漫脸（东亚五官、大眼睛、小鼻小嘴、柔和下颌线、瘦长脸），日式奇幻角色设计（Japanese fantasy character design），动漫式渲染，置于纯白平背景、无场景
 ```
 
 ### --en
 
 ```
-a tall dragon-blooded male mercenary in his thirties, clearly human in form, standing upright with broad shoulders and a lean waist, short neatly cut black hair, a pair of small dark horns sprouting from his temples and curving slightly back, a small patch of fine dark scales on the side of his neck and more fine scales on the outer side of his right forearm, amber-gold slit pupils, standing and facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, a dark charcoal heavy cloth short coat with a slightly open standing collar, an old leather pauldron, a diagonal old leather chest strap and an old leather bracer on his left forearm leaving his right forearm scales visible, a dark cloak draped behind his shoulders, a plain unadorned sheathed sword at his waist, a relaxed stance, one hand lightly resting on the opposite cuff and the other arm relaxed at his side, a composed face, calm level gaze, closed lips, adult proportions, tall upright human build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, short black hair, stylized anime rendering, isolated on a plain flat white background, no scenery
+Western European medieval fantasy, a tall dragon-blooded male mercenary in his thirties, clearly human in form, standing upright with broad shoulders and a lean waist, short neatly cut black hair, a pair of small dark horns sprouting from his temples and curving slightly back, a small patch of fine dark scales on the side of his neck and more fine scales on the outer side of his right forearm, amber-gold slit pupils, standing and facing the camera straight on, three-quarter length view cropped at his knees, showing from the top of his head down to his thighs, his legs continuing downward out of the frame, no outline closing at the bottom, a dark charcoal heavy cloth short coat with a slightly open collar, an old leather pauldron, a diagonal old leather chest strap and an old leather bracer on his left forearm leaving his right forearm scales visible, a dark cloak draped behind his shoulders, a plain unadorned sheathed sword at his waist, a relaxed stance, one hand lightly resting on the opposite cuff and the other arm relaxed at his side, a composed face, calm level gaze, closed lips, adult proportions, tall upright human build, realistic anatomy, anime style face with East Asian Japanese features, large expressive eyes, small delicate nose and mouth, soft rounded jawline, slim face, short black hair, Japanese fantasy character design, stylized anime rendering, isolated on a plain flat white background, no scenery
 ```
 
 ### 出图命令（固定参数，不要改）
