@@ -107,7 +107,7 @@
       "en_name": "silverring",
       "art": "silverring",
       "art_variants": [],
-      "desc": "走街的珍宝贩子：05 篇的卖家吸引客（卖魔法宝物）与买家吸引客（买宝物）都用他；**没有立绘，用剪影占位**",
+      "desc": "走街的珍宝贩子：05 篇的卖家吸引客（卖魔法宝物）与买家吸引客（买宝物）都用他",
       "story": "",
       "is_regular": 0,
       "entrance": "",
@@ -119,7 +119,7 @@
       "en_name": "heber",
       "art": "heber",
       "art_variants": [],
-      "desc": "出手阔绰的富商：05 篇展示柜招来的买家客（专挑成品，按事件指定 want_kind／want_tags）；**没有立绘，用剪影占位**",
+      "desc": "出手阔绰的富商：05 篇展示柜招来的买家客（专挑成品，按事件指定 want_kind／want_tags）",
       "story": "",
       "is_regular": 0,
       "entrance": "",
@@ -258,8 +258,8 @@
     {
       "id": 21019,
       "name": "年轻的教廷书记",
-      "en_name": "tribunal_clerk",
-      "art": "tribunal_clerk",
+      "en_name": "tribunal_scribe",
+      "art": "tribunal_scribe",
       "art_variants": [],
       "desc": "教廷书记；抱名录，记名字。",
       "story": "教廷里抄录名录的年轻书记。",
@@ -611,12 +611,12 @@
     },
     {
       "id": 21041,
-      "name": "捡剩饭的兄妹",
-      "en_name": "street_orphan_siblings",
-      "art": "street_orphan_siblings",
+      "name": "捡剩饭的妹妹",
+      "en_name": "street_orphan_girl",
+      "art": "street_orphan_girl",
       "art_variants": [],
-      "desc": "街头；捡剩饭的兄妹，会把好东西先拿来店里。",
-      "story": "捡剩饭的兄妹。",
+      "desc": "街头；捡剩饭的妹妹，会把好东西先拿来店里。",
+      "story": "捡剩饭的妹妹。",
       "is_regular": 0,
       "entrance": "",
       "faction_effects": [
@@ -651,23 +651,6 @@
       "art_variants": [],
       "desc": "街头；跑腿的孩子，嘴快。",
       "story": "跑腿的孩子。",
-      "is_regular": 0,
-      "entrance": "",
-      "faction_effects": [
-        {
-          "faction_id": 20004,
-          "delta": 1
-        }
-      ]
-    },
-    {
-      "id": 21044,
-      "name": "断腿的乞丐",
-      "en_name": "street_beggar_legless",
-      "art": "street_beggar_legless",
-      "art_variants": [],
-      "desc": "街头；断腿的乞丐，消息压在碗底。",
-      "story": "断腿的乞丐。",
       "is_regular": 0,
       "entrance": "",
       "faction_effects": [

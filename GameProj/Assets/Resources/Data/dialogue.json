@@ -890,7 +890,7 @@
     },
     {
       "id": 17086,
-      "npc_id": 21044,
+      "npc_id": 21045,
       "kind": "story",
       "trigger_cond": "",
       "priority": 0,
@@ -898,7 +898,7 @@
       "once": 0,
       "next_dialogue_id": 0,
       "effect": "",
-      "desc": "街头 断腿乞丐的消息：断腿乞丐递来一句消息"
+      "desc": "街头 醉丐的消息：醉醺醺的乞丐递来一句消息"
     },
     {
       "id": 17087,
@@ -1022,7 +1022,7 @@
     },
     {
       "id": 17097,
-      "npc_id": 21044,
+      "npc_id": 21045,
       "kind": "chat",
       "trigger_cond": "",
       "priority": 0,
@@ -1030,7 +1030,7 @@
       "once": 0,
       "next_dialogue_id": 0,
       "effect": "",
-      "desc": "街头 碗底的消息：断腿乞丐不再递消息"
+      "desc": "街头 酒葫芦收起来了：醉醺醺的乞丐不再递消息"
     },
     {
       "id": 17098,

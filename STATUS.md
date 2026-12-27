@@ -7,8 +7,24 @@
 > **遇到不懂的、要下具体数值的、要定规则边界的、要抄结构的 —— 先读
 > [`竞品分析/深空当铺/README.md`](竞品分析/深空当铺/README.md)（参考库入口：按证据强度分六类，含检索方法与边界）。**
 
-最后更新：2026-12-25（+08:00）
+最后更新：2026-12-27（+08:00）
 更新者：本机 `G:\AIGame_Proj01`
+
+> **主界面组件化（A 案 · 纯色组件草图 v4）最新进度与换对话交接** → [`策划/主界面组件草图/进度.md`](策划/主界面组件草图/进度.md)
+
+## ★ 本次进展（2026-12-27：角色立绘全部出图入库 · 全员入表／配表）
+
+- 角色立绘收尾：46 份需求全部出图入库（第 8/9/10 批收尾——艾莉 / 多姆 / 不摘帽客人确认入库；巴尔用候选 C 入库；希拉 / 诺雅 / 古鲁 / 瑟琳 / 塔克 / 卡恩入库）；进度见 [`策划/角色与势力设定/角色美术需求/_出图进度.md`](策划/角色与势力设定/角色美术需求/_出图进度.md)。
+- 全员入表（2026-12-27）：`npc.xlsx` 49 行（删 21044 断腿乞丐，其事件 / 对话 / 声望节点改到 21045 醉丐；21019→`tribunal_scribe`、21041→`street_orphan_girl`）；`explorer.art` 12 佣兵已配；`npc.art` 全部对得上已入库立绘；`Tools/export-tables.py` 33 张表导出通过；新增 [`策划/角色与势力设定/NPC设定汇总表.md`](策划/角色与势力设定/NPC设定汇总表.md)；脚本 `Tools/update-tables-20261227-allin.py`、`Tools/gen-npc-summary.py`。
+- 玩家 70001 不出立绘（本人 2026-12-27 定）。⚠️ 12-25 起未提交的场景 UI 改动仍待验收（见下条）。
+
+## ★ 本次进展（2026-12-25 晚：场景化主界面 v1 · 出图已入库 · 待验收）
+
+- 方案定稿：[`策划/主界面场景化UI设计.md`](策划/主界面场景化UI设计.md)（本人拍板：铃铛兼任下一位/赶走；状态卡＝一张挂历；营业木牌在右上；交易面板一张纸；标题不动）。
+- 出图入库：内景 `Art/BG/shop_interior.png`（候选 v1，v2 未用）；道具 `Art/Props/{bell,sign,ledger,bedroll,lantern,trash,calendar,plaque}.png`（ComfyUI 1024 → 抠白底 → 缩到显示尺寸）；备份在 `ComfyUI/资产/`；`check-meta` 干净。
+- 代码接缝：`ui_theme` 新增 9 个 sprite 键、`ui_layout` 九块主界面矩形微调、`ui_text` 引导文案改物件名；`UiKit.UseSprite/Caption/CenterLabel/Shadow`；有 `stage_bg_sprite` 时色块布景让位、格子半透明；新增 `-stageShopScene`（＋`-stagePanelClosed`）截图阶段与 `HideConsoleForTest`。
+- 遗留：hover 提示文字、`item.art` 物品图标、标题画面本轮未动；BG v1 顶部中间有一处 **AI 乱码招牌**（要清得走 inpaint）；**本轮出包 407 MB**（`DeepSpacePawnshop_Data` 366 MB，比 12-21 的 175 MB 大很多——下一轮先查原因/瘦身）；改动**尚未提交**。
+- 截图：`_linkcheck/scene-buyer.png`（交易面板开）、`scene-closed.png`（面板收，场景最全）、`scene-night.png`（夜间入口）。
 
 ---
 

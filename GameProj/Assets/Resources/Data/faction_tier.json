@@ -636,8 +636,8 @@
       "threshold": 50,
       "effect_kind": "event",
       "effect_params": "event_id=61094",
-      "name": "断腿乞丐的消息",
-      "desc": "断腿乞丐递来一句消息"
+      "name": "醉丐的消息",
+      "desc": "醉醺醺的乞丐递来一句消息"
     },
     {
       "id": 240072,
@@ -735,8 +735,8 @@
       "threshold": -125,
       "effect_kind": "dialogue",
       "effect_params": "dialogue_id=17097",
-      "name": "碗底的消息",
-      "desc": "断腿乞丐不再递消息"
+      "name": "酒葫芦收起来了",
+      "desc": "醉醺醺的乞丐不再递消息"
     },
     {
       "id": 240083,
