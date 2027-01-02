@@ -25,7 +25,6 @@ namespace Game.UI
         /// <summary>状态卡上的三行（**实时刷新**：第 N 天 · 星期几 ／ 日期 ／ 距交租还有 X 天）</summary>
         Text _cardDay, _cardDate, _cardRent;
         Text _reputeNum;
-        Button _v6MachineBtn;
         Button _shopBtn, _tpBtn, _tpOpen, _btnLeave;
         readonly List<GameObject> _dynamic = new List<GameObject>();
         readonly Dictionary<int, RectTransform> _itemViews = new Dictionary<int, RectTransform>();
@@ -167,6 +166,17 @@ namespace Game.UI
             _hasSceneBg = bgImg.sprite != null;
             if (_hasSceneBg) bgImg.type = Image.Type.Simple;
 
+            // 光感叠层（2026-12-30 方案②：窗口暖光束 + 窗边暖晕；只加 Image，不动布局/交互/格子）
+            if (_hasSceneBg)
+            {
+                var beam = UiKit.Panel(_root, "light-beam", Vector2.zero, stage, "light_beam_bg", Color.clear, "light_beam_sprite");
+                if (beam.sprite != null) { beam.type = Image.Type.Simple; beam.color = Color.white; }
+                beam.raycastTarget = false;
+                var halo = UiKit.Panel(_root, "light-halo", Vector2.zero, stage, "light_halo_bg", Color.clear, "light_halo_sprite");
+                if (halo.sprite != null) { halo.type = Image.Type.Simple; halo.color = Color.white; }
+                halo.raycastTarget = false;
+            }
+
             BuildSceneDressing();
             BuildZoneMap();
             BuildSignboardZone();     // 05 篇：左墙招牌位（展示柜上方）——**先建**，让展示柜自己的标题画在上面
@@ -185,6 +195,13 @@ namespace Game.UI
                 if (!_hasSceneBg)
                     UiKit.Panel(_root, "frame-" + key, new Vector2(row.X - 3f, row.Y - 3f), new Vector2(row.W + 6f, row.H + 6f),
                                 "zone_frame", new Color(0.29f, 0.34f, 0.28f));
+                // 展示柜 / 主物品栏：底图木纹和玻璃太花，叠一层深色半透明底衬，让物品看得清（2026-12-28 用户反馈）
+                if (_hasSceneBg && (zone == Zone.Display || zone == Zone.Floor))
+                {
+                    var back = UiKit.Panel(_root, "zone-back-" + key, new Vector2(row.X - 4f, row.Y - 4f), new Vector2(row.W + 8f, row.H + 8f),
+                                           "zone_back_bg", new Color(0.05f, 0.06f, 0.05f, 0.62f));
+                    back.raycastTarget = false;
+                }
                 var zoneRt = UiKit.Rect(_root, "zone-" + key, new Vector2(row.X, row.Y), new Vector2(row.W, row.H), new Vector2(0f, 1f));
                 // 区域标题放在**区域上方**（原来放在区域里，被格子盖住了）
                 var zoneLabel = UiKit.Label(zoneRt, "label", row.Cn + "  " + row.Cols + "×" + row.Rows, UiSkin.ThemePx("font_size_title", 15),
@@ -204,17 +221,16 @@ namespace Game.UI
                                      new Vector2(sb.X, sb.Y), new Vector2(sb.W, sb.H), OnShopButton,
                                      "btn_open_bg", new Color(0.44f, 0.60f, 0.37f));
                 _shopBtnLabel = _shopBtn.GetComponentInChildren<Text>();
-                if (UiKit.UseSprite(_shopBtn, "prop_sign")) UiKit.CenterLabel(_shopBtn, 16);
             }
             // **【下一位】按钮已删**（本人 2026-12-10）：它与【赶走】合并成一个按钮，见下面 `btn_leave`
             if (Tables.Layout.TryGetValue("left_count", out var lc))
             {
-                var lcImg = UiKit.Panel(_root, "left-count", new Vector2(lc.X, lc.Y), new Vector2(lc.W, lc.H), "mode_bar_bg", new Color(0.13f, 0.13f, 0.11f), "prop_plaque");
-                if (lcImg.sprite != null) { lcImg.type = Image.Type.Simple; lcImg.preserveAspect = true; }
+                // 2027-01-02：候客人数统一用木框纸板小卡片，不再用透明底板
+                var lcImg = UiKit.Panel(_root, "left-count", new Vector2(lc.X, lc.Y), new Vector2(lc.W, lc.H), "mode_bar_bg", new Color(0.13f, 0.13f, 0.11f), "ui_card_wood_sprite");
                 _leftCount = UiKit.Label(_root, "left-count-text", "0", UiSkin.ThemePx("font_size_small", 15),
-                                         new Color(0.94f, 0.91f, 0.82f),
+                                         UiSkin.ThemeColor("ui_ink", new Color(0.18f, 0.13f, 0.09f)),
                                          new Vector2(lc.X, lc.Y), new Vector2(lc.W, lc.H), TextAnchor.MiddleCenter);
-                UiKit.Shadow(_leftCount);
+                _leftCount.fontStyle = FontStyle.Bold;
             }
 
             // 交易面板（纸）
@@ -258,8 +274,7 @@ namespace Game.UI
                 if (Tables.Layout.TryGetValue("tp_open", out var tpr)) openRect = new Rect(tpr.X, tpr.Y, tpr.W, tpr.H);
                 var openBtn = UiKit.Btn(_root, "tp-open", Tables.T("btn_trade_detail", "交易详情"), UiSkin.ThemePx("font_size_base", 17),
                           new Vector2(openRect.x, openRect.y), new Vector2(openRect.width, openRect.height),
-                          () => { PanelOpen = true; Refresh(); }, "list_bg", new Color(0.81f, 0.75f, 0.63f));
-                if (UiKit.UseSprite(openBtn, "prop_ledger")) UiKit.Caption(openBtn, 13);
+                          () => { PanelOpen = true; Refresh(); }, "btn_bg", new Color(0.42f, 0.28f, 0.20f));
                 _tpOpenBtn = openBtn.GetComponent<Image>();
             }
 
@@ -322,38 +337,40 @@ namespace Game.UI
         /// </summary>
         void BuildSceneDressing()
         {
-            // 01 门（左侧窄门）
-            ScenePiece("v6_door", "v6_door_bg", new Color(0.29f, 0.25f, 0.20f), "v6_door_sprite", "v6_door", "门");
+            // 有整屏背景图（stage_bg_sprite：v6-底图草图／AI 背景）时，底图已经画了的件不再铺色块
+            if (!_hasSceneBg)
+            {
+                // 01 门（左侧窄门）
+                ScenePiece("v6_door", "v6_door_bg", new Color(0.29f, 0.25f, 0.20f), "v6_door_sprite", "v6_door", "门");
 
-            // 02/03 服务窗外框 + 玻璃净空（拆成两个 key：外框 657×530 / 玻璃 582×459）
-            if (Tables.Layout.TryGetValue("window", out var w))
-            {
-                var frame = UiKit.Panel(_root, "window-frame", new Vector2(w.X, w.Y), new Vector2(w.W, w.H),
-                                        "window_frame", new Color(0.4f, 0.36f, 0.31f), "window_frame_sprite");
-                // 有底图时不再画占位字（9 宫格由 Panel 的 Sliced + sprite border 处理）
-                if (frame.sprite == null)
-                    SceneLabel(frame.transform, "window_frame", "window_frame", "服务窗", new Vector2(w.W - 68f, 8f), new Vector2(60f, 24f));
+                // 02/03 服务窗外框 + 玻璃净空（拆成两个 key：外框 657×530 / 玻璃 582×459）
+                if (Tables.Layout.TryGetValue("window", out var w))
+                {
+                    var frame = UiKit.Panel(_root, "window-frame", new Vector2(w.X, w.Y), new Vector2(w.W, w.H),
+                                            "window_frame", new Color(0.4f, 0.36f, 0.31f), "window_frame_sprite");
+                    // 有底图时不再画占位字（9 宫格由 Panel 的 Sliced + sprite border 处理）
+                    if (frame.sprite == null)
+                        SceneLabel(frame.transform, "window_frame", "window_frame", "服务窗", new Vector2(w.W - 68f, 8f), new Vector2(60f, 24f));
+                }
+                if (Tables.Layout.TryGetValue("window_glass", out var wg))
+                {
+                    var glass = UiKit.Panel(_root, "window-glass", new Vector2(wg.X, wg.Y), new Vector2(wg.W, wg.H),
+                                            "window_glass_bg", new Color(0.23f, 0.29f, 0.27f), "window_glass_sprite");
+                    if (glass.sprite != null) glass.type = Image.Type.Simple;
+                }
+                // 04 外侧 NPC 桌（玻璃后，长方形 640×128）
+                ScenePiece("v6_outer_table", "v6_outer_table_bg", new Color(0.36f, 0.31f, 0.25f), "v6_outer_table_sprite", "v6_outer_table", "外侧桌");
+                // 06 内侧交易桌（390..1920 × 556..699，对齐 v6_bg_day10）
+                ScenePiece("desk", "desk_bg", new Color(0.23f, 0.29f, 0.27f), "desk_bg_sprite", "v6_inner_table", "内侧桌");
+                // 12 展示柜外框 / 08 矮柜外框
+                ScenePiece("display_frame", "display_frame_bg", new Color(0.29f, 0.25f, 0.21f), "display_frame_sprite", "v6_display_frame", "展示柜");
+                ScenePiece("v6_cabinet_frame", "v6_cabinet_frame_bg", new Color(0.35f, 0.31f, 0.24f), "v6_cabinet_frame_sprite", "v6_cabinet_frame", "矮柜");
             }
-            if (Tables.Layout.TryGetValue("window_glass", out var wg))
-            {
-                var glass = UiKit.Panel(_root, "window-glass", new Vector2(wg.X, wg.Y), new Vector2(wg.W, wg.H),
-                                        "window_glass_bg", new Color(0.23f, 0.29f, 0.27f), "window_glass_sprite");
-                if (glass.sprite != null) glass.type = Image.Type.Simple;
-            }
-            // 04 外侧 NPC 桌（玻璃后，长方形 640×128）
-            ScenePiece("v6_outer_table", "v6_outer_table_bg", new Color(0.36f, 0.31f, 0.25f), "v6_outer_table_sprite", "v6_outer_table", "外侧桌");
-            // 06 内侧交易桌（400..1920 × 540..672）
-            ScenePiece("desk", "desk_bg", new Color(0.23f, 0.29f, 0.27f), "desk_bg_sprite", "v6_inner_table", "内侧桌");
-            // 右墙/桌面装饰（画在内侧桌之后：算盘台/文具压在内桌右端，旧地图挂布/留声机在右墙）
+            // 右墙/桌面装饰（前景件，底图不画；画在内侧桌之后）
             ScenePiece("v6_map_cloth", "v6_map_cloth_bg", new Color(0.29f, 0.31f, 0.24f), "v6_map_cloth_sprite", "v6_map_cloth", "旧地图挂布");
             ScenePiece("v6_gramophone", "v6_gramophone_bg", new Color(0.36f, 0.29f, 0.21f), "v6_gramophone_sprite", "v6_gramophone", "留声机");
-            ScenePiece("v6_abacus", "v6_abacus_bg", new Color(0.35f, 0.31f, 0.24f), "v6_abacus_sprite", "v6_abacus", "算盘台");
-            ScenePiece("v6_stationery", "v6_stationery_bg", new Color(0.35f, 0.31f, 0.24f), "v6_stationery_sprite", "v6_stationery", "文具");
-            // 12 展示柜外框 / 08 矮柜外框
-            ScenePiece("display_frame", "display_frame_bg", new Color(0.29f, 0.25f, 0.21f), "display_frame_sprite", "v6_display_frame", "展示柜");
-            ScenePiece("v6_cabinet_frame", "v6_cabinet_frame_bg", new Color(0.35f, 0.31f, 0.24f), "v6_cabinet_frame_sprite", "v6_cabinet_frame", "矮柜");
 
-            // 立绘（裁剪容器＝服务窗内可见区；v6：portrait 665,51,582,459，下缘裁到外侧桌顶 392）
+            // 立绘（裁剪容器＝服务窗内可见区；v6：portrait 667,56,576,454，下缘裁到外侧桌顶 397）
             if (Tables.Layout.TryGetValue("portrait", out var po))
             {
                 // **立绘显示规则（2026-12-27）**：容器＝服务窗内可见区（下缘可被外侧桌沿裁掉，portrait_clip_y）；
@@ -395,15 +412,7 @@ namespace Game.UI
                                 new Color(0.85f, 0.87f, 0.78f), new Vector2(0f, Mathf.Max(0f, visibleH - 24f)), new Vector2(po.W, 22f), TextAnchor.MiddleCenter).gameObject);
                 }
             }
-            // 21 台下机器（点开机械窗）＋ 18 卷轴收纳箱（固定场景容器）
-            if (Tables.Layout.TryGetValue("v6_machine", out var mrow))
-            {
-                _v6MachineBtn = UiKit.Btn(_root, "v6-machine", Tables.T("v6_machine", "机器"), UiSkin.ThemePx("font_size_base", 17),
-                    new Vector2(mrow.X, mrow.Y), new Vector2(mrow.W, mrow.H), OnSceneMachineClick,
-                    "v6_machine_bg", new Color(0.27f, 0.33f, 0.35f));
-                UiKit.UseSprite(_v6MachineBtn, "v6_machine_sprite");
-                UiKit.Caption(_v6MachineBtn, 13);
-            }
+            // 18 卷轴收纳箱（固定场景容器；2026-12-28 拍板保留，规则不动）
             if (Tables.Layout.TryGetValue("v6_scrollbox", out var sbrow))
             {
                 var sbtn = UiKit.Btn(_root, "v6-scrollbox", Tables.T("v6_scrollbox", "卷轴收纳箱"), UiSkin.ThemePx("font_size_base", 17),
@@ -443,13 +452,13 @@ namespace Game.UI
             if (Tables.Layout.TryGetValue("money", out var mo))
             {
                 var money = UiKit.Panel(_root, "money", new Vector2(mo.X, mo.Y), new Vector2(mo.W, mo.H),
-                                        "money_bg", new Color(0.18f, 0.23f, 0.21f), "money_sprite");
-                if (money.sprite != null) money.type = Image.Type.Simple;
-                var mf = UiSkin.ThemeColor("money_fg", new Color(0.72f, 0.88f, 0.54f));
-                UiKit.Label(money.transform, "money-label", Tables.T("v6_money_label", "现金"), 12, mf,
-                            new Vector2(8f, 4f), new Vector2(mo.W - 16f, 18f));
-                _cardMoney = UiKit.Label(money.transform, "money-value", "0 μ", UiSkin.ThemePx("font_size_base", 17), mf,
-                            new Vector2(8f, 24f), new Vector2(mo.W - 16f, 26f), TextAnchor.MiddleLeft);
+                                        "money_bg", new Color(0.18f, 0.23f, 0.21f), "ui_card_wood_sprite");
+                var mf = UiSkin.ThemeColor("money_fg", new Color(0.23f, 0.16f, 0.11f));
+                UiKit.Label(money.transform, "money-label", Tables.T("v6_money_label", "现金"), 11, UiSkin.ThemeColor("ui_ink_soft", new Color(0.36f, 0.25f, 0.16f)),
+                            new Vector2(14f, 6f), new Vector2(mo.W - 28f, 16f));
+                _cardMoney = UiKit.Label(money.transform, "money-value", "0 μ", UiSkin.ThemePx("font_size_small", 15), mf,
+                            new Vector2(14f, 22f), new Vector2(mo.W - 28f, 22f), TextAnchor.MiddleLeft);
+                _cardMoney.fontStyle = FontStyle.Bold;
             }
 
             // 14 声望绿钮（65×65，点开显示势力声望）＋ 15 声望数显
@@ -458,8 +467,7 @@ namespace Game.UI
                 var rbtn = UiKit.Btn(_root, "repute", Tables.T("repute_tab", "声望"), 15,
                             new Vector2(r.X, r.Y), new Vector2(r.W, r.H), OnReputeClick,
                             "v6_repute_bg", new Color(0.44f, 0.60f, 0.37f));
-                UiKit.UseSprite(rbtn, "v6_repute_sprite");
-                UiKit.Shadow(rbtn.GetComponentInChildren<Text>());
+                if (UiKit.UseSprite(rbtn, "v6_repute_sprite")) UiKit.Caption(rbtn, 12);
             }
             if (Tables.Layout.TryGetValue("repute_num", out var rn))
             {
@@ -477,6 +485,12 @@ namespace Game.UI
         {
             if (!Tables.Layout.TryGetValue(layoutKey, out var r)) return;
             var img = UiKit.Panel(_root, "v6-" + layoutKey, new Vector2(r.X, r.Y), new Vector2(r.W, r.H), colorKey, fallback, spriteKey);
+            // 场景件统一「中心锚点 + 中心轴心」（2026-12-30 用户要求：不要左上锚点）；表里 x/y 仍是左上角坐标，换算成相对舞台中心的 anchoredPosition
+            var rt = (RectTransform)img.transform;
+            var st = UiSkin.Stage;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(r.X + r.W * 0.5f - st.x * 0.5f, -(r.Y + r.H * 0.5f - st.y * 0.5f));
             // 有底图时不再画占位字；Panel 已按 Sliced 处理（有 sprite border 就 9 宫格，没有就整图铺满）
             if (img.sprite == null)
                 SceneLabel(img.transform, layoutKey, textKey, textFallback, new Vector2(8f, 6f), new Vector2(r.W - 16f, 22f));
@@ -1348,6 +1362,15 @@ namespace Game.UI
             return RectTransformUtility.WorldToScreenPoint(null, w.Rt.TransformPoint(local));
         }
 
+        /// <summary>某件容器窗口内第 (col,row) 格的屏幕坐标（自测点击指定格用）。</summary>
+        public Vector2 BoxCellScreen(ItemInstance container, int col, int row)
+        {
+            var w = _wins.Find(x => x.Container == container);
+            if (w == null || w.Grid == null) return Vector2.zero;
+            var local = new Vector3((col + 0.5f) * (w.Cell + w.Gap), -(row + 0.5f) * (w.Cell + w.Gap), 0f);
+            return RectTransformUtility.WorldToScreenPoint(null, w.Grid.TransformPoint(local));
+        }
+
         /// <summary>屏幕点落在该区的第几格。</summary>
         public bool CellAt(Zone z, Vector2 screen, out int col, out int row)
         {
@@ -2006,16 +2029,6 @@ namespace Game.UI
         public bool ScrollboxOpen => _wins.Exists(w => w.Container != null && w.Container.Def != null
                                                       && w.Container.Def.Id == DemoState.ScrollboxItemId);
 
-        /// <summary>台下机器：打开局里那台生产机器（魔锅／炼金釜／魔导锻造机）的机械窗。</summary>
-        void OnSceneMachineClick()
-        {
-            ItemInstance machine = null;
-            foreach (var it in _state.Items)
-                if (it != null && it.Def != null && it.Zone == Zone.Floor && CraftEngine.IsMachine(it.Def)) { machine = it; break; }
-            if (machine == null) { ShowToast(Tables.T("v6_machine_none", "还没有生产机器")); return; }
-            ToggleMachine(machine);
-        }
-
         /// <summary>声望绿钮：没有声望页时先飘字显示各势力当前声望（08 篇“先只显示 tooltip”）。</summary>
         void OnReputeClick()
         {
@@ -2353,10 +2366,12 @@ namespace Game.UI
                 {
                     var img = UiKit.Panel(grid, "cell", new Vector2(c * (GridCell + GridGap), r * (GridCell + GridGap)),
                                           new Vector2(GridCell, GridCell), "slot_bg", bg);
-                    if (_hasSceneBg) { var cellCol = img.color; cellCol.a = 0.72f; img.color = cellCol; }
+                    // 有整屏背景图时格子半透明：填充 30%、格线 45%，让底图透出来（2026-12-28 用户要求）
+                    var lineCol = line;
+                    if (_hasSceneBg) { var cellCol = img.color; cellCol.a = 0.30f; img.color = cellCol; lineCol.a = 0.45f; }
                     img.raycastTarget = false;
                     var outline = img.gameObject.AddComponent<Outline>();
-                    outline.effectColor = line;
+                    outline.effectColor = lineCol;
                     outline.effectDistance = new Vector2(1f, 1f);
                 }
             }
@@ -2384,9 +2399,12 @@ namespace Game.UI
             if (Tables.SceneOf(key) != Tables.SceneShop) return;          // 区域由场景声明（02 篇）
             if (!Tables.Layout.TryGetValue(key, out var row)) return;
             // v6：招牌位框用独立色键（zone_signboard_bg / zone_signboard_bg_sprite），位置仍在窗内左上
-            var sbFrame = UiKit.Panel(_root, "frame-" + key, new Vector2(row.X - 3f, row.Y - 3f), new Vector2(row.W + 6f, row.H + 6f),
-                        "zone_signboard_bg", new Color(0.29f, 0.34f, 0.28f), "zone_signboard_bg_sprite");
-            if (sbFrame.sprite != null) sbFrame.type = Image.Type.Simple;
+            if (!_hasSceneBg)
+            {
+                var sbFrame = UiKit.Panel(_root, "frame-" + key, new Vector2(row.X - 3f, row.Y - 3f), new Vector2(row.W + 6f, row.H + 6f),
+                            "zone_signboard_bg", new Color(0.29f, 0.34f, 0.28f), "zone_signboard_bg_sprite");
+                if (sbFrame.sprite != null) sbFrame.type = Image.Type.Simple;
+            }
             var rt = UiKit.Rect(_root, "zone-" + key, new Vector2(row.X, row.Y), new Vector2(row.W, row.H), new Vector2(0f, 1f));
             // 标题放在**区域正上方**（132–152 那条空档；右侧 228 起是状态卡、216 起是展示柜标题）
             var sbLabel = UiKit.Label(rt, "label", row.Cn + "  " + row.Cols + "×" + row.Rows + " · " + SignboardSlotCount + " " +
@@ -2582,13 +2600,6 @@ namespace Game.UI
                 foreach (var fv in _state.Faction.Values) repTotal += fv;
                 _reputeNum.text = Mathf.RoundToInt(repTotal).ToString();
             }
-            if (_v6MachineBtn != null)
-            {
-                ItemInstance machine = null;
-                foreach (var mi in _state.Items)
-                    if (mi != null && mi.Def != null && mi.Zone == Zone.Floor && CraftEngine.IsMachine(mi.Def)) { machine = mi; break; }
-                UiKit.SetLabel(_v6MachineBtn, machine != null ? machine.Name : Tables.T("v6_machine", "机器"));
-            }
             RefreshMachineWindow();
             RefreshBookWindow();
             RefreshRecipePickerWindow();
@@ -2712,11 +2723,21 @@ namespace Game.UI
             var tintKey = it.Def != null && !string.IsNullOrEmpty(it.Def.Kind) ? "item_bg_" + it.Def.Kind : "item_bg";
             var img = UiKit.Panel(zoneRt, "item-" + it.Id, pos, size, tintKey, ItemTint(it.Def));
             img.raycastTarget = false;                         // 物品命中走 ItemAt（RectTransform），不走 uGUI 射线，省每帧遍历
-            if (icon != null) { img.sprite = icon; img.color = Color.white; }
+            if (icon != null)
+            {
+                // 图标按 26px/格 精确画（不含格间 2px 缝），形状透明处露出格子底；父框只当命中区
+                img.color = new Color(1f, 1f, 1f, 0f);
+                var iw = it.Shape.W > 0 ? it.Shape.W : it.W;
+                var ih = it.Shape.H > 0 ? it.Shape.H : it.H;
+                var ic = UiKit.Panel(img.transform, "icon", Vector2.zero, new Vector2(iw * cp, ih * cp), "item_fg", Color.white);
+                ic.sprite = icon; ic.color = Color.white; ic.type = Image.Type.Simple; ic.preserveAspect = false;
+                ic.raycastTarget = false;
+                _dynamic.Add(ic.gameObject);
+            }
             // **招牌不写名字**（05 篇只说"显示图标与名字"，但一位只有 26 px 高：名字压在图标上、还会溢出到
             //  展示柜标题行。按本人 2026-12-12 定的下限：**只画图标 ＋ 悬停详情卡**，名字在详情卡第一行）
             var isSign = it.Zone == Zone.Signboard;
-            var t = isSign ? null : UiKit.Label(img.transform, "name", it.Name, UiSkin.ThemePx("font_size_small", 15),
+            var t = (isSign || icon != null) ? null : UiKit.Label(img.transform, "name", it.Name, UiSkin.ThemePx("font_size_small", 15),
                                 UiSkin.ThemeColor("item_fg", new Color(0.94f, 0.91f, 0.82f)),
                                 Vector2.zero, new Vector2(size.x, 20f), TextAnchor.MiddleCenter);
             // 选中高亮（照原型：选中件描边）
@@ -3754,6 +3775,13 @@ namespace Game.UI
         {
             if (it == null || !_itemViews.TryGetValue(it.Id, out var rt) || rt == null) return Vector2.zero;
             return RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(rt.rect.center));
+        }
+
+        /// <summary>商品格上是否还常驻名字标签（有图标后应为 false；自测用）。</summary>
+        public bool HasItemNameLabel(ItemInstance it)
+        {
+            if (it == null || !_itemViews.TryGetValue(it.Id, out var rt) || rt == null) return false;
+            return rt.Find("name") != null;
         }
 
         /// <summary>把详情卡放到某个屏幕点旁边（截图/自测用）。</summary>

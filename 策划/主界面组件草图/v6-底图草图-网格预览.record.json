@@ -1,0 +1,22 @@
+{
+  "file": "策划/主界面组件草图/v6-底图草图-网格预览.png",
+  "size": "1920x1080",
+  "channel": "local-python/Pillow（在 v6 底图草图上叠加网格预览，非 AI 出图）",
+  "prompt_zh": "无（按 ui_layout 现有坐标叠加空网格；只做布局预览，不画物品/文字/数字）",
+  "prompt_en": "N/A",
+  "negative": "N/A",
+  "seed": "N/A",
+  "source": [
+    "策划/主界面组件草图/v6-底图草图.png",
+    "GameProj/Assets/Resources/Data/ui_layout.json"
+  ],
+  "grids": {
+    "npc": {"x": 709, "y": 398, "w": 502, "h": 110, "cols": 18, "rows": 4, "cell": 26, "gap": 2},
+    "counter": {"x": 709, "y": 540, "w": 502, "h": 110, "cols": 18, "rows": 4, "cell": 26, "gap": 2},
+    "floor": {"x": 577, "y": 735, "w": 766, "h": 318, "cols": 24, "rows": 10, "cell": 30, "gap": 2},
+    "display": {"x": 241, "y": 261, "w": 278, "h": 166, "cols": 10, "rows": 6, "cell": 26, "gap": 2},
+    "signboard": {"x": 660, "y": 66, "w": 110, "h": 54, "cols": 4, "rows": 2, "cell": 26, "gap": 2}
+  },
+  "style": "空网格，深绿半透明格底 + 浅绿描边；未放物品图标",
+  "note": "只生成预览图，未改任何表/代码；主物品栏按 08 规划用 24×10、30+2、766×318 @577,735（填满 776×328 柜框，四周 5px）；ui_layout 当前 floor 仍为 625,755、26+2，要在游戏里生效需后续改表/GridCell/断言；27 招牌位 4×2 格叠在窗框左上的悬挂木牌牌面（牌面下移到 y=66，挂绳连到窗框 y=42）。"
+}

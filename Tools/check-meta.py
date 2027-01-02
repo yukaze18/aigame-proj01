@@ -164,12 +164,12 @@ def engine_running():
         out = subprocess.run(["tasklist"], capture_output=True, text=True, timeout=30).stdout
     except Exception:
         return False
-    return any(n in out for n in ("Tuanjie.exe", "DeepSpacePawnshop.exe"))
+    return any(n in out for n in ("Tuanjie.exe", "DeepSpacePawnshop.exe", "CrescentLaneMagicShop.exe"))
 
 
 def fix(engine):
     if engine_running():
-        print("!! 检测到 Tuanjie.exe / DeepSpacePawnshop.exe 正在跑 —— 引擎会拒绝导入。")
+        print("!! 检测到 Tuanjie.exe / DeepSpacePawnshop.exe / CrescentLaneMagicShop.exe 正在跑 —— 引擎会拒绝导入。")
         print("   请先关掉编辑器／游戏（这是本人定的规矩：出包/导入被占用时先提醒，不要偷偷换目录再来一次）。")
         return 2
     bad = [m for m in glob.glob(os.path.join(ASSETS, "**", "*.meta"), recursive=True)

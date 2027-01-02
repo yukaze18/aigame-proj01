@@ -71,7 +71,20 @@ namespace Game.UI
                                  Vector2 pos, Vector2 size, System.Action onClick,
                                  string colorKey, Color fallback, string spriteKey = null)
         {
-            var img = Panel(parent, name, pos, size, colorKey, fallback, spriteKey);
+            // **通用 UI 框架（2027-01-02）**：标准按钮默认套木质 9 宫格皮肤；
+            // 显式传了 spriteKey 或尺寸太小的按钮（如 ✕）保持原色块。
+            var resolvedSprite = spriteKey;
+            if (resolvedSprite == null && size.x >= 64f && size.y >= 40f)
+            {
+                switch (colorKey)
+                {
+                    case "btn_bg": resolvedSprite = "ui_button_wood_sprite"; break;
+                    case "mode_bar_bg": resolvedSprite = "ui_button_secondary_sprite"; break;
+                    case "btn_close_bg": resolvedSprite = "ui_button_danger_sprite"; break;
+                    case "btn_open_bg": resolvedSprite = "ui_button_green_sprite"; break;
+                }
+            }
+            var img = Panel(parent, name, pos, size, colorKey, fallback, resolvedSprite);
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
             if (onClick != null) btn.onClick.AddListener(() => onClick());

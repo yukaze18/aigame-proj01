@@ -21,6 +21,10 @@ namespace Game.EditorTools
     {
         const string ScenePath = "Assets/Scenes/Main.unity";
         const string EntryType = "AppBootstrap";
+        public const string GameTitle = "新月巷魔法屋";
+        public const string GameTitleEn = "Crescent Lane Magic Shop";
+        public const string PackageName = "com.yukaze18.crescentlanemagicshop";
+        public const string ExecutableName = "CrescentLaneMagicShop.exe";
 
         /// <summary>
         /// 出的包默认 **1600×900 窗口化**（本人 2026-12-03 要求：别全屏、别抢屏）。
@@ -29,6 +33,8 @@ namespace Game.EditorTools
         [MenuItem("项目/应用播放器设置（1600×900 窗口化）")]
         public static void ApplyPlayerSettings()
         {
+            PlayerSettings.productName = GameTitle;      // 2027-01-02 正式作品名（窗口标题/存档目录）
+            PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Standalone, PackageName); // 2027-01-02 包名
             PlayerSettings.defaultScreenWidth = 1600;
             PlayerSettings.defaultScreenHeight = 900;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
@@ -79,11 +85,12 @@ namespace Game.EditorTools
         [MenuItem("项目/出 Windows exe")]
         public static void BuildWindows()
         {
+            ApplyPlayerSettings();                       // 窗口标题 / 包名 / 1600×900 每次出包强制同步
             var outDir = OutputDir();
             Directory.CreateDirectory(outDir);
             var report = BuildPipeline.BuildPlayer(
                 new[] { ScenePath },
-                Path.Combine(outDir, "DeepSpacePawnshop.exe"),
+                Path.Combine(outDir, ExecutableName),
                 BuildTarget.StandaloneWindows64,
                 BuildOptions.None);
             var summary = report.summary;

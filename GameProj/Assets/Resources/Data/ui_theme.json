@@ -130,7 +130,7 @@
       "key": "item_icon_sprite_prefix",
       "cn": "物品图标目录",
       "kind": "sprite",
-      "value": "",
+      "value": "Art/Items",
       "desc": "填了之后按 item.art 到该目录找图标"
     },
     {
@@ -487,8 +487,8 @@
       "key": "stage_bg_sprite",
       "cn": "主界面内景背景",
       "kind": "sprite",
-      "value": "",
-      "desc": "v6 纯色阶段停用整屏内景图；场景件逐件换 v6_*_sprite"
+      "value": "Art/BG/v6_bg_day11",
+      "desc": "v6 整屏背景：day10 + 展示柜改形（cand38：搁架纵向压缩/横向略拉，内侧开口=display 格区 241..519×261..427；其余不动；2026-12-30）"
     },
     {
       "key": "prop_sign",
@@ -501,15 +501,15 @@
       "key": "prop_plaque",
       "cn": "墙上木牌（声望/候客）",
       "kind": "sprite",
-      "value": "Art/Props/plaque",
-      "desc": "竖牌"
+      "value": "Art/Props/v6_plaque",
+      "desc": "候客牌底板（2026-12-30 AI 重绘入库）"
     },
     {
       "key": "prop_bell",
       "cn": "柜台服务铃",
       "kind": "sprite",
-      "value": "Art/Props/bell",
-      "desc": "下一位/送客"
+      "value": "Art/UI/ui_icon_bell",
+      "desc": "服务铃功能图标：木框纸板 + 名牌底（2027-01-02）"
     },
     {
       "key": "prop_ledger",
@@ -522,22 +522,22 @@
       "key": "prop_bedroll",
       "cn": "铺盖",
       "kind": "sprite",
-      "value": "Art/Props/bedroll",
-      "desc": "睡袋·结束一天"
+      "value": "Art/UI/ui_icon_sleep",
+      "desc": "睡袋功能图标：木框纸板 + 名牌底（2027-01-02 通用 UI 框架）"
     },
     {
       "key": "prop_lantern",
       "cn": "提灯",
       "kind": "sprite",
-      "value": "Art/Props/lantern",
-      "desc": "打烊后的夜间行动入口"
+      "value": "Art/UI/ui_icon_lantern",
+      "desc": "提灯功能图标：木框纸板 + 名牌底（2027-01-02）"
     },
     {
       "key": "prop_trash",
       "cn": "废纸篓",
       "kind": "sprite",
-      "value": "Art/Props/trash",
-      "desc": "垃圾桶"
+      "value": "Art/UI/ui_icon_trash",
+      "desc": "垃圾桶功能图标：木框纸板 + 名牌底（2027-01-02）"
     },
     {
       "key": "prop_calendar",
@@ -564,15 +564,15 @@
       "key": "portrait_offset_y",
       "cn": "立绘垂直偏移",
       "kind": "px",
-      "value": "0",
-      "desc": "在顶端对齐基础上平移（正=下）；个别立绘用 npc_art_layout 覆盖"
+      "value": "32",
+      "desc": "在顶端对齐基础上平移（正=下）；32 = 头顶落到 y≈95（与 08 方案 P 图一致）"
     },
     {
       "key": "portrait_clip_y",
       "cn": "立绘下缘裁切线",
       "kind": "px",
-      "value": "392",
-      "desc": "v6：立绘只显示到外侧桌顶 392（portrait 框 665,51,582,459）"
+      "value": "397",
+      "desc": "v6：立绘只显示到外侧桌顶 397（portrait 框 667,56,576,454）"
     },
     {
       "key": "window_frame_sprite",
@@ -697,8 +697,8 @@
       "key": "v6_map_cloth_sprite",
       "cn": "旧地图挂布底图",
       "kind": "sprite",
-      "value": "",
-      "desc": "v6 换图键"
+      "value": "Art/BG/v6_prop_map_cloth",
+      "desc": "v6 换图键（2026-12-30 入库 AI 像素图，抠底）"
     },
     {
       "key": "v6_gramophone_bg",
@@ -711,50 +711,8 @@
       "key": "v6_gramophone_sprite",
       "cn": "留声机底图",
       "kind": "sprite",
-      "value": "",
-      "desc": "v6 换图键"
-    },
-    {
-      "key": "v6_abacus_bg",
-      "cn": "算盘台底色",
-      "kind": "color",
-      "value": "#5A4E3E",
-      "desc": "v6 场景道具"
-    },
-    {
-      "key": "v6_abacus_sprite",
-      "cn": "算盘台底图",
-      "kind": "sprite",
-      "value": "",
-      "desc": "v6 换图键"
-    },
-    {
-      "key": "v6_stationery_bg",
-      "cn": "桌面文具底色",
-      "kind": "color",
-      "value": "#5A4E3E",
-      "desc": "v6 装饰"
-    },
-    {
-      "key": "v6_stationery_sprite",
-      "cn": "桌面文具底图",
-      "kind": "sprite",
-      "value": "",
-      "desc": "v6 换图键"
-    },
-    {
-      "key": "v6_machine_bg",
-      "cn": "机器底色",
-      "kind": "color",
-      "value": "#46545A",
-      "desc": "v6 台下机器（按钮）"
-    },
-    {
-      "key": "v6_machine_sprite",
-      "cn": "机器底图",
-      "kind": "sprite",
-      "value": "",
-      "desc": "v6 换图键"
+      "value": "Art/BG/v6_prop_gramophone",
+      "desc": "v6 换图键（2026-12-30 入库 AI 像素图，抠底）"
     },
     {
       "key": "v6_scrollbox_bg",
@@ -767,8 +725,8 @@
       "key": "v6_scrollbox_sprite",
       "cn": "卷轴收纳箱底图",
       "kind": "sprite",
-      "value": "",
-      "desc": "v6 换图键"
+      "value": "Art/BG/v6_prop_scrollbox",
+      "desc": "v6 换图键（2026-12-30 入库 AI 像素图，抠底）"
     },
     {
       "key": "v6_repute_bg",
@@ -781,8 +739,8 @@
       "key": "v6_repute_sprite",
       "cn": "声望绿钮底图",
       "kind": "sprite",
-      "value": "",
-      "desc": "v6 换图键"
+      "value": "Art/UI/ui_icon_repute",
+      "desc": "声望功能图标：木框纸板 + 徽章（2027-01-02）"
     },
     {
       "key": "money_bg",
@@ -795,8 +753,8 @@
       "key": "money_fg",
       "cn": "现金数显字色",
       "kind": "color",
-      "value": "#B8E08A",
-      "desc": "v6 现金数显文字"
+      "value": "#3A2A1C",
+      "desc": "现金数显文字（2027-01-02 纸板底上用深墨色）"
     },
     {
       "key": "money_sprite",
@@ -860,6 +818,146 @@
       "kind": "border",
       "value": "16",
       "desc": "zone_signboard_bg_sprite 的图导入时写 spriteBorder"
+    },
+    {
+      "key": "light_beam_sprite",
+      "cn": "光感叠层·窗口暖光束",
+      "kind": "sprite",
+      "value": "Art/BG/v6_fx_lightbeam",
+      "desc": "方案②：窗口方向暖色光束（渐变 PNG，CounterScreen 只加 Image，不动布局/交互/格子）"
+    },
+    {
+      "key": "light_halo_sprite",
+      "cn": "光感叠层·窗边暖晕",
+      "kind": "sprite",
+      "value": "Art/BG/v6_fx_lighthalo",
+      "desc": "方案②：窗边暖晕（渐变 PNG，CounterScreen 只加 Image）"
+    },
+    {
+      "key": "title_bg_sprite",
+      "cn": "标题画面背景·商业街",
+      "kind": "sprite",
+      "value": "Art/BG/title_street",
+      "desc": "开始游戏标题画面的整屏商业街像素背景（AI 绘制，2027-01-02）"
+    },
+    {
+      "key": "ui_ink",
+      "cn": "通用 UI 深墨字色",
+      "kind": "color",
+      "value": "#2E2116",
+      "desc": "纸板面板上的主文字色"
+    },
+    {
+      "key": "ui_ink_soft",
+      "cn": "通用 UI 浅墨字色",
+      "kind": "color",
+      "value": "#5B4028",
+      "desc": "纸板面板上的次要文字色"
+    },
+    {
+      "key": "ui_panel_light_sprite",
+      "cn": "通用面板·木框纸板",
+      "kind": "sprite",
+      "value": "Art/UI/ui_panel_light",
+      "desc": "标题/系统菜单/确认弹窗的浅色纸板 9 宫格面板"
+    },
+    {
+      "key": "ui_panel_light_border",
+      "cn": "通用面板·木框纸板边距",
+      "kind": "border",
+      "value": "40",
+      "desc": "9 宫格四边边距（像素）"
+    },
+    {
+      "key": "ui_panel_dark_sprite",
+      "cn": "通用面板·深木框",
+      "kind": "sprite",
+      "value": "Art/UI/ui_panel_dark",
+      "desc": "存档槽/深色弹窗的深木框 9 宫格面板"
+    },
+    {
+      "key": "ui_panel_dark_border",
+      "cn": "通用面板·深木框边距",
+      "kind": "border",
+      "value": "40",
+      "desc": "9 宫格四边边距（像素）"
+    },
+    {
+      "key": "ui_card_wood_sprite",
+      "cn": "通用小卡片·木框纸板",
+      "kind": "sprite",
+      "value": "Art/UI/ui_card_wood",
+      "desc": "现金/人数小幅纸板底（9 宫格，2027-01-02）"
+    },
+    {
+      "key": "ui_card_wood_border",
+      "cn": "通用小卡片边距",
+      "kind": "border",
+      "value": "12",
+      "desc": "小卡片 9 宫格边距（像素）"
+    },
+    {
+      "key": "ui_button_wood_sprite",
+      "cn": "通用按钮·主木质",
+      "kind": "sprite",
+      "value": "Art/UI/ui_button_wood",
+      "desc": "主按钮（深木牌）9 宫格"
+    },
+    {
+      "key": "ui_button_wood_border",
+      "cn": "通用按钮·主木质边距",
+      "kind": "border",
+      "value": "20,14,20,14",
+      "desc": "9 宫格边距：左,下,右,上"
+    },
+    {
+      "key": "ui_button_secondary_sprite",
+      "cn": "通用按钮·次木质",
+      "kind": "sprite",
+      "value": "Art/UI/ui_button_secondary",
+      "desc": "次按钮（灰褐木牌）9 宫格"
+    },
+    {
+      "key": "ui_button_secondary_border",
+      "cn": "通用按钮·次木质边距",
+      "kind": "border",
+      "value": "20,14,20,14",
+      "desc": "9 宫格边距：左,下,右,上"
+    },
+    {
+      "key": "ui_button_danger_sprite",
+      "cn": "通用按钮·危险红木",
+      "kind": "sprite",
+      "value": "Art/UI/ui_button_danger",
+      "desc": "结束营业/退出等危险动作的暗红木牌"
+    },
+    {
+      "key": "ui_button_danger_border",
+      "cn": "通用按钮·危险红木边距",
+      "kind": "border",
+      "value": "20,14,20,14",
+      "desc": "9 宫格边距：左,下,右,上"
+    },
+    {
+      "key": "ui_button_green_sprite",
+      "cn": "通用按钮·营业绿木",
+      "kind": "sprite",
+      "value": "Art/UI/ui_button_green",
+      "desc": "开业/出发等确认动作的绿木牌"
+    },
+    {
+      "key": "ui_button_green_border",
+      "cn": "通用按钮·营业绿木边距",
+      "kind": "border",
+      "value": "20,14,20,14",
+      "desc": "9 宫格边距：左,下、右,上"
+    },
+    {
+      "key": "title_logo_sprite",
+      "cn": "标题游戏 LOGO",
+      "kind": "sprite",
+      "value": "Art/UI/title_logo",
+      "desc": "GPT-image 游戏 LOGO（透明底 1000×600；2027-01-02 定名《新月巷魔法屋》）"
     }
   ]
 }

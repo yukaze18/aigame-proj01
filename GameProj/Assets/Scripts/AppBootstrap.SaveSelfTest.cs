@@ -140,7 +140,7 @@ public partial class AppBootstrap
         Check(noProf.ProfessionId == 0 && noProf.Items.Count == initExpected,
               "职业起始包：未选职业（旧档／测试）不追加任何物品");
 
-        // ---------- 烹饪食材占格：普通 4 格 / 高级 6 格 ----------
+        // ---------- 烹饪食材占格：2027-01-02 形状方案后不再按等级 4/6 格；只验非 1×1、最大 3×4、火源 1×2 ----------
         var badSize = new List<string>();
         foreach (var def in Tables.Items.Values)
         {
@@ -152,11 +152,10 @@ public partial class AppBootstrap
             }
             Tables.ParseSize(def.Size, out var w, out var h);
             var cells = w * h;
-            var want = def.Level <= 2 ? 4 : 6;
-            if (cells != want || cells < 2) badSize.Add(def.Id + "(" + def.Size + ",L" + def.Level + ")");
+            if (cells < 2 || w > 3 || h > 4) badSize.Add(def.Id + "(" + def.Size + ",L" + def.Level + ")");
         }
         Check(badSize.Count == 0,
-              "表：烹饪食材（craft 110001 material）普通 4 格／高级 6 格（不符：" +
+              "表：烹饪食材（craft 110001 material）非 1×1、最大 3×4、火源 1×2（不符：" +
               (badSize.Count == 0 ? "无" : string.Join(",", badSize)) + "）");
 
         // ---------- GM：全部烹饪测试物品 → 巨大 GM 储存区 ----------

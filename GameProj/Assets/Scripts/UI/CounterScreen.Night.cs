@@ -1637,8 +1637,15 @@ namespace Game.UI
             var img = UiKit.Panel(parent, "explore-temp-item-" + it.Id, new Vector2(lx, ly), size, tintKey, ItemTint(it.Def));
             img.raycastTarget = false;
             var icon = UiSkin.ItemIcon(it.Def);
-            if (icon != null) { img.sprite = icon; img.color = Color.white; }
-            NightLabel(img.transform, "name", it.Name, 12, NC("item_fg", NightFg), 0f, 0f, size.x, Mathf.Min(20f, size.y), TextAnchor.MiddleCenter);
+            if (icon != null)
+            {
+                img.color = new Color(1f, 1f, 1f, 0f);
+                var ic = UiKit.Panel(img.transform, "icon", Vector2.zero, new Vector2(sw * cell, sh * cell), "item_fg", Color.white);
+                ic.sprite = icon; ic.color = Color.white; ic.type = Image.Type.Simple; ic.preserveAspect = false;
+                ic.raycastTarget = false;
+            }
+            else
+                NightLabel(img.transform, "name", it.Name, 12, NC("item_fg", NightFg), 0f, 0f, size.x, Mathf.Min(20f, size.y), TextAnchor.MiddleCenter);
             if (_nightSelected.Contains(it.Id))
             {
                 var ol = img.gameObject.AddComponent<Outline>();
@@ -1704,8 +1711,15 @@ namespace Game.UI
             var img = UiKit.Panel(parent, prefix + "-item-" + it.Id, localPos, size, tintKey, ItemTint(it.Def));
             img.raycastTarget = false;
             var icon = UiSkin.ItemIcon(it.Def);
-            if (icon != null) { img.sprite = icon; img.color = Color.white; }
-            NightLabel(img.transform, "name", it.Name, 13, NC("item_fg", NightFg), 0f, 0f, size.x, Mathf.Min(20f, size.y), TextAnchor.MiddleCenter);
+            if (icon != null)
+            {
+                img.color = new Color(1f, 1f, 1f, 0f);
+                var ic = UiKit.Panel(img.transform, "icon", Vector2.zero, new Vector2(w * cp, h * cp), "item_fg", Color.white);
+                ic.sprite = icon; ic.color = Color.white; ic.type = Image.Type.Simple; ic.preserveAspect = false;
+                ic.raycastTarget = false;
+            }
+            else
+                NightLabel(img.transform, "name", it.Name, 13, NC("item_fg", NightFg), 0f, 0f, size.x, Mathf.Min(20f, size.y), TextAnchor.MiddleCenter);
             if (_nightSelected.Contains(it.Id))
             {
                 var ol = img.gameObject.AddComponent<Outline>();

@@ -874,8 +874,9 @@ public partial class AppBootstrap
             if (ExpeditionEngine.SquadBagAccepts(probe) != expect) acceptRuleOk = false;
         }
         Check(acceptRuleOk, "小队背包收容规则：全收物品、仅拒收 storage（kind/container_kind = storage）");
-        var matDef = Tables.Item(30014);   // material 1x1，slot_kinds 不含 squad_bag
-        var matProbe = new ItemInstance { Def = matDef, Shape = ItemShape.Of(matDef), W = 1, H = 1, Zone = Zone.Floor };
+        var matDef = Tables.Item(30014);   // material 1x2，slot_kinds 不含 squad_bag
+        var matShape = ItemShape.Of(matDef);
+        var matProbe = new ItemInstance { Def = matDef, Shape = matShape, W = matShape.W, H = matShape.H, Zone = Zone.Floor };
         Check(matDef != null && matDef.Kind == "material"
               && (matDef.SlotKinds == null || !matDef.SlotKinds.Contains("squad_bag"))
               && mapBag.Allowed(matProbe, Zone.SquadBag) && mapBag.CanPlace(Zone.SquadBag, 0, 0, matProbe)
@@ -899,7 +900,7 @@ public partial class AppBootstrap
         Check(mapBag.Allowed(bagItem, Zone.Floor) && mapBag.Allowed(bagItem, Zone.Display)
               && !mapBag.Allowed(bagItem, Zone.Counter)
               && ItemRules.TryEnter(boxDef, matDef, out _) && mapBag.Allowed(bagItem, Zone.Bag, boxItem.Id)
-              && mapBag.Allowed(matProbe, Zone.Floor) && mapBag.CanPlace(Zone.Floor, 10, 9, matProbe),
+              && mapBag.Allowed(matProbe, Zone.Floor) && mapBag.CanPlace(Zone.Floor, 10, 8, matProbe),
               "小队背包可进可出：可拖出到 Floor/Display、可进合法容器（30007）；Counter 不许；Floor 物品可再进包");
         // Temp 不参与格子放置、只能进小队背包
         var sTemp = Make(1, 1000);
@@ -919,19 +920,20 @@ public partial class AppBootstrap
         Check(tItem != null && foundSpot && spotC >= 0 && spotC + tItem.Shape.W <= tmpC && spotR + tItem.Shape.H <= tmpR,
               "临时区物品可在小队背包找连片空格（FindSpot 命中 " + spotC + "," + spotR + "）");
 
-        // 缩容不丢、不自动移动：4 人 9×7 把 1×1 材料放在最后一行 → 只剩 70014（8×5）后仍留原位
+        // 缩容不丢、不自动移动：4 人 9×7 把 1×1 材料（附魔石 30009）放在最后一行 → 只剩 70014（8×5）后仍留原位
         var sShrink = WithSquad(new[] { 70011, 70012, 70013, 70014 }, 15, 5000, 0);
         var mapShrink = MapOf(sShrink);
-        var lowItem = sShrink.Place(Zone.SquadBag, 0, 6, 30014);
-        var lowItem2 = sShrink.Place(Zone.SquadBag, 3, 2, 30014);
+        var lowItem = sShrink.Place(Zone.SquadBag, 0, 6, 30009);
+        var lowItem2 = sShrink.Place(Zone.SquadBag, 3, 2, 30009);
         var bagCountBefore = sShrink.Items.Count(i => i != null && i.Zone == Zone.SquadBag);
         Check(mapShrink.Size(Zone.SquadBag) == (9, 7) && mapShrink.InBounds(Zone.SquadBag, 0, 6, 1, 1),
               "缩容前：4 人队 9×7，最后一行可放");
         sShrink.SquadExplorerIds.RemoveAll(id => id != 70014);     // 只剩 70014（0列+1行）：8×5
         ExpeditionEngine.SyncSquadBagSize(sShrink, mapShrink);
         var teamShrink = ExpeditionEngine.Team(sShrink);
-        var bagProbe = new ItemInstance { Def = matDef, Shape = ItemShape.Of(matDef), W = 1, H = 1, Zone = Zone.Floor };
-        var bagProbe2 = new ItemInstance { Def = matDef, Shape = ItemShape.Of(matDef), W = 1, H = 1, Zone = Zone.Floor };
+        var tightShape = ItemShape.Of(Tables.Item(30009));
+        var bagProbe = new ItemInstance { Def = Tables.Item(30009), Shape = tightShape, W = tightShape.W, H = tightShape.H, Zone = Zone.Floor };
+        var bagProbe2 = new ItemInstance { Def = Tables.Item(30009), Shape = tightShape, W = tightShape.W, H = tightShape.H, Zone = Zone.Floor };
         Check(teamShrink.BagCols == 8 && teamShrink.BagRows == 5 && mapShrink.Size(Zone.SquadBag) == (8, 5)
               && sShrink.Items.Contains(lowItem) && sShrink.Items.Contains(lowItem2)
               && lowItem.Zone == Zone.SquadBag && lowItem.Col == 0 && lowItem.Row == 6
@@ -940,7 +942,7 @@ public partial class AppBootstrap
               && !mapShrink.CanPlace(Zone.SquadBag, 0, 6, bagProbe)
               && !mapShrink.CanPlace(Zone.SquadBag, 0, 6, bagProbe2),
               "缩容不丢不自动移动：9×7→8×5，越界物品仍在原位、件数不变；新物品放不进越界格");
-        var bagProbe3 = new ItemInstance { Def = matDef, Shape = ItemShape.Of(matDef), W = 1, H = 1, Zone = Zone.Floor };
+        var bagProbe3 = new ItemInstance { Def = Tables.Item(30009), Shape = tightShape, W = tightShape.W, H = tightShape.H, Zone = Zone.Floor };
         Check(mapShrink.CanPlace(Zone.SquadBag, 7, 4, bagProbe3) && mapShrink.Allowed(lowItem, Zone.Floor),
               "缩容后：能放下的格仍可放入（7,4）；越界旧物品可取出（Allowed→Floor）");
 

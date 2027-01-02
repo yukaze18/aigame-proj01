@@ -24,7 +24,7 @@ SCALE = 0.55
 HEAD_TOP_Y = 95
 HEAD_CENTER_X = 956
 PORTRAIT_HEAD_CENTER = (526, 20)  # 原图头顶中心（实测）
-GLASS_RGB = np.array([43, 56, 60], dtype=np.float32)
+GLASS_RGB = np.array([43, 56, 60], dtype=np.float32)   # 兜底；实际从底图玻璃区主色动态取
 TINT = 0.18
 
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -32,6 +32,12 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 base = Image.open(SKETCH).convert("RGB")
 arr = np.array(base).astype(np.float32)
 orig = arr.copy()
+# 玻璃底色＝玻璃区主色（草图改色不用改脚本）
+_gx0, _gy0, _gx1, _gy1 = GLASS[0] + 1, GLASS[1] + 1, GLASS[2] - 1, TABLE_Y - 1
+_reg = orig[_gy0:_gy1, _gx0:_gx1]
+_flat = _reg.reshape(-1, 3).astype(np.int32)
+_vals, _counts = np.unique(_flat, axis=0, return_counts=True)
+GLASS_RGB = _vals[_counts.argmax()].astype(np.float32)
 
 por = Image.open(PORTRAIT).convert("RGBA")
 pw, ph = int(round(por.width * SCALE)), int(round(por.height * SCALE))
@@ -52,13 +58,9 @@ rgb = crop[:, :, :3] * (1 - TINT) + GLASS_RGB * TINT
 region = arr[y0:y1, x0:x1]
 arr[y0:y1, x0:x1] = region * (1 - alpha) + rgb * alpha
 
-# 把玻璃上的斜反光线重新盖回人物上面
-gx0, gy0, gx1, gy1 = GLASS[0] + 1, GLASS[1] + 1, GLASS[2] - 1, TABLE_Y - 1
-reg = orig[gy0:gy1, gx0:gx1]
-line_colors = np.array([[53, 74, 76], [51, 71, 75]], dtype=np.float32)
-d = np.min(np.abs(reg[:, :, None, :] - line_colors[None, None, :, :]).sum(3), axis=2)
-mask = d < 6
-arr[gy0:gy1, gx0:gx1][mask] = reg[mask]
+# 与底色不同的像素＝反光线/标注，重新盖回人物上面
+mask = np.abs(_reg - GLASS_RGB).sum(2) > 12
+arr[_gy0:_gy1, _gx0:_gx1][mask] = _reg[mask]
 print("reflection line pixels restored:", int(mask.sum()))
 
 out = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))

@@ -78,17 +78,40 @@ namespace Game.UI
         void BuildTitleScreen(Vector2 stage)
         {
             _titleRoot = UiKit.Rect(_root, "title-screen", Vector2.zero, stage, new Vector2(0f, 1f));
-            var bg = UiKit.Panel(_titleRoot, "title-wall", Vector2.zero, stage, "menu_bg", new Color(0.13f, 0.11f, 0.10f, 1f));
+            // 2027-01-02：开始游戏＝整幅商业街像素背景（AI 绘制），左侧压一块木框纸板菜单板
+            var bg = UiKit.Panel(_titleRoot, "title-wall", Vector2.zero, stage, "menu_bg", new Color(0.13f, 0.11f, 0.10f, 1f), "title_bg_sprite");
+            if (bg.sprite != null) { bg.type = Image.Type.Simple; bg.preserveAspect = false; bg.color = Color.white; }
             bg.raycastTarget = true;
 
             var pr = LayoutOr("title_panel", 620f, 140f, 680f, 800f);
             var panel = UiKit.Panel(_titleRoot, "title-panel", new Vector2(pr.x, pr.y), new Vector2(pr.w, pr.h),
-                                    "menu_bg", new Color(0.20f, 0.17f, 0.14f, 1f));
+                                    "card_bg", new Color(0.91f, 0.86f, 0.76f, 1f), "ui_panel_light_sprite");
             var nr = LayoutOr("title_name", 620f, 212f, 680f, 72f);
-            _titleNameText = UiKit.Label(_titleRoot, "title-name", Tables.T("title_name", "作品名（待定）"),
-                                         UiSkin.ThemePx("font_size_title", 15) + 34, new Color(0.96f, 0.92f, 0.84f),
-                                         new Vector2(nr.x, nr.y), new Vector2(nr.w, nr.h), TextAnchor.MiddleCenter);
-            _titleNameText.fontStyle = FontStyle.Bold;
+            _titleNameText = null;
+            // 2027-01-02：GPT-image 游戏 LOGO（透明底）优先；缺图时退回文字标题
+            var logo = UiKit.Panel(_titleRoot, "title-logo", new Vector2(nr.x, nr.y), new Vector2(nr.w, nr.h),
+                                   "card_bg", Color.clear, "title_logo_sprite");
+            if (logo.sprite != null)
+            {
+                logo.type = Image.Type.Simple;
+                logo.preserveAspect = true;
+                logo.color = Color.white;
+                logo.raycastTarget = false;
+            }
+            else
+            {
+                logo.gameObject.SetActive(false);
+                _titleNameText = UiKit.Label(_titleRoot, "title-name", Tables.T("title_name", "新月巷魔法屋"),
+                                             UiSkin.ThemePx("font_size_title", 15) + 34,
+                                             UiSkin.ThemeColor("ui_ink", new Color(0.18f, 0.13f, 0.09f)),
+                                             new Vector2(nr.x, nr.y), new Vector2(nr.w, nr.h), TextAnchor.MiddleCenter);
+                _titleNameText.fontStyle = FontStyle.Bold;
+            }
+            var er = LayoutOr("title_name_en", 180f, 382f, 500f, 24f);
+            var titleEn = UiKit.Label(_titleRoot, "title-name-en", Tables.T("title_name_en", "CRESCENT LANE MAGIC SHOP"),
+                                      14, UiSkin.ThemeColor("ui_ink_soft", new Color(0.36f, 0.25f, 0.16f)),
+                                      new Vector2(er.x, er.y), new Vector2(er.w, er.h), TextAnchor.MiddleCenter);
+            titleEn.fontStyle = FontStyle.Bold;
 
             _titleContinueBtn = MakeTitleButton("title-continue", "title_btn_continue", "title_continue", "继续游戏", OnTitleContinue);
             _titleNewBtn = MakeTitleButton("title-new", "title_btn_new", "title_new", "新游戏", OnTitleNew);
@@ -112,13 +135,13 @@ namespace Game.UI
             dim.raycastTarget = true;
             var pr = LayoutOr("sys_menu_panel", 680f, 200f, 560f, 660f);
             var panel = UiKit.Panel(_sysMenuRt, "sys-menu-panel", new Vector2(pr.x, pr.y), new Vector2(pr.w, pr.h),
-                                    "menu_bg", new Color(0.20f, 0.17f, 0.14f, 1f)).transform;
+                                    "card_bg", new Color(0.91f, 0.86f, 0.76f, 1f), "ui_panel_light_sprite").transform;
             _sysMenuTitleText = UiKit.Label(panel, "heading", Tables.T("menu_title", "菜单"), 30,
-                                            new Color(0.96f, 0.92f, 0.84f), new Vector2(0f, 24f),
+                                            UiSkin.ThemeColor("ui_ink", new Color(0.18f, 0.13f, 0.09f)), new Vector2(0f, 24f),
                                             new Vector2(pr.w, 40f), TextAnchor.MiddleCenter);
             _sysMenuTitleText.fontStyle = FontStyle.Bold;
             var sr = LayoutOr("sys_menu_slot", pr.x, pr.y + 78f, pr.w, 32f);
-            _menuSlotText = UiKit.Label(panel, "menu-slot", "", 19, new Color(0.85f, 0.73f, 0.55f),
+            _menuSlotText = UiKit.Label(panel, "menu-slot", "", 19, UiSkin.ThemeColor("ui_ink_soft", new Color(0.36f, 0.25f, 0.16f)),
                                         new Vector2(sr.x - pr.x, sr.y - pr.y), new Vector2(sr.w, sr.h), TextAnchor.MiddleCenter);
 
             _menuRetBtn = MakeMenuButton(panel, pr, "menu-return", "sys_menu_btn_return", "menu_return", "返回游戏", CloseSystemMenu);
@@ -148,7 +171,7 @@ namespace Game.UI
             dim.raycastTarget = true;
             var pr = LayoutOr("slots_panel", 370f, 58f, 1180f, 964f);
             var panelImg = UiKit.Panel(_slotsRt, "slots-panel", new Vector2(pr.x, pr.y), new Vector2(pr.w, pr.h),
-                                       "menu_bg", new Color(0.20f, 0.17f, 0.14f, 1f));
+                                       "menu_bg", new Color(0.20f, 0.17f, 0.14f, 1f), "ui_panel_dark_sprite");
             _slotsPanelRt = panelImg.rectTransform;
             var panel = panelImg.transform;
 
@@ -224,8 +247,8 @@ namespace Game.UI
             dim.raycastTarget = true;
             var pr = LayoutOr("confirm_panel", 660f, 410f, 600f, 260f);
             var panel = UiKit.Panel(_confirmRt, "confirm-panel", new Vector2(pr.x, pr.y), new Vector2(pr.w, pr.h),
-                                    "menu_bg", new Color(0.20f, 0.17f, 0.14f, 1f)).transform;
-            _confirmText = UiKit.Label(panel, "confirm-text", "", 22, new Color(0.95f, 0.91f, 0.84f),
+                                    "card_bg", new Color(0.91f, 0.86f, 0.76f, 1f), "ui_panel_light_sprite").transform;
+            _confirmText = UiKit.Label(panel, "confirm-text", "", 22, UiSkin.ThemeColor("ui_ink", new Color(0.18f, 0.13f, 0.09f)),
                                        new Vector2(40f, 50f), new Vector2(pr.w - 80f, 96f), TextAnchor.MiddleCenter);
             var okr = LayoutOr("confirm_btn_ok", 760f, 580f, 180f, 54f);
             var car = LayoutOr("confirm_btn_cancel", 980f, 580f, 180f, 54f);
@@ -247,15 +270,15 @@ namespace Game.UI
             dim.raycastTarget = true;
             var pr = LayoutOr("profession_panel", 360f, 140f, 1200f, 800f);
             var panel = UiKit.Panel(_professionRt, "profession-panel", new Vector2(pr.x, pr.y), new Vector2(pr.w, pr.h),
-                                    "menu_bg", new Color(0.20f, 0.17f, 0.14f, 1f)).transform;
+                                    "card_bg", new Color(0.91f, 0.86f, 0.76f, 1f), "ui_panel_light_sprite").transform;
             var tr = LayoutOr("profession_title", 360f, 172f, 1200f, 50f);
             var title = UiKit.Label(panel, "profession-title", Tables.T("profession_title", "选择职业"), 32,
-                                    new Color(0.96f, 0.92f, 0.84f), new Vector2(tr.x - pr.x, tr.y - pr.y),
+                                    UiSkin.ThemeColor("ui_ink", new Color(0.18f, 0.13f, 0.09f)), new Vector2(tr.x - pr.x, tr.y - pr.y),
                                     new Vector2(tr.w, tr.h), TextAnchor.MiddleCenter);
             title.fontStyle = FontStyle.Bold;
             var sr = LayoutOr("profession_sub", 360f, 224f, 1200f, 40f);
             UiKit.Label(panel, "profession-sub", Tables.T("profession_sub", "职业只决定开局物品；选择后立即开始新游戏"), 19,
-                        new Color(0.85f, 0.73f, 0.55f), new Vector2(sr.x - pr.x, sr.y - pr.y),
+                        UiSkin.ThemeColor("ui_ink_soft", new Color(0.36f, 0.25f, 0.16f)), new Vector2(sr.x - pr.x, sr.y - pr.y),
                         new Vector2(sr.w, sr.h), TextAnchor.MiddleCenter);
             var profs = Tables.SortedProfessions();
             for (var i = 0; i < profs.Count && i < 3; i++)
@@ -345,7 +368,7 @@ namespace Game.UI
             b.interactable = on;
             var cg = b.GetComponent<CanvasGroup>();
             if (cg == null) cg = b.gameObject.AddComponent<CanvasGroup>();
-            cg.alpha = on ? 1f : 0.35f;
+            cg.alpha = on ? 1f : 0.52f;              // 木质按钮禁用时保留轮廓与文字可读性（2027-01-02）
         }
 
         void RefreshTitleButtons()

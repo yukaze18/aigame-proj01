@@ -15,7 +15,7 @@ using Game.UI;
 /// 界面不摆预制体；颜色/字号/底图名读 `ui_theme`，坐标与格数读 `ui_layout`，原文读 `ui_text`。
 ///
 /// 自测（命令行，不用人看屏幕）：
-///   <c>DeepSpacePawnshop.exe -screenshot "G:/…/shot.png" -quitAfterShot</c>
+///   <c>CrescentLaneMagicShop.exe -screenshot "G:/…/shot.png" -quitAfterShot</c>
 ///   —— 建完界面后截一张图再退出，用来在没有人盯屏幕时验证"画面到底画出来了没有"。
 /// </summary>
 public partial class AppBootstrap : MonoBehaviour
@@ -102,7 +102,7 @@ public partial class AppBootstrap : MonoBehaviour
                 }
                 state.ExpeditionCount = 18;
                 state.Place(Zone.SquadBag, 0, 0, 30001);      // 第 1 行：验顶部可视
-                state.Place(Zone.SquadBag, 0, 7, 30014);      // 最后一行：验滚到底部才可见
+                state.Place(Zone.SquadBag, 0, 7, 30009);      // 最后一行：验滚到底部才可见（1×1 附魔石）
             }
             else
             {
@@ -634,10 +634,12 @@ public partial class AppBootstrap : MonoBehaviour
         Check(UiSkin.ThemeFloat("portrait_zoom", 0f) >= 1f && UiSkin.ThemePx("portrait_clip_y", 0) > 0,
               "立绘显示：ui_theme 全局 portrait_zoom / portrait_clip_y 已配置");
         Check(Tables.ArtLayout("durin") != null && Tables.ArtLayout("durin").OffsetY < 0
-              && Tables.ArtLayout("isabella_hunt") != null && Tables.ArtLayout("isabella_hunt").Zoom > 1f,
-              "立绘显示：npc_art_layout 按立绘名覆盖（durin 上移 / isabella_hunt 放大）");
-        Check(Mathf.Abs(scr.PortraitZoomNow - UiSkin.ThemeFloat("portrait_zoom", 1f)) < 0.001f,
-              $"立绘显示：场上 mira（无覆盖行）按全局 zoom 显示（现在 {scr.PortraitZoomNow:0.00}）");
+              && Tables.ArtLayout("mira") != null && Tables.ArtLayout("mira").Zoom < 1f,
+              "立绘显示：npc_art_layout 按立绘名覆盖（durin 上移 / mira 缩小）");
+        Check(Tables.ArtLayouts.Count >= 63,
+              $"立绘显示：npc_art_layout 覆盖全部立绘（现在 {Tables.ArtLayouts.Count} 张）");
+        Check(Mathf.Abs(scr.PortraitZoomNow - UiSkin.ThemeFloat("portrait_zoom", 1f) * Tables.ArtLayout("mira").Zoom) < 0.001f,
+              $"立绘显示：场上 mira 按全局 zoom × 覆盖倍率显示（现在 {scr.PortraitZoomNow:0.00}）");
 
         // ★ 一个角色多形象（本人 2026-12-10）：**形象由事件决定**（`event.npc_art`），**留空＝`npc.art` 默认**
         var luneRow = Tables.Npc(21004);
@@ -777,7 +779,7 @@ public partial class AppBootstrap : MonoBehaviour
         var bag = st.Items.Find(i => i.Def != null && i.Def.Id == 30007);
         Check(bag != null, "主物品栏里有容器物品（旅行背包）");
         Check(scr.OpenContainer(bag) && scr.BagOpen, "单击容器：打开内网格");
-        Check(scr.BagCells == 9, $"内网格格数 = {scr.BagCells}（按这件容器自己的 3×3）");
+        Check(scr.BagCells == 30, $"内网格格数 = {scr.BagCells}（按这件容器自己的 5×6）");
         // 弹窗也算格子区：格径与场景一致（26 px／gap 2），窗口尺寸按内容算（本人 2026-12-12）
         Check(Mathf.Approximately(CounterScreen.BagCell, 26f) && Mathf.Approximately(CounterScreen.BagGap, 2f),
               $"弹窗格径：容器窗口内网格也是 {CounterScreen.BagCell} px／间距 {CounterScreen.BagGap}（全场景格径唯一）");
@@ -808,8 +810,8 @@ public partial class AppBootstrap : MonoBehaviour
             Check(scr.FocusContainer == bay, "多窗口层级：后打开的窗口在最上面");
             Check(scr.RaiseWindowAt(scr.WindowTitleScreen(bag)) && scr.FocusContainer == bag,
                   "点被遮挡窗口露出来的标题栏 → 该窗口置顶");
-            Check(scr.RaiseWindowAt(scr.BoxCenterScreen(bay)) && scr.FocusContainer == bay,
-                  "再点另一个窗口 → 它又置顶（后点谁谁在上）");
+            Check(scr.RaiseWindowAt(scr.BoxCellScreen(bay, 7, 7)) && scr.FocusContainer == bay,
+                  "再点另一个窗口露出来的格子 → 它又置顶（后点谁谁在上）");
             // 各装各的：往储藏区放一件
             var gem2 = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30006);
             if (gem2 != null)
@@ -864,7 +866,7 @@ public partial class AppBootstrap : MonoBehaviour
         {
             scr.ToggleEquip(bag);                                          // 装备背包
             Check(scr.EquippedCount == 1 && ItemRules.EquippedContainer(st) == bag, "装备背包：占用装备位");
-            Check(ItemRules.CarryArea(st, out var cc, out var rr) && cc == 3 && rr == 3,
+            Check(ItemRules.CarryArea(st, out var cc, out var rr) && cc == 5 && rr == 6,
                   $"装备后有了携带区 = 它的内网格 {cc}×{rr}（外出场景里那片格子）");
             var carry = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && i.Def.Id == 30005);
             Check(carry != null && !ItemRules.CanBringBack(st, carry), "没放进装备中的容器：带不回来");
@@ -1124,17 +1126,70 @@ public partial class AppBootstrap : MonoBehaviour
         }
 
         // ⑧b2 02 篇（第六版）：形状挖空 · 容器三条收容 · 容量与空壳 · 整理 · 全选 · Ctrl 快捷移动
-        var charm = st.Items.Find(i => i.Def != null && i.Def.Id == 30012);      // 鱼形护符：外接 3×2、掏空第 2 行第 2、3 列
+        var charm = st.Items.Find(i => i.Def != null && i.Def.Id == 30012);      // 鱼形护符：外接 3×3、挖空 (1,1)(1,3)(3,3)
         Check(charm != null, "配表里有非矩形样板（鱼形护符）");
         if (charm != null)
         {
-            Check(charm.Shape.W == 3 && charm.Shape.H == 2, $"外接矩形 = {charm.Shape.W}×{charm.Shape.H}（表里写 3x2）");
-            Check(charm.Shape.CellCount == 4, $"实占格数 = {charm.Shape.CellCount}（6 格掏空 2 格）");
-            Check(!charm.Shape.IsSolid(1, 1) && !charm.Shape.IsSolid(2, 1), "第 2 行第 2、3 列掏空（坐标是 (列,行)）");
-            Check(charm.Shape.IsSolid(0, 1), "第 2 行第 1 列是实心（下排只留最左 1 格）");
+            Check(charm.Shape.W == 3 && charm.Shape.H == 3, $"外接矩形 = {charm.Shape.W}×{charm.Shape.H}（表里写 3x3）");
+            Check(charm.Shape.CellCount == 6, $"实占格数 = {charm.Shape.CellCount}（9 格挖空 3 格）");
+            Check(!charm.Shape.IsSolid(0, 0) && !charm.Shape.IsSolid(0, 2) && !charm.Shape.IsSolid(2, 2),
+                  "挖空 (1,1)(1,3)(3,3)（坐标是 (列,行)）");
+            Check(charm.Shape.IsSolid(1, 0) && charm.Shape.IsSolid(2, 0) && charm.Shape.IsSolid(0, 1)
+                  && charm.Shape.IsSolid(1, 1) && charm.Shape.IsSolid(2, 1) && charm.Shape.IsSolid(1, 2),
+                  "鱼形其余 6 格实心");
             var rt2 = charm.Shape.Rotated();
-            Check(rt2.W == 2 && rt2.H == 3 && rt2.CellCount == 4, $"旋转后：{rt2.W}×{rt2.H}、实占 {rt2.CellCount} 格（挖空跟着转）");
+            Check(rt2.W == 3 && rt2.H == 3 && rt2.CellCount == 6, $"旋转后：{rt2.W}×{rt2.H}、实占 {rt2.CellCount} 格（挖空跟着转）");
+            Check(!rt2.IsSolid(2, 0) && !rt2.IsSolid(0, 0) && !rt2.IsSolid(0, 2), "旋转 90°：挖空逐格跟着转");
         }
+        // 2027-01-02 物品形状方案：P5（2×3 缺口）、全表 1×1 清单与最大尺寸
+        var p5Def = Tables.Item(30042);           // 符文·升华·小：2×3，挖 (1,2)
+        Check(p5Def != null && p5Def.Size == "2x3" && p5Def.ShapeHoles == "1,2",
+              $"P5 缺口符：size={p5Def?.Size}、holes={p5Def?.ShapeHoles}");
+        if (p5Def != null)
+        {
+            var p5Shape = ItemShape.Of(p5Def);
+            Check(p5Shape.W == 2 && p5Shape.H == 3 && p5Shape.CellCount == 5,
+                  $"P5 外接 {p5Shape.W}×{p5Shape.H}、实占 {p5Shape.CellCount} 格（6 格挖 1）");
+            Check(!p5Shape.IsSolid(0, 1) && p5Shape.IsSolid(1, 1) && p5Shape.IsSolid(0, 0) && p5Shape.IsSolid(1, 2),
+                  "P5 挖空 (1,2)：第 2 行只有右格实心");
+            var p5r = p5Shape.Rotated();
+            Check(p5r.W == 3 && p5r.H == 2 && p5r.CellCount == 5,
+                  $"P5 旋转后：{p5r.W}×{p5r.H}、实占 {p5r.CellCount} 格");
+            var holesOk = true;
+            for (var r = 0; r < p5Shape.H; r++)
+                for (var c = 0; c < p5Shape.W; c++)
+                    if (p5r.IsSolid(p5Shape.H - 1 - r, c) != p5Shape.IsSolid(c, r)) holesOk = false;
+            Check(holesOk, "P5 旋转后每个实心/挖空格都对得上（没有丢洞）");
+            var dot = new ItemShape { W = 1, H = 1, Solid = new[] { true } };
+            Check(!p5Shape.Hits(dot, 0, 1) && p5Shape.Hits(dot, 1, 1),
+                  "P5 占位：1×1 放进 (1,2) 空洞不撞、放 (2,2) 实心格相撞");
+        }
+        var oneByOne = new List<int>();
+        var maxBoxOk = true;
+        foreach (var kv in Tables.Items)
+        {
+            Tables.ParseSize(kv.Value.Size, out var iw, out var ih);
+            if (iw == 1 && ih == 1) oneByOne.Add(kv.Key);
+            if (iw > 3 || ih > 4) maxBoxOk = false;
+        }
+        oneByOne.Sort();
+        Check(Tables.Items.Count == 143 && maxBoxOk, $"物品表 {Tables.Items.Count} 件、最大不超过 3×4");
+        Check(oneByOne.Count == 9 && oneByOne.Contains(30009) && oneByOne.Contains(30307) && oneByOne.Contains(30316)
+              && !oneByOne.Contains(30014),
+              $"1×1 只给 9 件极小件（实际 {oneByOne.Count} 件：{string.Join(",", oneByOne)}）");
+        // 2027-01-02 物品图标：143 件全部有 item.art、Resources 里取得到、按 26px/格 入库；有图标后商品格不常驻名字
+        var iconMissing = new List<string>();
+        foreach (var kv in Tables.Items)
+            if (string.IsNullOrEmpty(kv.Value.Art) || UiSkin.ItemIcon(kv.Value) == null) iconMissing.Add(kv.Key.ToString());
+        Check(iconMissing.Count == 0,
+              $"物品图标：{Tables.Items.Count} 件 item.art 非空且 Resources 里取得到（缺：{(iconMissing.Count == 0 ? "无" : string.Join(",", iconMissing))}）");
+        var sampleIcon = UiSkin.ItemIcon(Tables.Item(30012));
+        Check(sampleIcon != null && sampleIcon.texture != null && sampleIcon.texture.width == 3 * 26 && sampleIcon.texture.height == 3 * 26,
+              "图标按 26px/格 入库（30012 鱼形 = 78×78）");
+        scr.Refresh();
+        var iconItem = st.Items.Find(i => i.Zone == Zone.Floor && i.Def != null && UiSkin.ItemIcon(i.Def) != null);
+        Check(iconItem != null && !scr.HasItemNameLabel(iconItem) && scr.TipText(iconItem).StartsWith(iconItem.Name),
+              "有图标时商品格不再常驻名字；悬停详情卡仍以名字开头");
 
         var packDef = Tables.Item(30007);        // 旅行背包：is_container=1、accept_kind=*、reject_kind=storage
         var pouchDef = Tables.Item(30010);       // 魔法口袋：同上
@@ -1144,6 +1199,13 @@ public partial class AppBootstrap : MonoBehaviour
         var potionDef = Tables.Item(30001);      // 药水（不是容器）
         Check(packDef != null && pouchDef != null && bayDef != null && crystalDef != null && gemDef != null
               && potionDef != null, "配表里有背包／魔法口袋／储藏区／魔法水晶／宝石／药水");
+        Check(packDef.InnerGrid == "5x6" && pouchDef.InnerGrid == "6x8" && bayDef.InnerGrid == "8x8",
+              $"容器内网格：背包 {packDef.InnerGrid}、魔法口袋 {pouchDef.InnerGrid}、储藏区 {bayDef.InnerGrid}");
+        Tables.ParseSize(packDef.InnerGrid, out var packCols, out var packRows);
+        Tables.ParseSize(pouchDef.InnerGrid, out var pouchCols, out var pouchRows);
+        Tables.ParseSize(bayDef.InnerGrid, out var bayCols, out var bayRows);
+        Check(packCols * packRows == 30 && pouchCols * pouchRows == 48 && bayCols * bayRows == 64,
+              $"容器容量：背包 {packCols}×{packRows}={packCols * packRows}、魔法口袋 {pouchCols}×{pouchRows}={pouchCols * pouchRows}、储藏区 {bayCols}×{bayRows}={bayCols * bayRows}");
 
         // **是不是容器只看 is_container**（本人 2026-12-08）
         Check(ItemRules.IsContainer(packDef) && ItemRules.IsContainer(bayDef) && !ItemRules.IsContainer(potionDef),
@@ -1768,10 +1830,10 @@ public partial class AppBootstrap : MonoBehaviour
         var geoOk = row != null
                     && row.W == row.Cols * row.Cell + (row.Cols - 1) * row.Gap
                     && row.H == row.Rows * row.Cell + (row.Rows - 1) * row.Gap;
-        Check(geoOk && row.X == 660 && row.Y == 24 && row.W == 110 && row.H == 54
+        Check(geoOk && row.X == 660 && row.Y == 66 && row.W == 110 && row.H == 54
               && row.Cols == 4 && row.Rows == 2 && row.Cell == 26 && row.Gap == 2
               && row.Scene == Tables.SceneShop,
-              "版面：`ui_layout.signboard` ＝ 660 · 24 ／ 110 × 54（4×2 格，v6 窗内左上）；" +
+              "版面：`ui_layout.signboard` ＝ 660 · 66 ／ 110 × 54（4×2 格，v6 窗内左上悬挂木牌低位）；" +
               "w=cols*cell+(cols-1)*gap=4*26+3*2=110、h=rows*cell+(rows-1)*gap=2*26+1*2=54 —— 现在 " +
               (row == null ? "**缺这一行**" : $"{row.X}·{row.Y}／{row.W}×{row.H}（{row.Cols}×{row.Rows}、格 {row.Cell}）"));
 
@@ -1975,7 +2037,7 @@ public partial class AppBootstrap : MonoBehaviour
         Check(altItem.Zone == Zone.Counter && shiftTarget == Zone.Counter,
               $"Alt 与 Shift 同一去处：非台面物品都去交易柜台（Alt→{altItem.Zone}／Shift→{shiftTarget}）");
         // ③ 展示柜满了 → Shift 送不进去：弹回原区 ＋ 飘字
-        for (var fi = 0; fi < 60; fi++) st.Place(Zone.Display, fi % 10, fi / 10, 30014);
+        for (var fi = 0; fi < 30; fi++) st.Place(Zone.Display, fi % 10, (fi / 10) * 2, 30014);
         scr.Refresh();
         var fullItem = st.Place(Zone.Floor, 22, 9, 30014);
         scr.Refresh();
@@ -1985,7 +2047,7 @@ public partial class AppBootstrap : MonoBehaviour
         st.Items.RemoveAll(x => x.Zone == Zone.Display && x.Def != null && x.Def.Id == 30014);
         scr.Refresh();
         // ② 不在展示柜里的货也一样：交易柜台上的东西 Shift＋单击 → 展示柜
-        var onCounter = st.Place(Zone.Counter, 20, 3, 30014);      // 空瓶 1×1
+        var onCounter = st.Place(Zone.Counter, 20, 3, 30014);      // 空瓶 1×2
         scr.Refresh();
         var ok2 = scr.ShiftToDisplay(onCounter);
         Check(ok2 && onCounter.Zone == Zone.Display,

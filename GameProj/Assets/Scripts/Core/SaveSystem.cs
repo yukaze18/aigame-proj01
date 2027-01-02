@@ -172,8 +172,47 @@ namespace Game.Core
         /// <summary>自测用来模拟写入失败（失败时旧 JSON 与旧 PNG 必须原样保留）。</summary>
         public static bool SimulateWriteFailure;
 
+        static bool _legacySaveChecked;
+        static string _resolvedSaveDir;
+
+        /// <summary>
+        /// 2027-01-02 改名《新月巷魔法屋》后 productName 从 baseproj 变了，persistentDataPath 跟着变。
+        /// 新目录还没有任何存档时，把同一 company 下旧 productName/baseproj 的 save_* 复制过来，避免玩家以为丢档。
+        /// </summary>
+        static string ResolveSaveDir()
+        {
+            var current = Application.persistentDataPath;
+            if (_legacySaveChecked) return _resolvedSaveDir ?? current;
+            _legacySaveChecked = true;
+            _resolvedSaveDir = current;
+            try
+            {
+                var hasCurrent = Directory.Exists(current)
+                                 && Directory.GetFiles(current, "save_*.json").Length > 0;
+                if (hasCurrent) return current;
+                var parent = Directory.GetParent(current);
+                if (parent == null) return current;
+                var legacy = Path.Combine(parent.FullName, "baseproj");
+                if (!Directory.Exists(legacy)) return current;
+                var files = Directory.GetFiles(legacy, "save_*.*");
+                var copied = false;
+                foreach (var file in files)
+                {
+                    var name = Path.GetFileName(file);
+                    if (!(name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+                          || name.EndsWith(".png", StringComparison.OrdinalIgnoreCase))) continue;
+                    var dst = Path.Combine(current, name);
+                    if (File.Exists(dst)) continue;
+                    if (!copied) { Directory.CreateDirectory(current); copied = true; }
+                    File.Copy(file, dst);
+                }
+            }
+            catch { /* 迁移失败不影响新档；旧目录原样保留 */ }
+            return current;
+        }
+
         public static string SaveDir
-            => string.IsNullOrEmpty(SaveRootOverride) ? Application.persistentDataPath : SaveRootOverride;
+            => string.IsNullOrEmpty(SaveRootOverride) ? ResolveSaveDir() : SaveRootOverride;
 
         public static string JsonPath(int slot)
             => Path.Combine(SaveDir, "save_" + slot.ToString("00", CultureInfo.InvariantCulture) + ".json");

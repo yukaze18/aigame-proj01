@@ -555,8 +555,8 @@
     {
       "key": "title_name",
       "cn": "作品名",
-      "text": "作品名（待定）",
-      "desc": "18 篇：标题画面"
+      "text": "新月巷魔法屋",
+      "desc": "2027-01-02 正式定名《新月巷魔法屋》"
     },
     {
       "key": "title_continue",
@@ -2539,30 +2539,6 @@
       "desc": "v6 场景件占位文字"
     },
     {
-      "key": "v6_abacus",
-      "cn": "算盘台（占位）",
-      "text": "算盘台",
-      "desc": "v6 场景件占位文字"
-    },
-    {
-      "key": "v6_stationery",
-      "cn": "桌面文具（占位）",
-      "text": "文具",
-      "desc": "v6 场景件占位文字"
-    },
-    {
-      "key": "v6_machine",
-      "cn": "机器按钮",
-      "text": "机器",
-      "desc": "v6 台下机器按钮（有机器时显示机器名）"
-    },
-    {
-      "key": "v6_machine_none",
-      "cn": "没机器提示",
-      "text": "还没有生产机器",
-      "desc": "点场景机器但没有机器时飘字"
-    },
-    {
       "key": "v6_scrollbox",
       "cn": "卷轴收纳箱按钮",
       "text": "卷轴收纳箱",
@@ -2621,6 +2597,12 @@
       "cn": "候客牌格式",
       "text": "候客 {0}",
       "desc": "v6 候客牌"
+    },
+    {
+      "key": "title_name_en",
+      "cn": "作品英文名",
+      "text": "CRESCENT LANE MAGIC SHOP",
+      "desc": "2027-01-02 正式英文名：Crescent Lane Magic Shop"
     }
   ]
 }

@@ -1,32 +1,445 @@
 {
   "rows": [
     {
-      "art": "durin",
-      "zoom": 1.0,
+      "art": "beggar",
+      "zoom": 0.8,
       "offset_x": 0,
-      "offset_y": -75,
-      "desc": "1024×1150 画布（矮人半身）；头顶对齐标准位"
+      "offset_y": -2,
+      "desc": "long white beard (tip y=465); zoom matched to heber face size (eyes->jaw), not beard tip; beard tip renders ~y=287"
     },
     {
-      "art": "rudy",
-      "zoom": 1.0,
+      "art": "brandt",
+      "zoom": 0.999,
+      "offset_x": 0,
+      "offset_y": -1,
+      "desc": "auto"
+    },
+    {
+      "art": "corpse_collector",
+      "zoom": 0.758,
       "offset_x": 0,
       "offset_y": -4,
-      "desc": "1024×1150 画布"
+      "desc": "hat counted in whole head contour; face intentionally a bit smaller than heber"
     },
     {
-      "art": "ruga",
+      "art": "court_attendant",
+      "zoom": 0.77,
+      "offset_x": 0,
+      "offset_y": -5,
+      "desc": "auto"
+    },
+    {
+      "art": "crow",
+      "zoom": 0.766,
+      "offset_x": 0,
+      "offset_y": 9,
+      "desc": "auto"
+    },
+    {
+      "art": "durin",
+      "zoom": 0.62,
+      "offset_x": 0,
+      "offset_y": -40,
+      "desc": "approved baseline reused (0.62/-40)"
+    },
+    {
+      "art": "guard_captain",
+      "zoom": 0.972,
+      "offset_x": 0,
+      "offset_y": 4,
+      "desc": "auto"
+    },
+    {
+      "art": "guard_patrol",
+      "zoom": 0.881,
+      "offset_x": 0,
+      "offset_y": -15,
+      "desc": "helmet counted in whole head contour"
+    },
+    {
+      "art": "guild_bookkeeper",
+      "zoom": 0.93,
+      "offset_x": 0,
+      "offset_y": 1,
+      "desc": "auto"
+    },
+    {
+      "art": "guild_clerk",
+      "zoom": 0.982,
+      "offset_x": 0,
+      "offset_y": 0,
+      "desc": "auto"
+    },
+    {
+      "art": "guild_head",
+      "zoom": 0.95,
+      "offset_x": 0,
+      "offset_y": 4,
+      "desc": "manual: auto 0.91 looked slightly small, bumped to 0.95 to match heber"
+    },
+    {
+      "art": "guild_inspector",
+      "zoom": 0.982,
+      "offset_x": 0,
+      "offset_y": 4,
+      "desc": "auto"
+    },
+    {
+      "art": "guild_intern",
+      "zoom": 0.701,
+      "offset_x": 0,
+      "offset_y": 3,
+      "desc": "beret + bob hair counted in whole head contour"
+    },
+    {
+      "art": "guild_messenger",
+      "zoom": 0.906,
+      "offset_x": 0,
+      "offset_y": -7,
+      "desc": "auto"
+    },
+    {
+      "art": "guild_scribe",
+      "zoom": 1.01,
+      "offset_x": 0,
+      "offset_y": -5,
+      "desc": "auto"
+    },
+    {
+      "art": "hatted_guest",
+      "zoom": 0.968,
+      "offset_x": 0,
+      "offset_y": -1,
+      "desc": "wide hat counted in whole head contour (top = crown)"
+    },
+    {
+      "art": "heber",
       "zoom": 1.0,
       "offset_x": 0,
-      "offset_y": -10,
-      "desc": "1024×1150 画布"
+      "offset_y": 0,
+      "desc": "沿用已确认"
+    },
+    {
+      "art": "isabella",
+      "zoom": 0.924,
+      "offset_x": 0,
+      "offset_y": -3,
+      "desc": "王冠按头部轮廓;脸宽与isabella_hunt一致"
     },
     {
       "art": "isabella_hunt",
-      "zoom": 1.12,
+      "zoom": 0.73,
+      "offset_x": 0,
+      "offset_y": 5,
+      "desc": "沿用已确认(画布1060)"
+    },
+    {
+      "art": "lune",
+      "zoom": 1.0,
+      "offset_x": 0,
+      "offset_y": 0,
+      "desc": "沿用已确认"
+    },
+    {
+      "art": "lune_bag_dark",
+      "zoom": 0.921,
+      "offset_x": 0,
+      "offset_y": 4,
+      "desc": "参考lune;脸大小与lune一致"
+    },
+    {
+      "art": "merc_bal",
+      "zoom": 0.94,
+      "offset_x": 0,
+      "offset_y": 8,
+      "desc": "头盔按头部轮廓;首轮0.895脸略小上调"
+    },
+    {
+      "art": "merc_dom",
+      "zoom": 0.585,
+      "offset_x": 0,
+      "offset_y": 7,
+      "desc": "矿工帽按头部轮廓"
+    },
+    {
+      "art": "merc_ellie",
+      "zoom": 0.831,
+      "offset_x": 0,
+      "offset_y": -10,
+      "desc": ""
+    },
+    {
+      "art": "merc_garn",
+      "zoom": 1.006,
+      "offset_x": 0,
+      "offset_y": 8,
+      "desc": ""
+    },
+    {
+      "art": "merc_guru",
+      "zoom": 1.014,
+      "offset_x": 0,
+      "offset_y": -17,
+      "desc": "忽略右上弓(源图顶15);头按发顶52"
+    },
+    {
+      "art": "merc_karn",
+      "zoom": 0.86,
+      "offset_x": 0,
+      "offset_y": 3,
+      "desc": "双角按头部轮廓;首轮0.824脸略小上调"
+    },
+    {
+      "art": "merc_mia",
+      "zoom": 0.642,
+      "offset_x": 0,
+      "offset_y": -2,
+      "desc": "头巾按头部轮廓"
+    },
+    {
+      "art": "merc_noya",
+      "zoom": 0.754,
+      "offset_x": 0,
+      "offset_y": 1,
+      "desc": ""
+    },
+    {
+      "art": "merc_ron",
+      "zoom": 0.95,
+      "offset_x": 0,
+      "offset_y": 1,
+      "desc": "沿用已确认"
+    },
+    {
+      "art": "merc_serin",
+      "zoom": 0.955,
+      "offset_x": 0,
+      "offset_y": -6,
+      "desc": "忽略右侧弓(源图顶11);头按发顶35"
+    },
+    {
+      "art": "merc_sheila",
+      "zoom": 0.801,
       "offset_x": 0,
       "offset_y": 2,
-      "desc": "1024×1060 画布；略放大"
+      "desc": "马尾顶"
+    },
+    {
+      "art": "merc_tucker",
+      "zoom": 0.83,
+      "offset_x": 0,
+      "offset_y": -3,
+      "desc": "wide-brim hat counted as whole head contour (top=hat crown 32, chin=372); auto 0.829 kept"
+    },
+    {
+      "art": "mira",
+      "zoom": 0.72,
+      "offset_x": 0,
+      "offset_y": 3,
+      "desc": "approved reuse (0.72/+3)"
+    },
+    {
+      "art": "municipal_clerk",
+      "zoom": 0.86,
+      "offset_x": 0,
+      "offset_y": 2,
+      "desc": "auto 0.846 -> 0.86, face matches heber/lune"
+    },
+    {
+      "art": "noble_brother",
+      "zoom": 0.87,
+      "offset_x": 0,
+      "offset_y": 0,
+      "desc": "auto 0.895 -> 0.87 (face slightly wide)"
+    },
+    {
+      "art": "noble_butler",
+      "zoom": 1.05,
+      "offset_x": 0,
+      "offset_y": -6,
+      "desc": "old man narrow face; auto 1.010 -> 1.05"
+    },
+    {
+      "art": "nonhuman_girl",
+      "zoom": 0.83,
+      "offset_x": 0,
+      "offset_y": 2,
+      "desc": "big eyes/face; auto 0.900 -> 0.86 -> 0.83"
+    },
+    {
+      "art": "old_capital_messenger",
+      "zoom": 1.0,
+      "offset_x": 0,
+      "offset_y": 0,
+      "desc": "narrow face looked small; auto 0.952 -> 1.00"
+    },
+    {
+      "art": "rudy",
+      "zoom": 0.75,
+      "offset_x": 0,
+      "offset_y": -1,
+      "desc": "approved reuse (0.75/-1); canvas imgH=1150"
+    },
+    {
+      "art": "ruga",
+      "zoom": 0.67,
+      "offset_x": 0,
+      "offset_y": -3,
+      "desc": "approved reuse (0.67/-3); canvas imgH=1150; tiger head counted as whole head"
+    },
+    {
+      "art": "scamp",
+      "zoom": 0.69,
+      "offset_x": 0,
+      "offset_y": 7,
+      "desc": "kid chibi big head; auto 0.740 -> 0.69"
+    },
+    {
+      "art": "silverring",
+      "zoom": 0.84,
+      "offset_x": 0,
+      "offset_y": 3,
+      "desc": "cap counted as head contour (top=19); auto 0.839 -> 0.84"
+    },
+    {
+      "art": "street_beggar_drunk",
+      "zoom": 0.85,
+      "offset_x": 0,
+      "offset_y": -10,
+      "desc": "bald head top=47 + big white beard (chin=380); auto 0.846 kept"
+    },
+    {
+      "art": "street_beggar_mother",
+      "zoom": 0.99,
+      "offset_x": 0,
+      "offset_y": -2,
+      "desc": "hood counted (top=26); auto 1.048 -> 0.99"
+    },
+    {
+      "art": "street_boss",
+      "zoom": 1.02,
+      "offset_x": 0,
+      "offset_y": 8,
+      "desc": "auto 1.080 -> 1.02"
+    },
+    {
+      "art": "street_bouncer",
+      "zoom": 1.04,
+      "offset_x": 0,
+      "offset_y": 7,
+      "desc": "auto 1.044 kept"
+    },
+    {
+      "art": "street_clumsy_thief",
+      "zoom": 0.88,
+      "offset_x": 0,
+      "offset_y": -3,
+      "desc": "auto 0.915 -> 0.88"
+    },
+    {
+      "art": "street_cobbler",
+      "zoom": 0.992,
+      "offset_x": 0,
+      "offset_y": 4,
+      "desc": "auto (short hair)"
+    },
+    {
+      "art": "street_kid_runner",
+      "zoom": 0.586,
+      "offset_x": 0,
+      "offset_y": -1,
+      "desc": "kid, big hair; top=39 chin=520"
+    },
+    {
+      "art": "street_night_thief",
+      "zoom": 0.781,
+      "offset_x": 0,
+      "offset_y": -6,
+      "desc": "hood top; chin at face"
+    },
+    {
+      "art": "street_orphan_girl",
+      "zoom": 0.684,
+      "offset_x": 0,
+      "offset_y": -4,
+      "desc": "pigtails wide; chin at face"
+    },
+    {
+      "art": "street_pickpocket",
+      "zoom": 0.677,
+      "offset_x": 0,
+      "offset_y": 5,
+      "desc": "kid, big hair"
+    },
+    {
+      "art": "street_runner",
+      "zoom": 0.744,
+      "offset_x": 0,
+      "offset_y": 5,
+      "desc": "auto (short hair)"
+    },
+    {
+      "art": "street_secondhand_dealer",
+      "zoom": 0.979,
+      "offset_x": 0,
+      "offset_y": -1,
+      "desc": "auto (short hair)"
+    },
+    {
+      "art": "street_sweeper",
+      "zoom": 1.025,
+      "offset_x": 0,
+      "offset_y": 5,
+      "desc": "silver hair + hooded cloak; face width judged visually"
+    },
+    {
+      "art": "street_thug_corner",
+      "zoom": 0.89,
+      "offset_x": 0,
+      "offset_y": 5,
+      "desc": "wild hair; zoom trimmed 0.915->0.89 (face slightly wide vs heber)"
+    },
+    {
+      "art": "tribunal_confessor",
+      "zoom": 1.155,
+      "offset_x": 0,
+      "offset_y": 7,
+      "desc": "auto (short hair)"
+    },
+    {
+      "art": "tribunal_inquisitor",
+      "zoom": 1.048,
+      "offset_x": 0,
+      "offset_y": -1,
+      "desc": "full helm, outer contour (top 23 -> helm bottom 292)"
+    },
+    {
+      "art": "tribunal_scribe",
+      "zoom": 1.003,
+      "offset_x": 0,
+      "offset_y": 4,
+      "desc": "auto (short hair)"
+    },
+    {
+      "art": "tribunal_squire",
+      "zoom": 1.036,
+      "offset_x": 0,
+      "offset_y": 4,
+      "desc": "auto (short hair; shoulder armor ignored)"
+    },
+    {
+      "art": "vesper",
+      "zoom": 0.77,
+      "offset_x": 0,
+      "offset_y": -20,
+      "desc": "imgH=1150 shorter canvas; dy=-20 compensates"
+    },
+    {
+      "art": "warden",
+      "zoom": 1.08,
+      "offset_x": 0,
+      "offset_y": 8,
+      "desc": "full helm, outer contour (top 7 -> helm bottom 268)"
     }
   ]
 }
